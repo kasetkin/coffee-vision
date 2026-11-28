@@ -38,6 +38,14 @@ _Avoid_: Main dataset
 A positive the owner chose for the segmenter because its setup differs from the pools (framing, container, distance).
 _Avoid_: OOD positive
 
+**Twin**:
+One of a RAW and a JPEG of the same shot, taken 0 to 2 s apart. Both are kept as photos in their own right, since they are developed differently; they count as one shot wherever shots are grouped.
+_Avoid_: Duplicate (a copy the duplicate check finds, which is not kept), pair
+
+**Intake**:
+A batch of the owner's new photos taken into the dataset: found, stripped of private metadata, named, added to the dataset, run through the stages and through the owner's crop review.
+_Avoid_: Import, upload
+
 **Example photo**:
 A photo the page offers a visitor to try the service with, in place of their own. It may be a positive or a negative. It is never in any training or evaluation set, so no model the visitor's answer comes from has seen it.
 _Avoid_: Sample, demo photo, fixture (a fixture is a photo the deploy checks a release with)
