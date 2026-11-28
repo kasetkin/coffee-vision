@@ -120,6 +120,14 @@
     <div><div class="when">2026-11-28</div>Ticket written from ML-38 P5's report
       (<code>analysis/ml38/p5_report.txt</code>, <code>analysis/ml38/p5_test_masks.py</code>), at ML-38's
       <code>1c7e182</code>. D1 open. Not planned, not implemented.</div>
+    <div><div class="when">2026-11-28</div>Both looked at, before and after side by side on the photo (ML-38's code
+      review: CV output checked at full resolution). <code>other_nuts_seeds_016</code>, sunflower seeds on a green
+      cloth: both masks are scattered specks in the green gaps between the seeds, none on a seed.
+      <code>PXL_20260924_104055590</code>, a pile of roasted beans on a blue cloth: both masks are the same
+      patchwork of single beans across the pile, not the pile, and the change is beans at its edges in or out; a poor
+      mask on that photo before and after, not a new shape. The per-camera table now reads each photo's Model by
+      exiftool (HEIC, CR3, JPEG XL included); no camera's least IoU moved, none but OnePlus and the negatives under
+      0.99. D1 open.</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38</a> (D4, D6, D9),
