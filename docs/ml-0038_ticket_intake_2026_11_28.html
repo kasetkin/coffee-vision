@@ -16,7 +16,7 @@
     masks' change, scored against <code>pass17</code> (D8); every new photo reviewed one by one.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D8 decided 2026-11-28 (D7 amended); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3); not pushed</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D9 decided 2026-11-28 (D3, D7 amended; D9 drops D6's ground-truth test); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3, <code>4e2598e</code>); the store re-run, only the new photos' outputs added but <code>seg_ml19_predict</code>'s (P4); not pushed</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -230,7 +230,7 @@
         <td>(a) the folder's convention, before the strip: <code>20261125_140057_Pixel_9_Pro_ood_negative.dng</code>
           and <code>20261125_140057-jpg_Pixel_9_Pro_ood_negative.jpg</code> (with D1 (a); recommended) (b) keep the
           Pixel's names</td>
-        <td>(a), 2026-11-28: "D3 as recommended".</td></tr>
+        <td>(a), 2026-11-28: "D3 as recommended". Amended 2026-11-28: the names above take the Pixel's UTC time; the folder's convention is local time, so the pair is <code>20261125_190057_Pixel_9_Pro_ood_negative.dng</code> and <code>20261125_190057-jpg_Pixel_9_Pro_ood_negative.jpg</code>. The owner: "20261125_190057_&hellip; is fine, keep it".</td></tr>
       <tr><td class="id">D4</td><td><code>seg_ml19_predict@xl0_v7r_s123</code>, stale since ML-37 P5?</td>
         <td>(a) re-run it in this intake, a full rebuild, with every earlier test mask's change against
           <code>dvc.lock</code> at <code>68992d0</code> reported (IoU, areas) as ML-37's, not this batch's
@@ -263,7 +263,12 @@
           <code>xl0_v7r_s123</code> was fitted on, or <code>pass17</code>, ML-33's later corrections (plan Q1).</td>
         <td>(a) <code>pass17</code>, the earlier and the new masks both scored against it on the earlier test photos
           that have a label, so the difference is ML-37's alone (recommended) (b) <code>pass16</code></td>
-        <td>(a), 2026-11-28: "Q1 as recommended".</td></tr>
+        <td>(a), 2026-11-28: "Q1 as recommended". Superseded by D9: <code>pass17</code> has no test photo.</td></tr>
+      <tr><td class="id">D9</td><td>D6's ground-truth test cannot be made: no label pass, <code>pass17</code> (D8)
+          included, labels the segmenter dataset's test split (found in P5's preparation, 2026-11-28).</td>
+        <td>(a) skip it: D6 is the per-mask bound alone (any earlier test mask under IoU 0.8 against its earlier mask
+          opens a ticket) (b) another measure in its place</td>
+        <td>(a), 2026-11-28: "just skip D6's ground-truth check".</td></tr>
     </tbody>
   </table></div>
 
@@ -322,7 +327,7 @@
       is local time (every earlier <code>PXL_</code> rename there moved +5 h; this pair's EXIF time is 19:00:57). The
       pair is <code>20261125_190057_Pixel_9_Pro_ood_negative.dng</code> and
       <code>20261125_190057-jpg_Pixel_9_Pro_ood_negative.jpg</code>; a rename to D3's literal names is one
-      <code>labels/photo_renames.csv</code> row each if the owner wants them. No two photos of a folder share a stem.
+      <code>labels/photo_renames.csv</code> row each if the owner wants them. The owner kept the local-time names the same day (D3 amended). No two photos of a folder share a stem.
       All 144 stripped, 0 failing, 144 rows in <code>labels/ml3/strip_manifest.csv</code>; a second look finds no
       deny-listed tag. The gain maps stay; the Pixel DNGs' IFD0 preview goes, as on every earlier Pixel DNG
       (Section 2 said it stays). The segmenter positive's two manifest rows (origin not given, D2) and README entry;
@@ -333,6 +338,16 @@
       dropped. The 140 new pool photos: train 85, validation 21, test 34; the segmenter positive's pair and the OOD
       pair in train. Each twin pair, and tasty_coffee's 100409 and 100410, one group and one split.
       <code>test_seg_dataset</code>'s pinned counts follow.</div>
+    <div><div class="when">2026-11-28</div>The owner kept <code>20261125_190057_&hellip;</code> (D3 amended). P5's
+      preparation found that no label pass labels the test split, so D6's ground-truth test had no photo; the owner
+      dropped it (D9).</div>
+    <div><div class="when">2026-11-28</div>The store re-run (plan P4), one stage at a time, none failing; <code>dvc
+      status</code> up to date. Against <code>dvc.lock</code> at <code>88e5b49</code>: every earlier canonical photo,
+      crop and mask byte-identical (ood_negatives' 632, rebuilt in full as in ML-28, among them); the 144 photos'
+      canonical photos, 140 crops and 138 masks added; the pool 3,623 &rarr; 3,901. <code>seg_ml19_predict</code>
+      rebuilt in full (D4): 34 new test masks, 287 of the 472 earlier ones changed (P5). Two D18 fallbacks, the crop the
+      whole frame: class 005's <code>20261125_180526_Galaxy_Z_Fold8_Ultra</code> and
+      <code>20261127_182139_G8441</code>.</div>
   </div>
 
   <footer>Related: <a href="ml-0036_ticket_intake_2026_11_22.html">ML-36</a> and

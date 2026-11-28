@@ -15,7 +15,7 @@
     and ML-37's objects (D5). The first step that changes a number is P4's <code>seg_ml19_predict</code>.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); P1&ndash;P3 done 2026-11-28</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); P1&ndash;P4 done 2026-11-28; D9 drops D6's ground-truth test</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0038_ticket_intake_2026_11_28.html"><code>ml-0038_ticket_intake_2026_11_28.html</code></a> (ML-38)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -126,7 +126,7 @@
 
   <h2>5. P3 &mdash; The segmenter dataset</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>ML-38 P3</code>'s commit; 1,865 &rarr; 2,011, nothing moved or dropped</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>4e2598e</code>; 1,865 &rarr; 2,011, nothing moved or dropped</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <ol class="tasks">
@@ -140,7 +140,7 @@
 
   <h2>6. P4 &mdash; The store re-run</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>ML-38 P4</code>'s commit; every earlier output byte-identical but <code>seg_ml19_predict</code>'s (D4)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <p>One stage at a time by <code>dvc repro -s</code>, the stages <code>dvc status</code> names and no other:
@@ -283,6 +283,23 @@
       each other, 35 (the 34 twins and tasty_coffee's 100409 and 100410), one group and one split.
       <code>test_seg_dataset</code>'s pinned counts follow: 313 positives, 1,053 pool, 634 negatives, the draw
       313.</div>
+    <div><div class="when">2026-11-28</div>P4 done (17:27&ndash;18:31 UTC), one stage at a time by <code>dvc repro
+      -s</code>, the stages <code>dvc status</code> named and no other: <code>canonicalize@</code> random_date_raccoon
+      (131 new, 536 kept), tasty_coffee (9, 80), segmenter_positives (2, 311) and ood_negatives (a full rebuild of 634:
+      its input is a folder of three <code>.dvc</code> files, whose listing DVC never caches, as in ML-28);
+      <code>segcrop@</code> random_date_raccoon and tasty_coffee (131 and 9 new); <code>seg_ml19_predict@xl0_v7r_s123</code>
+      (a full rebuild, 506 masks, D4); <code>merge_segpool</code>. None failing; <code>dvc status</code> up to date.
+      R1, every output against <code>dvc.lock</code> at <code>88e5b49</code>: 85 byte-identical; the four canonical
+      folders 144 added, none changed (ood_negatives' 632 rebuilt byte-identical); segcropped 279 added (140 crops,
+      138 masks, class 009's first report) and the pool 3,623 &rarr; 3,901 (the 278 crops and masks), with only their
+      reports and manifests changed besides; <code>seg_ml19_predict</code> 34 new masks and 287 of its 472 earlier
+      ones changed (P5). Two D18 fallbacks, no mask written, the crop the whole frame: class 005's
+      <code>20261125_180526_Galaxy_Z_Fold8_Ultra</code> (area 3&times;10<sup>&minus;6</sup>) and
+      <code>20261127_182139_G8441</code> (empty). Of the other 138 masks, 81 cover the whole frame (area at least
+      0.999), close shots of beans filling it; the least is 0.13.</div>
+    <div><div class="when">2026-11-28</div>The owner kept the OOD pair's local-time names (the ticket's D3, amended),
+      and, P5's ground truth having no photo (no label pass labels the test split), dropped D6's ground-truth test (the
+      ticket's D9, which supersedes D8): D6 is its per-mask bound alone.</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38 ticket</a>,
