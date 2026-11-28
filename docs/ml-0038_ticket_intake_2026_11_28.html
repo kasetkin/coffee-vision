@@ -16,7 +16,7 @@
     masks' change, scored against <code>pass17</code> (D8); every new photo reviewed one by one.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D8 decided 2026-11-28 (D7 amended); not implemented, nothing in <code>dataset/</code> changed</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D8 decided 2026-11-28 (D7 amended); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2); not pushed</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -316,6 +316,19 @@
       D7: no twins side by side, every new photo reviewed one by one, so the review page is not changed (the plan's
       Q2 withdrawn). The plan's Q1 answered as recommended, D8: D6's ground truth is <code>pass17</code>. Not
       implemented.</div>
+    <div><div class="when">2026-11-28</div>Started on branch <code>ml38-intake-2026-11-28</code> (plan P1&ndash;P2).
+      The 17 same-stem JPEGs renamed with <code>-jpg</code> (D1). <strong>For the owner, D3:</strong> the names written
+      in D3 (<code>20261125_140057_&hellip;</code>) take the Pixel's UTC time; the folder's convention, which D3 chose,
+      is local time (every earlier <code>PXL_</code> rename there moved +5 h; this pair's EXIF time is 19:00:57). The
+      pair is <code>20261125_190057_Pixel_9_Pro_ood_negative.dng</code> and
+      <code>20261125_190057-jpg_Pixel_9_Pro_ood_negative.jpg</code>; a rename to D3's literal names is one
+      <code>labels/photo_renames.csv</code> row each if the owner wants them. No two photos of a folder share a stem.
+      All 144 stripped, 0 failing, 144 rows in <code>labels/ml3/strip_manifest.csv</code>; a second look finds no
+      deny-listed tag. The gain maps stay; the Pixel DNGs' IFD0 preview goes, as on every earlier Pixel DNG
+      (Section 2 said it stays). The segmenter positive's two manifest rows (origin not given, D2) and README entry;
+      the OOD pair's two rows in <code>user_realworld.manifest.csv</code> (seed 20261128: dev) and README paragraph,
+      as every earlier negative. <code>dvc add</code> of the four folders: 144 added, none removed or changed. Not
+      pushed.</div>
   </div>
 
   <footer>Related: <a href="ml-0036_ticket_intake_2026_11_22.html">ML-36</a> and

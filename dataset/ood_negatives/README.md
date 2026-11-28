@@ -114,6 +114,14 @@ columns held.
   Three more on 2026-11-13, shot 2026-11-12 and 2026-11-13: 2 Pixel 9 Pro and 1 Sony G8441, stripped the same way.
   Three groups, seed 20261113: 2 dev, 1 holdout (`20261112_140209_Pixel_9_Pro_ood_negative.jpg`; ticket ML-28).
 
+  Two more on 2026-11-28, shot 2026-11-25 19:00:57: a Pixel 9 Pro RAW+JPEG bundle of one shot, ground meat with
+  onion in a frying pan, a look-alike negative. Both files kept, as every RAW and JPEG twin since ML-28, and renamed
+  from the Pixel's `PXL_20261125_140057201.RAW-01.jpg` and `.RAW-02.ORIGINAL.dng` to this folder's form, on local time
+  as the folder's earlier `PXL_` renames: `20261125_190057_Pixel_9_Pro_ood_negative.dng` and
+  `20261125_190057-jpg_Pixel_9_Pro_ood_negative.jpg` (ticket ML-38 D3; the `-jpg` keeps the stems apart, ML-28 D5).
+  Stripped the same way (EXIF GPS, the HDR+ XMP, the EXIF thumbnail, the DNG's IFD0 preview). One group, seed
+  20261128 (`random.Random(20261128).random()` 0.461, under 0.6): dev.
+
   **This batch's holdout no longer means "unseen by every model"** (ticket ML-6 D1, from
   2026-10-12). The segmenter dataset (`labels/ml5/seg_dataset.yaml`) ignores the manifest's
   `split` column (ML-5 D16) and splits all 479 photos 60/15/25 itself, so about 120 holdout

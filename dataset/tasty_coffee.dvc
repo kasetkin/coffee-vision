@@ -1,6 +1,6 @@
 outs:
-- md5: a97f841bd9228180103c36a7aef3b022.dir
-  size: 811804979
-  nfiles: 80
+- md5: 326d0b8fbc7dea4d70be8e3863afb6d8.dir
+  size: 860131951
+  nfiles: 89
   hash: md5
   path: tasty_coffee
