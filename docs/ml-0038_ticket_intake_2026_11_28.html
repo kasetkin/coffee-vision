@@ -13,10 +13,10 @@
     2026-11-28 from the files. The owner decided D1&ndash;D4 the same day: both twins kept, the same-stem JPEGs
     renamed; the segmenter positive's name kept; the OOD negative pair renamed; <code>seg_ml19_predict</code> re-run
     here. D5&ndash;D7 too: everything pushed at once, the remote now having room; a threshold on the old test
-    masks' change; twins side by side in the crop review.</p>
+    masks' change, scored against <code>pass17</code> (D8); every new photo reviewed one by one.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D7 decided 2026-11-28; not implemented, nothing in <code>dataset/</code> changed</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D8 decided 2026-11-28 (D7 amended); not implemented, nothing in <code>dataset/</code> changed</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -27,7 +27,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-11-28</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">None <span class="tag">D1&ndash;D7 decided 2026-11-28</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">None <span class="tag">D1&ndash;D8 decided 2026-11-28</span></span></div>
   </div>
 
   <div class="callout info">
@@ -256,7 +256,14 @@
         <td>(a) each photo on its own (b) ML-36's review (<code>p6_review_items.py --before</code>, accepted or
           declined out of the pool), each twin pair side by side, each photo still decided on its own: the twins
           are developed differently and their crops may differ (recommended)</td>
-        <td>(b), 2026-11-28: "all as recommended".</td></tr>
+        <td>(b), 2026-11-28: "all as recommended". Amended 2026-11-28: "no twin side-by-side, just show me all
+          photos one by one". As ML-36's review: every new photo an item of its own, in the review's own order,
+          accepted or declined on its own; the page not changed.</td></tr>
+      <tr><td class="id">D8</td><td>D6's mean IoU "against ground truth": which labels? <code>pass16</code>, the set
+          <code>xl0_v7r_s123</code> was fitted on, or <code>pass17</code>, ML-33's later corrections (plan Q1).</td>
+        <td>(a) <code>pass17</code>, the earlier and the new masks both scored against it on the earlier test photos
+          that have a label, so the difference is ML-37's alone (recommended) (b) <code>pass16</code></td>
+        <td>(a), 2026-11-28: "Q1 as recommended".</td></tr>
     </tbody>
   </table></div>
 
@@ -273,7 +280,7 @@
       of <code>random_date_raccoon</code> and <code>tasty_coffee</code>, <code>merge_segpool</code> and, as D4
       decides, <code>seg_ml19_predict</code> re-run. Only the new photos' outputs added, but for D4; the earlier
       masks' change reported, and an ML ticket opened if it crosses D6's threshold.</span></li>
-    <li><span class="box"></span><span>The segmenter dataset with the new photos; the owner's crop review, twins side by side (D7).</span></li>
+    <li><span class="box"></span><span>The segmenter dataset with the new photos; the owner's crop review, every new photo one by one (D7).</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
     <li><span class="box"></span><span>Pushed to git and DVC at the owner's word, as D5 decides, and the objects
       checked on the remote (<code>docs/agents/dvc.md</code>).</span></li>
@@ -303,6 +310,11 @@
       (20 GB earlier the same day). The owner decided D5 (a), D6 (b) and D7 (b), "all as recommended": everything
       pushed at once after <code>check.sh --full</code>, at least 10 GB left free; a ticket if ML-37 moves the
       test masks past D6's threshold; twins side by side in the crop review. Nothing blocks the work. Not
+      implemented.</div>
+    <div><div class="when">2026-11-28</div>The plan written
+      (<a href="ml-0038_plan_intake_2026_11_28.html">ml-0038_plan_intake_2026_11_28.html</a>). The owner amended
+      D7: no twins side by side, every new photo reviewed one by one, so the review page is not changed (the plan's
+      Q2 withdrawn). The plan's Q1 answered as recommended, D8: D6's ground truth is <code>pass17</code>. Not
       implemented.</div>
   </div>
 
