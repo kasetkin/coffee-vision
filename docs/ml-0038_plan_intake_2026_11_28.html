@@ -15,7 +15,7 @@
     and ML-37's objects (D5). The first step that changes a number is P4's <code>seg_ml19_predict</code>.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); P1&ndash;P4 done 2026-11-28; D9 drops D6's ground-truth test</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); P1&ndash;P5 done 2026-11-28 (ML-39 opened by D6); D9 drops D6's ground-truth test</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0038_ticket_intake_2026_11_28.html"><code>ml-0038_ticket_intake_2026_11_28.html</code></a> (ML-38)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -140,7 +140,7 @@
 
   <h2>6. P4 &mdash; The store re-run</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>ML-38 P4</code>'s commit; every earlier output byte-identical but <code>seg_ml19_predict</code>'s (D4)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>1c7e182</code>; every earlier output byte-identical but <code>seg_ml19_predict</code>'s (D4)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <p>One stage at a time by <code>dvc repro -s</code>, the stages <code>dvc status</code> names and no other:
@@ -159,7 +159,7 @@
 
   <h2>7. P5 &mdash; D6: the earlier test masks</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>ML-38 P5</code>'s commit; D6's bound crossed by one mask, ML-39 opened; the ground-truth part dropped (D9)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P4, Q1 (answered)</span></div>
   </div>
   <p>The 473 earlier test masks before (<code>dvc.lock</code> at <code>88e5b49</code>, from the cache) and after
@@ -300,6 +300,13 @@
     <div><div class="when">2026-11-28</div>The owner kept the OOD pair's local-time names (the ticket's D3, amended),
       and, P5's ground truth having no photo (no label pass labels the test split), dropped D6's ground-truth test (the
       ticket's D9, which supersedes D8): D6 is its per-mask bound alone.</div>
+    <div><div class="when">2026-11-28</div>P5 done: <code>analysis/ml38/p5_test_masks.py</code> &rarr;
+      <code>analysis/ml38/p5_report.txt</code> (checked first on identical sides: 472 of 472 byte-identical). The 472
+      earlier test masks (not 473: that count had <code>index.csv</code>): 186 byte-identical, median IoU 1.0000, none
+      turned empty or non-empty, 6 under 0.99, 1 under 0.8. That one is a negative,
+      <code>other_nuts_seeds_016</code>, IoU 0.666 at area 0.0058 &rarr; 0.0088, under serving's tiny-mask threshold
+      (0.0285) both times. D6 crossed: <a href="ml-0039_ticket_ml37_test_mask_change.html">ML-39</a> opened for the
+      owner's triage. The intake goes on.</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38 ticket</a>,

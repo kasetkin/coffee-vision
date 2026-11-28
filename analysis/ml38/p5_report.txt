@@ -1,0 +1,30 @@
+ML-38 P5: seg_ml19_predict@xl0_v7r_s123's earlier test masks, dvc.lock at 88e5b49 (before) against the workspace after P4 (after). analysis/ml38/p5_test_masks.py.
+
+masks before 472, after 506: earlier 472, new 34, gone 0
+earlier masks byte-identical: 186 of 472
+IoU after against before: least 0.6660, median 1.0000, under 0.99: 6, under 0.8: 1
+empty masks: before 157, after 157; flipped 0
+
+camera                       masks    least   median  <0.99
+G8441                           46   0.9986   1.0000      0
+Galaxy Z Fold6                   1   0.9999   0.9999      0
+Galaxy Z Fold8 Ultra            16   0.9988   0.9999      0
+KB2005                          14   0.9905   0.9999      0
+OnePlus                         70   0.9399   0.9999      1
+Pixel 7                          3   0.9996   0.9998      0
+Pixel 9 Pro                    117   0.9992   0.9999      0
+SM-G973F                         1   0.9998   0.9998      0
+internet                         3   1.0000   1.0000      0
+negative                       164   0.6660   1.0000      5
+no EXIF model                   37   0.9941   0.9998      0
+
+every earlier mask under 0.99 (IoU, area before -> after):
+  0.6660  0.0058 -> 0.0088  negative  ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_016
+  0.9388  0.0104 -> 0.0111  negative  ood_negatives__user_realworld__20261109_124916_Pixel_9_Pro_ood_negative
+  0.9399  0.2248 -> 0.2113  OnePlus  segmenter_positives__PXL_20260924_104055590
+  0.9799  0.1952 -> 0.1913  negative  ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_022
+  0.9832  0.1082 -> 0.1099  negative  ood_negatives__user_realworld__20260317_193617_Pixel_9_Pro_ood_negative
+  0.9891  0.0362 -> 0.0363  negative  ood_negatives__user_realworld__20240830_160104_GM1910_ood_negative
+
+D6 (as D9 leaves it): per-mask bound 0.8: least IoU 0.6660, CROSSED: a ticket is opened.
+D6's ground-truth test dropped (D9): no label pass labels the test split.

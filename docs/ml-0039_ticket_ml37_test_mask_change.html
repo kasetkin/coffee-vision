@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML-37's linear store moved one earlier test mask under D6's 0.8 bound: a tiny mask on a negative</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+</head>
+<body>
+<main>
+  <div class="eyebrow">Ticket ML-39 · coffee-vision · segmenter test masks</div>
+  <h1>ML-37's linear store moved one earlier test mask under D6's 0.8 bound: a tiny mask on a negative</h1>
+  <p class="lede">ML-38 D6 opens this ticket: rebuilt on ML-37's linear Rec.2020 store, one of
+    <code>seg_ml19_predict@xl0_v7r_s123</code>'s 472 earlier test masks scores IoU 0.666 against its earlier
+    self, under the 0.8 bound. It is a speck on an OOD negative, under serving's tiny-mask threshold before and
+    after. Written 2026-11-28 from ML-38 P5's report; not planned, not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">bug, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Low</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Evaluation: segmenter masks</span></div>
+    <div class="field"><span class="k">Component</span><span class="v"><code>seg_ml19_predict@xl0_v7r_s123</code>
+      (<code>data/seg_masks_ml19/xl0_v7r_s123</code>), the canonical store (ML-37), <code>models/seg/xl0_v7r_s123.pt</code></span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Claude (ML-38 D6)</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Alex (triage)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-11-28</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">ML-38 goes on either way (its plan, P5)</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-11-28.</strong> ML-38 D6 (b), as D9 leaves it: "open an ML ticket if &hellip; any
+      mask's IoU against its earlier mask is under 0.8".</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>ML-37 P5 re-canonicalized the store to linear Rec.2020 but did not re-run <code>seg_ml19_predict</code>; ML-38
+    P4 rebuilt it in full (ML-38 D4). Against <code>dvc.lock</code> at <code>88e5b49</code>
+    (<code>analysis/ml38/p5_report.txt</code>): 186 of the 472 earlier test masks byte-identical, the median IoU
+    1.0000, no mask turned empty or non-empty, 6 under 0.99, 1 under 0.8. The question is whether that one, or the
+    six, need more than this record.</p>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>The crossing mask.</strong>
+      <code>ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_016</code>, a negative: IoU 0.6660,
+      area 0.0058 &rarr; 0.0088 of the frame. Serving's tiny-mask threshold, <code>seg_min_area_frac</code> in
+      <code>params.yaml</code>, is 0.0285: both masks are under it, so both are D18 fallbacks and a photo cropped or
+      guarded by them is treated the same before and after.</li>
+    <li><strong>The others under 0.99.</strong> Four more negatives (0.9388 at area 0.0104 &rarr; 0.0111, also under the
+      threshold; 0.9799, 0.9832, 0.9891 at areas 0.04 to 0.20) and one positive,
+      <code>segmenter_positives/PXL_20260924_104055590</code> (OnePlus), 0.9399 at area 0.2248 &rarr; 0.2113.</li>
+    <li><strong>By camera</strong> the least IoU is at least 0.9905 everywhere but OnePlus (that positive) and the
+      negatives; ML-37 P5 measured a median at least 0.9997 per camera on the live segmenter, none under 0.99
+      (<code>analysis/ml37/p5_report.txt</code>).</li>
+    <li><strong>No ground truth.</strong> No label pass labels the segmenter dataset's test split, so the change cannot
+      be scored against labels here (ML-38 D9).</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>One earlier test mask under D6's bound, recorded in ML-38 P5's report; nothing decided about it.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>The owner's call on it (D1), and whatever work that call names.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>ML-38.</strong> The intake goes on; its masks are the stage's as rebuilt.</li>
+    <li><strong>The live model and the store.</strong> Nothing here retrains, re-crops or ships.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>A real shift on some input the test split under-samples.</strong></td>
+        <td>One positive moved to 0.94 (OnePlus); every other camera's least is at least 0.99. The pool's crops of
+          every earlier photo were unchanged by ML-38's re-run, but they were made by ML-37 P6 on the linear store
+          already.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>What does the crossing mask call for?</td>
+        <td>(a) nothing: a speck under the tiny-mask threshold before and after, closed as recorded (b) look at the six
+          masks under 0.99 side by side, the OnePlus positive first, then decide (c) a ticket of work on the segmenter's
+          input under the linear store</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>The owner's D1, and its outcome recorded here.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Labelling the test split (ML-33's question).</li>
+    <li>Retraining the segmenter.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-11-28</div>Ticket written from ML-38 P5's report
+      (<code>analysis/ml38/p5_report.txt</code>, <code>analysis/ml38/p5_test_masks.py</code>), at ML-38's
+      <code>1c7e182</code>. D1 open. Not planned, not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38</a> (D4, D6, D9),
+    <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a>, <code>analysis/ml37/p5_report.txt</code>.</footer>
+</main>
+</body>
+</html>

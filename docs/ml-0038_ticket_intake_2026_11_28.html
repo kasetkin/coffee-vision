@@ -16,7 +16,7 @@
     masks' change, scored against <code>pass17</code> (D8); every new photo reviewed one by one.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D9 decided 2026-11-28 (D3, D7 amended; D9 drops D6's ground-truth test); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3, <code>4e2598e</code>); the store re-run, only the new photos' outputs added but <code>seg_ml19_predict</code>'s (P4); not pushed</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D9 decided 2026-11-28 (D3, D7 amended; D9 drops D6's ground-truth test); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3, <code>4e2598e</code>); the store re-run, only the new photos' outputs added but <code>seg_ml19_predict</code>'s (P4, <code>1c7e182</code>); D6 crossed by one mask, ML-39 opened (P5); not pushed</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -348,6 +348,12 @@
       rebuilt in full (D4): 34 new test masks, 287 of the 472 earlier ones changed (P5). Two D18 fallbacks, the crop the
       whole frame: class 005's <code>20261125_180526_Galaxy_Z_Fold8_Ultra</code> and
       <code>20261127_182139_G8441</code>.</div>
+    <div><div class="when">2026-11-28</div>D6 on the 472 earlier test masks (plan P5,
+      <code>analysis/ml38/p5_report.txt</code>): 186 byte-identical, median IoU 1.0000, none turned empty or
+      non-empty, 6 under 0.99. One under 0.8: the negative <code>other_nuts_seeds_016</code>, IoU 0.666, a speck
+      (area 0.0058 &rarr; 0.0088) under the tiny-mask threshold both times. D6 crossed, so
+      <a href="ml-0039_ticket_ml37_test_mask_change.html">ML-39</a> is opened for the owner's triage; the intake goes
+      on.</div>
   </div>
 
   <footer>Related: <a href="ml-0036_ticket_intake_2026_11_22.html">ML-36</a> and
