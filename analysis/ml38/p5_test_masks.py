@@ -10,7 +10,7 @@ after   the stage's output in the workspace, as P4 left it (data/seg_masks_ml19/
 The earlier masks are the ones in both index.csv files; the new photos' masks have no "before" and are only counted.
 
 Per mask: IoU of after against before (two empty masks: 1) and both area shares. Per camera (the original's EXIF
-Model; negatives and internet photos apart): the count, the least IoU, the median, and every mask under 0.99.
+Model, by exiftool; negatives and internet photos apart): the count, the least IoU, the median, and every mask under 0.99.
 
 D6, as D9 leaves it: a new ML ticket if any mask's IoU against its earlier mask is under 0.8. D6's other test, the
 test set's mean IoU against ground truth, was dropped by the owner (D9): no label pass, pass17 (D8) included, labels
@@ -25,7 +25,6 @@ import io
 import json
 import statistics
 import subprocess
-import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -65,16 +64,18 @@ def iou(a: np.ndarray, b: np.ndarray) -> float:
     return 1.0 if u == 0 else float(np.count_nonzero(a & b) / u)
 
 
-def camera(row: dict) -> str:
-    if row["source"] == "negative":
-        return "negative"
-    if row["source"] == "internet_positive":
-        return "internet"
-    try:
-        model = str(Image.open(REPO / row["path"]).getexif().get(0x0110, "")).strip()
-    except Exception:
-        model = ""
-    return model or "no EXIF model"
+def cameras(rows: list[dict]) -> dict[str, str]:
+    """Each photo's camera group: its EXIF Model as exiftool reads it (every format the dataset takes: HEIC, CR3,
+    JPEG XL, DNG), negatives and internet photos apart. A photo exiftool lists no Model for is "no EXIF model"; one
+    it cannot read at all, "UNREADABLE", so a missing file shows in the table."""
+    group = {r["path"]: "negative" if r["source"] == "negative" else "internet" for r in rows
+             if r["source"] in ("negative", "internet_positive")}
+    rest = sorted({r["path"] for r in rows} - set(group))
+    out = subprocess.run(["exiftool", "-j", "-q", "-q", "-Model", *rest], cwd=REPO, capture_output=True, text=True)
+    read = {d["SourceFile"]: str(d.get("Model", "")).strip() for d in json.loads(out.stdout or "[]")}
+    for p in rest:
+        group[p] = "UNREADABLE" if p not in read else (read[p] or "no EXIF model")
+    return group
 
 
 def sides(base: str) -> tuple[dict, dict, dict, dict]:
@@ -101,20 +102,21 @@ def main() -> None:
     new = sorted(set(idx_a) - set(idx_b))
     gone = sorted(set(idx_b) - set(idx_a))
 
+    camera = cameras([idx_a[i] for i in earlier])
     rows = []
     for i in earlier:
         name = f"{i}.png"
         mb = read_mask(obj(list_b[name]).read_bytes())
         ma = read_mask((OUT_DIR / name).read_bytes())
-        rows.append({"id": i, "camera": camera(idx_a[i]), "iou": iou(ma, mb), "area_before": float(mb.mean()),
+        rows.append({"id": i, "camera": camera[idx_a[i]["path"]], "iou": iou(ma, mb), "area_before": float(mb.mean()),
                      "area_after": float(ma.mean()), "identical": list_b[name] == list_a[name]})
 
     lines = [f"ML-38 P5: {STAGE}'s earlier test masks, dvc.lock at {args.base} (before) against the workspace after "
-             f"P4 (after). analysis/ml38/p5_test_masks.py.", ""]
+             f"P4 (after). analysis/ml38/p5_test_masks.py. (D4 names 68992d0: its dvc.lock is {args.base}'s.)", ""]
     lines.append(f"masks before {len(idx_b)}, after {len(idx_a)}: earlier {len(earlier)}, new {len(new)}, "
                  f"gone {len(gone)}")
     same = sum(r["identical"] for r in rows)
-    lines.append(f"earlier masks byte-identical: {same} of {len(rows)}")
+    lines.append(f"earlier masks byte-identical: {same} of {len(rows)}, changed {len(rows) - same}")
     ious = [r["iou"] for r in rows]
     lines.append(f"IoU after against before: least {min(ious):.4f}, median {statistics.median(ious):.4f}, "
                  f"under {NOTE_IOU}: {sum(x < NOTE_IOU for x in ious)}, under {D6_MASK_IOU}: "
@@ -148,4 +150,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

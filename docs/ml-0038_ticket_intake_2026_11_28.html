@@ -13,7 +13,7 @@
     2026-11-28 from the files. The owner decided D1&ndash;D4 the same day: both twins kept, the same-stem JPEGs
     renamed; the segmenter positive's name kept; the OOD negative pair renamed; <code>seg_ml19_predict</code> re-run
     here. D5&ndash;D7 too: everything pushed at once, the remote now having room; a threshold on the old test
-    masks' change, scored against <code>pass17</code> (D8); every new photo reviewed one by one.</p>
+    masks' change (D6), its ground-truth half dropped (D9, which supersedes D8's <code>pass17</code>); every new photo reviewed one by one.</p>
 
   <div class="fields">
     <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D9 decided 2026-11-28 (D3, D7 amended; D9 drops D6's ground-truth test); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3, <code>4e2598e</code>); the store re-run, only the new photos' outputs added but <code>seg_ml19_predict</code>'s (P4, <code>1c7e182</code>); D6 crossed by one mask, ML-39 opened (P5, <code>9ba0c7c</code>); <code>scripts/check.sh --full</code> green; the crop review waits for the owner; not pushed</span></span></div>
@@ -27,7 +27,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-11-28</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">None <span class="tag">D1&ndash;D8 decided 2026-11-28</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">None <span class="tag">D1&ndash;D9 decided 2026-11-28</span></span></div>
   </div>
 
   <div class="callout info">
@@ -345,7 +345,7 @@
       status</code> up to date. Against <code>dvc.lock</code> at <code>88e5b49</code>: every earlier canonical photo,
       crop and mask byte-identical (ood_negatives' 632, rebuilt in full as in ML-28, among them); the 144 photos'
       canonical photos, 140 crops and 138 masks added; the pool 3,623 &rarr; 3,901. <code>seg_ml19_predict</code>
-      rebuilt in full (D4): 34 new test masks, 287 of the 472 earlier ones changed (P5). Two D18 fallbacks, the crop the
+      rebuilt in full (D4): 34 new test masks, 286 of the 472 earlier ones changed (P5). Two D18 fallbacks, the crop the
       whole frame: class 005's <code>20261125_180526_Galaxy_Z_Fold8_Ultra</code> and
       <code>20261127_182139_G8441</code>.</div>
     <div><div class="when">2026-11-28</div>D6 on the 472 earlier test masks (plan P5,

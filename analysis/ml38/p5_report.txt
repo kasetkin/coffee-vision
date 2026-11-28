@@ -1,22 +1,28 @@
-ML-38 P5: seg_ml19_predict@xl0_v7r_s123's earlier test masks, dvc.lock at 88e5b49 (before) against the workspace after P4 (after). analysis/ml38/p5_test_masks.py.
+ML-38 P5: seg_ml19_predict@xl0_v7r_s123's earlier test masks, dvc.lock at 88e5b49 (before) against the workspace after P4 (after). analysis/ml38/p5_test_masks.py. (D4 names 68992d0: its dvc.lock is 88e5b49's.)
 
 masks before 472, after 506: earlier 472, new 34, gone 0
-earlier masks byte-identical: 186 of 472
+earlier masks byte-identical: 186 of 472, changed 286
 IoU after against before: least 0.6660, median 1.0000, under 0.99: 6, under 0.8: 1
 empty masks: before 157, after 157; flipped 0
 
 camera                       masks    least   median  <0.99
+Canon EOS 90D                    4   0.9977   0.9996      0
 G8441                           46   0.9986   1.0000      0
 Galaxy Z Fold6                   1   0.9999   0.9999      0
-Galaxy Z Fold8 Ultra            16   0.9988   0.9999      0
+Galaxy Z Fold8 Ultra            18   0.9988   0.9999      0
 KB2005                          14   0.9905   0.9999      0
 OnePlus                         70   0.9399   0.9999      1
 Pixel 7                          3   0.9996   0.9998      0
 Pixel 9 Pro                    117   0.9992   0.9999      0
 SM-G973F                         1   0.9998   0.9998      0
+iPhone 13                        1   0.9989   0.9989      0
+iPhone 15                        9   0.9996   0.9998      0
+iPhone 15 Pro                    1   0.9998   0.9998      0
+iPhone 15 Pro Max               10   0.9998   0.9999      0
+iPhone 16 Pro Max                4   0.9995   0.9997      0
 internet                         3   1.0000   1.0000      0
 negative                       164   0.6660   1.0000      5
-no EXIF model                   37   0.9941   0.9998      0
+no EXIF model                    6   0.9941   0.9998      0
 
 every earlier mask under 0.99 (IoU, area before -> after):
   0.6660  0.0058 -> 0.0088  negative  ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_016
