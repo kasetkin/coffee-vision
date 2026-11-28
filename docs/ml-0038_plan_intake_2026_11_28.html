@@ -15,7 +15,7 @@
     and ML-37's objects (D5). The first step that changes a number is P4's <code>seg_ml19_predict</code>.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); P1&ndash;P2 done 2026-11-28</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); P1&ndash;P3 done 2026-11-28</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0038_ticket_intake_2026_11_28.html"><code>ml-0038_ticket_intake_2026_11_28.html</code></a> (ML-38)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -86,7 +86,7 @@
 
   <h2>3. P1 &mdash; Branch and the renames</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: no tracked file changed, recorded with P2's commit; the OOD pair on local time, not D3's UTC names (Activity)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: no tracked file changed, recorded in <code>1854c50</code>; the OOD pair on local time, not D3's UTC names (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D3 decided</span></span></div>
   </div>
   <p>The files are renamed in the working tree before anything records them. The segmenter positive keeps
@@ -106,7 +106,7 @@
 
   <h2>4. P2 &mdash; Strip, manifests and DVC</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>ML-38 P2</code>'s commit; the OOD pair's manifest rows and README entry added (Activity)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>1854c50</code>; the OOD pair's manifest rows and README entry added (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <ol class="tasks">
@@ -126,7 +126,7 @@
 
   <h2>5. P3 &mdash; The segmenter dataset</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>ML-38 P3</code>'s commit; 1,865 &rarr; 2,011, nothing moved or dropped</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <ol class="tasks">
@@ -276,6 +276,13 @@
       README entry. <code>dvc add</code> of the four folders, against HEAD's listings: random_date_raccoon 536
       &rarr; 667, tasty_coffee 80 &rarr; 89, segmenter_positives 311 &rarr; 313, user_realworld 498 &rarr; 500;
       none removed or changed. Not pushed.</div>
+    <div><div class="when">2026-11-28</div>P3 done. <code>seg_dataset build</code>: 1,865 &rarr; 2,011 photos, 146
+      added (the 140 pool photos of the two whole folders, the 2 segmenter positives, the pool draw's 2 to match them,
+      the 2 negatives); none moved or dropped. The new pool photos: train 85, validation 21, test 34; both
+      segmenter positives and both negatives in train; the draw's 2 in train. Every pair of new photos within 3 s of
+      each other, 35 (the 34 twins and tasty_coffee's 100409 and 100410), one group and one split.
+      <code>test_seg_dataset</code>'s pinned counts follow: 313 positives, 1,053 pool, 634 negatives, the draw
+      313.</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38 ticket</a>,

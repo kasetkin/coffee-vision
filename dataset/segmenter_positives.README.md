@@ -45,6 +45,8 @@ stay in git history (`dataset/ood_positives.manifest.csv` before ML-5 P2), and M
 - **Metadata** (ticket ML-3, D13): both carried private tags (EXIF GPS, Google's HDR+ XMP, the EXIF thumbnail, the
   DNG's IFD0 preview) and were stripped with `coffeecv.strip_metadata`, 0 checks failing; rows in
   `labels/ml3/strip_manifest.csv`. A second `--dry-run` finds both clean.
+- **In the segmenter dataset** (`labels/ml5/seg_dataset.yaml`): both, one group, in train, with 2 pool photos topping
+  the draw up to 313.
 
 ## 2026-11-03: 25 Colombia grinder-hopper photos
 
