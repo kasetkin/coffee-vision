@@ -16,7 +16,7 @@
     masks' change, scored against <code>pass17</code> (D8); every new photo reviewed one by one.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D9 decided 2026-11-28 (D3, D7 amended; D9 drops D6's ground-truth test); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3, <code>4e2598e</code>); the store re-run, only the new photos' outputs added but <code>seg_ml19_predict</code>'s (P4, <code>1c7e182</code>); D6 crossed by one mask, ML-39 opened (P5); not pushed</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D9 decided 2026-11-28 (D3, D7 amended; D9 drops D6's ground-truth test); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3, <code>4e2598e</code>); the store re-run, only the new photos' outputs added but <code>seg_ml19_predict</code>'s (P4, <code>1c7e182</code>); D6 crossed by one mask, ML-39 opened (P5, <code>9ba0c7c</code>); <code>scripts/check.sh --full</code> green; the crop review waits for the owner; not pushed</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -354,6 +354,10 @@
       (area 0.0058 &rarr; 0.0088) under the tiny-mask threshold both times. D6 crossed, so
       <a href="ml-0039_ticket_ml37_test_mask_change.html">ML-39</a> is opened for the owner's triage; the intake goes
       on.</div>
+    <div><div class="when">2026-11-28</div><code>scripts/check.sh --full</code> green. The crop review's 140 items,
+      one per new photo: <code>outputs/intake_2026-11-28/review/items.csv</code>. Waiting for the owner's review
+      (<code>python -m coffeecv.review_masks --items outputs/intake_2026-11-28/review/items.csv --name
+      ml38_new_crops_2026-11-28 --canonical</code>). Not pushed.</div>
   </div>
 
   <footer>Related: <a href="ml-0036_ticket_intake_2026_11_22.html">ML-36</a> and

@@ -15,7 +15,7 @@
     and ML-37's objects (D5). The first step that changes a number is P4's <code>seg_ml19_predict</code>.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); P1&ndash;P5 done 2026-11-28 (ML-39 opened by D6); D9 drops D6's ground-truth test</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); P1&ndash;P5 done 2026-11-28 (ML-39 opened by D6); P6 waiting for the crop review; D9 drops D6's ground-truth test</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0038_ticket_intake_2026_11_28.html"><code>ml-0038_ticket_intake_2026_11_28.html</code></a> (ML-38)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -159,7 +159,7 @@
 
   <h2>7. P5 &mdash; D6: the earlier test masks</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>ML-38 P5</code>'s commit; D6's bound crossed by one mask, ML-39 opened; the ground-truth part dropped (D9)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>9ba0c7c</code>; D6's bound crossed by one mask, ML-39 opened; the ground-truth part dropped (D9)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P4, Q1 (answered)</span></div>
   </div>
   <p>The 473 earlier test masks before (<code>dvc.lock</code> at <code>88e5b49</code>, from the cache) and after
@@ -177,7 +177,7 @@
 
   <h2>8. P6 &mdash; Checks and the crop review <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-11-28: <code>check.sh --full</code> green, the 140 items made; waiting for the owner's crop review</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
   </div>
   <ol class="tasks">
@@ -307,6 +307,12 @@
       <code>other_nuts_seeds_016</code>, IoU 0.666 at area 0.0058 &rarr; 0.0088, under serving's tiny-mask threshold
       (0.0285) both times. D6 crossed: <a href="ml-0039_ticket_ml37_test_mask_change.html">ML-39</a> opened for the
       owner's triage. The intake goes on.</div>
+    <div><div class="when">2026-11-28</div>P6: <code>scripts/check.sh --full</code> green (unittest 880 s, 1,342 tests).
+      A first run had failed one test, <code>test_head_augment</code>'s "nothing written outside the run dir", because
+      the review items were being written under <code>outputs/</code> at the same time; it passed alone, and the whole
+      suite was run again with nothing else running. The items: <code>p6_review_items.py --before 88e5b49 --new-only
+      --session random_date_raccoon --session tasty_coffee</code>, 140, one per new photo, each mask checked against the
+      stage's hash, in <code>outputs/intake_2026-11-28/review/</code>. Stopped for the owner's crop review.</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38 ticket</a>,
