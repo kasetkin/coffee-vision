@@ -126,15 +126,15 @@
 
   <h2>4. P2 &mdash; Sessions with their own splits; the fine-tune's split check</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-11-29 on branch <code>ml40-segmenter-v8</code></span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-11-29: <code>4112258</code> (<code>seg_review label --splits</code>, <code>label_rows</code>'s dataset-split check, tests); pass16's label-set hash still xl0_v7r_s123's, pass17's unchanged</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1 answered</span></span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>seg_review label --splits train,validation|test</code> (default <code>train,validation</code>, today's), recorded in the session file's <code>splits</code>, which it already writes; a resume with other splits is refused, as with other models. A session file without the key reads as today's two.</span></li>
-    <li><span class="box"></span><span>A session may not mix test with training or validation: <code>--splits</code> is either the default or <code>test</code>, and <code>--carry</code>/<code>--recheck</code> refuse a source session with other splits.</span></li>
-    <li><span class="box"></span><span><code>seg_review status</code> for a test session counts by source as for any other; its <code>labels.csv</code> has the same columns.</span></li>
-    <li><span class="box"></span><span><code>seg_finetune.label_rows</code> checks each row's split against <code>seg_dataset.yaml</code> by photo sha256 and refuses on any test photo, naming it, beside today's column check.</span></li>
-    <li><span class="box"></span><span>Checks: tests with a toy dataset: a test session prepares only test positives; a mixed <code>--splits</code> is refused; <code>label_rows</code> refuses a test session and a training session holding a row whose dataset split is test; pass17's <code>labels.csv</code> reads unchanged (its label-set hash the same); the full suite green.</span></li>
+    <li><span class="box done"></span><span><code>seg_review label --splits train,validation|test</code> (default <code>train,validation</code>, today's), recorded in the session file's <code>splits</code>, which it already writes; a resume with other splits is refused, as with other models. A session file without the key reads as today's two.</span></li>
+    <li><span class="box done"></span><span>A session may not mix test with training or validation: <code>--splits</code> is either the default or <code>test</code>, and <code>--carry</code>/<code>--recheck</code> refuse a source session with other splits.</span></li>
+    <li><span class="box done"></span><span><code>seg_review status</code> for a test session counts by source as for any other; its <code>labels.csv</code> has the same columns.</span></li>
+    <li><span class="box done"></span><span><code>seg_finetune.label_rows</code> checks each row's split against <code>seg_dataset.yaml</code> by photo sha256 and refuses on any test photo, naming it, beside today's column check.</span></li>
+    <li><span class="box done"></span><span>Checks: tests with a toy dataset: a test session prepares only test positives; a mixed <code>--splits</code> is refused; <code>label_rows</code> refuses a test session and a training session holding a row whose dataset split is test; pass17's <code>labels.csv</code> reads unchanged (its label-set hash the same); the full suite green.</span></li>
   </ol>
 
   <h2>5. P3 &mdash; pass18 and test1 <span class="pill sm open">stop</span></h2>
@@ -259,6 +259,16 @@
     <div><div class="when">2026-11-29</div>The owner answers Q4 (a), as recommended: recorded in the ticket as D14.
       Not started, at the owner's word.</div>
     <div><div class="when">2026-11-29</div>The owner runs <code>/implement-spec ML-40</code>. Work starts on the integration branch <code>ml40-segmenter-v8</code>: P1, P2 and P4 (its measurement and code; the re-make of <code>augmented/</code> waits for P3) in parallel. The run stops at P3 for the owner.</div>
+    <div><div class="when">2026-11-29</div>P2 done (<code>4112258</code>). <code>seg_review label --splits test</code>
+      makes a session over the test split's positives and negatives, recorded in the session file's <code>splits</code>;
+      a file without them reads as <code>train,validation</code>, an omitted <code>--splits</code> keeps a resumed
+      session's own, other splits on resume are refused, a mix of test with the others is refused, and
+      <code>--carry</code>/<code>--recheck</code> refuse a session or label set holding another split.
+      <code>seg_finetune.label_rows</code> also refuses any row whose photo <code>seg_dataset.yaml</code> puts in test, by
+      sha256, naming it; a photo the dataset no longer lists reads as before. Checked on the real files: pass16's label-set
+      hash equals xl0_v7r_s123's card (<code>43309744&hellip;</code>), pass17's with its 146 pending rows set aside is the
+      same under the old and new code (<code>5bba0cda&hellip;</code>; as is, it still stops on the pending rows), and all 14
+      session files open with their 1,034 positives. P3's commands as in &sect;5.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,
