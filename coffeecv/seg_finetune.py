@@ -7,7 +7,8 @@ stage:
 
 Labels come from data/ml5_labels/<session>/labels.csv (seg_review.py, the owner's verdicts): every accepted
 positive and every negative (an empty label, D14) of the training and validation splits. Dropped photos are left
-out, a pending one stops the run, and a test photo never appears there (D4). Roles, by split (D8):
+out, a pending one stops the run, and a test photo stops it too (D4): a row whose split is test, or whose photo
+labels/ml5/seg_dataset.yaml puts in test by its sha256 (ticket ML-40 R2, D11). Roles, by split (D8):
 
     train       training positives
     val         validation positives: checkpoint selection only (mean IoU)
@@ -83,6 +84,7 @@ from coffeecv.canonical_store import load_for_record
 from coffeecv.config import REPO_ROOT, RunConfig
 from coffeecv.repo_files import atomic_write, differing_keys, read_csv, remove_tree, sha256_file, tree_sha256
 from coffeecv.sam_loader import build_sam, variant_of
+from coffeecv.seg_dataset import load_seg_dataset
 
 LABELS_ROOT = REPO_ROOT / "data" / "ml5_labels"     # seg_review.MASK_ROOT: <session>/labels.csv
 MODEL_DIR = REPO_ROOT / "models" / "seg"
@@ -236,12 +238,18 @@ def whole_box(h: int, w: int) -> np.ndarray:
 
 # ---------------------------------------------------------------- the label set, held in memory
 
-def label_rows(session: str) -> list[dict]:
+def label_rows(session: str, dataset: list[dict] | None = None) -> list[dict]:
     """A labelling session's labels.csv rows that train or select, each with its role (ROLES). Dropped photos are
-    left out; a pending photo or a test photo is an error."""
+    left out; a pending photo or a test photo is an error: a row whose split column is not training or validation,
+    and (ML-40 R2, D11) a row whose photo `dataset` (default labels/ml5/seg_dataset.yaml) puts in test by its sha256,
+    whatever the row says. A photo the dataset no longer lists reads as before."""
     rows = read_csv(LABELS_ROOT / session / "labels.csv")
     if bad := [r["path"] for r in rows if r["split"] not in ("train", "validation")]:
         raise ValueError(f"session {session}: {len(bad)} photos outside training and validation, e.g. {bad[0]}")
+    split_of = {e["sha256"]: e["split"] for e in (load_seg_dataset() if dataset is None else dataset)}
+    if test := [r["path"] for r in rows if split_of.get(r["photo_sha256"]) == "test"]:
+        raise ValueError(f"session {session}: {len(test)} photos the segmenter dataset puts in test: "
+                         + ", ".join(test[:5]))
     if pending := [r["path"] for r in rows if r["status"] == "pending"]:
         raise ValueError(f"session {session}: {len(pending)} photos still pending, e.g. {pending[0]}")
     return [{**r, "role": ROLES[r["status"], r["split"]]} for r in rows if r["status"] != "dropped"]

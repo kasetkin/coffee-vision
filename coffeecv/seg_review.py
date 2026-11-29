@@ -31,6 +31,16 @@ Every positive is shown: a photo pass6 accepted, with the same sha256, starts fr
 with the points and fence that drew it; accept keeps it, and after a decline the new points add to those. The
 others start from the proposer's mask.
 
+A session labels the training and validation splits unless it names its own (ticket ML-40 P2, D11):
+
+    python -m coffeecv.seg_review label --session test1 --splits test --proposer xl0_v7r_s123 --redraw xl0_v7r_s123
+
+labels the test split's positives (and writes its negatives' empty labels), apart from every training session:
+--splits is train,validation or test, never a mix, recorded in the session file's splits (a file without them
+has train,validation), and a resume with others is refused, as with other models; an omitted --splits keeps a
+resumed session's own. --carry and --recheck refuse an earlier session, or label set, holding another split. A test
+session's labels.csv has the same columns, and seg_finetune refuses it (and any photo the dataset puts in test).
+
 Or a re-review of only the photos new since a segmenter's training session (the owner, 2026-11-04):
 
     python -m coffeecv.seg_review label --session pass15 --proposer xl0_v6_s42 --redraw xl0_v6_s42 \
@@ -117,7 +127,8 @@ EMBED_ROOT = REPO_ROOT / "outputs" / "ml5_embeddings"
 ROUNDS_DEFAULT = 7          # ADR 0030 (owner, 2026-10-24): the rounds a new session gives each photo
 LEGACY_ROUNDS = 3           # D14's: a session file without "rounds" was started under it (pass1-pass4)
 REDRAW_OUTPUT = "multi3"     # D23: every redraw, in place of ML-2's single-output corrections
-LABEL_SPLITS = ("train", "validation")
+LABEL_SPLITS = ("train", "validation")   # a session's splits unless it names its own; a file without the key has them
+SESSION_SPLITS = (LABEL_SPLITS, ("test",))   # ML-40 D11: test labels in a session of their own, never mixed
 INDEX_FIELDS = ["id", "path", "photo_sha256", "mask_sha256", "height", "width", "area_frac", "pred_iou",
                 "include", "exclude", "model", "output", "threads", "weights_sha256", "decoder_sha256", "fence",
                 "strokes"]
@@ -292,8 +303,9 @@ class SegDrawer:
 
 class LabelSession:
     """A labelling session's photos, masks and verdicts. `entries` are the dataset file's photos; the session
-    covers its training and validation ones. `models` ({"proposer": name, "redraw": name}, optionally "carry":
-    an earlier session) is written to the session file on first use and must match it after.
+    covers those of its splits, training and validation unless `models` names "splits": ("test",) (ML-40 D11).
+    `models` ({"proposer": name, "redraw": name}, optionally "carry": an earlier session, "splits", "rounds") is
+    written to the session file on first use and must match it after; omitted splits and rounds keep the file's.
 
     A carried session (ML-6 D3 (a)) starts from the earlier one: `prepare` copies each photo it accepted, with
     the same sha256 (under the same path, or a renamed photo under its new one: `earlier_items`), into this session, every round's mask, index row and verdict as they were, the verdicts
@@ -311,9 +323,6 @@ class LabelSession:
         """`models` None reads them from the session file (a session already started)."""
         self.name = name
         self.entries, self.labels_dir, self.mask_root = entries, labels_dir, mask_root
-        mine = [{**e, "id": photo_id(e["path"])} for e in entries if e["split"] in LABEL_SPLITS]
-        self.items = [e for e in mine if e["source"] != "negative"]
-        self.negatives = [e for e in mine if e["source"] == "negative"]
         self.meta_path = labels_dir / f"{name}.session.json"
         self.verdicts_path = labels_dir / f"{name}.verdicts.jsonl"
         self.mask_dir = mask_root / name
@@ -322,6 +331,14 @@ class LabelSession:
             if old is None:
                 raise ValueError(f"no session {name}: {rel(self.meta_path)} does not exist")
             models = old
+        # ML-40 P2: a session keeps the splits it was started with, like its rounds; a file without them has LABEL_SPLITS.
+        self.splits = tuple(models.get("splits") or (old or {}).get("splits") or LABEL_SPLITS)
+        if self.splits not in SESSION_SPLITS:
+            raise ValueError(f"session {name}: splits {','.join(self.splits)}; a session labels "
+                             + " or ".join(",".join(s) for s in SESSION_SPLITS) + ", never test with the others")
+        mine = [{**e, "id": photo_id(e["path"])} for e in entries if e["split"] in self.splits]
+        self.items = [e for e in mine if e["source"] != "negative"]
+        self.negatives = [e for e in mine if e["source"] == "negative"]
         self.carry, self.recheck, self.since = models.get("carry"), models.get("recheck"), models.get("since")
         # A session keeps the rounds it was started with; one started before the file recorded them had D14's 3.
         self.rounds = int(models.get("rounds") or (old.get("rounds", LEGACY_ROUNDS) if old else ROUNDS_DEFAULT))
@@ -331,18 +348,32 @@ class LabelSession:
             raise ValueError(f"session {name} carries or rechecks an earlier session, not both")
         if self.since and not self.recheck:
             raise ValueError(f"session {name}: --since needs --recheck (the labels to keep come from it)")
+        for source in filter(None, (self.carry, self.recheck)):
+            if theirs := sorted(set(self.source_splits(source)) - set(self.splits)):
+                raise ValueError(f"session {name} labels {','.join(self.splits)}: it cannot carry or recheck "
+                                 f"{source}, whose splits hold {','.join(theirs)}")
         meta = {"session": name, "proposer": models["proposer"], "redraw": models["redraw"],
-                "redraw_output": REDRAW_OUTPUT, "splits": list(LABEL_SPLITS), "carry": self.carry,
+                "redraw_output": REDRAW_OUTPUT, "splits": list(self.splits), "carry": self.carry,
                 "recheck": self.recheck, "since": self.since, "rounds": self.rounds}
         if old is not None:
-            diff = [k for k in meta if old.get(k, LEGACY_ROUNDS if k == "rounds" else None) != meta[k]]
+            was = {**old, "rounds": old.get("rounds", LEGACY_ROUNDS), "splits": old.get("splits", list(LABEL_SPLITS))}
+            diff = [k for k in meta if was.get(k) != meta[k]]
             if diff:
                 raise ValueError(f"session {name} was started with " +
-                                 ", ".join(f"{k} {old.get(k)!r}" for k in diff) + f", not {models}")
+                                 ", ".join(f"{k} {was.get(k)!r}" for k in diff) + f", not {models}")
         else:
             labels_dir.mkdir(parents=True, exist_ok=True)
             self.meta_path.write_text(json.dumps({**meta, "created": _now()}, indent=2) + "\n")
         self._cache: dict[int, tuple] = {}
+
+    def source_splits(self, source: str) -> tuple[str, ...]:
+        """The splits an earlier session labels (its file's, LABEL_SPLITS if it has none), or those a label set's rows
+        hold; none for a name that is neither (`prepare` finds it missing)."""
+        meta = self.labels_dir / f"{source}.session.json"
+        if meta.exists():
+            return tuple(json.loads(meta.read_text()).get("splits") or LABEL_SPLITS)
+        labels = self.mask_root / source / "labels.csv"
+        return tuple(sorted({r["split"] for r in read_csv(labels)})) if labels.exists() else ()
 
     # masks per round
     def mask_path(self, item: dict, k: int) -> Path:
@@ -1171,6 +1202,9 @@ def main(argv: list[str] | None = None) -> None:
                      help="with --recheck: an earlier session whose accepted photos (by sha256) a segmenter trained "
                           "on; those keep the rechecked session's labels unshown, and only the rest are shown "
                           "(the owner, 2026-11-04); default none")
+    lab.add_argument("--splits", default=None, type=lambda s: tuple(s.split(",")),
+                     help="the dataset splits the session labels: train,validation or test, never mixed (ML-40 D11); "
+                          "default a new session's train,validation, a resumed one's own")
     lab.add_argument("--prepare-only", action="store_true", help="prepare, then exit without serving")
     st = sub.add_parser("status", help="write the session's labels.csv and print the report")
     st.add_argument("--out", type=Path, help="also write the report as JSON")
@@ -1232,10 +1266,11 @@ def main(argv: list[str] | None = None) -> None:
     torch.set_num_threads(THREADS)
     session = LabelSession(args.session, entries, {"proposer": args.proposer, "redraw": args.redraw,
                                                    "carry": args.carry, "recheck": args.recheck,
-                                                   "since": args.since})
+                                                   "since": args.since, "splits": args.splits})
     redrawer = SegDrawer(args.redraw)
     proposer = redrawer if args.proposer == args.redraw else SegDrawer(args.proposer)
-    print(f"session {args.session}: {len(session.items)} positives, {len(session.negatives)} negatives; "
+    print(f"session {args.session} ({','.join(session.splits)}): {len(session.items)} positives, "
+          f"{len(session.negatives)} negatives; "
           f"proposer {args.proposer}, redraw {args.redraw} ({REDRAW_OUTPUT})", flush=True)
     session.prepare(proposer, redrawer, log=lambda s: print(s, flush=True))
     if args.carry:
