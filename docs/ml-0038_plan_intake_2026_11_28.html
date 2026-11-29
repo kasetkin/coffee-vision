@@ -15,7 +15,7 @@
     and ML-37's objects (D5). The first step that changes a number is P4's <code>seg_ml19_predict</code>.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); P1&ndash;P5 done 2026-11-28 (ML-39 opened by D6); D9 drops D6's ground-truth test; P6&ndash;P7 done 2026-11-29 (the review, D10's removal, the declines applied); P8: git pushed 2026-11-29, the DVC push later at night (the owner)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); P1&ndash;P5 done 2026-11-28 (ML-39 opened by D6); D9 drops D6's ground-truth test; P6&ndash;P7 done 2026-11-29 (the review, D10's removal, the declines applied); P8: git pushed and merged into main 2026-11-29, the DVC push moved to a separate ticket; the ticket closed by the owner</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0038_ticket_intake_2026_11_28.html"><code>ml-0038_ticket_intake_2026_11_28.html</code></a> (ML-38)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -208,7 +208,7 @@
 
   <h2>10. P8 &mdash; The push (D5) <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-11-29: the branch pushed to git at the owner's word; the DVC push waits for the owner's night-time run</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-29: git pushed, merged into main (<code>84318d1</code>); the DVC push moved to a separate ticket by the owner</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P7</span></div>
   </div>
   <p>Read <code>docs/agents/dvc.md</code> first. One push, by explicit targets: this batch's and ML-37's
@@ -343,6 +343,9 @@
       to the DVC. We will push to the DVC during nigh time later." The branch <code>ml38-intake-2026-11-28</code>
       pushed to origin; nothing pushed to the DVC remote. Until it is, a clone of the branch cannot
       <code>dvc pull</code> this batch's photos or the outputs of P4, P7 and ML-37.</div>
+    <div><div class="when">2026-11-29</div>Merged into <code>main</code> (<code>84318d1</code>) and pushed to origin at
+      the owner's word. P8's DVC tasks are not done here: the owner moved the DVC push to a separate ticket and closed
+      ML-38.</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38 ticket</a>,

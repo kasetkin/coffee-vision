@@ -16,7 +16,7 @@
     masks' change (D6), its ground-truth half dropped (D9, which supersedes D8's <code>pass17</code>); every new photo reviewed one by one.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D9 decided 2026-11-28 (D3, D7 amended; D9 drops D6's ground-truth test), D10 2026-11-29 (one photo removed); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3, <code>4e2598e</code>); the store re-run, only the new photos' outputs added but <code>seg_ml19_predict</code>'s (P4, <code>1c7e182</code>); D6 crossed by one mask, ML-39 opened (P5, <code>9ba0c7c</code>); <code>scripts/check.sh --full</code> green; the crop review done 2026-11-29, its two declines applied, one photo removed (P6&ndash;P7); the branch pushed to git 2026-11-29; the DVC push later at night (the owner)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">closed by the owner 2026-11-29, the DVC push moved to a separate ticket; written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D9 decided 2026-11-28 (D3, D7 amended; D9 drops D6's ground-truth test), D10 2026-11-29 (one photo removed); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3, <code>4e2598e</code>); the store re-run, only the new photos' outputs added but <code>seg_ml19_predict</code>'s (P4, <code>1c7e182</code>); D6 crossed by one mask, ML-39 opened (P5, <code>9ba0c7c</code>); <code>scripts/check.sh --full</code> green; the crop review done 2026-11-29, its two declines applied, one photo removed (P6&ndash;P7); merged into main and pushed to origin 2026-11-29 (<code>84318d1</code>); not pushed to DVC</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -284,19 +284,20 @@
   <ul class="checks">
     <li><span class="box done"></span><span>The 144 files found and analysed: formats, metadata, the strip's dry
       run, the duplicate check, <code>dvc status</code>.</span></li>
-    <li><span class="box"></span><span>D1&ndash;D3 applied before the strip: no two photos of a folder share a
+    <li><span class="box done"></span><span>D1&ndash;D3 applied before the strip: no two photos of a folder share a
       stem.</span></li>
-    <li><span class="box"></span><span>The kept files stripped, every check passing, with their manifest rows; no
+    <li><span class="box done"></span><span>The kept files stripped, every check passing, with their manifest rows; no
       private tag left by a second look.</span></li>
-    <li><span class="box"></span><span>The <code>segmenter_positives</code> manifest row and README batch entry.</span></li>
-    <li><span class="box"></span><span>The four folders in DVC. <code>canonicalize</code> of each, <code>segcrop</code>
+    <li><span class="box done"></span><span>The <code>segmenter_positives</code> manifest row and README batch entry.</span></li>
+    <li><span class="box done"></span><span>The four folders in DVC. <code>canonicalize</code> of each, <code>segcrop</code>
       of <code>random_date_raccoon</code> and <code>tasty_coffee</code>, <code>merge_segpool</code> and, as D4
       decides, <code>seg_ml19_predict</code> re-run. Only the new photos' outputs added, but for D4; the earlier
       masks' change reported, and an ML ticket opened if it crosses D6's threshold.</span></li>
-    <li><span class="box"></span><span>The segmenter dataset with the new photos; the owner's crop review, every new photo one by one (D7).</span></li>
-    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
+    <li><span class="box done"></span><span>The segmenter dataset with the new photos; the owner's crop review, every new photo one by one (D7).</span></li>
+    <li><span class="box done"></span><span><code>scripts/check.sh --full</code> green.</span></li>
     <li><span class="box"></span><span>Pushed to git and DVC at the owner's word, as D5 decides, and the objects
-      checked on the remote (<code>docs/agents/dvc.md</code>).</span></li>
+      checked on the remote (<code>docs/agents/dvc.md</code>). Git pushed 2026-11-29; the DVC push moved to a separate
+      ticket by the owner.</span></li>
   </ul>
 
   <h2>Out of scope</h2>
@@ -378,6 +379,10 @@
       photo's object stays in the local cache only (ADR 0028), and no target pushed at P8 names it.</div>
     <div><div class="when">2026-11-29</div>At the owner's word the branch is pushed to git; nothing to the DVC
       remote yet, which the owner will run at night (plan P8).</div>
+    <div><div class="when">2026-11-29</div>Merged into <code>main</code> (<code>84318d1</code>) and pushed to origin at
+      the owner's word. Closed by the owner: "close ML-38, DVC push will be a separate ticket". Nothing of this batch
+      is on the DVC remote yet: until that ticket's push, a clone cannot <code>dvc pull</code> the 143 photos or the
+      outputs of P4, P7 and ML-37.</div>
   </div>
 
   <footer>Related: <a href="ml-0036_ticket_intake_2026_11_22.html">ML-36</a> and
