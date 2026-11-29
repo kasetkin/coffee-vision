@@ -809,6 +809,124 @@ class RecheckedSinceSession(CarriedSession):
             self.open_pass4(since="pass0", name="pass6").prepare(self.proposer4, self.redrawer4)
 
 
+class TestSplitSession(SessionFixture):
+    """Ticket ML-40 P2, D11: a session over the test split (test1), its own splits recorded in its file, never
+    mixed with training or validation; pass1 is the fixture's training and validation session."""
+
+    def open_test(self, name="test1", splits=("test",), **models):
+        return seg_review.LabelSession(name, self.entries, {"proposer": "prop", "redraw": "redraw", "rounds": 3,
+                                                            "splits": splits, **models},
+                                       self.labels_dir, self.mask_root)
+
+    def test_a_test_session_prepares_only_the_test_positives_and_negatives(self):
+        s = self.open_test()
+        redrawer = FakeDrawer("redraw")
+        s.prepare(FakeDrawer("prop"), redrawer)
+        self.assertEqual(redrawer.prepared, ["pool__p4"])
+        self.assertEqual([it["id"] for it in s.shown()], ["pool__p4"])
+        self.assertEqual(sorted(p.name for p in (self.mask_root / "test1" / "neg").iterdir()), ["negative__p5.png"])
+        self.assertEqual(json.loads((self.labels_dir / "test1.session.json").read_text())["splits"], ["test"])
+
+    def test_a_session_keeps_its_splits_and_a_resume_with_others_is_refused(self):
+        self.open_test()
+        self.assertEqual(seg_review.LabelSession("test1", self.entries, None, self.labels_dir, self.mask_root).splits,
+                         ("test",))
+        self.assertEqual(self.open_test(splits=None).splits, ("test",))     # an omitted --splits inherits
+        with self.assertRaisesRegex(ValueError, "splits"):
+            self.open_test(splits=("train", "validation"))
+        with self.assertRaisesRegex(ValueError, "splits"):
+            self.open_test(name="pass1", splits=("test",))
+
+    def test_test_is_never_mixed_with_training_or_validation(self):
+        for splits in (("train", "validation", "test"), ("validation", "test"), ("train",), ("holdout",)):
+            with self.subTest(splits=splits), self.assertRaisesRegex(ValueError, "splits"):
+                self.open_test(name="mixed", splits=splits)
+        self.assertFalse((self.labels_dir / "mixed.session.json").exists())
+
+    def test_status_of_a_test_session_writes_the_same_columns_and_counts_by_source(self):
+        s = self.open_test()
+        s.prepare(FakeDrawer("prop"), FakeDrawer("redraw"))
+        c = seg_review.create_label_app(s, self.redrawer, "rule").test_client()
+        self.post(c, "/decide/0", {"decision": "accept"})
+        s.write_labels()
+        self.session.write_labels()
+        on_disk = (self.mask_root / "test1" / "labels.csv").read_text().splitlines()
+        self.assertEqual(on_disk[0], (self.mask_root / "pass1" / "labels.csv").read_text().splitlines()[0])
+        rows = list(csv.DictReader(on_disk))
+        self.assertEqual([(r["id"], r["split"], r["status"]) for r in rows],
+                         [("pool__p4", "test", "accepted"), ("negative__p5", "test", "negative")])
+        rep = seg_review.report(rows, s.carried(), rounds=s.rounds)
+        self.assertEqual((rep["by_source"], rep["negatives"]), ({"pool": {"accepted_r1": 1}}, 1))
+
+    def test_the_fine_tune_refuses_a_test_session_and_a_photo_moved_to_test(self):
+        """ML-40 R2: test1's labels never train, nor a training session's photo the dataset puts in test since."""
+        from coffeecv import seg_finetune
+        s = self.open_test()
+        s.prepare(FakeDrawer("prop"), FakeDrawer("redraw"))
+        self.post(seg_review.create_label_app(s, self.redrawer, "rule").test_client(), "/decide/0", {"decision": "accept"})
+        s.write_labels()
+        c = self.client()
+        for i in range(3):
+            self.post(c, f"/decide/{i}", {"decision": "accept"})
+        self.session.write_labels()
+        moved = [{**e, "split": "test"} if e["source"] == "pool" else e for e in self.entries]
+        with mock.patch.object(seg_finetune, "LABELS_ROOT", self.mask_root):
+            self.assertEqual(len(seg_finetune.label_rows("pass1", self.entries)), 4)
+            with self.assertRaisesRegex(ValueError, "outside training and validation"):
+                seg_finetune.label_rows("test1", self.entries)
+            with self.assertRaisesRegex(ValueError, f"in test: {self.entries[1]['path']}"):
+                seg_finetune.label_rows("pass1", moved)
+
+    def label(self, *args):
+        """`seg_review label --prepare-only` through main, on the fixture's photos, files and stand-in models."""
+        real = seg_review.LabelSession
+
+        def session(name, entries, models, labels_dir=self.labels_dir, mask_root=self.mask_root):
+            return real(name, entries, models, labels_dir, mask_root)
+        with (mock.patch.multiple(seg_review, load_seg_dataset=lambda: self.entries, LabelSession=session,
+                                  SegDrawer=FakeDrawer),
+              mock.patch.object(seg_review.torch, "set_num_threads"), mock.patch("builtins.print")):
+            seg_review.main(["label", "--proposer", "prop", "--redraw", "redraw", "--prepare-only", *args])
+
+    def test_the_command_line_labels_the_splits_it_is_given(self):
+        self.label("--session", "test1", "--splits", "test")
+        self.assertEqual(json.loads((self.labels_dir / "test1.session.json").read_text())["splits"], ["test"])
+        self.assertEqual(sorted(p.name for p in (self.mask_root / "test1" / "r1").glob("*.png")), ["pool__p4.png"])
+        self.label("--session", "test1")                                     # a resume without --splits
+        self.label("--session", "pass2")
+        self.assertEqual(json.loads((self.labels_dir / "pass2.session.json").read_text())["splits"],
+                         ["train", "validation"])
+        with self.assertRaisesRegex(ValueError, "splits"):
+            self.label("--session", "pass2", "--splits", "test")
+        with self.assertRaisesRegex(ValueError, "splits"):
+            self.label("--session", "test3", "--splits", "train,validation,test")
+
+    def test_carry_and_recheck_refuse_a_source_with_other_splits(self):
+        self.open_test()
+        for name, splits, source in (("test2", ("test",), "pass1"), ("pass2", ("train", "validation"), "test1")):
+            for how in ("carry", "recheck"):
+                with self.subTest(session=name, how=how), self.assertRaisesRegex(ValueError, f"{source}.*splits"):
+                    self.open_test(name=name, splits=splits, **{how: source})
+                self.assertFalse((self.labels_dir / f"{name}.session.json").exists())
+
+    def test_carry_refuses_a_label_set_holding_another_split(self):
+        self.session.write_labels()
+        d = self.mask_root / "set1"
+        d.mkdir()
+        (d / "labels.csv").write_bytes((self.mask_root / "pass1" / "labels.csv").read_bytes())   # train, validation
+        with self.assertRaisesRegex(ValueError, "set1.*splits"):
+            self.open_test(name="test2", carry="set1")
+        self.open_test(name="pass2", splits=("train", "validation"), carry="set1")
+
+    def test_a_session_file_without_splits_resumes_with_training_and_validation(self):
+        meta = self.labels_dir / "pass1.session.json"
+        meta.write_text(json.dumps({k: v for k, v in json.loads(meta.read_text()).items() if k != "splits"}))
+        self.assertEqual(self.open().splits, ("train", "validation"))
+        resumed = seg_review.LabelSession("pass1", self.entries, None, self.labels_dir, self.mask_root)
+        self.assertEqual([it["id"] for it in resumed.items],
+                         ["segmenter_positive__p0", "pool__p1", "internet_positive__p2"])
+
+
 class SessionMasksStayOutOfGit(unittest.TestCase):
     """docs/agents/dvc.md, "Keeping git and DVC apart": a session's masks are gitignored from its first click,
     not only once `dvc add data/ml5_labels/<session>` writes its own .gitignore, and that `dvc add` still works
