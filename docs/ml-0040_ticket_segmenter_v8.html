@@ -10,11 +10,11 @@
     gets fixed, then a new decoder is refined from the live one, <code>xl0_v7r_s123</code>, and the one adopted is named
     <code>xl0_v8</code>. The classifier stays as it is, by the owner's choice. A folder of the segmenter's model input,
     as JPEG XL, lets the owner see exactly what the model is fed. This ticket supersedes
-    <a href="ml-0033_ticket_segmenter_on_pass17.html">ML-33</a>. Written 2026-11-29, with D1&ndash;D13 decided the same
+    <a href="ml-0033_ticket_segmenter_on_pass17.html">ML-33</a>. Written 2026-11-29, with D1&ndash;D14 decided the same
     day; planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-29; D1&ndash;D13 decided 2026-11-29; planned (<a href="ml-0040_plan_segmenter_v8.html">plan</a>, P1&ndash;P8, Q4 open), not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-29; D1&ndash;D14 decided 2026-11-29; planned (<a href="ml-0040_plan_segmenter_v8.html">plan</a>, P1&ndash;P8), not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -203,6 +203,11 @@
         <td>(b), 2026-11-29: "Use the old name." <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code> serves with
           <code>xl0_v8</code>; its <code>segxl0v7r</code> names the segmenter the head was fitted on, which its card
           and status.md say.</td></tr>
+      <tr><td class="id">D14</td><td>How does <code>xl0_v8</code> reach serving under the old name? (plan Q4)</td>
+        <td>(a) A <code>serving</code> block in the classifier's card (segmenter, its sha256, threshold), applied over
+          <code>training_config</code>. (b) Rewrite <code>training_config</code>'s segmenter fields.</td>
+        <td>(a), 2026-11-29, as recommended. The card's <code>training_config</code> stays the record of how the head was
+          fitted.</td></tr>
     </tbody>
   </table></div>
 
@@ -239,6 +244,8 @@
       card's <code>training_config</code>). Corrected here from it: D8's memory figures are the training photos alone;
       validation is already encoded through serving's float32 path (<code>seg_finetune.Selection</code>), so D8's
       "validation float32" holds today, with no 2.3 GB to hold. Not implemented.</div>
+    <div><div class="when">2026-11-29</div>The owner answers the plan's Q4: D14 (a <code>serving</code> block in the
+      classifier's card). Nothing started, at the owner's word.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_plan_segmenter_v8.html">plan</a>,
