@@ -95,8 +95,10 @@ TOY_SUFFIX = "_toy"               # a toy run touches its own slot only
 # The fine-tune stages' code deps in dvc.yaml (a test holds them); the canonical modules since ML-19 P6 (photos are
 # read from the canonical store), first a dep of seg_ml16_finetune; model_io since ML-40 P4 (TrainSet's frames are
 # its sam_resize), first a dep of seg_ml40_refine.
+# the code and files a run reads besides its data and weights; seg_dataset.* since ML-40 P2, label_rows' test-split check
 CODE_DEPS = ("coffeecv/seg_finetune.py", "coffeecv/augment.py", "coffeecv/sam_loader.py", "coffeecv/canonical.py",
-             "coffeecv/canonical_store.py", "coffeecv/model_io.py", "third_party/efficientvit/efficientvit")
+             "coffeecv/canonical_store.py", "coffeecv/model_io.py", "coffeecv/seg_dataset.py",
+             "labels/ml5/seg_dataset.yaml", "third_party/efficientvit/efficientvit")
 LOW = 256                         # the decoder's low-res logits
 PROMPT_FRAME = 1024               # SAM's prompt coordinates (model.image_size[0])
 IGNORE = 255

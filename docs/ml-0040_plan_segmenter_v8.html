@@ -172,7 +172,7 @@
 
   <h2>7. P5 &mdash; Three fine-tunes</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-11-29: stage <code>seg_ml40_refine</code> committed; started at the owner's word on pass18 before test1 (the fine-tune never reads test1); s42, then the pending DVC push, then s123 and s7</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3, P4</span></div>
   </div>
   <p>D2, D5: each candidate refines <code>xl0_v7r_s123</code>'s decoder at lr 2e-5, cosine to <code>lr_min</code>
@@ -298,6 +298,14 @@
     <div><div class="when">2026-11-29</div>pass18 into DVC at the owner's word, pushed alone (<code>dvc push data/ml5_labels/pass18.dvc</code>):
       <code>63499b97&hellip;.dir</code>, 2,283 files (1,034 accepted masks over rounds 1&ndash;5, 470 empty labels,
       <code>labels.csv</code>). test1 is the owner's, later; P3 stays In progress.</div>
+    <div><div class="when">2026-11-29</div>The owner: test1 tomorrow; start the fine-tunes now. P5 needs only pass18 and P4
+      (the fine-tune never names test1, D11), so it starts before P3 closes. Stage <code>seg_ml40_refine</code> added, its
+      deps as <code>seg_ml16_refine</code>'s with pass18, <code>xl0_v7r_s123</code>, <code>model_io.py</code> and P2's
+      <code>seg_dataset.py</code> and <code>labels/ml5/seg_dataset.yaml</code>, the last two also in
+      <code>CODE_DEPS</code> (the resume fingerprint), as <code>test_the_code_deps_are_the_stages</code> requires. Run one
+      at a time by a detached driver: s42; then, at the owner's word, the DVC push of everything HEAD names (ML-37's and
+      ML-38's objects, pending since ML-38; a <code>dvc repro</code> holds DVC's lock, so the push cannot run beside
+      one); then s123 and s7. The owner accepts swap for the float16 run's peak. P1 waits for the owner, tomorrow.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,
