@@ -16,7 +16,7 @@
     masks' change (D6), its ground-truth half dropped (D9, which supersedes D8's <code>pass17</code>); every new photo reviewed one by one.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D9 decided 2026-11-28 (D3, D7 amended; D9 drops D6's ground-truth test); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3, <code>4e2598e</code>); the store re-run, only the new photos' outputs added but <code>seg_ml19_predict</code>'s (P4, <code>1c7e182</code>); D6 crossed by one mask, ML-39 opened (P5, <code>9ba0c7c</code>); <code>scripts/check.sh --full</code> green; the crop review waits for the owner; not pushed</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D9 decided 2026-11-28 (D3, D7 amended; D9 drops D6's ground-truth test), D10 2026-11-29 (one photo removed); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3, <code>4e2598e</code>); the store re-run, only the new photos' outputs added but <code>seg_ml19_predict</code>'s (P4, <code>1c7e182</code>); D6 crossed by one mask, ML-39 opened (P5, <code>9ba0c7c</code>); <code>scripts/check.sh --full</code> green; the crop review done 2026-11-29, its two declines applied, one photo removed (P6&ndash;P7); the push waits for the owner's word; not pushed</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -27,7 +27,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-11-28</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">None <span class="tag">D1&ndash;D9 decided 2026-11-28</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">None <span class="tag">D1&ndash;D9 decided 2026-11-28, D10 2026-11-29</span></span></div>
   </div>
 
   <div class="callout info">
@@ -270,6 +270,13 @@
         <td>(a) skip it: D6 is the per-mask bound alone (any earlier test mask under IoU 0.8 against its earlier mask
           opens a ticket) (b) another measure in its place</td>
         <td>(a), 2026-11-28: "just skip D6's ground-truth check".</td></tr>
+      <tr><td class="id">D10</td><td>The owner, after the crop review (2026-11-29): one of the 144 photos,
+          <code>random_date_raccoon/class_005__Guatemala_Tata/20261127_182139_G8441_Guatemala.JPG</code>, should not
+          have come in.</td>
+        <td>(a) remove it from the dataset: the file, its segmenter dataset entry (listed on this branch only, so the
+          append-only file never held it on <code>main</code>) and its outputs (b) keep it, excluded from the pool</td>
+        <td>(a), 2026-11-29: "remove 20261127_182139_G8441_Guatemala.JPG file from the dataset, it was my
+          mistake".</td></tr>
     </tbody>
   </table></div>
 
@@ -361,6 +368,14 @@
       ml38_new_crops_2026-11-28 --canonical</code>). Not pushed.</div>
     <div><div class="when">2026-11-29</div>The owner: removing the DNG previews is fine, the spec fixed. Section 2's
       line now says the Pixel DNGs' IFD0 preview is removed, as the strip did and as on every earlier Pixel DNG.</div>
+    <div><div class="when">2026-11-29</div>The crop review done, all 140 judged one by one: 138 accepted, the two
+      D18 fallbacks declined (<code>20261125_180526_Galaxy_Z_Fold8_Ultra</code>, <code>20261127_182139_G8441</code>).
+      Then D10: the owner removed <code>20261127_182139_G8441_Guatemala.JPG</code> from the dataset. Its file is gone
+      from <code>random_date_raccoon</code> (667 &rarr; 666), its entry from <code>labels/ml5/seg_dataset.yaml</code>
+      (train, a group of its own; 2,011 &rarr; 2,010, a rebuild after adds nothing), and its canonical photo and crop
+      by the incremental re-run; its strip manifest row stays, as the rows of every photo removed before. The other
+      decline joins <code>labels/ml3/pool_exclude.csv</code> (57 &rarr; 58) and leaves the pool. Not pushed; the
+      photo's object stays in the local cache only (ADR 0028), and no target pushed at P8 names it.</div>
   </div>
 
   <footer>Related: <a href="ml-0036_ticket_intake_2026_11_22.html">ML-36</a> and

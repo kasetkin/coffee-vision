@@ -6737,12 +6737,6 @@ photos:
   folder: random_date_raccoon
   split: train
   group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261127_162256_G8441_Guatemala.JPG
-- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261127_182139_G8441_Guatemala.JPG
-  sha256: 3e908de9c3765a87fa11b1fbebf462206d0fd36b57df9319553d85793cc09efc
-  source: pool
-  folder: random_date_raccoon
-  split: train
-  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261127_182139_G8441_Guatemala.JPG
 - path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261127_182353_G8441_Guatemala.JPG
   sha256: 07b3e5b67520e3cfdb2606a8ae9f7a4a73f4eeccb7785c32b7f462c8785aefd3
   source: pool

@@ -1310,9 +1310,9 @@ stages:
       size: 13467
     - path: data/canonical/random_date_raccoon
       hash: md5
-      md5: 04f6be3e9018837749a8e7defe9cbfb8.dir
-      size: 2010575813
-      nfiles: 667
+      md5: 3519350e045bbdf0ccf083dac52897df.dir
+      size: 2007326626
+      nfiles: 666
     - path: models/seg/xl0_v7r_s123.pt
       hash: md5
       md5: 33f460a8fba55e7cea9e56157cb97b39
@@ -1341,9 +1341,9 @@ stages:
     outs:
     - path: data/segcropped/random_date_raccoon
       hash: md5
-      md5: bb9e48cc2a00af78a419e2336401b23a.dir
-      size: 5241200931
-      nfiles: 1334
+      md5: 90b577f65374edf57b9f42495dd48d0a.dir
+      size: 5228252414
+      nfiles: 1333
   seg_ml6_finetune@xl0_v3:
     cmd: python -m coffeecv.seg_finetune train --labels pass3 --seed 123 --name 
       xl0_v3 --threads 8
@@ -1661,9 +1661,9 @@ stages:
       nfiles: 14
     - path: data/segcropped/random_date_raccoon
       hash: md5
-      md5: bb9e48cc2a00af78a419e2336401b23a.dir
-      size: 5241200931
-      nfiles: 1334
+      md5: 90b577f65374edf57b9f42495dd48d0a.dir
+      size: 5228252414
+      nfiles: 1333
     - path: data/segcropped/tasty_coffee
       hash: md5
       md5: dada4bd9a3decc3aba14df28b1851fb8.dir
@@ -1671,14 +1671,14 @@ stages:
       nfiles: 181
     - path: labels/ml3/pool_exclude.csv
       hash: md5
-      md5: 5aa40c577eddc3fc5a6f2ed4105a9a0c
-      size: 6061
+      md5: 5adfa245f9875abf7c495680d10ad44d
+      size: 6188
     outs:
     - path: data/segcropped/pool
       hash: md5
-      md5: 231da158961ceff42725acc67a905cf5.dir
-      size: 14606737140
-      nfiles: 3901
+      md5: 260f4286c1315c6bdca13fe3d970cb48.dir
+      size: 14568925542
+      nfiles: 3899
   litert_export@dino3b16_segxl0v3_country_aug8_s123:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
       models/dino3b16_segxl0v3_country_aug8_s123.pt --profile gpu_split && 
@@ -3857,15 +3857,15 @@ stages:
       size: 13467
     - path: dataset/random_date_raccoon
       hash: md5
-      md5: 5d48723ffccf8d8bd150378cd13d1441.dir
-      size: 4312479775
-      nfiles: 667
+      md5: 4147adbcea7c2e669a106f90a1239ffe.dir
+      size: 4306877598
+      nfiles: 666
     outs:
     - path: data/canonical/random_date_raccoon
       hash: md5
-      md5: 04f6be3e9018837749a8e7defe9cbfb8.dir
-      size: 2010575813
-      nfiles: 667
+      md5: 3519350e045bbdf0ccf083dac52897df.dir
+      size: 2007326626
+      nfiles: 666
   canonicalize@ood_negatives:
     cmd: python -m coffeecv.canonicalize_folder ood_negatives --jobs 4
     deps:
@@ -5358,13 +5358,13 @@ stages:
       size: 13467
     - path: data/canonical
       hash: md5
-      md5: d1edc41c1fd8639150ed8c501bba2584.dir
-      size: 7304414508
-      nfiles: 2967
+      md5: aed43e65a258f1b749d47343c2445310.dir
+      size: 7301165321
+      nfiles: 2966
     - path: labels/ml5/seg_dataset.yaml
       hash: md5
-      md5: beddd559e304a5f655de253ef94b7b95
-      size: 637413
+      md5: d9f8034774199a3e062a6e817764126a
+      size: 637081
     - path: models/seg/xl0_v7r_s123.pt
       hash: md5
       md5: 33f460a8fba55e7cea9e56157cb97b39
