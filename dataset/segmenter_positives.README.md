@@ -3,7 +3,7 @@
 Positives the owner chose for the segmenter because their setup differs from the pools: framing,
 container, distance (GLOSSARY.md, "Segmenter positive"). Ticket ML-5 (D1) repurposed and renamed this folder
 on 2026-10-08; it was `dataset/ood_positives/`, the OOD guard's "never seen" positives, until then.
-**There is no "never seen" claim any more**: 52 of the 311 photos are byte copies of photos in other
+**There is no "never seen" claim any more**: 52 of the 313 photos are byte copies of photos in other
 `dataset/` folders, 49 of them pool photos. Two more were until 2026-11-03, `PXL_20261007_043818022.jpg` and
 `PIC_20260830_200224.JPG`: as example photos (OPS-16, ADR 0032) they left this folder and every set, their
 originals now in `dataset/example_photos/` (ML-16 D3).
@@ -31,6 +31,22 @@ are in git history (`554a2a4`). The guard-era `split` (dev/holdout) and `scenari
 assigns its own split (D13), and the tags only meant something for the guard's calibration. The old values
 stay in git history (`dataset/ood_positives.manifest.csv` before ML-5 P2), and ML-2's frozen
 `labels/ml2/photo_lists.yaml` still lists the dev photos under their old paths.
+
+## 2026-11-28: a Pixel JPEG and its DNG, origin not given
+
+- **New photos** (batch `2026-11-28`, ticket ML-38): `20261127_152821_Pixel_9_Pro_XXXX.jpg` and its RAW twin
+  `20261127_152823_Pixel_9_Pro_XXXX.dng`, shot 2 s apart on a Pixel 9 Pro on 2026-11-27: beans in a clear grinder
+  hopper from above, a hand and the counter at the edge. The JPEG is 12 MP with an Ultra HDR gain map; the DNG is DNG
+  1.6. Both kept, as every RAW and JPEG twin since ML-28 (ML-38 D1). They were shot amid `random_date_raccoon`'s
+  class 001 photos of 15:27:53 to 15:28:34 that day, but the owner kept the origin token `XXXX`: the origin is not
+  given (ML-38 D2).
+- **No copies**: neither duplicates a photo under `dataset/` by SHA-256 or by content (`coffeecv.find_duplicates`,
+  nearest 0.58 outside the pair). The pair is one group (ADR 0029's 3 s).
+- **Metadata** (ticket ML-3, D13): both carried private tags (EXIF GPS, Google's HDR+ XMP, the EXIF thumbnail, the
+  DNG's IFD0 preview) and were stripped with `coffeecv.strip_metadata`, 0 checks failing; rows in
+  `labels/ml3/strip_manifest.csv`. A second `--dry-run` finds both clean.
+- **In the segmenter dataset** (`labels/ml5/seg_dataset.yaml`): both, one group, in train, with 2 pool photos topping
+  the draw up to 313.
 
 ## 2026-11-03: 25 Colombia grinder-hopper photos
 

@@ -13,10 +13,10 @@
     2026-11-28 from the files. The owner decided D1&ndash;D4 the same day: both twins kept, the same-stem JPEGs
     renamed; the segmenter positive's name kept; the OOD negative pair renamed; <code>seg_ml19_predict</code> re-run
     here. D5&ndash;D7 too: everything pushed at once, the remote now having room; a threshold on the old test
-    masks' change, scored against <code>pass17</code> (D8); every new photo reviewed one by one.</p>
+    masks' change (D6), its ground-truth half dropped (D9, which supersedes D8's <code>pass17</code>); every new photo reviewed one by one.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D8 decided 2026-11-28 (D7 amended); not implemented, nothing in <code>dataset/</code> changed</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; the files analysed (dry run, duplicate check, <code>dvc status</code>); D1&ndash;D9 decided 2026-11-28 (D3, D7 amended; D9 drops D6's ground-truth test), D10 2026-11-29 (one photo removed); the renames, the strip and <code>dvc add</code> of the four folders done 2026-11-28 (plan P1&ndash;P2, <code>1854c50</code>); the segmenter dataset built, 2,011 photos (P3, <code>4e2598e</code>); the store re-run, only the new photos' outputs added but <code>seg_ml19_predict</code>'s (P4, <code>1c7e182</code>); D6 crossed by one mask, ML-39 opened (P5, <code>9ba0c7c</code>); <code>scripts/check.sh --full</code> green; the crop review done 2026-11-29, its two declines applied, one photo removed (P6&ndash;P7); the branch pushed to git 2026-11-29; the DVC push later at night (the owner)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -27,7 +27,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-11-28</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">None <span class="tag">D1&ndash;D8 decided 2026-11-28</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">None <span class="tag">D1&ndash;D9 decided 2026-11-28, D10 2026-11-29</span></span></div>
   </div>
 
   <div class="callout info">
@@ -94,7 +94,8 @@
     <li>Google's HDR+ maker note in extended XMP (58 <code>XMP-GCamera</code> and 58 <code>XMP-xmpNote</code>).</li>
     <li>34 IFD0 tags.</li>
   </ul>
-  <p>The 34 DNGs' RAW previews stay (owner, 2026-10-05).</p>
+  <p>The 34 Pixel DNGs' IFD0 preview is removed, as on every earlier Pixel DNG (the owner, 2026-11-29; this line
+    first said they stay, from the owner's 2026-10-05 words).</p>
   <p><strong>The duplicate check</strong> (<code>find_duplicates</code>, threshold 0.97, look at 0.85; reports in
     <code>tmp/ml38_intake/dup/</code>). Each class's new photos were checked against every earlier photo of the class
     in <code>dataset/</code>: 249 for class 001, 118 for class 005, 90 for class 009, 231 for class 013. The segmenter
@@ -230,7 +231,7 @@
         <td>(a) the folder's convention, before the strip: <code>20261125_140057_Pixel_9_Pro_ood_negative.dng</code>
           and <code>20261125_140057-jpg_Pixel_9_Pro_ood_negative.jpg</code> (with D1 (a); recommended) (b) keep the
           Pixel's names</td>
-        <td>(a), 2026-11-28: "D3 as recommended".</td></tr>
+        <td>(a), 2026-11-28: "D3 as recommended". Amended 2026-11-28: the names above take the Pixel's UTC time; the folder's convention is local time, so the pair is <code>20261125_190057_Pixel_9_Pro_ood_negative.dng</code> and <code>20261125_190057-jpg_Pixel_9_Pro_ood_negative.jpg</code>. The owner: "20261125_190057_&hellip; is fine, keep it".</td></tr>
       <tr><td class="id">D4</td><td><code>seg_ml19_predict@xl0_v7r_s123</code>, stale since ML-37 P5?</td>
         <td>(a) re-run it in this intake, a full rebuild, with every earlier test mask's change against
           <code>dvc.lock</code> at <code>68992d0</code> reported (IoU, areas) as ML-37's, not this batch's
@@ -263,7 +264,19 @@
           <code>xl0_v7r_s123</code> was fitted on, or <code>pass17</code>, ML-33's later corrections (plan Q1).</td>
         <td>(a) <code>pass17</code>, the earlier and the new masks both scored against it on the earlier test photos
           that have a label, so the difference is ML-37's alone (recommended) (b) <code>pass16</code></td>
-        <td>(a), 2026-11-28: "Q1 as recommended".</td></tr>
+        <td>(a), 2026-11-28: "Q1 as recommended". Superseded by D9: <code>pass17</code> has no test photo.</td></tr>
+      <tr><td class="id">D9</td><td>D6's ground-truth test cannot be made: no label pass, <code>pass17</code> (D8)
+          included, labels the segmenter dataset's test split (found in P5's preparation, 2026-11-28).</td>
+        <td>(a) skip it: D6 is the per-mask bound alone (any earlier test mask under IoU 0.8 against its earlier mask
+          opens a ticket) (b) another measure in its place</td>
+        <td>(a), 2026-11-28: "just skip D6's ground-truth check".</td></tr>
+      <tr><td class="id">D10</td><td>The owner, after the crop review (2026-11-29): one of the 144 photos,
+          <code>random_date_raccoon/class_005__Guatemala_Tata/20261127_182139_G8441_Guatemala.JPG</code>, should not
+          have come in.</td>
+        <td>(a) remove it from the dataset: the file, its segmenter dataset entry (listed on this branch only, so the
+          append-only file never held it on <code>main</code>) and its outputs (b) keep it, excluded from the pool</td>
+        <td>(a), 2026-11-29: "remove 20261127_182139_G8441_Guatemala.JPG file from the dataset, it was my
+          mistake".</td></tr>
     </tbody>
   </table></div>
 
@@ -316,6 +329,55 @@
       D7: no twins side by side, every new photo reviewed one by one, so the review page is not changed (the plan's
       Q2 withdrawn). The plan's Q1 answered as recommended, D8: D6's ground truth is <code>pass17</code>. Not
       implemented.</div>
+    <div><div class="when">2026-11-28</div>Started on branch <code>ml38-intake-2026-11-28</code> (plan P1&ndash;P2).
+      The 17 same-stem JPEGs renamed with <code>-jpg</code> (D1). <strong>For the owner, D3:</strong> the names written
+      in D3 (<code>20261125_140057_&hellip;</code>) take the Pixel's UTC time; the folder's convention, which D3 chose,
+      is local time (every earlier <code>PXL_</code> rename there moved +5 h; this pair's EXIF time is 19:00:57). The
+      pair is <code>20261125_190057_Pixel_9_Pro_ood_negative.dng</code> and
+      <code>20261125_190057-jpg_Pixel_9_Pro_ood_negative.jpg</code>; a rename to D3's literal names is one
+      <code>labels/photo_renames.csv</code> row each if the owner wants them. The owner kept the local-time names the same day (D3 amended). No two photos of a folder share a stem.
+      All 144 stripped, 0 failing, 144 rows in <code>labels/ml3/strip_manifest.csv</code>; a second look finds no
+      deny-listed tag. The gain maps stay; the Pixel DNGs' IFD0 preview goes, as on every earlier Pixel DNG
+      (Section 2 said it stays). The segmenter positive's two manifest rows (origin not given, D2) and README entry;
+      the OOD pair's two rows in <code>user_realworld.manifest.csv</code> (seed 20261128: dev) and README paragraph,
+      as every earlier negative. <code>dvc add</code> of the four folders: 144 added, none removed or changed. Not
+      pushed.</div>
+    <div><div class="when">2026-11-28</div>The segmenter dataset built: 146 added, 2,011 photos; nothing moved or
+      dropped. The 140 new pool photos: train 85, validation 21, test 34; the segmenter positive's pair and the OOD
+      pair in train. Each twin pair, and tasty_coffee's 100409 and 100410, one group and one split.
+      <code>test_seg_dataset</code>'s pinned counts follow.</div>
+    <div><div class="when">2026-11-28</div>The owner kept <code>20261125_190057_&hellip;</code> (D3 amended). P5's
+      preparation found that no label pass labels the test split, so D6's ground-truth test had no photo; the owner
+      dropped it (D9).</div>
+    <div><div class="when">2026-11-28</div>The store re-run (plan P4), one stage at a time, none failing; <code>dvc
+      status</code> up to date. Against <code>dvc.lock</code> at <code>88e5b49</code>: every earlier canonical photo,
+      crop and mask byte-identical (ood_negatives' 632, rebuilt in full as in ML-28, among them); the 144 photos'
+      canonical photos, 140 crops and 138 masks added; the pool 3,623 &rarr; 3,901. <code>seg_ml19_predict</code>
+      rebuilt in full (D4): 34 new test masks, 286 of the 472 earlier ones changed (P5). Two D18 fallbacks, the crop the
+      whole frame: class 005's <code>20261125_180526_Galaxy_Z_Fold8_Ultra</code> and
+      <code>20261127_182139_G8441</code>.</div>
+    <div><div class="when">2026-11-28</div>D6 on the 472 earlier test masks (plan P5,
+      <code>analysis/ml38/p5_report.txt</code>): 186 byte-identical, median IoU 1.0000, none turned empty or
+      non-empty, 6 under 0.99. One under 0.8: the negative <code>other_nuts_seeds_016</code>, IoU 0.666, a speck
+      (area 0.0058 &rarr; 0.0088) under the tiny-mask threshold both times. D6 crossed, so
+      <a href="ml-0039_ticket_ml37_test_mask_change.html">ML-39</a> is opened for the owner's triage; the intake goes
+      on.</div>
+    <div><div class="when">2026-11-28</div><code>scripts/check.sh --full</code> green. The crop review's 140 items,
+      one per new photo: <code>outputs/intake_2026-11-28/review/items.csv</code>. Waiting for the owner's review
+      (<code>python -m coffeecv.review_masks --items outputs/intake_2026-11-28/review/items.csv --name
+      ml38_new_crops_2026-11-28 --canonical</code>). Not pushed.</div>
+    <div><div class="when">2026-11-29</div>The owner: removing the DNG previews is fine, the spec fixed. Section 2's
+      line now says the Pixel DNGs' IFD0 preview is removed, as the strip did and as on every earlier Pixel DNG.</div>
+    <div><div class="when">2026-11-29</div>The crop review done, all 140 judged one by one: 138 accepted, the two
+      D18 fallbacks declined (<code>20261125_180526_Galaxy_Z_Fold8_Ultra</code>, <code>20261127_182139_G8441</code>).
+      Then D10: the owner removed <code>20261127_182139_G8441_Guatemala.JPG</code> from the dataset. Its file is gone
+      from <code>random_date_raccoon</code> (667 &rarr; 666), its entry from <code>labels/ml5/seg_dataset.yaml</code>
+      (train, a group of its own; 2,011 &rarr; 2,010, a rebuild after adds nothing), and its canonical photo and crop
+      by the incremental re-run; its strip manifest row stays, as the rows of every photo removed before. The other
+      decline joins <code>labels/ml3/pool_exclude.csv</code> (57 &rarr; 58) and leaves the pool. Not pushed; the
+      photo's object stays in the local cache only (ADR 0028), and no target pushed at P8 names it.</div>
+    <div><div class="when">2026-11-29</div>At the owner's word the branch is pushed to git; nothing to the DVC
+      remote yet, which the owner will run at night (plan P8).</div>
   </div>
 
   <footer>Related: <a href="ml-0036_ticket_intake_2026_11_22.html">ML-36</a> and

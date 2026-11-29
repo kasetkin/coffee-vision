@@ -72,8 +72,14 @@ p6_review_items.py --new-only): none is a fallback; its one decline is "mask dec
 Since 2026-11-22 it also holds the owner's review for ticket ML-36 of the 4 photos new to massimo's crops on 2026-11-22
 (labels/ml2/review/ml36_new_crops_2026-11-22.decisions.jsonl, 4 items, from p6_review_items.py --new-only --session
 massimo): one fallback, judged on its frame and declined, "D18 fallback with background" (ML36_FALLBACKS).
-A photo the owner moved out of its session leaves the file with it (MOVED_OUT): there is no crop left for merge_rig
-to exclude, and it refuses a row that matches none. The decisions stay in the review files.
+Since 2026-11-29 it also holds the owner's review for ticket ML-38 of the 140 photos new to the crops of
+random_date_raccoon and tasty_coffee on 2026-11-28 (labels/ml2/review/ml38_new_crops_2026-11-28.decisions.jsonl, 140
+items, from p6_review_items.py --new-only), every one judged one by one on its canonical photo: two fallbacks, each
+judged on its frame and declined, "D18 fallback with background" (ML38_FALLBACKS); one of them the owner then removed
+from the dataset (REMOVED).
+A photo the owner moved out of its session leaves the file with it (MOVED_OUT), and so does one the owner removed
+from the dataset (REMOVED): there is no crop left for merge_rig to exclude, and it refuses a row that matches none.
+The decisions stay in the review files.
 
 `summary` prints the accept rate overall and per session, each with its denominators (masks judged, masks in the
 session), the declines with their reasons, and the fallbacks' decisions. Decisions are the last row per item
@@ -139,6 +145,12 @@ ML36_ITEMS = 4
 ML36_FALLBACKS = {   # the D18 fallback among ML-36's items, as segcrop recorded it with xl0_v7r_s123
     "dataset/massimo/class_016__Ethiopia/20261122_113533_Pixel_9_Pro_Ethiopia_Massimo.jpg",
 }
+ML38_DECISIONS = REPO_ROOT / "labels" / "ml2" / "review" / "ml38_new_crops_2026-11-28.decisions.jsonl"
+ML38_ITEMS = 140
+ML38_FALLBACKS = {   # the D18 fallbacks among ML-38's items, as segcrop recorded them on the linear store
+    "dataset/random_date_raccoon/class_005__Guatemala_Tata/20261125_180526_Galaxy_Z_Fold8_Ultra_Guatemala.jpg",
+    "dataset/random_date_raccoon/class_005__Guatemala_Tata/20261127_182139_G8441_Guatemala.JPG",
+}
 ML16_FALLBACKS = {   # the D18 fallbacks among ML-16's items, as segcrop recorded them with xl0_v7r_s123
     "dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_121749_Pixel_9_Pro_Ethiopia.jpg",
     "dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122859_OnePlus_Ethiopia.jpg",
@@ -180,6 +192,10 @@ MOVED_OUT = {
     "dataset/random_date_raccoon/class_013__Brazil_SulDeMinas/DSC_0001.JPG",
     "dataset/random_date_raccoon/class_013__Brazil_SulDeMinas/IMG_9391.HEIC",
     "dataset/random_date_raccoon/class_014__Colombia_Excelso/PXL_20261018_041117629.jpg",
+}
+# Removed from the dataset by the owner on 2026-11-29, a mistake in ML-38's intake (ML-38 D10).
+REMOVED = {
+    "dataset/random_date_raccoon/class_005__Guatemala_Tata/20261127_182139_G8441_Guatemala.JPG",
 }
 BACKGROUND_FALLBACKS = {
     "dataset/2026-09-24__oneplus/class_011__Peru_Minca/PXL_20260924_174814080.jpg",       # white surface
@@ -247,6 +263,7 @@ def exclusions() -> list[dict]:
     rows += ml31_exclusions()
     rows += ml35_exclusions()
     rows += ml36_exclusions()
+    rows += ml38_exclusions()
     for it in its:
         declined = dec[it["item"]]["decision"] == "decline"
         if it["path"] in BACKGROUND_FALLBACKS:
@@ -259,7 +276,8 @@ def exclusions() -> list[dict]:
         rows.append({"session": session, "class_folder": class_folder, "file": file, "reason": reason})
     readmitted = {r["path"] for f in (ML9_DECISIONS, REREVIEW_DECISIONS)
                   for r in last_decisions(f).values() if r["decision"] == "accept"}
-    rows = [r for r in rows if f"dataset/{r['session']}/{r['class_folder']}/{r['file']}" not in readmitted | MOVED_OUT]
+    gone = readmitted | MOVED_OUT | REMOVED
+    rows = [r for r in rows if f"dataset/{r['session']}/{r['class_folder']}/{r['file']}" not in gone]
     return sorted(present_names(rows), key=lambda r: (r["session"], r["class_folder"], r["file"]))
 
 
@@ -395,6 +413,14 @@ def ml36_exclusions() -> list[dict]:
     if len(dec) != ML36_ITEMS:
         raise ValueError(f"ML-36: {len(dec)} items judged, not all {ML36_ITEMS}")
     return declined_rows(list(dec.values()), lambda r: r["path"] in ML36_FALLBACKS)
+
+
+def ml38_exclusions() -> list[dict]:
+    """Ticket ML-38's declines (see the module docstring): every item of its review judged, two fallbacks."""
+    dec = last_decisions(ML38_DECISIONS)
+    if len(dec) != ML38_ITEMS:
+        raise ValueError(f"ML-38: {len(dec)} items judged, not all {ML38_ITEMS}")
+    return declined_rows(list(dec.values()), lambda r: r["path"] in ML38_FALLBACKS)
 
 
 def exclude() -> int:

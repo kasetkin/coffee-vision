@@ -15,7 +15,7 @@
     and ML-37's objects (D5). The first step that changes a number is P4's <code>seg_ml19_predict</code>.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; Q1 answered (D8), Q2 withdrawn (D7 amended); P1&ndash;P5 done 2026-11-28 (ML-39 opened by D6); D9 drops D6's ground-truth test; P6&ndash;P7 done 2026-11-29 (the review, D10's removal, the declines applied); P8: git pushed 2026-11-29, the DVC push later at night (the owner)</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0038_ticket_intake_2026_11_28.html"><code>ml-0038_ticket_intake_2026_11_28.html</code></a> (ML-38)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -86,7 +86,7 @@
 
   <h2>3. P1 &mdash; Branch and the renames</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: no tracked file changed, recorded in <code>1854c50</code>; the OOD pair on local time, not D3's UTC names (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D3 decided</span></span></div>
   </div>
   <p>The files are renamed in the working tree before anything records them. The segmenter positive keeps
@@ -106,13 +106,13 @@
 
   <h2>4. P2 &mdash; Strip, manifests and DVC</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>1854c50</code>; the OOD pair's manifest rows and README entry added (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <ol class="tasks">
     <li><span class="box"></span><span><code>strip_metadata</code> on the four folders (the photos already in the
       manifest left alone): every check passing, 144 rows in <code>labels/ml3/strip_manifest.csv</code>; the gain
-      maps and the DNGs' RAW previews kept.</span></li>
+      maps kept, the Pixel DNGs' IFD0 preview removed as on every earlier Pixel DNG (the owner, 2026-11-29).</span></li>
     <li><span class="box"></span><span>A second look (exiftool, all groups) on every stripped file: no deny-listed
       tag; a second <code>--dry-run</code> finds each folder clean.</span></li>
     <li><span class="box"></span><span>The <code>segmenter_positives</code> manifest row (batch
@@ -126,7 +126,7 @@
 
   <h2>5. P3 &mdash; The segmenter dataset</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>4e2598e</code>; 1,865 &rarr; 2,011, nothing moved or dropped</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <ol class="tasks">
@@ -140,7 +140,7 @@
 
   <h2>6. P4 &mdash; The store re-run</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>1c7e182</code>; every earlier output byte-identical but <code>seg_ml19_predict</code>'s (D4)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <p>One stage at a time by <code>dvc repro -s</code>, the stages <code>dvc status</code> names and no other:
@@ -159,7 +159,7 @@
 
   <h2>7. P5 &mdash; D6: the earlier test masks</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-28: <code>9ba0c7c</code>; D6's bound crossed by one mask, ML-39 opened; the ground-truth part dropped (D9)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P4, Q1 (answered)</span></div>
   </div>
   <p>The 473 earlier test masks before (<code>dvc.lock</code> at <code>88e5b49</code>, from the cache) and after
@@ -177,7 +177,7 @@
 
   <h2>8. P6 &mdash; Checks and the crop review <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-29: the owner's review of all 140, two declines (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
   </div>
   <ol class="tasks">
@@ -193,7 +193,7 @@
 
   <h2>9. P7 &mdash; The review applied</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-11-29: one decline applied, the other photo removed from the dataset (ticket D10)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P6</span></div>
   </div>
   <ol class="tasks">
@@ -208,7 +208,7 @@
 
   <h2>10. P8 &mdash; The push (D5) <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-11-29: the branch pushed to git at the owner's word; the DVC push waits for the owner's night-time run</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P7</span></div>
   </div>
   <p>Read <code>docs/agents/dvc.md</code> first. One push, by explicit targets: this batch's and ML-37's
@@ -253,6 +253,96 @@
     <div><div class="when">2026-11-28</div>The owner answered Q1 as recommended (<code>pass17</code>, the ticket's
       D8) and amended D7: every new photo reviewed one by one, no twins side by side, so Q2 is withdrawn and P6
       changes no code. Nothing blocks P1. Not implemented.</div>
+    <div><div class="when">2026-11-28</div>P1 done on branch <code>ml38-intake-2026-11-28</code>. The folders still
+      held exactly the 144 files (the ticket's scan re-run). The 17 same-stem JPEGs renamed
+      <code>&lt;date&gt;_&lt;time&gt;-jpg_&lt;rest&gt;</code> (D1). The OOD pair: D3 chose the folder's convention, but
+      its names, <code>20261125_140057_&hellip;</code>, take the time from the Pixel's <code>PXL_</code> name, which
+      is UTC. The folder's convention is local time: its 13 earlier <code>PXL_</code> renames
+      (<code>labels/photo_renames.csv</code>) all moved +5 h, and this pair's EXIF time is 19:00:57. So it is
+      <code>20261125_190057_Pixel_9_Pro_ood_negative.dng</code> and
+      <code>20261125_190057-jpg_Pixel_9_Pro_ood_negative.jpg</code>, set before the first commit (the strip
+      manifest's two paths followed; a re-run of the strip finds every recorded hash). No two photos of the four
+      folders share a stem; the 144 files' sha256 unchanged by the renames.</div>
+    <div><div class="when">2026-11-28</div>P2 done. <code>strip_metadata --jobs 8</code> on the four folders: 144
+      stripped, 0 failing, 144 manifest rows (3,785 &rarr; 3,929); the tag counts are the dry run's. A second look
+      (exiftool <code>-a -G0:1 -ee -u</code>, every file) finds no deny-listed tag, and a second
+      <code>--dry-run</code> finds all 144 clean. The 70 gain maps kept. Not as P2's first line said: the 34 Pixel
+      DNGs' IFD0 preview <em>is</em> removed (it is deny-listed and exiftool can delete it from a DNG; the
+      tool's note is about what it cannot remove), as on every earlier Pixel DNG. Not in this plan, added from
+      the precedent of every earlier batch (<code>dataset/ood_negatives/README.md</code>: "a new negative goes into
+      <code>user_realworld/</code> with a manifest row"): the OOD pair's two rows in
+      <code>user_realworld.manifest.csv</code>, one group split by seed 20261128 (0.461: dev), and its README
+      paragraph. The segmenter positive's two rows (batch <code>2026-11-28</code>, origin not given, D2) and its
+      README entry. <code>dvc add</code> of the four folders, against HEAD's listings: random_date_raccoon 536
+      &rarr; 667, tasty_coffee 80 &rarr; 89, segmenter_positives 311 &rarr; 313, user_realworld 498 &rarr; 500;
+      none removed or changed. Not pushed.</div>
+    <div><div class="when">2026-11-28</div>P3 done. <code>seg_dataset build</code>: 1,865 &rarr; 2,011 photos, 146
+      added (the 140 pool photos of the two whole folders, the 2 segmenter positives, the pool draw's 2 to match them,
+      the 2 negatives); none moved or dropped. The new pool photos: train 85, validation 21, test 34; both
+      segmenter positives and both negatives in train; the draw's 2 in train. Every pair of new photos within 3 s of
+      each other, 35 (the 34 twins and tasty_coffee's 100409 and 100410), one group and one split.
+      <code>test_seg_dataset</code>'s pinned counts follow: 313 positives, 1,053 pool, 634 negatives, the draw
+      313.</div>
+    <div><div class="when">2026-11-28</div>P4 done (17:27&ndash;18:31 UTC), one stage at a time by <code>dvc repro
+      -s</code>, the stages <code>dvc status</code> named and no other: <code>canonicalize@</code> random_date_raccoon
+      (131 new, 536 kept), tasty_coffee (9, 80), segmenter_positives (2, 311) and ood_negatives (a full rebuild of 634:
+      its input is a folder of three <code>.dvc</code> files, whose listing DVC never caches, as in ML-28);
+      <code>segcrop@</code> random_date_raccoon and tasty_coffee (131 and 9 new); <code>seg_ml19_predict@xl0_v7r_s123</code>
+      (a full rebuild, 506 masks, D4); <code>merge_segpool</code>. None failing; <code>dvc status</code> up to date.
+      R1, every output against <code>dvc.lock</code> at <code>88e5b49</code>: 85 byte-identical; the four canonical
+      folders 144 added, none changed (ood_negatives' 632 rebuilt byte-identical); segcropped 279 added (140 crops,
+      138 masks, class 009's first report) and the pool 3,623 &rarr; 3,901 (the 278 crops and masks), with only their
+      reports and manifests changed besides; <code>seg_ml19_predict</code> 34 new masks and 286 of its 472 earlier
+      ones changed (P5). Two D18 fallbacks, no mask written, the crop the whole frame: class 005's
+      <code>20261125_180526_Galaxy_Z_Fold8_Ultra</code> (area 3&times;10<sup>&minus;6</sup>) and
+      <code>20261127_182139_G8441</code> (empty). Of the other 138 masks, 81 cover the whole frame (area at least
+      0.999), close shots of beans filling it; the least is 0.13.</div>
+    <div><div class="when">2026-11-28</div>The owner kept the OOD pair's local-time names (the ticket's D3, amended),
+      and, P5's ground truth having no photo (no label pass labels the test split), dropped D6's ground-truth test (the
+      ticket's D9, which supersedes D8): D6 is its per-mask bound alone.</div>
+    <div><div class="when">2026-11-28</div>P5 done: <code>analysis/ml38/p5_test_masks.py</code> &rarr;
+      <code>analysis/ml38/p5_report.txt</code> (checked first on identical sides: 472 of 472 byte-identical). The 472
+      earlier test masks (not 473: that count had <code>index.csv</code>): 186 byte-identical, median IoU 1.0000, none
+      turned empty or non-empty, 6 under 0.99, 1 under 0.8. That one is a negative,
+      <code>other_nuts_seeds_016</code>, IoU 0.666 at area 0.0058 &rarr; 0.0088, under serving's tiny-mask threshold
+      (0.0285) both times. D6 crossed: <a href="ml-0039_ticket_ml37_test_mask_change.html">ML-39</a> opened for the
+      owner's triage. The intake goes on.</div>
+    <div><div class="when">2026-11-28</div>P6: <code>scripts/check.sh --full</code> green (unittest 880 s, 1,342 tests).
+      A first run had failed one test, <code>test_head_augment</code>'s "nothing written outside the run dir", because
+      the review items were being written under <code>outputs/</code> at the same time; it passed alone, and the whole
+      suite was run again with nothing else running. The items: <code>p6_review_items.py --before 88e5b49 --new-only
+      --session random_date_raccoon --session tasty_coffee</code>, 140, one per new photo, each mask checked against the
+      stage's hash, in <code>outputs/intake_2026-11-28/review/</code>. Stopped for the owner's crop review.</div>
+    <div><div class="when">2026-11-28</div><code>/code-review</code> of P1&ndash;P6 (Standards and Spec), followed up
+      in <code>f8a2dec</code>: 286 earlier test masks changed, not 287 (P4's count had <code>index.csv</code>); the
+      ticket's lede and Blocked by follow D9; P5's report names D4's <code>68992d0</code>, whose <code>dvc.lock</code>
+      is <code>88e5b49</code>'s; the report's camera groups read the Model by exiftool, where Pillow had put 31 photos
+      it could not open (HEIC, CR3, JPEG XL, 200 MP) under "no EXIF model" silently; the two masks behind ML-39 looked
+      at side by side (ML-39's Activity). The OOD rows' <code>source_title</code>, flagged, follows the folder's rule
+      ("the name each photo arrived under"). Left for the owner: the DNG previews and the OOD pair's rows.</div>
+    <div><div class="when">2026-11-29</div>The owner: removing the DNG previews is fine. P2's first line and the
+      ticket's Section 2 corrected to say the preview is removed.</div>
+    <div><div class="when">2026-11-29</div>P6 done: the owner judged all 140 items one by one
+      (<code>labels/ml2/review/ml38_new_crops_2026-11-28.decisions.jsonl</code>, two items judged twice, the last
+      counting): 138 accepted, the two D18 fallbacks declined, <code>20261125_180526_Galaxy_Z_Fold8_Ultra</code> and
+      <code>20261127_182139_G8441</code>. The owner then removed the second from the dataset (ticket D10).</div>
+    <div><div class="when">2026-11-29</div>P7 done. D10: the photo deleted from
+      <code>dataset/random_date_raccoon</code> and <code>dvc add</code>ed (667 &rarr; 666); its entry dropped from
+      <code>labels/ml5/seg_dataset.yaml</code> by hand, the one exception to its append-only rule, for a photo listed
+      on this branch only (2,011 &rarr; 2,010; <code>seg_dataset build</code> after it adds nothing, pool 1,053
+      &rarr; 1,052 in <code>test_seg_dataset</code>). <code>analysis/ml3/mask_review.py</code> reads the review
+      (<code>ML38_FALLBACKS</code>, and <code>REMOVED</code>, which keeps the removed photo out of the file as
+      <code>MOVED_OUT</code> does); <code>exclude</code> adds the Fold8 Ultra fallback, "D18 fallback with
+      background" (57 &rarr; 58, <code>test_seg_parity</code> follows). <code>dvc repro -s</code> of
+      <code>canonicalize@random_date_raccoon</code>, <code>segcrop@random_date_raccoon</code>,
+      <code>seg_ml19_predict@xl0_v7r_s123</code> and <code>merge_segpool</code>; every output against the last
+      commit's, file by file: the store and the crops each lose only the removed photo's file (and segcrop its class
+      report and manifest), the test masks byte-identical (the photo was in train), the pool loses the two declined
+      crops and changes its manifest; 88 other outputs byte-identical. <code>dvc status</code> up to date.</div>
+    <div><div class="when">2026-11-29</div>P8 begun at the owner's word: "push commits to the Git, do not push anything
+      to the DVC. We will push to the DVC during nigh time later." The branch <code>ml38-intake-2026-11-28</code>
+      pushed to origin; nothing pushed to the DVC remote. Until it is, a clone of the branch cannot
+      <code>dvc pull</code> this batch's photos or the outputs of P4, P7 and ML-37.</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38 ticket</a>,
