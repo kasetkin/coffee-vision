@@ -19,12 +19,14 @@ views, code at 46ec14c) left dvc.yaml on 2026-10-21; they are in git history.
 
 Data (ML-6 D12, docs/adr/0018): nothing is cached, and nothing augmented is written. At the start of a run each
 training photo (train, neg_train) is checked against labels.csv's sha256, resized to the encoder's frame by
-SamResize's geometry (the long side to 512 for L0, 1024 for XL0, which the encoder's transform then leaves as it
-is) in 8 bits, unlike serving's float resize (TrainSet; ML-37 D18 (a)), and held in memory with
-its label at the same size (INTER_AREA, >= 0.5). Each sample is augmented when it is drawn, by seg_ft.augment
+serving's resize, model_io.sam_resize (the long side to 512 for L0, 1024 for XL0; float32 in [0, 1], no rounding),
+and held in memory as float16 (TrainSet; ML-40 D8, analysis/ml40/p4_precision.txt) with its label at the same size
+(INTER_AREA, >= 0.5). The augmentation takes the frame as float32 in [0, 1]; HueSaturationValue and
+ImageCompression return 8-bit steps on it, the others float. Each sample is augmented when it is drawn, by seg_ft.augment
 (albumentations transforms built by name, strictly by coffeecv.augment since ML-8 P2, seeded from the run's seed; a spatial transform moves the label with
 the photo, and a warp fills the label's exposed border with IGNORE), its label padded with IGNORE as SamPad pads
-the image, and encoded by the frozen encoder. The validation photos are not augmented: they are encoded once per
+the image, and encoded by the frozen encoder after the scaling and padding serving's model_io.sam_input applies
+(frame_input). The validation photos are not augmented: they are encoded once per
 run at full resolution, as at serving, and held in memory, so checkpoint selection is deterministic.
 
 Training (seg_ft in params.yaml): the image encoder and prompt encoder are frozen, the mask decoder trains. The
@@ -55,8 +57,8 @@ fresh). Epoch 0's selection is then the init's own, so a run that never beats it
 init's sha256 is in the fingerprint and the card; the card's base_weights stay the pretrained base it loads over.
 
 Out: models/seg/<name>.pt ({"mask_decoder", "base_weights_sha256", ...}) + .json (params with the pipeline,
-albumentations' version, label session and label-set hash, history, the chosen epoch, the epochs a run resumed
-at).
+albumentations' version, the training frames' precision, label session and label-set hash, history, the chosen
+epoch, the epochs a run resumed at).
 segment_beans.SegParams(weights=..., decoder=...) loads it over the pretrained weights it was fine-tuned from,
 which the card's base_weights names (segment_beans.decoder_base).
 """
@@ -89,9 +91,10 @@ MODEL_DIR = REPO_ROOT / "models" / "seg"
 RESUME_ROOT = REPO_ROOT / "outputs" / "seg_finetune"   # <name>/resume.pt, a run's slot (ML-13 P2); not a DVC output
 TOY_SUFFIX = "_toy"               # a toy run touches its own slot only
 # The fine-tune stages' code deps in dvc.yaml (a test holds them); the canonical modules since ML-19 P6 (photos are
-# read from the canonical store), first a dep of seg_ml16_finetune.
+# read from the canonical store), first a dep of seg_ml16_finetune; model_io since ML-40 P4 (TrainSet's frames are
+# its sam_resize), first a dep of seg_ml40_refine.
 CODE_DEPS = ("coffeecv/seg_finetune.py", "coffeecv/augment.py", "coffeecv/sam_loader.py", "coffeecv/canonical.py",
-             "coffeecv/canonical_store.py", "third_party/efficientvit/efficientvit")
+             "coffeecv/canonical_store.py", "coffeecv/model_io.py", "third_party/efficientvit/efficientvit")
 LOW = 256                         # the decoder's low-res logits
 PROMPT_FRAME = 1024               # SAM's prompt coordinates (model.image_size[0])
 IGNORE = 255
@@ -153,8 +156,8 @@ def compose_augment(spec, seed: int):
 
 
 class Augmenter:
-    """(photo HxWx3 uint8, label HxW uint8) -> the same, augmented by seg_ft.augment in a stream seeded by the
-    run's seed: a spatial transform moves the label with the photo, a pixel transform leaves it as it is.
+    """(photo HxWx3 float32 in [0, 1], label HxW uint8) -> the same, augmented by seg_ft.augment in a stream seeded
+    by the run's seed: a spatial transform moves the label with the photo, a pixel transform leaves it as it is.
 
     The stream's state, for a resume (ML-13 P2): albumentations 2.0.8 seeds the Compose and each transform in it,
     nested ones included, with a numpy and a Python generator of its own; `rng_state` holds every pair, in the
@@ -270,25 +273,17 @@ def load_pair(r: dict) -> tuple[np.ndarray, np.ndarray]:
     return rgb, mask
 
 
-def frame_resize_8_bit(rgb: np.ndarray, frame: int) -> np.ndarray:
-    """The photo with its long side at `frame` (SamResize's geometry), by PIL's bilinear on uint8: the resize serving
-    took before ML-37 D11 (b), kept for TrainSet (ML-37 D18 (a))."""
-    nh, nw = model_io.sam_preprocess_shape(*rgb.shape[:2], frame)
-    if (nh, nw) == rgb.shape[:2]:
-        return np.ascontiguousarray(rgb)
-    return np.asarray(Image.fromarray(rgb).resize((nw, nh), Image.BILINEAR))
+FRAME_DTYPE = np.float16          # TrainSet's frames in memory (ML-40 D8, analysis/ml40/p4_precision.txt)
 
 
 class TrainSet:
     """The training photos (train, neg_train) and their labels, loaded once and held in memory at the encoder's
-    frame; `pos` and `neg` index them. `sample` augments one as it is drawn. The encoder's input port
-    (model_io.sam_input) leaves a photo at the frame as it is, only scaled to [0, 1].
+    frame; `pos` and `neg` index them. `sample` augments one as it is drawn.
 
-    A departure from serving, kept on purpose (ML-37 D18 (a)): the photos are resized to the frame by PIL's 8-bit
-    bilinear and held as uint8, where serving's model_io.sam_resize gives float32 with no rounding (ML-37 D11 (b)).
-    The two differ by at most one level, the 8-bit rounding. Held as float32, pass17's 1,091 training photos would
-    take about 10.4 GB in memory against 2.6 GB. No fine-tune runs in ML-37 (D14); ML-33 settles the difference with
-    its own memory and its own run."""
+    Each frame is serving's resize, model_io.sam_resize (float32 in [0, 1], no rounding), held as float16 and
+    handed out as float32 (ML-40 D8): float16 rounds by at most 2^-12, 0.062 of a level, where the augmentation's
+    value transforms change a sample by a median 14.3 levels (analysis/ml40/p4_precision.txt). pass18's 1,210
+    training photos take about 5.8 GB so, against 11.5 GB in float32."""
 
     def __init__(self, rows: list[dict], frame: int):
         self.frame = frame
@@ -298,14 +293,15 @@ class TrainSet:
             if r["role"] not in TRAIN_ROLES:
                 continue
             rgb, mask = load_pair(r)
-            small = frame_resize_8_bit(rgb, frame)
+            small = model_io.sam_resize(rgb, frame).astype(FRAME_DTYPE)
             (self.pos if r["role"] == "train" else self.neg).append(len(self.items))
             self.items.append((small, label_at(mask, small.shape[:2]), whole_box(*rgb.shape[:2])))
 
     def sample(self, i: int, aug) -> tuple[np.ndarray, np.ndarray, torch.Tensor]:
-        """(photo at the frame, augmented by `aug` unless None; its label padded to frame x frame; the whole-image
-        box 1 x 4 in the prompt frame, the photo's own, which a spatial transform keeps)."""
+        """(photo at the frame, float32 in [0, 1], augmented by `aug` unless None; its label padded to frame x frame;
+        the whole-image box 1 x 4 in the prompt frame, the photo's own, which a spatial transform keeps)."""
         rgb, label, box = self.items[i]
+        rgb = rgb.astype(np.float32)
         if aug is not None:
             shape = rgb.shape
             rgb, label = aug(rgb, label)
@@ -319,6 +315,22 @@ class TrainSet:
 def encode(model, rgb: np.ndarray) -> torch.Tensor:
     """The frozen encoder's embedding (1 x 256 x 64 x 64) of a photo, as at serving (model_io.sam_input)."""
     return model.image_encoder(torch.from_numpy(model_io.sam_input(rgb, encoder_frame(model))[0]))
+
+
+def frame_input(frame01: np.ndarray, side: int) -> np.ndarray:
+    """A training frame (TrainSet.sample's photo: float32 in [0, 1], its long side at `side`) to the encoder's input,
+    float32 [1, 3, side, side]: scaled by SAM's mean and std and padded with zeros at the bottom and right, the
+    steps model_io.sam_input takes after its resize."""
+    ih, iw = frame01.shape[:2]
+    x = np.zeros((1, 3, side, side), dtype=np.float32)
+    x[0, :, :ih, :iw] = model_io._to_chw_normalised(frame01, model_io.SAM_MEAN, model_io.SAM_STD)
+    return x
+
+
+@torch.no_grad()
+def encode_frame(model, frame01: np.ndarray) -> torch.Tensor:
+    """The frozen encoder's embedding of a training frame (frame_input)."""
+    return model.image_encoder(torch.from_numpy(frame_input(frame01, encoder_frame(model))))
 
 
 class Selection:
@@ -570,7 +582,7 @@ def train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, i
             opt.zero_grad()
             for rgb, lab, box in samples:
                 lab = torch.from_numpy(lab)
-                emb = encode(model, rgb)
+                emb = encode_frame(model, rgb)
                 points = None
                 if with_points:
                     with torch.no_grad():
@@ -617,7 +629,7 @@ def write_model(res: dict, cfg: RunConfig, p: FtParams, labels: dict, name: str)
             "base_weights": p.weights, "base_weights_sha256": res["weights_sha256"], "init": res.get("init"),
             "sha256": hashlib.sha256(out.read_bytes()).hexdigest(), "seg_ft": asdict(p),
             "seg_prompt": cfg.seg_prompt, "seg_mask_select": cfg.seg_mask_select, "frame": res["frame"],
-            "albumentations": augment.version(),
+            "frame_precision": np.dtype(FRAME_DTYPE).name, "albumentations": augment.version(),
             "chosen": res["best"], "history": res["history"], "threads": torch.get_num_threads(),
             "resumed_at": res["resumed_at"]}
     out.with_suffix(".json").write_text(json.dumps(card, indent=2) + "\n")

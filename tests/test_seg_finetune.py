@@ -270,14 +270,26 @@ class Stream(unittest.TestCase):
         self.assertTrue((label[192:] == ft.IGNORE).all())
         np.testing.assert_allclose(box[0].numpy(), ft.whole_box(300, 400))
 
-    def test_the_photos_are_held_8_bit_by_pils_bilinear_unlike_servings_float_resize(self):
-        # ML-37 D18 (a): the fine-tune keeps a uint8 resize at the frame (about 2.6 GB for pass17's photos, against
-        # 10.4 GB in float32); serving's resize gives float (D11 (b)). The departure is ML-33's to settle.
-        from PIL import Image
+    def test_a_training_frame_is_servings_resize_within_float16s_rounding(self):
+        # ML-40 D8: held in float16 (analysis/ml40/p4_precision.txt), handed out as float32 in [0, 1]; serving's
+        # model_io.sam_resize is the reference. float16's spacing in [0.5, 1) is 2^-11, so it rounds by 2^-12 at most.
+        from coffeecv import model_io
         rgb, _, _ = self.data.sample(self.data.pos[0], aug=None)
-        photo = ft.load_pair(self.rows[0])[0]
-        self.assertEqual(rgb.dtype, np.uint8)
-        np.testing.assert_array_equal(rgb, np.asarray(Image.fromarray(photo).resize((256, 192), Image.BILINEAR)))
+        serving = model_io.sam_resize(ft.load_pair(self.rows[0])[0], 256)
+        self.assertEqual((rgb.dtype, rgb.shape), (np.float32, serving.shape))
+        self.assertLessEqual(float(np.abs(rgb - serving).max()), 2.0 ** -12)
+        self.assertGreater(float(np.abs(rgb * 255 - np.rint(rgb * 255)).max()), 0.1)   # not 8-bit steps
+
+    def test_a_training_frame_reaches_the_encoder_as_servings_input_within_float16s_rounding(self):
+        # The encoder's input port: the frame scaled by SAM's mean and std and padded with zeros at the bottom and
+        # right, as model_io.sam_input builds serving's; float16's 2^-12 over SAM's smallest std, 57.12 / 255.
+        from coffeecv import model_io
+        rgb, _, _ = self.data.sample(self.data.pos[0], aug=None)
+        serving, _ = model_io.sam_input(ft.load_pair(self.rows[0])[0], 256)
+        x = ft.frame_input(rgb, 256)
+        self.assertEqual((x.dtype, x.shape), (np.float32, serving.shape))
+        np.testing.assert_array_equal(x[..., 192:, :], 0)
+        self.assertLessEqual(float(np.abs(x - serving).max()), 2.0 ** -12 / (57.12 / 255) * 1.001)
 
     def test_a_transform_that_changes_the_photos_shape_is_refused(self):
         aug = ft.build_augment(one("Transpose"), seed=0)
@@ -503,6 +515,7 @@ class EntryPointAtToyScale:
             self.assertFalse([t for t in card["seg_ft"]["augment"] if "use" in t])
             self.assertEqual(card["history"][1]["point_steps"], 1)
             self.assertEqual(card["resumed_at"], [])
+            self.assertEqual(card["frame_precision"], "float16")       # ML-40 D8
 
 
 @real_data
