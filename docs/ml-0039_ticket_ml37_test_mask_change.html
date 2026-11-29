@@ -18,8 +18,8 @@
     after. Written 2026-11-28 from ML-38 P5's report; not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; not planned, not implemented</span></span></div>
-    <div class="field"><span class="k">Triage</span><span class="v mono">bug, needs-triage</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">2026-11-29 by the owner (D1 a): nothing to do, closed as recorded; written 2026-11-28; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">bug, wontfix</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Low</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Evaluation: segmenter masks</span></div>
     <div class="field"><span class="k">Component</span><span class="v"><code>seg_ml19_predict@xl0_v7r_s123</code>
@@ -100,13 +100,13 @@
         <td>(a) nothing: a speck under the tiny-mask threshold before and after, closed as recorded (b) look at the six
           masks under 0.99 side by side, the OnePlus positive first, then decide (c) a ticket of work on the segmenter's
           input under the linear store</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-11-29: "(a), close ML-39".</td></tr>
     </tbody>
   </table></div>
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>The owner's D1, and its outcome recorded here.</span></li>
+    <li><span class="box done"></span><span>The owner's D1, and its outcome recorded here.</span></li>
   </ul>
 
   <h2>Out of scope</h2>
@@ -128,6 +128,9 @@
       mask on that photo before and after, not a new shape. The per-camera table now reads each photo's Model by
       exiftool (HEIC, CR3, JPEG XL included); no camera's least IoU moved, none but OnePlus and the negatives under
       0.99. D1 open.</div>
+    <div><div class="when">2026-11-29</div>The owner decided D1 (a): nothing to do. The crossing mask is specks
+      on a negative under the tiny-mask threshold before and after, and the OnePlus positive's mask is the same poor
+      patchwork before and after. Closed by the owner as recorded.</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38</a> (D4, D6, D9),
