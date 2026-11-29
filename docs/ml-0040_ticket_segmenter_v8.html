@@ -14,7 +14,7 @@
     day; planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-29; D1&ndash;D13 decided 2026-11-29; planned (<a href="ml-0040_plan_segmenter_v8.html">plan</a>), not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-29; D1&ndash;D13 decided 2026-11-29; planned (<a href="ml-0040_plan_segmenter_v8.html">plan</a>, P1&ndash;P8, Q4 open), not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -61,8 +61,9 @@
       starts from a fine-tuned decoder (ML-16 D7); ML-16's refine ran at lr 2e-5.</li>
     <li><b>The training frame's precision</b> (ADR 0042, ML-37 D18 (a)): serving's <code>model_io.sam_resize</code>
       gives float32 with no rounding; the fine-tune's <code>frame_resize_8_bit</code> holds uint8. They differ by at most
-      one level. This machine has 13 GB of RAM, about 9 GB free: the training and validation frames take about 11.5 GB
-      in float32, about 5.8 GB in float16. The disk has 85 GB free.</li>
+      one level. This machine has 13 GB of RAM, about 9 GB free: the 1,210 training photos' frames take about 11.5 GB
+      in float32, about 5.8 GB in float16. Validation photos are already encoded through serving's float32 path and
+      held as embeddings (<code>seg_finetune.Selection</code>). The disk has 85 GB free.</li>
     <li><b>The tiny-mask threshold.</b> <code>seg_min_area_frac</code> 0.028521: half the smallest owner-accepted
       test-positive mask of XL0-v6 (ML-2 D18's rule; ML-13 D14), kept for XL0-v7 (ML-16 D9).</li>
     <li><b>The live classifier</b> (<a href="status.md">status.md</a>):
@@ -233,6 +234,11 @@
     <div><div class="when">2026-11-29</div>The owner answers the plan's Q1&ndash;Q3: D11 (test labels in their own
       session, test1), D12 (candidates as stage outputs in <code>models/seg/</code>), D13 (the classifier keeps its
       name). Not implemented.</div>
+    <div><div class="when">2026-11-29</div>The plan rewritten in full from a read of the code (8 findings, Q4 open: how
+      <code>xl0_v8</code> reaches serving under the classifier's old name, since serving reads its segmenter from the
+      card's <code>training_config</code>). Corrected here from it: D8's memory figures are the training photos alone;
+      validation is already encoded through serving's float32 path (<code>seg_finetune.Selection</code>), so D8's
+      "validation float32" holds today, with no 2.3 GB to hold. Not implemented.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_plan_segmenter_v8.html">plan</a>,
