@@ -117,15 +117,21 @@ def label_csv(rows: list[tuple[str, str]]) -> str:
                           for i, (status, split) in enumerate(rows))
 
 
+def toy_dataset(rows: list[tuple[str, str]], splits: dict[int, str] | None = None) -> list[dict]:
+    """seg_dataset.yaml's entries for `label_csv`'s photos, each in its row's split unless `splits` {i: split} moves it."""
+    return [{"path": f"dataset/x/p{i}.jpg", "sha256": f"{i:064x}", "source": "pool",
+             "split": (splits or {}).get(i, split), "group": f"p{i}"} for i, (_, split) in enumerate(rows)]
+
+
 class Roles(unittest.TestCase):
     """ML-5 D8, D14: training positives train, validation positives and negatives only choose the checkpoint."""
 
-    def rows(self, rows):
+    def rows(self, rows, dataset=None):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "s").mkdir()
             (Path(tmp) / "s" / "labels.csv").write_text(label_csv(rows))
             with mock.patch.object(ft, "LABELS_ROOT", Path(tmp)):
-                return ft.label_rows("s")
+                return ft.label_rows("s", toy_dataset(rows) if dataset is None else dataset)
 
     def test_roles_follow_status_and_split_and_drops_are_left_out(self):
         got = self.rows([("accepted", "train"), ("accepted", "validation"), ("negative", "train"),
@@ -137,6 +143,17 @@ class Roles(unittest.TestCase):
             self.rows([("accepted", "train"), ("pending", "train")])
         with self.assertRaisesRegex(ValueError, "outside training and validation"):
             self.rows([("accepted", "test")])
+
+    def test_a_row_whose_photo_the_dataset_puts_in_test_is_refused_by_name(self):
+        """ML-40 R2, D11: the dataset's split, by the photo's sha256, not the row's own column."""
+        rows = [("accepted", "train"), ("negative", "validation"), ("accepted", "validation")]
+        for i in range(3):
+            with self.subTest(moved=i), self.assertRaisesRegex(ValueError, f"in test: dataset/x/p{i}.jpg"):
+                self.rows(rows, toy_dataset(rows, {i: "test"}))
+
+    def test_a_row_the_dataset_no_longer_lists_reads_as_before(self):
+        rows = [("accepted", "train"), ("accepted", "validation")]
+        self.assertEqual([r["role"] for r in self.rows(rows, toy_dataset(rows)[:1])], ["train", "val"])
 
 
 def toy_rows(tmp: Path, specs) -> list[dict]:
