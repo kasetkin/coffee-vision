@@ -213,6 +213,20 @@ class LabelSession(SessionFixture):
         self.assertEqual(rows["negative__p3"]["status"], "negative")
         self.assertNotIn("pool__p4", rows)
 
+    def test_a_negative_whose_empty_label_was_never_prepared_is_pending(self):
+        # ML-40: `status` on pass17 after ML-38's intake wrote two new negatives as `negative`, with a mask path
+        # to a file `prepare` had never written; a reader of the labels then failed on the missing file
+        (self.mask_root / "pass1" / "neg" / "negative__p3.png").unlink()   # as a negative added after prepare
+        row = {r["id"]: r for r in self.session.labels()}["negative__p3"]
+        self.assertEqual((row["status"], row["mask"], row["mask_sha256"]), ("pending", "", ""))
+        rep = seg_review.report(self.session.labels(), rounds=3)
+        self.assertEqual((rep["photos"], rep["negatives"], rep["negatives_pending"]), (3, 1, 1))
+        self.assertNotIn("negative", rep["by_source"])
+        self.session.prepare(self.proposer, self.redrawer)   # a resume of `label` writes it
+        row = {r["id"]: r for r in self.session.labels()}["negative__p3"]
+        self.assertEqual(row["status"], "negative")
+        self.assertTrue(row["mask_sha256"])
+
     def test_round_1_shows_the_proposal_and_an_accept_makes_it_the_label(self):
         c = self.client()
         info = self.info(c, 0)

@@ -286,6 +286,15 @@
       hash equals xl0_v7r_s123's card (<code>43309744&hellip;</code>), pass17's with its 146 pending rows set aside is the
       same under the old and new code (<code>5bba0cda&hellip;</code>; as is, it still stops on the pending rows), and all 14
       session files open with their 1,034 positives. P3's commands as in &sect;5.</div>
+    <div><div class="when">2026-11-29</div>P1's augmented dump stopped on a pass17 negative with no mask file. Cause:
+      <code>seg_review status --session pass17</code>, run this morning after ML-38's intake, rewrote pass17's
+      <code>labels.csv</code> from today's dataset (1,505 rows against the 1,357 in DVC), and <code>labels()</code> wrote
+      the two negatives the dataset gained since <code>prepare</code> (<code>20261125_190057</code>, its JPEG and DNG) as
+      <code>negative</code> with a path to an empty label never written. At the owner's word pass17 is restored to its DVC
+      record (<code>dvc checkout</code>), and <code>labels()</code> now writes such a negative as <code>pending</code> with
+      no mask path; <code>report()</code> counts negatives by source. pass18 is unaffected: its <code>labels.csv</code>
+      is the same under the fix. The owner's pass18 checked: 1,034 of 1,034 accepted (888 carried, 146 new), every mask
+      present and matching its hash, no test photo.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,

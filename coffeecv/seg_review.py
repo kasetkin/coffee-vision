@@ -703,12 +703,16 @@ class LabelSession:
                         "reason": st.reason or "", "fence": row.get("fence", "") if acc else "",
                         "strokes": row.get("strokes", "") if acc else ""})
         for e in self.negatives:
+            # a negative the dataset gained after `prepare` has no empty label yet: pending, so no reader follows
+            # a path to a file never written (ML-40); a resume of `label` writes it
             f = self.mask_dir / "neg" / f"{e['id']}.png"
+            ok = f.exists()
             out.append({"id": e["id"], "path": e["path"], "photo_sha256": e["sha256"], "source": e["source"],
-                        "split": e["split"], "status": "negative", "round": "", "mask": rel(f),
-                        "mask_sha256": mask_sha256(np.array(Image.open(f)) > 0) if f.exists() else "",
-                        "include": "", "exclude": "", "reason": "D14: negative, empty label", "fence": "",
-                        "strokes": ""})
+                        "split": e["split"], "status": "negative" if ok else "pending", "round": "",
+                        "mask": rel(f) if ok else "", "mask_sha256": mask_sha256(np.array(Image.open(f)) > 0) if ok
+                        else "", "include": "", "exclude": "",
+                        "reason": "D14: negative, empty label" if ok else "negative: empty label not prepared",
+                        "fence": "", "strokes": ""})
         return out
 
     def write_labels(self) -> list[dict]:
@@ -1148,7 +1152,8 @@ def print_paired_report(rep: dict) -> None:
 def report(rows: list[dict], carried: set[str] = frozenset(), *, rounds: int) -> dict:
     """P7's report: accepted by round, dropped and why, per source. Labels `carried` (ids, ML-6 D3 (a)) count
     apart: as carried_r<k> per source and in `carried`, not in accepted_by_round, which counts this session's."""
-    pos = [r for r in rows if r["status"] != "negative"]
+    pos = [r for r in rows if r["source"] != "negative"]
+    negs = [r for r in rows if r["source"] == "negative"]
     new = [r for r in pos if r["id"] not in carried]
     by_round = Counter(int(r["round"]) for r in new if r["status"] == "accepted")
     by_source: dict[str, Counter] = {}
@@ -1156,7 +1161,8 @@ def report(rows: list[dict], carried: set[str] = frozenset(), *, rounds: int) ->
         kind = "carried" if r["id"] in carried else "accepted"
         by_source.setdefault(r["source"], Counter())[
             f"{kind}_r{r['round']}" if r["status"] == "accepted" else r["status"]] += 1
-    return {"photos": len(pos), "negatives": len(rows) - len(pos),
+    return {"photos": len(pos), "negatives": len(negs),
+            "negatives_pending": sum(r["status"] == "pending" for r in negs),
             "status": dict(Counter(r["status"] for r in pos)),
             "carried": len(pos) - len(new),
             "accepted_by_round": {f"r{k}": by_round.get(k, 0) for k in range(1, rounds + 1)},
@@ -1167,6 +1173,8 @@ def report(rows: list[dict], carried: set[str] = frozenset(), *, rounds: int) ->
 
 def print_report(rep: dict) -> None:
     print(f"{rep['photos']} positives + {rep['negatives']} negatives (empty labels)")
+    if rep.get("negatives_pending"):
+        print(f"  negatives without an empty label yet: {rep['negatives_pending']} (resume `label` to write them)")
     print(f"  status: {rep['status']}")
     if rep["carried"]:
         print(f"  carried from the earlier session: {rep['carried']}")
