@@ -7,7 +7,7 @@ tests/test_model_io.py:
     eval_patch       transforms.build_eval_transform: Resize, ToTensor and Normalize; the resize is eval_resize,
                      which the frozen head's augmented views share, and the normalisation eval_input
     sam_input        EfficientViT-SAM's transform (SamResize, ToTensor, Normalize, SamPad); sam_resize is SamResize's
-                     geometry
+                     geometry, sam_frame the resized photo padded, before Normalize (ML-40 D9)
     sam_box, sam_coords
                      SamPredictor.apply_boxes_torch and apply_coords_torch: the prompt scaled from the photo to
                      the resized frame
@@ -101,13 +101,23 @@ def sam_resize(rgb: np.ndarray, side: int) -> np.ndarray:
     return _resize_float(rgb, *sam_preprocess_shape(h, w, side))
 
 
+def sam_frame(rgb: np.ndarray, side: int) -> tuple[np.ndarray, tuple[int, int]]:
+    """(the model input before SAM's mean and standard deviation scaling, float32 side x side x 3 in [0, 1]; the
+    resized photo's (h, w) inside it): the photo resized (sam_resize) and padded with zeros at the bottom and right.
+    sam_input's first step, which ML-40's inspection folder writes out (D9)."""
+    small = sam_resize(rgb, side)
+    ih, iw = small.shape[:2]
+    frame = np.zeros((side, side, 3), dtype=np.float32)
+    frame[:ih, :iw] = small
+    return frame, (ih, iw)
+
+
 def sam_input(rgb: np.ndarray, side: int) -> tuple[np.ndarray, tuple[int, int]]:
-    """(the encoder's input, float32 [1, 3, side, side]; the resized photo's (h, w) inside it). The photo is resized
-    (sam_resize), normalised, and padded with zeros at the bottom and right."""
-    rgb = sam_resize(rgb, side)
-    ih, iw = rgb.shape[:2]
+    """(the encoder's input, float32 [1, 3, side, side]; the resized photo's (h, w) inside it): sam_frame, then
+    normalised; the padding stays zero, as SamPad pads after Normalize."""
+    frame, (ih, iw) = sam_frame(rgb, side)
     x = np.zeros((1, 3, side, side), dtype=np.float32)
-    x[0, :, :ih, :iw] = _to_chw_normalised(rgb, SAM_MEAN, SAM_STD)
+    x[0, :, :ih, :iw] = _to_chw_normalised(frame[:ih, :iw], SAM_MEAN, SAM_STD)
     return x, (ih, iw)
 
 

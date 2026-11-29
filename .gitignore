@@ -32,3 +32,5 @@ __pycache__/
 !/data/ml5_labels/*.dvc
 
 VERY_BIG_NEGATIVES/
+# ML-40's inspection folder (D9): the segmenter's model input as JPEG XL, for the owner's eyes only; not published, not in DVC.
+/tmp/ml40_seg_input/
