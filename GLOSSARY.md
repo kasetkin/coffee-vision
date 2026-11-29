@@ -58,6 +58,10 @@ _Avoid_: Normalization (of a photo), preprocessing, re-encoding (for the whole s
 The one 8-bit sRGB picture read back from a canonical photo, at the photo's full size. Both models start from it, in training and in serving alike, and the preview is made from it.
 _Avoid_: Model input (the resized picture a model takes), read-back (the step that makes it), thumbnail
 
+**Model input**:
+The picture a model actually takes, made from the model picture: for the segmenter, the model picture resized to the encoder's frame (its long side at 1,024 px) and padded to a square, before the scaling by mean and standard deviation; in training, that picture after its augmentation.
+_Avoid_: Model picture (the full-size picture it is made from), encoder's frame (on its own), preprocessed image
+
 **Preview**:
 The picture of their own photo that the visitor sees on the page while the answer arrives, before the country. It is the model picture shrunk to at most 1,024 px on its long side (never enlarged) and sent as an sRGB JPEG. The page draws the photo's bean region and crop box over it once the segmenter has found them. An API caller gets the same JPEG as the answer's first part. It shows what the models read, but no model ever reads it, and nothing in it is trusted back from the client.
 _Avoid_: Thumbnail (the preview's JPEG file, not the concept), model input, model picture (the full-size picture the preview is made from)

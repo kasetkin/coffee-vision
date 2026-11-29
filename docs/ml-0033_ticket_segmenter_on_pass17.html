@@ -12,7 +12,7 @@
     2026-11-17; the labels are done, the fine-tune is not decided or planned.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-17; pass17 labelled and in DVC; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">2026-11-29 by the owner: superseded by <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (its D1), which answers D2&ndash;D4 and the 8-bit frame; written 2026-11-17; pass17 labelled and in DVC; not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -155,6 +155,7 @@
       (<code>frame_resize_8_bit</code>, about 2.6 GB in memory for pass17 against 10.4 GB in float32). The two differ by
       at most one level. Choose with this ticket's own memory and run: keep the departure, or hold float16 at the frame
       (about 5.2 GB), converted to float32 per sample.</div>
+    <div><div class="when">2026-11-29</div>Closed by the owner, superseded by <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (ML-40 D1). D1 is moot (ML-29 closed); D2&ndash;D4 and the 8-bit frame are answered by ML-40 D2, D5&ndash;D8. The 146 positives added since pass17 and the test positives get labels in ML-40 (D4).</div>
   </div>
 
   <footer>Related: <a href="ml-0023_ticket_segmenter_misses_green.html">ML-23</a> (superseded),

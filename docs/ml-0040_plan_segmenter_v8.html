@@ -1,0 +1,198 @@
+<title>Implementation plan: segmenter XL0-v8</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · ML-40 · coffee-vision · implementation</div>
+  <h1>Implementation plan: segmenter XL0-v8</h1>
+  <p class="lede">The order of work for <a href="ml-0040_ticket_segmenter_v8.html">ticket ML-40</a>. The inspection folder
+    goes first, since it needs no labels and the owner can look at it while judging; then the tooling for a session with
+    test labels, the owner's pass18, the frame precision, three fine-tunes, the comparison, and the release. Nothing
+    before P5 changes a model; the first number that changes is a candidate's validation score.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-29; Q1&ndash;Q3 answered 2026-11-29 (ticket D11&ndash;D13); not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0040_ticket_segmenter_v8.html"><code>ml-0040_ticket_segmenter_v8.html</code></a> (ML-40)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-11-29</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>4f2b800</code>, not from the ticket alone. Four things the ticket does not
+      cover turned up. They are folded in below, and the ones that need a decision are Q1&ndash;Q3 (§2).</p>
+    <ol>
+      <li><b>Sessions cannot hold test labels.</b> <code>seg_review.LABEL_SPLITS = ("train", "validation")</code>, and
+        <code>seg_finetune</code> reads every label a session has. D4 needs both changed, with a guard against R2
+        (P2, Q1).</li>
+      <li><b>Candidates land in <code>models/seg/</code>.</b> The fine-tune stages write
+        <code>models/seg/${key}.pt</code> and its card, as <code>xl0_v7_s42</code> was kept beside the adopted
+        <code>xl0_v7r_s123</code>. D5 names only the adopted one (Q2).</li>
+      <li><b>A release is keyed by the classifier's name.</b> <code>litert_export</code>'s <code>foreach</code> pairs a
+        classifier with its segmenter (<code>dino3b16_segxl0v7r_country_aug8_ml27_s42: {seg: xl0_v7r_s123}</code>), and
+        the names carry the segmenter (<code>segxl0v7r</code>). Today's classifier with <code>xl0_v8</code> needs an
+        entry and a name (Q3).</li>
+      <li><b>The augmented draws depend on the frame precision.</b> P1's draws come from today's uint8 frames; if P4
+        changes the precision, P1's <code>augmented/</code> is re-made from the new path (folded into P4).</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 and P2 are tools that change no output. P3 is the owner's and the longest. P4 changes the fine-tune's input
+    and is proven at toy scale before P5's runs. P6 is the owner's decision, and P7 happens only if the owner adopts.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The inspection folder (D9)</td><td>local</td><td>no: files in <code>tmp/</code></td></tr>
+      <tr><td class="id">P2</td><td>A session with test labels; the fine-tune refuses test photos</td><td>local</td><td>no: tests</td></tr>
+      <tr><td class="id">P3</td><td>pass18 <span class="pill sm open">stop</span></td><td>owner</td><td>labels</td></tr>
+      <tr><td class="id">P4</td><td>The training frame's precision (D8)</td><td>local</td><td>no model yet: a measurement</td></tr>
+      <tr><td class="id">P5</td><td>Three fine-tunes (D5)</td><td>local, about a day</td><td>yes: candidates</td></tr>
+      <tr><td class="id">P6</td><td>Comparison, threshold, classifier check <span class="pill sm open">stop</span></td><td>local, owner</td><td>yes: the report</td></tr>
+      <tr><td class="id">P7</td><td><code>xl0_v8</code> named, converted, released</td><td>local, inference host</td><td>yes: live crops</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>Each comes from the code or the data, not from the ticket's decisions. Each has a recommendation, which this plan
+    assumes until it is answered.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">Q1</td><td>Where do the test labels live? (a) In pass18 beside the training labels. (b) A session
+        of their own, <code>test1</code>, labelled with the same tool, never named by a fine-tune.</td>
+        <td><span class="pill sm ok">Answered</span> (b), 2026-11-29, "as recommended" (ticket D11). The fine-tune refuses a test photo by the dataset's split
+          either way. Two walls instead of one, and the test labels can be carried into later sessions for any later
+          segmenter.</td><td>P2</td></tr>
+      <tr><td class="id">Q2</td><td>The candidates' files: (a) the stages' outputs in <code>models/seg/</code>, as
+        <code>xl0_v7_s42</code> is, none of them in <code>NAMED_SEGMENTERS</code>; the adopted one copied to
+        <code>xl0_v8.pt</code> by its own stage. (b) Candidates outside <code>models/seg/</code>.</td>
+        <td><span class="pill sm ok">Answered</span> (a), 2026-11-29, "as recommended" (ticket D12): the existing stages unchanged, every candidate reproducible,
+          and only <code>xl0_v8</code> anywhere a model is chosen by name. In the grilling I said they would not be in
+          <code>models/seg/</code>; the code keeps them there.</td><td>P5</td></tr>
+      <tr><td class="id">Q3</td><td>The served pair's name: today's classifier with <code>xl0_v8</code>. (a)
+        <code>dino3b16_segxl0v8_country_aug8_ml37lin_s123</code>, a copy of the classifier's files under a name that
+        says its segmenter, its card noting the head was fitted on v7r crops. (b) Keep the classifier's name and change
+        only its <code>seg</code>.</td>
+        <td><span class="pill sm ok">Answered</span> (b), 2026-11-29 (ticket D13): "Use the old name." The classifier keeps
+          <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>; only its <code>seg</code> changes to <code>xl0_v8</code>,
+          and its card and status.md say the name's <code>segxl0v7r</code> is the segmenter it was fitted on, not the one it serves with.</td><td>P7</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; The inspection folder</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p>A dump script in <code>analysis/ml40/</code> that calls the functions feeding the model, not copies of them:
+    <code>model_io.sam_input</code>'s resize and padding, stopped before the mean and standard deviation scaling, for
+    serving's frame; <code>seg_finetune</code>'s sample code, with its augmentation at seed 42, for the training draw.
+    Each is written as lossless 16-bit sRGB JPEG XL at effort 7.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Expose the pre-scaling frame from <code>sam_input</code> and the augmented sample from the fine-tune's set, without changing what either returns today.</span></li>
+    <li><span class="box"></span><span><code>tmp/ml40_seg_input/frame/&lt;split&gt;/&lt;stem&gt;.jxl</code> for all 2,010 photos; <code>tmp/ml40_seg_input/augmented/&lt;stem&gt;.jxl</code> for each training photo (1,210, negatives included).</span></li>
+    <li><span class="box"></span><span>Checks: a test that reading a dumped file back gives the in-memory frame within 1/131,070; <code>sam_input</code>'s output byte-identical before and after; a README in the folder saying what each file is.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; Test labels, and the fine-tune's wall</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1 answered</span></span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>seg_review label</code> takes the splits it labels from the session (by Q1), recorded in its <code>.session.json</code>.</span></li>
+    <li><span class="box"></span><span><code>seg_finetune</code> drops and names any photo whose split in <code>seg_dataset.yaml</code> is <code>test</code>, whatever the session holds.</span></li>
+    <li><span class="box"></span><span>Checks: a test with a session holding a test label, which the fine-tune refuses to train on; the full suite green.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; pass18 <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Start two sessions (D11): pass18, the training and validation splits, carrying pass17; and test1, the test split only. Proposer and redraw <code>xl0_v7r_s123</code>, seven rounds (ADR 0030).</span></li>
+    <li><span class="box"></span><span>Stop for the owner: judge the 146 training and validation positives and the 342 test positives.</span></li>
+    <li><span class="box"></span><span>Status counted, both sessions' labels added to DVC and pushed to the remote (<a href="agents/dvc.md">dvc.md</a>).</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; The training frame's precision</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">may run alongside P3</span></span></div>
+  </div>
+  <p>D8's rule: float16 if the median per-sample change the augmentation makes, spatial transforms aside, is at least
+    100 times float16's largest error against float32; float32 frames from disk otherwise. Validation frames float32
+    either way.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Measure on the training photos: float16's largest and mean error against <code>sam_resize</code>'s float32, in 8-bit levels; per sample, the mean change of the value transforms; the share of samples no value transform touches (about 3% expected). Report in <code>analysis/ml40/p4_precision.txt</code>.</span></li>
+    <li><span class="box"></span><span>Implement the chosen path in <code>seg_finetune.TrainSet</code>, its frames made by <code>sam_resize</code>; augmentation on float; note which transforms pass through 8 bits inside albumentations (<code>ImageCompression</code> expected).</span></li>
+    <li><span class="box"></span><span>If float32 frames on disk: amend ADR 0018 (unaugmented frames stored, augmented ones still never). Either way, amend ADR 0042's departure line.</span></li>
+    <li><span class="box"></span><span>Re-make P1's <code>augmented/</code> from the new path.</span></li>
+    <li><span class="box"></span><span>Checks: a toy-scale run (<code>CODING_STANDARDS.md</code>, "Proving a change"); peak memory under the machine's free RAM; validation frames equal serving's.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; Three fine-tunes</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3, P4</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>dvc.yaml</code> stages <code>xl0_v8_s42</code>, <code>xl0_v8_s123</code>, <code>xl0_v8_s7</code>: <code>--init models/seg/xl0_v7r_s123.pt --lr 2e-5</code>, pass18's training and validation labels, <code>seg_ft</code> otherwise unchanged.</span></li>
+    <li><span class="box"></span><span>Commit before each run (<a href="agents/experiments.md">experiments.md</a>); one run at a time.</span></li>
+    <li><span class="box"></span><span>Checks: each card records its init, lr, seed, precision and pipeline; the models and cards in DVC and pushed.</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; Comparison, threshold, classifier check <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Each candidate and <code>xl0_v7r_s123</code>: validation scores; test mIoU against test1's labels; empty masks on the test negatives and on ML-23's photos (ML-16's 11 D18 fallbacks and the Vietnam example).</span></li>
+    <li><span class="box"></span><span><code>seg_min_area_frac</code> by D7: half the smallest bean region in test1's labels; every figure at both the old and the new value.</span></li>
+    <li><span class="box"></span><span>The live classifier on the best candidate's crops of its test photos against <code>xl0_v7r_s123</code>'s, per class over its patches and photos, and the OOD probe's refusals on the segmenter test split; no refit.</span></li>
+    <li><span class="box"></span><span>Paired pages of every test photo whose two masks differ beyond a set IoU, for the owner.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: adopt one candidate as <code>xl0_v8</code>, or none.</span></li>
+  </ol>
+
+  <h2>9. P7 &mdash; <code>xl0_v8</code> named, converted, released</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P6</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>models/seg/xl0_v8.pt</code> and its card; <code>xl0_v8</code> in <code>NAMED_SEGMENTERS</code>; <code>params.yaml</code> <code>seg_decoder</code>, its hash and <code>seg_min_area_frac</code>.</span></li>
+    <li><span class="box"></span><span><code>litert_export</code>: <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>'s <code>seg</code> set to <code>xl0_v8</code> (D13), its card noting the pair; converted, through D7's bars (ADR 0020); pushed and verified.</span></li>
+    <li><span class="box"></span><span>Release by <a href="agents/deploy.md">deploy.md</a>; <a href="status.md">status.md</a> updated, its known weakness re-measured.</span></li>
+  </ol>
+
+  <h2>10. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: the dump equals the model's input within 16-bit rounding; nothing in <code>tmp/</code> tracked by git or DVC.</span></li>
+    <li><span class="box"></span><span>P2: the fine-tune refuses test photos.</span></li>
+    <li><span class="box"></span><span>P4: the measurement recorded, the toy run passes.</span></li>
+    <li><span class="box"></span><span>P7: the deploy's fixtures pass on the release.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope".</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-11-29</div>Claude reads ticket ML-40 at <code>4f2b800</code> and writes this plan. Four
+      findings not in the ticket; Q1&ndash;Q3 open for the owner. Not implemented.</div>
+    <div><div class="when">2026-11-29</div>The owner answers Q1 (b) and Q2 (a), as recommended, and Q3 (b): "Use the old
+      name." Recorded in the ticket as D11&ndash;D13; P3, P5 and P7 updated.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,
+    <a href="ml-0033_ticket_segmenter_on_pass17.html">ML-33</a>, <code>coffeecv/seg_review.py</code>,
+    <code>coffeecv/seg_finetune.py</code>, <code>coffeecv/model_io.py</code>, <code>dvc.yaml</code>.</footer>
+</main>

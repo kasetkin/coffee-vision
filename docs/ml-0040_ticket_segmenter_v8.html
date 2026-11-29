@@ -1,0 +1,246 @@
+<title>Segmenter XL0-v8: the owner's fixes of every unfixed mask, a decoder refined from xl0_v7r_s123, the classifier kept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket ML-40 · coffee-vision · segmenter</div>
+  <h1>The segmenter retrained as <code>xl0_v8</code> on the owner's fixed masks, and served with today's classifier</h1>
+  <p class="lede">The owner asked for the segmenter alone to be retrained: first every mask the owner has not fixed yet
+    gets fixed, then a new decoder is refined from the live one, <code>xl0_v7r_s123</code>, and the one adopted is named
+    <code>xl0_v8</code>. The classifier stays as it is, by the owner's choice. A folder of the segmenter's model input,
+    as JPEG XL, lets the owner see exactly what the model is fed. This ticket supersedes
+    <a href="ml-0033_ticket_segmenter_on_pass17.html">ML-33</a>. Written 2026-11-29, with D1&ndash;D13 decided the same
+    day; planned, not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-29; D1&ndash;D13 decided 2026-11-29; planned (<a href="ml-0040_plan_segmenter_v8.html">plan</a>), not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
+    <div class="field"><span class="k">Component</span><span class="v"><code>coffeecv/seg_review.py</code> (a session with test labels), <code>coffeecv/seg_finetune.py</code> (training-frame precision, the input dump), <code>coffeecv/model_io.py</code>, <code>coffeecv/segment_beans.py</code> (<code>NAMED_SEGMENTERS</code>), <code>labels/ml5/pass18.*</code>, <code>labels/ml5/test1.*</code>, <code>data/ml5_labels/pass18</code>, <code>data/ml5_labels/test1</code>, <code>dvc.yaml</code> (the fine-tune stages, <code>litert_export</code>), <code>params.yaml</code> (<code>seg_decoder</code>, <code>seg_min_area_frac</code>), <code>tmp/ml40_seg_input/</code> (not published), the release</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, every label verdict, the adoption)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-11-29</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">At the release step only, if the owner adopts <code>xl0_v8</code>: the live site's segmenter changes, so every visitor's crop changes; the classifier and its OOD probe stay the same weights (D3).</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">ML-29 and ML-37, which held ML-33 back, are Closed</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-11-29.</strong> "Create new ML ticket for Segmentation model retraining. In this
+      ticket we will retrain ONLY segmentation model and keep classifier as it is now. This is my choice. First of all,
+      I want to fix all new masks that does not have fixes. Then we will train new [decoder] from saved checkpoint
+      (previous version). Name new variant "v8". Also I want you to generate new folder with temporary artifacts:
+      segmentation model input saved as JPEG XL (other parameters as in canonical photos). I will check this files to
+      see myself what exactly we are feeding into the model."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Today the live segmenter is <code>xl0_v7r_s123</code> (ML-16), a decoder fine-tuned on pass16 over the frozen
+    pretrained XL0 encoder (ADR 0015). Since pass17, 146 training and validation positives have arrived with no owner
+    label (the intakes ML-35, ML-36, ML-38), and no test positive has ever had one: test masks were only judged in
+    paired sessions. After this ticket, every one of those has a label the owner accepted (pass18 for training and validation, test1 for the test split, D11), three decoders are
+    refined from <code>xl0_v7r_s123</code> on them, and the owner compares the best against <code>xl0_v7r_s123</code>.
+    If the owner adopts it, it is named <code>xl0_v8</code> and served with today's classifier, after a check that the
+    classifier does as well on its crops.</p>
+  <p>The parts, in order (D10): the inspection folder of model inputs (D9); pass18 and test1 (D4, D11); the training-frame precision
+    (D8); the fine-tunes (D2, D5); the comparison and the tiny-mask threshold (D6, D7); the classifier check (D3); the
+    name, the LiteRT conversion and the release.</p>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><b>The segmenter dataset</b> (<code>labels/ml5/seg_dataset.yaml</code>, 2,010 photos after ML-38): train 632
+      pool, 189 segmenter positives, 7 internet positives, 382 negatives; validation 158, 47, 1, 88; test 262, 77, 3,
+      164. That is 1,034 train and validation positives and 342 test positives.</li>
+    <li><b>pass17</b> (<code>seg_review status --session pass17</code>, 2026-11-29): 888 of the 1,034 accepted, 146
+      pending (144 pool, 2 segmenter positives). Sessions label only <code>LABEL_SPLITS = ("train",
+      "validation")</code> (<code>coffeecv/seg_review.py</code>); the test split's masks were judged as pairs of two
+      models' masks (<code>labels/ml5/*_test.paired.jsonl</code>), never labelled.</li>
+    <li><b>What is fine-tuned.</b> The mask decoder only; the image and prompt encoders are frozen (ADR 0015,
+      <code>params.yaml</code> <code>seg_ft</code>). <code>seg_finetune train --init models/seg/&lt;model&gt;.pt</code>
+      starts from a fine-tuned decoder (ML-16 D7); ML-16's refine ran at lr 2e-5.</li>
+    <li><b>The training frame's precision</b> (ADR 0042, ML-37 D18 (a)): serving's <code>model_io.sam_resize</code>
+      gives float32 with no rounding; the fine-tune's <code>frame_resize_8_bit</code> holds uint8. They differ by at most
+      one level. This machine has 13 GB of RAM, about 9 GB free: the training and validation frames take about 11.5 GB
+      in float32, about 5.8 GB in float16. The disk has 85 GB free.</li>
+    <li><b>The tiny-mask threshold.</b> <code>seg_min_area_frac</code> 0.028521: half the smallest owner-accepted
+      test-positive mask of XL0-v6 (ML-2 D18's rule; ML-13 D14), kept for XL0-v7 (ML-16 D9).</li>
+    <li><b>The live classifier</b> (<a href="status.md">status.md</a>):
+      <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code> (exp293), fitted on <code>xl0_v7r_s123</code>'s crops of
+      the store's linear canonical photos, with its OOD probe fitted on the same.</li>
+    <li><b>ML-33</b> (Open since 2026-11-17) asked the same questions with nothing decided: D1 (wait for ML-29, now
+      moot), D2 recipe, D3 selection, D4 threshold, and the 8-bit frame. D2&ndash;D8 below answer them.</li>
+    <li><b>The segmenter's model input</b> (GLOSSARY.md, "Model input"): the model picture resized to a long side of
+      1,024 px and padded with zeros to 1024&times;1024 (<code>model_io.sam_input</code>), then scaled by SAM's mean
+      and standard deviation; in training, that picture after <code>seg_ft.augment</code>.</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>146 training and validation positives have only <code>xl0_v7r_s123</code>'s unchecked masks.</li>
+        <li>No test positive has a label; a new segmenter can only be compared by pairs.</li>
+        <li>The fine-tune trains on 8-bit frames; serving reads float32.</li>
+        <li>Nobody has looked at the model input itself.</li>
+        <li>The live segmenter is <code>xl0_v7r_s123</code>.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>pass18: an owner-accepted label for all 1,034 training and validation positives; test1: for all 342 test
+          positives.</li>
+        <li>The tiny-mask threshold re-derived from the test labels (D7).</li>
+        <li>The training frames at the precision D8's measurement chose; validation's float32.</li>
+        <li><code>tmp/ml40_seg_input/</code> holds the model input of every dataset photo and one augmented draw of
+          each training photo (D9).</li>
+        <li>If the owner adopts it: <code>xl0_v8</code> live, with today's classifier.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The classifier and its OOD probe.</strong> The owner's choice (D3): same weights, no refit.</li>
+    <li><strong>The pool.</strong> <code>data/segcropped/pool</code> is not re-cropped (D3), so the classifier's training
+      data stays as it is.</li>
+    <li><strong>The encoders.</strong> Only the decoder trains (D2; ADR 0015).</li>
+    <li><strong>The fine-tune's recipe</strong> apart from the start point, the learning rate and the frame precision:
+      <code>seg_ft</code> as it is, the augmentation included.</li>
+    <li><strong>pass17's labels.</strong> Carried into pass18 as they are.</li>
+    <li><strong>The live site</strong>, until the owner adopts <code>xl0_v8</code>.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>The classifier serves on crops from a segmenter it never saw.</strong></td>
+        <td>It was fitted on <code>xl0_v7r_s123</code>'s crops, and the runbook (<a href="agents/experiments.md">experiments.md</a>,
+          "Changing the segmenter") refits it. Accepted by the owner (D3); measured before release by scoring the live
+          classifier on <code>xl0_v8</code>'s crops of its test photos against <code>xl0_v7r_s123</code>'s, and the
+          OOD probe's refusals on the same.</td></tr>
+      <tr><td class="id">R2</td><td><strong>Test labels leak into training.</strong></td>
+        <td>test1 is the first session with test labels, kept apart from pass18 and never named by a fine-tune (D11); the
+          fine-tune also refuses any test photo by the dataset's split, whatever the session holds, with a test that
+          proves it.</td></tr>
+      <tr><td class="id">R3</td><td><strong>pass18 is long.</strong></td>
+        <td>488 photos to judge (146 + 342); in pass17 no proposed mask was accepted at round 1. Nothing trains before
+          it is done; the inspection folder (D9) needs no labels and goes first.</td></tr>
+      <tr><td class="id">R4</td><td><strong>A refined decoder loses photos <code>xl0_v7r_s123</code> masked, or keeps its empty ones.</strong></td>
+        <td>ML-23's photos (ML-16's 11 D18 fallbacks and the Vietnam example) are counted in the comparison
+          (D6).</td></tr>
+      <tr><td class="id">R5</td><td><strong>One machine, 13 GB of RAM.</strong></td>
+        <td>Three runs of about 7&ndash;10 h each, one at a time. float32 training frames do not fit in RAM; D8 reads
+          them from disk if it picks float32.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>ML-40 and ML-33?</td>
+        <td>(a) ML-40 supersedes ML-33, which closes. (b) ML-40 is a phase of ML-33.</td>
+        <td>(a), 2026-11-29. ML-33's open questions are answered here (D2&ndash;D8).</td></tr>
+      <tr><td class="id">D2</td><td>What is trained, from where?</td>
+        <td>(a) The decoder, warm-started from <code>xl0_v7r_s123</code> (ML-33 D2 (b)). (b) The encoder too, against ADR 0015.</td>
+        <td>(a), 2026-11-29: "we train new decoder".</td></tr>
+      <tr><td class="id">D3</td><td>The classifier stays as it is: what happens to v8?</td>
+        <td>(a) Ship v8 with today's classifier, no re-crop. (b) Train and evaluate only. (c) (a), after scoring today's
+          classifier on v8's crops of its test photos against v7r's.</td>
+        <td>(c), 2026-11-29. The classifier is not refitted and the pool not re-cropped, by the owner's choice; a
+          recorded departure from experiments.md's follow-through.</td></tr>
+      <tr><td class="id">D4</td><td>Which masks are fixed?</td>
+        <td>(a) The 146 pending training and validation positives. (b) Those and the test positives.</td>
+        <td>(b), 2026-11-29: "both 146 train/val AND test positives gets fixes". In a session carrying pass17, judged
+          by the owner up to seven rounds (ADR 0030). No test positive had a label, so that is all 342.</td></tr>
+      <tr><td class="id">D5</td><td>Seeds and name?</td>
+        <td>(a) One run named <code>xl0_v8</code>. (b) Three seeds as candidates, the adopted one named <code>xl0_v8</code>.</td>
+        <td>(b), 2026-11-29. Seeds 42, 123, 7, each refined from <code>xl0_v7r_s123</code> at lr 2e-5 on pass18's
+          training and validation labels; candidates <code>xl0_v8_s42</code>, <code>xl0_v8_s123</code>,
+          <code>xl0_v8_s7</code>. Only the adopted one is <code>xl0_v8</code>, the one name in
+          <code>NAMED_SEGMENTERS</code>, <code>params.yaml</code> and serving.</td></tr>
+      <tr><td class="id">D6</td><td>How is v8 chosen against <code>xl0_v7r_s123</code>?</td>
+        <td>(a) Validation scores. (b) A blind paired session. (c) Validation scores, the empty masks on ML-23's photos,
+          and the owner's look at every test photo whose two masks differ.</td>
+        <td>(c), 2026-11-29; "the final call is mine": the owner decides whether it wins. With test1's labels the
+          comparison also gives test mIoU against them.</td></tr>
+      <tr><td class="id">D7</td><td><code>seg_min_area_frac</code>?</td>
+        <td>(a) Keep 0.028521. (b) Re-derive from v8's accepted test masks (the old rule). (c) Re-derive from the
+          test labels (test1, D11): half the smallest real bean region.</td>
+        <td>(c), 2026-11-29. A change of rule: the threshold describes the photos, not one model. The comparison reports
+          v8 at both values.</td></tr>
+      <tr><td class="id">D8</td><td>The training frame's precision (ML-37 D18 (a))?</td>
+        <td>(a) uint8, as now. (b) float16 in RAM. (c) float32, exact, from disk.</td>
+        <td>2026-11-29: the inference path's format if affordable, settled by measurement: float16 if the median
+          per-sample change the augmentation makes (spatial transforms aside) is at least 100 times float16's largest
+          error against float32, else float32 frames from disk. Validation frames are float32 either way (about 2.3 GB),
+          so checkpoint selection matches serving.</td></tr>
+      <tr><td class="id">D9</td><td>The inspection folder?</td>
+        <td>(a) The canonical photo's settings. (b) Lossless sRGB.</td>
+        <td>2026-11-29: lossless JPEG XL, sRGB, 16 bits (the float32 frame to within 1/131,070), effort 7, in
+          <code>tmp/ml40_seg_input/</code> (git-ignored, not in DVC): <code>frame/&lt;split&gt;/&lt;stem&gt;.jxl</code>,
+          the model input as serving builds it, padding included, for all 2,010 photos; and
+          <code>augmented/&lt;stem&gt;.jxl</code>, one draw of each training photo from the fine-tune's pipeline at seed
+          42. Written by the very functions that feed the model, before the mean and standard deviation scaling.</td></tr>
+      <tr><td class="id">D10</td><td>The order?</td>
+        <td>&mdash;</td>
+        <td>2026-11-29: the inspection folder; pass18 (owner); the precision; three fine-tunes; the comparison (owner);
+          if adopted, the name, the LiteRT conversion and the release.</td></tr>
+      <tr><td class="id">D11</td><td>Where do the test labels live? (plan Q1)</td>
+        <td>(a) In pass18 beside the training labels. (b) A session of their own, test1, never named by a fine-tune.</td>
+        <td>(b), 2026-11-29, as recommended. The fine-tune refuses test photos by the dataset's split besides.</td></tr>
+      <tr><td class="id">D12</td><td>The candidates' files? (plan Q2)</td>
+        <td>(a) The stages' outputs in <code>models/seg/</code>, as <code>xl0_v7_s42</code>, none named; the adopted one
+          copied to <code>xl0_v8.pt</code>. (b) Outside <code>models/seg/</code>.</td>
+        <td>(a), 2026-11-29, as recommended. Only <code>xl0_v8</code> is anywhere a model is chosen by name.</td></tr>
+      <tr><td class="id">D13</td><td>The served pair's name? (plan Q3)</td>
+        <td>(a) A new name saying the segmenter. (b) The classifier's own name, its <code>seg</code> changed.</td>
+        <td>(b), 2026-11-29: "Use the old name." <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code> serves with
+          <code>xl0_v8</code>; its <code>segxl0v7r</code> names the segmenter the head was fitted on, which its card
+          and status.md say.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>ML-33 closed as superseded by ML-40.</span></li>
+    <li><span class="box"></span><span><code>tmp/ml40_seg_input/</code> written as D9 says, and shown by a check to equal the model's input (16-bit rounding aside).</span></li>
+    <li><span class="box"></span><span>pass18: all 1,034 training and validation positives, and test1: all 342 test positives, accepted by the owner; in DVC and on the remote. The fine-tune refuses test photos, proven by a test.</span></li>
+    <li><span class="box"></span><span>D8's measurement recorded, and the fine-tune training at the precision it chose.</span></li>
+    <li><span class="box"></span><span>Three candidates as recorded <code>dvc.yaml</code> stages, with their cards.</span></li>
+    <li><span class="box"></span><span>The comparison by D6, the threshold by D7, and the classifier check by D3, written up; the owner's decision recorded.</span></li>
+    <li><span class="box"></span><span>If adopted: <code>xl0_v8</code> named, set in <code>params.yaml</code>, converted and through D7's bars (ADR 0020), released, and <a href="status.md">status.md</a> updated.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Refitting the classifier or its OOD probe, and re-cropping the pool (D3).</li>
+    <li>Training the encoder (D2).</li>
+    <li>Photos added after pass18 starts: they wait for the next session.</li>
+    <li>The front's canonicalization settings (ADR 0036).</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-11-29</div>Ticket written at the owner's ask, after a grilling session that settled
+      D1&ndash;D10, from <code>seg_review status --session pass17</code>, <code>seg_dataset.yaml</code>, ML-33, ML-16,
+      ADR 0015, 0018 and 0042, and <code>params.yaml</code>. GLOSSARY.md gains "Model input". ML-33 closed, superseded
+      (D1). Planned; not implemented.</div>
+    <div><div class="when">2026-11-29</div>The owner answers the plan's Q1&ndash;Q3: D11 (test labels in their own
+      session, test1), D12 (candidates as stage outputs in <code>models/seg/</code>), D13 (the classifier keeps its
+      name). Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0040_plan_segmenter_v8.html">plan</a>,
+    <a href="ml-0033_ticket_segmenter_on_pass17.html">ML-33</a> (superseded),
+    <a href="ml-0016_ticket_next_training_session.html">ML-16</a> (D7, D8, D9),
+    <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a> (D18),
+    <a href="adr/0015-xl0-segmenter-owner-judged-labels.md">ADR 0015</a>,
+    <a href="adr/0018-segmenter-fine-tunes-augment-on-the-fly.md">ADR 0018</a>,
+    <a href="adr/0042-the-canonical-photo-is-linear-light-read-back-once.md">ADR 0042</a>,
+    <a href="agents/experiments.md">experiments.md</a>.</footer>
+</main>
