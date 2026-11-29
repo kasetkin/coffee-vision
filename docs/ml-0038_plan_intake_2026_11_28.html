@@ -112,7 +112,7 @@
   <ol class="tasks">
     <li><span class="box"></span><span><code>strip_metadata</code> on the four folders (the photos already in the
       manifest left alone): every check passing, 144 rows in <code>labels/ml3/strip_manifest.csv</code>; the gain
-      maps and the DNGs' RAW previews kept.</span></li>
+      maps kept, the Pixel DNGs' IFD0 preview removed as on every earlier Pixel DNG (the owner, 2026-11-29).</span></li>
     <li><span class="box"></span><span>A second look (exiftool, all groups) on every stripped file: no deny-listed
       tag; a second <code>--dry-run</code> finds each folder clean.</span></li>
     <li><span class="box"></span><span>The <code>segmenter_positives</code> manifest row (batch
@@ -320,6 +320,8 @@
       it could not open (HEIC, CR3, JPEG XL, 200 MP) under "no EXIF model" silently; the two masks behind ML-39 looked
       at side by side (ML-39's Activity). The OOD rows' <code>source_title</code>, flagged, follows the folder's rule
       ("the name each photo arrived under"). Left for the owner: the DNG previews and the OOD pair's rows.</div>
+    <div><div class="when">2026-11-29</div>The owner: removing the DNG previews is fine. P2's first line and the
+      ticket's Section 2 corrected to say the preview is removed.</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38 ticket</a>,

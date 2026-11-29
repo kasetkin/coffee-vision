@@ -94,7 +94,8 @@
     <li>Google's HDR+ maker note in extended XMP (58 <code>XMP-GCamera</code> and 58 <code>XMP-xmpNote</code>).</li>
     <li>34 IFD0 tags.</li>
   </ul>
-  <p>The 34 DNGs' RAW previews stay (owner, 2026-10-05).</p>
+  <p>The 34 Pixel DNGs' IFD0 preview is removed, as on every earlier Pixel DNG (the owner, 2026-11-29; this line
+    first said they stay, from the owner's 2026-10-05 words).</p>
   <p><strong>The duplicate check</strong> (<code>find_duplicates</code>, threshold 0.97, look at 0.85; reports in
     <code>tmp/ml38_intake/dup/</code>). Each class's new photos were checked against every earlier photo of the class
     in <code>dataset/</code>: 249 for class 001, 118 for class 005, 90 for class 009, 231 for class 013. The segmenter
@@ -358,6 +359,8 @@
       one per new photo: <code>outputs/intake_2026-11-28/review/items.csv</code>. Waiting for the owner's review
       (<code>python -m coffeecv.review_masks --items outputs/intake_2026-11-28/review/items.csv --name
       ml38_new_crops_2026-11-28 --canonical</code>). Not pushed.</div>
+    <div><div class="when">2026-11-29</div>The owner: removing the DNG previews is fine, the spec fixed. Section 2's
+      line now says the Pixel DNGs' IFD0 preview is removed, as the strip did and as on every earlier Pixel DNG.</div>
   </div>
 
   <footer>Related: <a href="ml-0036_ticket_intake_2026_11_22.html">ML-36</a> and
