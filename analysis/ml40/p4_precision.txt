@@ -1,0 +1,22 @@
+ML-40 P4 (D8): the training frame's precision. Written by analysis/ml40/p4_precision.py.
+photos: 1093 training photos of pass17 (train split, accepted or negative), canonical photos read as the models read them, resized to 1024 by model_io.sam_resize (float32)
+albumentations 2.0.8, numpy 2.5.3, python 3.12.16
+
+float16 against float32, in 8-bit levels, over every pixel of every frame:
+  largest error 0.062256   mean error 0.020065
+
+seg_ft.augment with its spatial transforms removed (HorizontalFlip, VerticalFlip, Affine), seed 42, one stream in labels.csv order; per sample, the mean absolute change over the photo's pixels, in levels:
+  median 14.2717   p10 4.8423  p25 8.4774  p75 21.3651  p90 29.3705   min 0.0000  max 63.7454
+  untouched by any value transform: 32 of 1093 (2.9%)
+
+value transforms that return 8-bit steps on float input (each alone at p 1 on the first 3 frames; largest distance from the 1/255 grid, in levels; input's own: 0.500, 0.500, 0.500):
+  ColorJitter          0.5000, 0.5000, 0.5000   float
+  PlanckianJitter      0.5000, 0.5000, 0.5000   float
+  HueSaturationValue   0.0000, 0.0000, 0.0000   8-bit steps
+  RandomGamma          0.5000, 0.5000, 0.5000   float
+  ImageCompression     0.0000, 0.0000, 0.0000   8-bit steps
+  MotionBlur           0.5000, 0.5000, 0.5000   float
+  Defocus              0.5000, 0.5000, 0.5000   float
+  GaussNoise           0.5000, 0.5000, 0.5000   float
+
+D8's rule: float16 if the median change (14.2717 levels) >= 100 x float16's largest error (100 x 0.062256 = 6.2256 levels); else float32 from disk. 14.2717 >= 6.2256: float16 in RAM.

@@ -155,19 +155,19 @@
 
   <h2>6. P4 &mdash; The training frame's precision</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-11-29 on branch <code>ml40-segmenter-v8</code></span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-11-29 on branch <code>ml40-segmenter-v8</code>; 2026-11-29: the measurement, float16 chosen by D8's rule, and the code, tests and toy run done (<code>37abc5d</code>, <code>e270ecc</code>, on <code>ml40-p4-precision</code>); the re-make of <code>augmented/</code> waits for P3</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">the measurement runs beside P3; the folder's re-make waits for P3</span></span></div>
   </div>
   <p>D8: float16 if the median per-sample change the augmentation makes, spatial transforms aside, is at least 100 times
     float16's largest error against float32; float32 frames from disk otherwise. Validation is already float32 (finding
     3).</p>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>analysis/ml40/p4_precision.py</code> on pass17's training photos: float16's largest and mean error against <code>sam_resize</code>'s float32, in 8-bit levels; per sample, from the float32 frame, the mean absolute change of the pipeline with its spatial transforms removed, at the run's seed; the share of samples no value transform touched; which transforms return 8-bit steps on float input. Report <code>analysis/ml40/p4_precision.txt</code>, D8's rule applied in its last line.</span></li>
-    <li><span class="box"></span><span><code>TrainSet</code> holds frames made by <code>model_io.sam_resize</code> (serving's resize) at the chosen precision: float16 in memory, converted to float32 per sample; or float32 in one <code>np.memmap</code> under <code>outputs/seg_finetune/&lt;name&gt;/frames.f32</code>, written at the start of the run, keyed in <code>run_fingerprint</code>, deleted with the resume slot. <code>frame_resize_8_bit</code> goes. The pipeline takes float32 in [0, 1]; the encoder's input port takes it as it is.</span></li>
-    <li><span class="box"></span><span>The card records the frame precision. <code>TrainSet</code>'s docstring and the module docstring lose ML-37 D18 (a)'s departure.</span></li>
-    <li><span class="box"></span><span>ADR 0042's departure bullet amended (closed by ML-40 D8); if float32 on disk, ADR 0018 amended: unaugmented frames are stored for the run, augmented ones still never.</span></li>
+    <li><span class="box done"></span><span><code>analysis/ml40/p4_precision.py</code> on pass17's training photos: float16's largest and mean error against <code>sam_resize</code>'s float32, in 8-bit levels; per sample, from the float32 frame, the mean absolute change of the pipeline with its spatial transforms removed, at the run's seed; the share of samples no value transform touched; which transforms return 8-bit steps on float input. Report <code>analysis/ml40/p4_precision.txt</code>, D8's rule applied in its last line.</span></li>
+    <li><span class="box done"></span><span><code>TrainSet</code> holds frames made by <code>model_io.sam_resize</code> (serving's resize) at the chosen precision: float16 in memory, converted to float32 per sample; or float32 in one <code>np.memmap</code> under <code>outputs/seg_finetune/&lt;name&gt;/frames.f32</code>, written at the start of the run, keyed in <code>run_fingerprint</code>, deleted with the resume slot. <code>frame_resize_8_bit</code> goes. The pipeline takes float32 in [0, 1]; the encoder's input port takes it as it is.</span></li>
+    <li><span class="box done"></span><span>The card records the frame precision. <code>TrainSet</code>'s docstring and the module docstring lose ML-37 D18 (a)'s departure.</span></li>
+    <li><span class="box done"></span><span>ADR 0042's departure bullet amended (closed by ML-40 D8); if float32 on disk, ADR 0018 amended: unaugmented frames are stored for the run, augmented ones still never.</span></li>
     <li><span class="box"></span><span>After P3: P1's <code>augmented/</code> re-made from pass18 on the new path, every training photo included; the README says so.</span></li>
-    <li><span class="box"></span><span>Checks: a test that a training frame equals <code>sam_resize</code>'s for the same photo (exactly for float32, within float16's rounding for float16); a toy-scale run, two epochs on a few photos with a name ending <code>_toy</code> (<code>CODING_STANDARDS.md</code>, "Proving a change"), its peak RSS under the free RAM with 1.5 GB to spare; a resume after a kill continues as an uninterrupted run would.</span></li>
+    <li><span class="box done"></span><span>Checks: a test that a training frame equals <code>sam_resize</code>'s for the same photo (exactly for float32, within float16's rounding for float16); a toy-scale run, two epochs on a few photos with a name ending <code>_toy</code> (<code>CODING_STANDARDS.md</code>, "Proving a change"), its peak RSS under the free RAM with 1.5 GB to spare; a resume after a kill continues as an uninterrupted run would.</span></li>
   </ol>
 
   <h2>7. P5 &mdash; Three fine-tunes</h2>
@@ -259,6 +259,23 @@
     <div><div class="when">2026-11-29</div>The owner answers Q4 (a), as recommended: recorded in the ticket as D14.
       Not started, at the owner's word.</div>
     <div><div class="when">2026-11-29</div>The owner runs <code>/implement-spec ML-40</code>. Work starts on the integration branch <code>ml40-segmenter-v8</code>: P1, P2 and P4 (its measurement and code; the re-make of <code>augmented/</code> waits for P3) in parallel. The run stops at P3 for the owner.</div>
+    <div><div class="when">2026-11-29</div>P4, on branch <code>ml40-p4-precision</code>: D8's measurement on pass17's 1,093
+      training photos (<code>analysis/ml40/p4_precision.txt</code>): float16's largest error against
+      <code>sam_resize</code>'s float32 is 0.0623 of a level (mean 0.0201); the augmentation's value transforms change a
+      sample by a median 14.27 levels (p10 4.84, p90 29.37; 32 samples, 2.9%, untouched), above the bar of 100 &times;
+      0.0623 = 6.23, so float16 in RAM. <code>HueSaturationValue</code> and <code>ImageCompression</code> return 8-bit
+      steps on float input, the rest float. <code>TrainSet</code> now holds <code>sam_resize</code>'s frames as float16,
+      handed out as float32; <code>frame_resize_8_bit</code> is gone; the card records <code>frame_precision</code>;
+      <code>coffeecv/model_io.py</code> joins <code>CODE_DEPS</code>, so P5's stage lists it; ADR 0042's departure
+      bullet closed. Toy run through the stage's command (XL0, two epochs, 4 + 2 training and 2 + 1 validation photos of
+      pass17, <code>--init xl0_v7r_s123</code>, lr 2e-5, name ending <code>_toy</code>): peak RSS 2.43 GB, taken with two
+      other agents' jobs running (about 7.7 GB available at its start); killed in epoch 2 and run again, it resumed at
+      epoch 2 and gave the uninterrupted run's history, chosen epoch and model sha256; its outputs deleted. Projected
+      for P5 from the frame sizes: about 5.7 GB of float16 frames for pass18's 1,210 training photos, against 2.6 GB
+      in uint8; with the toy run's 2.4 GB of model and process, the training labels (about 0.95 GB) and the
+      validation embeddings and labels (about 1.5 GB for 294 photos), an estimated peak of about 10.6 GB of the
+      machine's 13.8 GB, so each P5 run needs the machine to itself. Commits <code>37abc5d</code>, <code>e270ecc</code>. The re-make of <code>augmented/</code> from pass18
+      waits for P3.</div>
     <div><div class="when">2026-11-29</div>P2 done (<code>4112258</code>). <code>seg_review label --splits test</code>
       makes a session over the test split's positives and negatives, recorded in the session file's <code>splits</code>;
       a file without them reads as <code>train,validation</code>, an omitted <code>--splits</code> keeps a resumed
