@@ -179,7 +179,9 @@
         <td>2026-11-29: the inference path's format if affordable, settled by measurement: float16 if the median
           per-sample change the augmentation makes (spatial transforms aside) is at least 100 times float16's largest
           error against float32, else float32 frames from disk. Validation frames are float32 either way (about 2.3 GB),
-          so checkpoint selection matches serving.</td></tr>
+          so checkpoint selection matches serving.<br>The rule's outcome, 2026-11-29 (P4,
+          <code>analysis/ml40/p4_precision.txt</code>, pass17's 1,093 training photos): median change 14.27 levels
+          &ge; 100 &times; float16's largest error 0.0623 = 6.23: <b>float16 in RAM</b>.</td></tr>
       <tr><td class="id">D9</td><td>The inspection folder?</td>
         <td>(a) The canonical photo's settings. (b) Lossless sRGB.</td>
         <td>2026-11-29: lossless JPEG XL, sRGB, 16 bits (the float32 frame to within 1/131,070), effort 7, in
