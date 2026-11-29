@@ -139,7 +139,7 @@
 
   <h2>5. P3 &mdash; pass18 and test1 <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-11-29: pass18 judged by the owner, 1,034 of 1,034 accepted, in DVC and pushed; test1 later, at the owner's word</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <p>Both sessions are proposed and redrawn by the live segmenter, seven rounds (ADR 0030). pass18 shows only the 146
@@ -295,6 +295,9 @@
       no mask path; <code>report()</code> counts negatives by source. pass18 is unaffected: its <code>labels.csv</code>
       is the same under the fix. The owner's pass18 checked: 1,034 of 1,034 accepted (888 carried, 146 new), every mask
       present and matching its hash, no test photo.</div>
+    <div><div class="when">2026-11-29</div>pass18 into DVC at the owner's word, pushed alone (<code>dvc push data/ml5_labels/pass18.dvc</code>):
+      <code>63499b97&hellip;.dir</code>, 2,283 files (1,034 accepted masks over rounds 1&ndash;5, 470 empty labels,
+      <code>labels.csv</code>). test1 is the owner's, later; P3 stays In progress.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,

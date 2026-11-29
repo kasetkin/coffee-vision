@@ -1,0 +1,6 @@
+outs:
+- md5: 63499b971379535ddccb9e978d01e94d.dir
+  size: 48082210
+  nfiles: 2283
+  hash: md5
+  path: pass18
