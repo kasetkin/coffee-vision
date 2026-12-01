@@ -172,7 +172,7 @@
 
   <h2>7. P5 &mdash; Three fine-tunes</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-11-29: stage <code>seg_ml40_refine</code> committed; started at the owner's word on pass18 before test1 (the fine-tune never reads test1); s42, then the pending DVC push, then s123 and s7</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-11-29: stage <code>seg_ml40_refine</code> committed; started at the owner's word on pass18 before test1 (the fine-tune never reads test1); xl0_v8_s42 done 2026-11-30 (epoch 22 of 30, val mIoU 0.9928, neg_select empty 1.0, score 0.9964), pushed; s123 running since 2026-12-01 03:16, then s7</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3, P4</span></div>
   </div>
   <p>D2, D5: each candidate refines <code>xl0_v7r_s123</code>'s decoder at lr 2e-5, cosine to <code>lr_min</code>
@@ -306,6 +306,16 @@
       at a time by a detached driver: s42; then, at the owner's word, the DVC push of everything HEAD names (ML-37's and
       ML-38's objects, pending since ML-38; a <code>dvc repro</code> holds DVC's lock, so the push cannot run beside
       one); then s123 and s7. The owner accepts swap for the float16 run's peak. P1 waits for the owner, tomorrow.</div>
+    <div><div class="when">2026-12-01</div><code>xl0_v8_s42</code> done: 27 h 42 min, stopped by patience after epoch 30,
+      chose epoch 22: validation mIoU 0.9928 against the init's 0.9735 (epoch 0, the same in s123), every validation
+      negative empty (88 of 88), score 0.9964 (the init's 0.9868). The card names the init's sha256, lr 2e-5, seed 42,
+      <code>frame_precision: float16</code>, the pipeline and pass18's label-set hash (<code>a8a641af&hellip;</code>);
+      not in <code>NAMED_SEGMENTERS</code>. The driver's push of all of HEAD, started after s42, was stopped at 03:16 by
+      the owner, who runs their own push of ML-37's and ML-38's outputs; the driver's object check then found about
+      1,710 objects missing on the remote, all among the owner's push's targets, besides <code>xl0_v8_s42.pt</code>,
+      which is pushed alone at the owner's word and verified on the remote (md5 <code>65125dad&hellip;</code>), and the
+      fine-tune cards (<code>cache: false</code>, in git). s123 started at 03:16. Each run takes about 28 h, not the
+      plan's 7&ndash;10 h: s123 about Dec 2, s7 about Dec 3.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,
