@@ -1,0 +1,96 @@
+ML-40 P6, D3 (c): the live classifier on xl0_v8_s42's crops at 0.01745 against xl0_v7r_s123's at 0.028521.
+exp292-294's heads (seeds 42/123/7; exp293 is the live head), each on its own seed's validation and test
+photos of the pool it was fitted on (a19d4c8); only those photos re-cropped, in tmp/ml40_crops/, never in the
+pool. Patches drawn as the run draws them; photo answer = the mean of its patch probabilities.
+
+re-cropped: 1198 photos, 0 D18 fallbacks with xl0_v8_s42 at 0.01745
+
+== val ==
+  patch macro-F1 per seed (42, 123, 7) and range:
+    xl0_v7r_s123  0.9443 0.9606 0.9528   range 0.9443-0.9606
+    xl0_v8_s42    0.9470 0.9624 0.9531   range 0.9470-0.9624
+  photo top-1 per seed and range:
+    xl0_v7r_s123  0.9817 0.9853 0.9744   range 0.9744-0.9853
+    xl0_v8_s42    0.9817 0.9853 0.9780   range 0.9780-0.9853
+  paired macro-F1 change per seed: s42 +0.0027, s123 +0.0018, s7 +0.0002; mean +0.0016, photo bootstrap 95% [-0.0012, +0.0046]
+  per-class F1, min-max over the seeds, and the mean paired change:
+    Ethiopia    0.910-0.950  0.902-0.947  -0.0046
+    Kenya       0.962-0.981  0.965-0.987  +0.0041
+    Colombia    0.859-0.948  0.864-0.944  -0.0037
+    CostaRica   0.956-0.985  0.962-0.982  +0.0020
+    Guatemala   0.851-0.944  0.855-0.944  +0.0053
+    Brazil      0.957-0.975  0.969-0.975  +0.0050
+    Vietnam     1.000-1.000  0.997-1.000  -0.0010
+    Indonesia   0.963-0.994  0.975-0.991  +0.0031
+    Peru        0.899-0.943  0.909-0.940  +0.0054
+    Rwanda      0.981-0.991  0.981-0.991  +0.0000
+  photos whose answer changes: 1
+    s7 PXL_20261021_090903340__cropped.jxl: true Peru, xl0_v7r_s123 Colombia -> xl0_v8_s42 Peru
+
+== test ==
+  patch macro-F1 per seed (42, 123, 7) and range:
+    xl0_v7r_s123  0.9542 0.9493 0.9382   range 0.9382-0.9542
+    xl0_v8_s42    0.9566 0.9510 0.9407   range 0.9407-0.9566
+  photo top-1 per seed and range:
+    xl0_v7r_s123  0.9817 0.9817 0.9744   range 0.9744-0.9817
+    xl0_v8_s42    0.9853 0.9817 0.9780   range 0.9780-0.9853
+  paired macro-F1 change per seed: s42 +0.0025, s123 +0.0018, s7 +0.0025; mean +0.0023, photo bootstrap 95% [-0.0007, +0.0057]
+  per-class F1, min-max over the seeds, and the mean paired change:
+    Ethiopia    0.880-0.932  0.883-0.942  +0.0059
+    Kenya       0.960-0.960  0.957-0.963  -0.0010
+    Colombia    0.852-0.892  0.863-0.899  +0.0058
+    CostaRica   0.940-0.991  0.952-0.991  -0.0008
+    Guatemala   0.861-0.927  0.861-0.927  -0.0008
+    Brazil      0.945-0.971  0.944-0.975  +0.0029
+    Vietnam     1.000-1.000  1.000-1.000  +0.0000
+    Indonesia   0.969-0.985  0.966-0.988  -0.0020
+    Peru        0.925-0.963  0.936-0.975  +0.0137
+    Rwanda      0.968-0.997  0.968-0.994  -0.0011
+  photos whose answer changes: 5
+    s42 20261109_150909_KB2005_Brazil_Rockets__cropped.jxl: true Brazil, xl0_v7r_s123 Brazil -> xl0_v8_s42 Indonesia
+    s42 20261110_163625_Pixel_9_Pro_Colombia__cropped.jxl: true Colombia, xl0_v7r_s123 Peru -> xl0_v8_s42 CostaRica
+    s42 PXL_20260807_075209833__cropped.jxl: true Colombia, xl0_v7r_s123 Ethiopia -> xl0_v8_s42 Colombia
+    s42 PXL_20260809_132249473__cropped.jxl: true Colombia, xl0_v7r_s123 Guatemala -> xl0_v8_s42 Colombia
+    s7 PXL_20261021_091125495__cropped.jxl: true Peru, xl0_v7r_s123 Brazil -> xl0_v8_s42 Peru
+
+== The OOD probe on the segmenter test split (coffeecv.ood_eval, the live checkpoint) ==
+  xl0_v7r_s123:
+  test split, probe threshold 0.5 (fixed, ADR 0016)
+  negatives caught at 0.5: 164/164 (100%, 95% CI 98%-100%)
+      2026-09-11__user_samerig: 15/15 (100%, 95% CI 80%-100%)
+      2026-09__internet_proxy: 25/25 (100%, 95% CI 87%-100%)
+      user_realworld: 124/124 (100%, 95% CI 97%-100%)
+  segmenter on the test negatives (beside the probe, not a guard; D9, D22):
+    all: empty mask: 153/164, empty or tiny (area < 0.028521): 156/164
+      2026-09-11__user_samerig: empty mask: 15/15, empty or tiny (area < 0.028521): 15/15
+      2026-09__internet_proxy: empty mask: 20/25, empty or tiny (area < 0.028521): 21/25
+      user_realworld: empty mask: 118/124, empty or tiny (area < 0.028521): 120/124
+  positives refused at 0.5:
+    segmenter_positive, trained on: 0/12 (0%, 95% CI 0%-24%)
+    segmenter_positive, not trained on: 1/65 (2%, 95% CI 0%-8%)
+    pool, trained on: 0/139 (0%, 95% CI 0%-3%)
+    pool, not trained on: 1/123 (1%, 95% CI 0%-4%)
+    internet_positive, trained on: none
+    internet_positive, not trained on: 0/3 (0%, 95% CI 0%-56%)
+    all, trained on: 0/151 (0%, 95% CI 0%-2%)
+    all, not trained on: 2/191 (1%, 95% CI 0%-4%)
+  xl0_v8_s42:
+  test split, probe threshold 0.5 (fixed, ADR 0016)
+  negatives caught at 0.5: 164/164 (100%, 95% CI 98%-100%)
+      2026-09-11__user_samerig: 15/15 (100%, 95% CI 80%-100%)
+      2026-09__internet_proxy: 25/25 (100%, 95% CI 87%-100%)
+      user_realworld: 124/124 (100%, 95% CI 97%-100%)
+  segmenter on the test negatives (beside the probe, not a guard; D9, D22):
+    all: empty mask: 154/164, empty or tiny (area < 0.01745): 156/164
+      2026-09-11__user_samerig: empty mask: 15/15, empty or tiny (area < 0.01745): 15/15
+      2026-09__internet_proxy: empty mask: 20/25, empty or tiny (area < 0.01745): 20/25
+      user_realworld: empty mask: 119/124, empty or tiny (area < 0.01745): 121/124
+  positives refused at 0.5:
+    segmenter_positive, trained on: 0/12 (0%, 95% CI 0%-24%)
+    segmenter_positive, not trained on: 1/65 (2%, 95% CI 0%-8%)
+    pool, trained on: 0/139 (0%, 95% CI 0%-3%)
+    pool, not trained on: 1/123 (1%, 95% CI 0%-4%)
+    internet_positive, trained on: none
+    internet_positive, not trained on: 0/3 (0%, 95% CI 0%-56%)
+    all, trained on: 0/151 (0%, 95% CI 0%-2%)
+    all, not trained on: 2/191 (1%, 95% CI 0%-4%)
