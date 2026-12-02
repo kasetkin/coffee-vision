@@ -73,7 +73,13 @@ Blind paired (P10, D22):
 
 Each test positive's two masks side by side, left and right drawn at random per photo from params.yaml
 seg_paired_seed (or --seed), the model names hidden until every mask is judged; identical masks are judged
-once. A/D judge the left mask, J/L the right one. Then the report (P10, D22):
+once. A/D judge the left mask, J/L the right one. ML-40 D6 (c) shows only the photos whose two masks differ, each
+beside the owner's own label from a labelling session, which is shown and not judged:
+
+    python -m coffeecv.seg_review paired --session ml40_d6 --masks data/seg_masks_ml19/xl0_v7r_s123 \
+        data/seg_masks_ml40/<best candidate> --labels test1 --below 0.95
+
+Then the report (P10, D22):
 
     python -m coffeecv.seg_review paired-report --session <name> --masks <v1 dir> <v2 dir> --out <json>
 
@@ -902,15 +908,26 @@ def create_label_app(session: LabelSession, redrawer, rule: str, reviewer: str =
 
 # ---------------------------------------------------------------- blind paired mode (D22)
 
-def paired_items(entries: list[dict], mask_dirs: list[Path]) -> list[dict]:
+def mask_iou(a: np.ndarray, b: np.ndarray) -> float:
+    """Intersection over union of two bool masks; 1.0 when both are empty."""
+    union = int(np.count_nonzero(a | b))
+    return 1.0 if union == 0 else int(np.count_nonzero(a & b)) / union
+
+
+def paired_items(entries: list[dict], mask_dirs: list[Path], labels: list[dict] | None = None) -> list[dict]:
     """Every test positive with its mask from each of the two `mask_dirs` (seg_predict's layout: index.csv with
-    id, path, photo_sha256, mask_sha256, and <id>.png). A model is named by its directory."""
+    id, path, photo_sha256, mask_sha256, and <id>.png), and the two masks' IoU. A model is named by its directory.
+
+    `labels`, a labelling session's labels.csv rows (ML-40 D6 (c): test1's), give each photo the owner's accepted
+    label to show beside the two masks, never judged: {"mask", "mask_sha256"}, or None for a photo the session
+    did not accept (dropped), and for every photo without `labels`."""
     if len(mask_dirs) != 2:
         raise ValueError("the paired mode compares two mask sets")
     names = [d.name for d in mask_dirs]
     if names[0] == names[1]:
         raise ValueError(f"two mask sets named {names[0]}")
     indexes = [{r["photo_sha256"]: r for r in read_csv(d / "index.csv")} for d in mask_dirs]
+    accepted = {r["photo_sha256"]: r for r in labels or [] if r["status"] == "accepted"}
     out, missing = [], []
     for e in entries:
         if e["split"] != "test" or e["source"] == "negative":
@@ -923,12 +940,21 @@ def paired_items(entries: list[dict], mask_dirs: list[Path]) -> list[dict]:
                 continue
             masks.append({"mask": d / f"{r['id']}.png", "mask_sha256": r["mask_sha256"]})
         if len(masks) == 2:
+            identical = masks[0]["mask_sha256"] == masks[1]["mask_sha256"]
+            iou = 1.0 if identical else mask_iou(*(np.array(Image.open(m["mask"])) > 0 for m in masks))
+            r = accepted.get(e["sha256"])
+            label = {"mask": REPO_ROOT / r["mask"], "mask_sha256": r["mask_sha256"]} if r else None
             out.append({"item": photo_id(e["path"]), "path": e["path"], "photo_sha256": e["sha256"],
-                        "source": e["source"], "names": names, "masks": masks,
-                        "identical": masks[0]["mask_sha256"] == masks[1]["mask_sha256"]})
+                        "source": e["source"], "names": names, "masks": masks, "identical": identical,
+                        "iou": iou, "label": label})
     if missing:
         raise ValueError(f"{len(missing)} test positives have no mask in " + "; ".join(missing[:5]))
     return out
+
+
+def differing(items: list[dict], below: float) -> list[dict]:
+    """The items whose two masks' IoU is below `below` (ML-40 D6 (c): 0.95), in order."""
+    return [it for it in items if it["iou"] < below]
 
 
 def paired_sides(photo_sha256: str, seed: int) -> tuple[int, int]:
@@ -1007,11 +1033,14 @@ def create_paired_app(items: list[dict], decisions_path: Path, seed: int, rule: 
                                                             if (it["item"], s) in dec else None) for s in sides(it)},
                 "judged": done, "total": total, "complete": done == total, "reasons": REASONS,
                 "revealed": ({s: [it["names"][k] for k in ks] for s, ks in sides(it).items()}
-                             if done == total else None)}
+                             if done == total else None),
+                "label": it.get("label") is not None}
         return PAIRED_PAGE.replace("__INFO__", json.dumps(info)).replace("__RULE__", html.escape(rule))
 
     def shown(i: int, side: str) -> tuple[np.ndarray, np.ndarray]:
         it = get(i)
+        if side == "label" and it.get("label") is not None:      # the owner's label, shown and never judged
+            return photos.photo(it["path"]), photos.mask(it["label"]["mask"], it["label"]["mask_sha256"])
         if side not in sides(it):
             abort(404)
         m = it["masks"][sides(it)[side][0]]
@@ -1220,6 +1249,10 @@ def main(argv: list[str] | None = None) -> None:
     par.add_argument("--masks", nargs=2, type=Path, required=True, metavar="DIR",
                      help="two mask directories (index.csv + <id>.png), each named by its model")
     par.add_argument("--seed", type=int, default=None, help="side draw (default: params.yaml seg_paired_seed)")
+    par.add_argument("--labels", help="a labelling session (ML-40: test1) whose accepted label of each photo is "
+                                      "shown beside the two masks, not judged")
+    par.add_argument("--below", type=float, default=None,
+                     help="only the photos whose two masks' IoU is below this (ML-40 D6 (c): 0.95)")
     prep = sub.add_parser("paired-report", help="P10's paired counts, McNemar test and test-negative rates (D22)")
     prep.add_argument("--masks", nargs=2, type=Path, required=True, metavar="DIR", help="as for paired, same order")
     prep.add_argument("--seed", type=int, default=None, help="as for paired")
@@ -1265,10 +1298,16 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.command == "paired":
         seed = RunConfig.from_params_yaml().seg_paired_seed if args.seed is None else args.seed
-        items = paired_items(entries, [d if d.is_absolute() else REPO_ROOT / d for d in args.masks])
+        labels = read_csv(MASK_ROOT / args.labels / "labels.csv") if args.labels else None
+        items = paired_items(entries, [d if d.is_absolute() else REPO_ROOT / d for d in args.masks], labels)
         path = LABELS_DIR / f"{args.session}.paired.jsonl"
         print(f"{len(items)} test positives, {sum(it['identical'] for it in items)} with identical masks; "
               f"seed {seed}; verdicts -> {rel(path)}")
+        if args.below is not None:
+            items = differing(items, args.below)
+            print(f"{len(items)} of them with masks at IoU below {args.below}")
+        if args.labels:
+            print(f"{sum(it['label'] is not None for it in items)} shown with {args.labels}'s label")
         create_paired_app(items, path, seed, rule, args.reviewer).run(host=args.host, port=args.port, threaded=True)
         return
     torch.set_num_threads(THREADS)

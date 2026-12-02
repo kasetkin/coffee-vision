@@ -5,7 +5,8 @@ photo's state as JSON) and `__RULE__` (the acceptance rule, HTML-escaped).
     LABEL_PAGE    labelling: A/D/1-5 verdicts, hold g/r + click for include/exclude points, hold b + drag for a
                   fence (ticket ML-9 P1), hold e/w + drag to erase/fill with a round brush (ticket ML-11), U undo,
                   Enter redraw
-    PAIRED_PAGE   the blind paired mode (D22): A/D the left mask, J/L the right one
+    PAIRED_PAGE   the blind paired mode (D22): A/D the left mask, J/L the right one; with --labels, the owner's
+                  label beside them, not judged (ML-40 D6 (c))
 """
 
 STYLE = """<style>
@@ -266,11 +267,12 @@ PAIRED_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>ML-5 pa
 const info = __INFO__;
 let outline = 1, last = null;
 const left = document.getElementById('left'), zooms = document.getElementById('zooms');
-const label = {left: 'left', right: 'right', both: 'both masks (identical)'};
-const width = info.sides.length === 2 ? 'calc((100vw - 620px) / 2)' : 'calc(100vw - 600px)';
-left.innerHTML = info.sides.map(s => `<div class="wrap"><img id="img_${s}" style="max-width:${width}"></div>`).join('');
-zooms.innerHTML = info.sides.map(s => `<div>${label[s]}</div><img id="zoom_${s}" class="zoom">`).join('');
-function src(){ for(const s of info.sides){
+const label = {left: 'left', right: 'right', both: 'both masks (identical)', label: "owner's label (not judged)"};
+const panels = info.label ? [...info.sides, 'label'] : info.sides;
+const width = `calc((100vw - ${600 + 20 * (panels.length - 1)}px) / ${panels.length})`;
+left.innerHTML = panels.map(s => `<div class="wrap"><img id="img_${s}" style="max-width:${width}"></div>`).join('');
+zooms.innerHTML = panels.map(s => `<div>${label[s]}</div><img id="zoom_${s}" class="zoom">`).join('');
+function src(){ for(const s of panels){
   document.getElementById('img_' + s).src = `/img/${info.i}/${s}.jpg?outline=${outline}`;
   if(last) document.getElementById('zoom_' + s).src =
     `/img/${info.i}/${s}/zoom.jpg?x=${last[0]}&y=${last[1]}&outline=${outline}`; } }

@@ -1159,6 +1159,53 @@ class PairedSession(unittest.TestCase):
         self.assertEqual(t["under_new"], [self.items[0]["path"], self.items[1]["path"]])
 
 
+class PairedDifferingWithLabels(PairedSession):
+    """ML-40 D6 (c): only the test positives whose two masks differ (IoU below a bar), each beside the owner's own
+    label of the photo from a labelling session (test1), which is shown and never judged."""
+
+    def setUp(self):
+        super().setUp()
+        root = Path(self.tmp.name)
+        self.label_rows = []
+        for k, e in enumerate(self.entries[:2]):                    # p0 and p1 labelled; p2 dropped
+            m = rect(0, 0, 0.75, 1)
+            f = root / "labels_masks" / f"l{k}.png"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(m).convert("1").save(f)
+            self.label_rows.append({"photo_sha256": e["sha256"], "status": "accepted", "mask": str(f),
+                                    "mask_sha256": mask_sha256(m)})
+        self.label_rows.append({"photo_sha256": self.entries[2]["sha256"], "status": "dropped", "mask": "",
+                                "mask_sha256": ""})
+        self.items = seg_review.paired_items(self.entries, self.dirs, labels=self.label_rows)
+        self.c = seg_review.create_paired_app(self.items, self.decisions, 7, "the rule").test_client()
+
+    def test_the_two_masks_iou_and_the_photos_below_the_bar(self):
+        self.assertEqual([it["iou"] for it in self.items], [0.0, 0.0, 1.0])     # halves apart; p2 identical
+        kept = seg_review.differing(self.items, 0.95)
+        self.assertEqual([it["source"] for it in kept], ["pool", "segmenter_positive"])
+        self.assertEqual(seg_review.differing(self.items, 0.0), [])
+
+    def test_each_photo_carries_its_label_or_none_when_the_session_dropped_it(self):
+        self.assertEqual([it["label"] is not None for it in self.items], [True, True, False])
+        self.assertEqual(self.items[0]["label"]["mask_sha256"], self.label_rows[0]["mask_sha256"])
+
+    def test_the_label_is_shown_and_never_judged(self):
+        page = self.c.get("/item/0").get_data(as_text=True)
+        self.assertIn('"label": true', page)
+        r = self.c.get("/img/0/label.jpg")
+        self.assertEqual((r.status_code, r.mimetype), (200, "image/jpeg"))
+        self.assertEqual(self.c.get("/img/0/label/zoom.jpg?x=0.5&y=0.5").status_code, 200)
+        self.post(0, {"side": "label", "decision": "accept"}, 400)
+        self.assertIn('"label": false', self.c.get("/item/2").get_data(as_text=True))
+        self.assertEqual(self.c.get("/img/2/label.jpg").status_code, 404)
+
+    def test_without_labels_the_page_is_as_before(self):
+        items = seg_review.paired_items(self.entries, self.dirs)
+        self.assertEqual([it["label"] for it in items], [None, None, None])
+        c = seg_review.create_paired_app(items, self.decisions, 7, "the rule").test_client()
+        self.assertEqual(c.get("/img/0/label.jpg").status_code, 404)
+
+
 class McNemar(unittest.TestCase):
     def test_exact_two_sided_p(self):
         self.assertEqual(seg_review.mcnemar_exact(0, 0), 1.0)
