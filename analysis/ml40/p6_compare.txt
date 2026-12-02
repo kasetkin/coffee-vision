@@ -1,0 +1,100 @@
+ML-40 P6 (D6, D7): the XL0-v8 candidates against xl0_v7r_s123. Measured, nothing chosen.
+Test split: 340 positives with an accepted test1 label (pool 262, segmenter_positive 77, internet_positive 1), 2 dropped by the owner (not scored), 164 negatives.
+Thresholds: today's 0.028521 and D7's 0.017450 (analysis/ml40/p6_threshold.txt). A mask's IoU does not
+depend on them; under the threshold serving takes the whole photo (D18 fallback) instead of the crop.
+
+== Validation (the cards, pass18's validation set: 206 positives, 88 negatives) ==
+  model                   epoch  val mIoU  neg empty   score
+  xl0_v7r_s123   init (epoch 0)    0.9735      1.000  0.9868
+  xl0_v8_s42                 22    0.9928      1.000  0.9964
+  xl0_v8_s123                10    0.9822      1.000  0.9911
+  xl0_v8_s7                   6    0.9890      0.989  0.9888
+  (xl0_v7r_s123's own card, on pass17's validation set: epoch 18, val mIoU 0.9807, neg empty 1.000, score 0.9903)
+
+== Test positives against test1's labels: IoU ==
+  model         group                   n    mIoU  median     min  <0.9  <0.5
+  xl0_v7r_s123  all                   340  0.9849  0.9964  0.0000     5     3
+  xl0_v7r_s123  pool                  262  0.9904  0.9972  0.0000     2     1
+  xl0_v7r_s123  segmenter_positive     77  0.9661  0.9943  0.0000     3     2
+  xl0_v7r_s123  internet_positive       1  1.0000  1.0000  1.0000     0     0
+  xl0_v8_s42    all                   340  0.9881  0.9969  0.0000     3     2
+  xl0_v8_s42    pool                  262  0.9918  0.9975  0.0000     1     1
+  xl0_v8_s42    segmenter_positive     77  0.9754  0.9951  0.0000     2     1
+  xl0_v8_s42    internet_positive       1  1.0000  1.0000  1.0000     0     0
+  xl0_v8_s123   all                   340  0.9821  0.9962  0.0000     9     3
+  xl0_v8_s123   pool                  262  0.9882  0.9969  0.0000     6     1
+  xl0_v8_s123   segmenter_positive     77  0.9611  0.9942  0.0000     3     2
+  xl0_v8_s123   internet_positive       1  1.0000  1.0000  1.0000     0     0
+  xl0_v8_s7     all                   340  0.9870  0.9966  0.0000     5     2
+  xl0_v8_s7     pool                  262  0.9905  0.9973  0.0000     2     1
+  xl0_v8_s7     segmenter_positive     77  0.9749  0.9945  0.2356     3     1
+  xl0_v8_s7     internet_positive       1  1.0000  1.0000  1.0000     0     0
+
+== At seg_min_area_frac 0.028521 ==
+  model          pos empty  pos tiny  neg empty  neg tiny  neg masked  ML-23 masked
+  xl0_v7r_s123       2/340     0/340    153/164     3/164       8/164          0/12
+  xl0_v8_s42         2/340     0/340    154/164     3/164       7/164          7/12
+  xl0_v8_s123        3/340     0/340    155/164     4/164       5/164          4/12
+  xl0_v8_s7          1/340     0/340    154/164     4/164       6/164          7/12
+  xl0_v7r_s123: test positives empty or tiny: 20261104_120916_Pixel_9_Pro_Brazil.jpg 0.0000; 20261103_104614_Pixel_9_Pro_Colombia.jpg 0.0000
+  xl0_v7r_s123: test negatives masked: confusable_grain_040.jpg 0.9892; wrong_bean_type_011.jpg 0.9531; other_nuts_seeds_022.jpg 0.1913; 20261109_145731_G8441_ood_negative.JPG 0.1763; 20260317_193617_Pixel_9_Pro_ood_negative.jpg 0.1099; ground_coffee_003.jpg 0.0867; 20261109_125048_Pixel_9_Pro_ood_negative.jpg 0.0383; 20240830_160104_GM1910_ood_negative.jpg 0.0363
+  xl0_v8_s42: test positives empty or tiny: 20261104_120916_Pixel_9_Pro_Brazil.jpg 0.0000; 20261103_104614_Pixel_9_Pro_Colombia.jpg 0.0000
+  xl0_v8_s42: test negatives masked: confusable_grain_040.jpg 0.9882; wrong_bean_type_011.jpg 0.9512; confusable_grain_014.jpg 0.1994; 20261109_145731_G8441_ood_negative.JPG 0.1741; 20260317_193617_Pixel_9_Pro_ood_negative.jpg 0.0970; ground_coffee_003.jpg 0.0868; other_nuts_seeds_022.jpg 0.0757
+  xl0_v8_s123: test positives empty or tiny: 20261104_120916_Pixel_9_Pro_Brazil.jpg 0.0000; 20261103_104614_Pixel_9_Pro_Colombia.jpg 0.0000; PXL_20260924_104055590.jpg 0.0000
+  xl0_v8_s123: test negatives masked: confusable_grain_040.jpg 0.9928; wrong_bean_type_011.jpg 0.9481; 20261109_145731_G8441_ood_negative.JPG 0.1710; other_nuts_seeds_022.jpg 0.1545; ground_coffee_003.jpg 0.0820
+  xl0_v8_s7: test positives empty or tiny: 20261104_120916_Pixel_9_Pro_Brazil.jpg 0.0000
+  xl0_v8_s7: test negatives masked: confusable_grain_040.jpg 0.9923; wrong_bean_type_011.jpg 0.9536; confusable_grain_014.jpg 0.1964; other_nuts_seeds_022.jpg 0.1933; 20261109_145731_G8441_ood_negative.JPG 0.1725; ground_coffee_003.jpg 0.0855
+
+== At seg_min_area_frac 0.017450 ==
+  model          pos empty  pos tiny  neg empty  neg tiny  neg masked  ML-23 masked
+  xl0_v7r_s123       2/340     0/340    153/164     3/164       8/164          0/12
+  xl0_v8_s42         2/340     0/340    154/164     2/164       8/164          8/12
+  xl0_v8_s123        3/340     0/340    155/164     4/164       5/164          4/12
+  xl0_v8_s7          1/340     0/340    154/164     4/164       6/164          7/12
+  xl0_v7r_s123: test positives empty or tiny: 20261104_120916_Pixel_9_Pro_Brazil.jpg 0.0000; 20261103_104614_Pixel_9_Pro_Colombia.jpg 0.0000
+  xl0_v7r_s123: test negatives masked: confusable_grain_040.jpg 0.9892; wrong_bean_type_011.jpg 0.9531; other_nuts_seeds_022.jpg 0.1913; 20261109_145731_G8441_ood_negative.JPG 0.1763; 20260317_193617_Pixel_9_Pro_ood_negative.jpg 0.1099; ground_coffee_003.jpg 0.0867; 20261109_125048_Pixel_9_Pro_ood_negative.jpg 0.0383; 20240830_160104_GM1910_ood_negative.jpg 0.0363
+  xl0_v8_s42: test positives empty or tiny: 20261104_120916_Pixel_9_Pro_Brazil.jpg 0.0000; 20261103_104614_Pixel_9_Pro_Colombia.jpg 0.0000
+  xl0_v8_s42: test negatives masked: confusable_grain_040.jpg 0.9882; wrong_bean_type_011.jpg 0.9512; confusable_grain_014.jpg 0.1994; 20261109_145731_G8441_ood_negative.JPG 0.1741; 20260317_193617_Pixel_9_Pro_ood_negative.jpg 0.0970; ground_coffee_003.jpg 0.0868; other_nuts_seeds_022.jpg 0.0757; 20240830_160104_GM1910_ood_negative.jpg 0.0248
+  xl0_v8_s123: test positives empty or tiny: 20261104_120916_Pixel_9_Pro_Brazil.jpg 0.0000; 20261103_104614_Pixel_9_Pro_Colombia.jpg 0.0000; PXL_20260924_104055590.jpg 0.0000
+  xl0_v8_s123: test negatives masked: confusable_grain_040.jpg 0.9928; wrong_bean_type_011.jpg 0.9481; 20261109_145731_G8441_ood_negative.JPG 0.1710; other_nuts_seeds_022.jpg 0.1545; ground_coffee_003.jpg 0.0820
+  xl0_v8_s7: test positives empty or tiny: 20261104_120916_Pixel_9_Pro_Brazil.jpg 0.0000
+  xl0_v8_s7: test negatives masked: confusable_grain_040.jpg 0.9923; wrong_bean_type_011.jpg 0.9536; confusable_grain_014.jpg 0.1964; other_nuts_seeds_022.jpg 0.1933; 20261109_145731_G8441_ood_negative.JPG 0.1725; ground_coffee_003.jpg 0.0855
+
+== ML-23's photos (analysis/ml40/ml23_photos.txt): mask area fraction; * under 0.017450, + under 0.028521 ==
+  photo                                             xl0_v7r_s123    xl0_v8_s42   xl0_v8_s123     xl0_v8_s7
+  class_001__Eth/20261105_121749_Pixel_9_Pro_Ethio       0.0000*       0.0701        0.0094*       0.0453 
+  class_001__Eth/20261105_122859_OnePlus_Ethiopia.       0.0000*       0.1226        0.0097*       0.1209 
+  class_001__Eth/20261105_122929_OnePlus_Ethiopia.       0.0000*       0.0882        0.0851        0.0867 
+  class_013__Bra/20261104_120916_Pixel_9_Pro_Brazi       0.0000*       0.0000*       0.0000*       0.0000*
+  class_015__Ind/20261105_114349_OnePlus_Indonesia       0.0006*       0.1170        0.0969        0.1131 
+  class_011__Per/PXL_20261021_090349561.jpg              0.0000*       0.2432        0.2308        0.2436 
+  class_011__Per/PXL_20261021_090529833.jpg              0.0000*       0.0000*       0.0000*       0.0000*
+  class_011__Per/PXL_20261021_090549814.jpg              0.0000*       0.1961        0.1912        0.1968 
+  class_011__Per/PXL_20261021_090618448.jpg              0.0000*       0.0204+       0.0000*       0.0021*
+  class_011__Per/PXL_20261021_090648983.jpg              0.0000*       0.0000*       0.0000*       0.0000*
+  class_015__Ind/PXL_20261021_085525122.jpg              0.0000*       0.3769        0.0001*       0.3052 
+  example_photos/PXL_20261007_043818022.jpg              0.0000*       0.0000*       0.0000*       0.0000*
+
+== Each candidate against xl0_v7r_s123, paired by test positive (IoU change, photo bootstrap 95%) ==
+  xl0_v8_s42    mean +0.0032 [+0.0004, +0.0079]  median +0.0000  better by >0.05: 2  worse by >0.05: 0
+      worst: IMG_20261016_120539.jpg 0.7121 -> 0.6864
+      worst: 20261110_113757_Pixel_9_Pro_Ethiopia_Sidamo.jpg 0.9831 -> 0.9695
+      worst: 20261110_113804_Pixel_9_Pro_Ethiopia_Sidamo.jpg 0.9852 -> 0.9749
+  xl0_v8_s123   mean -0.0029 [-0.0056, -0.0006]  median +0.0000  better by >0.05: 2  worse by >0.05: 6
+      worst: PXL_20260924_104055590.jpg 0.3078 -> 0.0000
+      worst: 20261105_133845_G8441_Brazil.JPG 0.9606 -> 0.8157
+      worst: 20261110_114843_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg 0.9678 -> 0.8277
+  xl0_v8_s7     mean +0.0021 [-0.0010, +0.0070]  median +0.0000  better by >0.05: 2  worse by >0.05: 3
+      worst: 20261103_150520_Galaxy_Z_Fold8_Ultra_Colombia.jpg 0.9801 -> 0.8545
+      worst: PXL_20260924_104055590.jpg 0.3078 -> 0.2356
+      worst: 20261110_113757_Pixel_9_Pro_Ethiopia_Sidamo.jpg 0.9831 -> 0.9326
+
+== D6 (c) ==
+  best candidate by D6's validation score: xl0_v8_s42 (0.9964; xl0_v8_s123 0.9911, xl0_v8_s7 0.9888)
+  test positives whose xl0_v8_s42 and xl0_v7r_s123 masks differ, IoU below 0.95: 5 (0 of them dropped in test1, shown without a label)
+    0.3099  dataset/segmenter_positives/PXL_20260924_104055590.jpg
+    0.8035  dataset/random_date_raccoon/class_014__Colombia_Excelso/20261109_170905-jxl_Canon_EOS_90D_Colombia.jxl
+    0.9397  dataset/segmenter_positives/IMG_20261016_120539.jpg
+    0.9442  dataset/random_date_raccoon/class_014__Colombia_Excelso/20261109_170932-jxl_Canon_EOS_90D_Colombia.jxl
+    0.9476  dataset/random_date_raccoon/class_014__Colombia_Excelso/20261109_170905_Canon_EOS_90D_Colombia.CR3
+  the pages: python -m coffeecv.seg_review paired --session ml40_d6 --masks data/seg_masks_ml19/xl0_v7r_s123 data/seg_masks_ml40/xl0_v8_s42 --labels test1 --below 0.95

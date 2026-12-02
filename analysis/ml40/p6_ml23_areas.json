@@ -1,0 +1,76 @@
+{
+  "threads": 4,
+  "mask_select": "multi3",
+  "photos": [
+    "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_121749_Pixel_9_Pro_Ethiopia.jpg",
+    "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122859_OnePlus_Ethiopia.jpg",
+    "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122929_OnePlus_Ethiopia.jpg",
+    "random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg",
+    "random_date_raccoon/class_015__Indonesia/20261105_114349_OnePlus_Indonesia.jpg",
+    "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090349561.jpg",
+    "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090529833.jpg",
+    "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090549814.jpg",
+    "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg",
+    "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090648983.jpg",
+    "2026-10-21__new_green/class_015__Indonesia/PXL_20261021_085525122.jpg",
+    "example_photos/PXL_20261007_043818022.jpg"
+  ],
+  "area_frac": {
+    "xl0_v7r_s123": {
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_121749_Pixel_9_Pro_Ethiopia.jpg": 0.0,
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122859_OnePlus_Ethiopia.jpg": 0.0,
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122929_OnePlus_Ethiopia.jpg": 0.0,
+      "random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg": 0.0,
+      "random_date_raccoon/class_015__Indonesia/20261105_114349_OnePlus_Indonesia.jpg": 0.0005730833333333333,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090349561.jpg": 3.548416436887255e-05,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090529833.jpg": 0.0,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090549814.jpg": 0.0,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg": 0.0,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090648983.jpg": 0.0,
+      "2026-10-21__new_green/class_015__Indonesia/PXL_20261021_085525122.jpg": 0.0,
+      "example_photos/PXL_20261007_043818022.jpg": 0.0
+    },
+    "xl0_v8_s42": {
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_121749_Pixel_9_Pro_Ethiopia.jpg": 0.07007821276296977,
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122859_OnePlus_Ethiopia.jpg": 0.12260175,
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122929_OnePlus_Ethiopia.jpg": 0.08819716666666666,
+      "random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg": 0.0,
+      "random_date_raccoon/class_015__Indonesia/20261105_114349_OnePlus_Indonesia.jpg": 0.11700383333333333,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090349561.jpg": 0.24320421405867035,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090529833.jpg": 0.0,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090549814.jpg": 0.19608718772339664,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg": 0.020446398367289623,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090648983.jpg": 0.0,
+      "2026-10-21__new_green/class_015__Indonesia/PXL_20261021_085525122.jpg": 0.3768899356617647,
+      "example_photos/PXL_20261007_043818022.jpg": 0.0
+    },
+    "xl0_v8_s123": {
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_121749_Pixel_9_Pro_Ethiopia.jpg": 0.009405417847477532,
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122859_OnePlus_Ethiopia.jpg": 0.009686916666666667,
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122929_OnePlus_Ethiopia.jpg": 0.08511841666666667,
+      "random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg": 0.0,
+      "random_date_raccoon/class_015__Indonesia/20261105_114349_OnePlus_Indonesia.jpg": 0.09690208333333333,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090349561.jpg": 0.23076832091886235,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090529833.jpg": 0.0,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090549814.jpg": 0.1911670161228554,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg": 0.0,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090648983.jpg": 0.0,
+      "2026-10-21__new_green/class_015__Indonesia/PXL_20261021_085525122.jpg": 8.576835682189542e-05,
+      "example_photos/PXL_20261007_043818022.jpg": 0.0
+    },
+    "xl0_v8_s7": {
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_121749_Pixel_9_Pro_Ethiopia.jpg": 0.04533352322048611,
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122859_OnePlus_Ethiopia.jpg": 0.12085391666666667,
+      "random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122929_OnePlus_Ethiopia.jpg": 0.0866935,
+      "random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg": 0.0,
+      "random_date_raccoon/class_015__Indonesia/20261105_114349_OnePlus_Indonesia.jpg": 0.11313741666666667,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090349561.jpg": 0.24359701318678514,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090529833.jpg": 9.374680861928104e-07,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090549814.jpg": 0.1968401940040339,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg": 0.0020789052925857844,
+      "2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090648983.jpg": 2.4733200571895425e-05,
+      "2026-10-21__new_green/class_015__Indonesia/PXL_20261021_085525122.jpg": 0.3051824831495098,
+      "example_photos/PXL_20261007_043818022.jpg": 0.0
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# ML-23's photos (ML-40 P6, D6 (c)): where xl0_v7r_s123 found no pile, one per line, under dataset/.
+# The 11 D18 fallbacks of ML-16's re-crop (2026-11-07), from its segcrop@ stages' segcrop_report.json at 3d69cf0
+# (data/canonical/<these>.jxl); the owner declined them into labels/ml3/pool_exclude.csv (ML-16 D10).
+random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_121749_Pixel_9_Pro_Ethiopia.jpg
+random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122859_OnePlus_Ethiopia.jpg
+random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122929_OnePlus_Ethiopia.jpg
+random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+random_date_raccoon/class_015__Indonesia/20261105_114349_OnePlus_Indonesia.jpg
+2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090349561.jpg
+2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090529833.jpg
+2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090549814.jpg
+2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg
+2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090648983.jpg
+2026-10-21__new_green/class_015__Indonesia/PXL_20261021_085525122.jpg
+# The Vietnam example (OPS-16 P6): an empty mask from xl0_v7r_s123, so the page lost it (ML-16 D12). Now in
+# example_photos, with no stored canonical photo: canonicalized from the original as serving canonicalizes an upload.
+example_photos/PXL_20261007_043818022.jpg

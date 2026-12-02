@@ -1,0 +1,7 @@
+ML-40 P6, D7: seg_min_area_frac re-derived from test1's labels (the owner's, D11): half the smallest area
+fraction (label pixels / photo pixels) among the accepted test-positive labels, dropped photos not counted.
+
+accepted positive labels: 340
+smallest: 0.034901  dataset/random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+seg_min_area_frac = round(0.5 * 0.034901, 6) = 0.017450   (today 0.028521)
+accepted labels under it: 0
