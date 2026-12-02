@@ -626,6 +626,49 @@ stages:
         - data/seg_masks_ml19/${key}:
             persist: true
 
+  # Ticket ML-40 P6 (D6, D7): each XL0-v8 candidate's masks of every test photo of the segmenter dataset, positives
+  # and negatives, as seg_ml19_predict computes xl0_v7r_s123's, for analysis/ml40/p6_compare.py and the paired pages.
+  seg_ml40_predict:
+    foreach:
+      xl0_v8_s42:
+        model: ${seg_ft.weights}:models/seg/xl0_v8_s42.pt
+      xl0_v8_s123:
+        model: ${seg_ft.weights}:models/seg/xl0_v8_s123.pt
+      xl0_v8_s7:
+        model: ${seg_ft.weights}:models/seg/xl0_v8_s7.pt
+    do:
+      cmd: python -m coffeecv.seg_predict ${item.model} --split test --threads 4 --out data/seg_masks_ml40/${key}
+      deps:
+        - coffeecv/seg_predict.py
+        - coffeecv/segment_beans.py
+        - coffeecv/sam_loader.py
+        - coffeecv/canonical.py
+        - coffeecv/colour_declaration.py
+        - coffeecv/tone_map.py
+        - coffeecv/linear_dng.py
+        - coffeecv/gain_map.py   # ML-29 P11: Settings.gain_maps on (adopted 2026-11-18)
+        - coffeecv/canonical_store.py
+        # Ticket ML-26: what a canonical photo's bytes depend on besides its original (the canonicalize stages' deps),
+        # so that a photo's mask may be kept by its original's sha256 (coffeecv.incremental).
+        - coffeecv/canonicalize_folder.py
+        - coffeecv/jxl_encode.py
+        - coffeecv/jxl_header.py
+        - coffeecv/data/rec2020_bt709.icc
+        - coffeecv/data/accepted_formats.csv
+        - third_party/efficientvit/efficientvit
+        - labels/ml5/seg_dataset.yaml
+        - data/canonical
+        - models_pretrained/${seg_ft.weights}
+        - models/seg/${key}.pt
+      params:
+        - params.yaml:
+            - seg_prompt
+            - seg_mask_select
+      outs:
+        # Ticket ML-26: kept between runs; the stage predicts only photos new to the split or changed.
+        - data/seg_masks_ml40/${key}:
+            persist: true
+
   # Ticket ML-7 D6 (plan P9): the shipped model converted for LiteRT, beside its checkpoint, as the release serves it
   # (coffeecv.export_litert): the graphs converted in convert/.venv (litert-torch needs torch below 2.14), then the
   # head, the manifest and D7's check on the CPU against PyTorch in this environment. --profile is the serving host's
