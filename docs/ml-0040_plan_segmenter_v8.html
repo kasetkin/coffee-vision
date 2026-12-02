@@ -172,7 +172,7 @@
 
   <h2>7. P5 &mdash; Three fine-tunes</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-11-29: stage <code>seg_ml40_refine</code> committed; started at the owner's word on pass18 before test1 (the fine-tune never reads test1); xl0_v8_s42 done 2026-11-30 (chose epoch 22, stopped by patience after 30 of at most 40; val mIoU 0.9928, neg_select empty 1.0, score 0.9964), pushed; xl0_v8_s123 done 2026-12-01 (chose epoch 10, stopped after 18; val mIoU 0.9822, neg_select empty 1.0, score 0.9911), pushed; s7 running since 2026-12-01 20:23</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-11-29: stage <code>seg_ml40_refine</code> committed; started at the owner's word on pass18 before test1 (the fine-tune never reads test1); xl0_v8_s42 done 2026-11-30 (chose epoch 22, stopped by patience after 30 of at most 40; val mIoU 0.9928, neg_select empty 1.0, score 0.9964), pushed; xl0_v8_s123 done 2026-12-01 (chose epoch 10, stopped after 18; val mIoU 0.9822, neg_select empty 1.0, score 0.9911), pushed; xl0_v8_s7 done 2026-12-02 (chose epoch 6, stopped after 14; val mIoU 0.9890, neg_select empty 0.989, score 0.9888), pushed; every card checked</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3, P4</span></div>
   </div>
   <p>D2, D5: each candidate refines <code>xl0_v7r_s123</code>'s decoder at lr 2e-5, cosine to <code>lr_min</code>
@@ -324,6 +324,13 @@
       epoch 22 did. The card names the same init (<code>996bddf8&hellip;</code>) and label set (<code>a8a641af&hellip;</code>,
       n=1504). <code>xl0_v8_s123.pt</code> pushed alone at the owner's word and verified on the remote (md5
       <code>8ae29804&hellip;</code>). s7 started at 20:23.</div>
+    <div><div class="when">2026-12-02</div><code>xl0_v8_s7</code> done: 13 h 27 min, stopped by patience after epoch 14,
+      chose epoch 6: validation mIoU 0.9890, 87 of 88 validation negatives empty, score 0.9888, above the init's 0.9868.
+      Like s123's, its epochs traded the two terms; none had both. <code>xl0_v8_s7.pt</code> pushed alone at the owner's
+      word and verified on the remote (md5 <code>0b5f9812&hellip;</code>). P5's checks over the three cards: each names
+      the init's sha256 (<code>996bddf8&hellip;</code>), lr 2e-5, its seed, <code>frame_precision: float16</code>, the
+      pipeline and pass18's label-set hash (<code>a8a641af&hellip;</code>); none is in <code>NAMED_SEGMENTERS</code>.
+      By score: s42 0.9964 (epoch 22), s123 0.9911 (epoch 10), s7 0.9888 (epoch 6). P5 done.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,
