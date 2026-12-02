@@ -88,6 +88,7 @@ depend on them; under the threshold serving takes the whole photo (D18 fallback)
       worst: 20261103_150520_Galaxy_Z_Fold8_Ultra_Colombia.jpg 0.9801 -> 0.8545
       worst: PXL_20260924_104055590.jpg 0.3078 -> 0.2356
       worst: 20261110_113757_Pixel_9_Pro_Ethiopia_Sidamo.jpg 0.9831 -> 0.9326
+  the v8 recipe over its 3 seeds: validation score 0.9888-0.9964, test mIoU 0.9821-0.9881, paired change -0.0029 to +0.0032
 
 == D6 (c) ==
   best candidate by D6's validation score: xl0_v8_s42 (0.9964; xl0_v8_s123 0.9911, xl0_v8_s7 0.9888)

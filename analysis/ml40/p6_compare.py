@@ -252,6 +252,11 @@ def report() -> None:
                  f"better by >0.05: {better}  worse by >0.05: {worse}")
         for p in sorted(pos, key=lambda q: m[c][q]["iou"] - m[BASE][q]["iou"])[:3]:
             L.append(f"      worst: {Path(p).name} {m[BASE][p]['iou']:.4f} -> {m[c][p]['iou']:.4f}")
+    changes = [float(np.mean([m[c][p]["iou"] - m[BASE][p]["iou"] for p in pos])) for c in CANDIDATES]
+    mious = [float(np.mean([m[c][p]["iou"] for p in pos])) for c in CANDIDATES]
+    scores = [cards[c]["score"] for c in CANDIDATES]
+    L.append(f"  the v8 recipe over its {len(CANDIDATES)} seeds: validation score {min(scores):.4f}-{max(scores):.4f}, "
+             f"test mIoU {min(mious):.4f}-{max(mious):.4f}, paired change {min(changes):+.4f} to {max(changes):+.4f}")
 
     best = max(CANDIDATES, key=lambda c: cards[c]["score"])
     idx_b, idx_c = model_masks(BASE), model_masks(best)

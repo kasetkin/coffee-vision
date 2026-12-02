@@ -378,9 +378,15 @@
       by D6's validation score: s42 (0.9964). D6 (c): <code>seg_review paired</code> now shows only the photos whose masks
       differ (<code>--below</code>) and test1's label beside them as a third panel, never judged
       (<code>--labels</code>); on the 5 test positives where s42's and v7r's masks differ below IoU 0.95, the owner,
-      blind to the sides, accepted s42's mask on 5 and v7r's on 1 (<code>labels/ml5/ml40_d6.paired.jsonl</code>).
+      blind to the sides, accepted s42's mask on 5 and v7r's on 1 (<code>labels/ml5/ml40_d6.paired.jsonl</code>; the last verdict
+      on a photo counts: v7r's mask on the Canon <code>170905</code> CR3 was accepted, then declined; that CR3 and its
+      JPEG XL twin are one shot, so the 5 are 4 scenes). The pages cover test positives, as this plan's task says; the
+      ticket's D6 (c) says "every test photo". Test negatives whose masks differ were not paged: at 0.017450 s42 masks
+      <code>confusable_grain_014.jpg</code> (0.1994) and v7r does not, v7r masks
+      <code>20261109_125048_Pixel_9_Pro_ood_negative.jpg</code> (0.0383) and s42 does not
+      (<code>p6_compare.txt</code>).
       D3 (c) (<code>analysis/ml40/p6_classifier_check.txt</code>): the live classifier's three heads (exp292&ndash;294)
-      on their own validation and test photos of the pool they were fitted on (a19d4c8's, rebuilt in
+      (the head recipe's three seeds, each with its own split and patch draw, so the ranges over seeds hold head, split and draw variance together; the plan's "the head's three patch draws" would have held the live head alone) on their own validation and test photos of the pool they were fitted on (a19d4c8's, rebuilt in
       <code>tmp/ml40_crops/</code> from the DVC cache; today's pool gained photos since, ML-38), those 1,198 photos
       re-cropped by s42 at 0.017450 with no D18 fallback. The base arm reproduced exp292&ndash;294's predictions exactly;
       20 of 20 re-crops with today's code equalled the pool's. Patch macro-F1, s42's crops against v7r's, paired change

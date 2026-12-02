@@ -2,10 +2,10 @@
 xl0_v7r_s123's crops of the same photos. Research only: the crops are written under tmp/ml40_crops/, never into the
 pool, and nothing is refitted.
 
-    python analysis/ml40/p6_classifier_check.py pools --model xl0_v8_s42 --threshold 0.017456 [--check 20]
+    python analysis/ml40/p6_classifier_check.py pools --model xl0_v8_s42 --threshold 0.017450 [--check 20]
     python analysis/ml40/p6_classifier_check.py measure --model xl0_v8_s42
-    python analysis/ml40/p6_classifier_check.py ood --model xl0_v8_s42 --threshold 0.017456
-    python analysis/ml40/p6_classifier_check.py report --model xl0_v8_s42 --threshold 0.017456
+    python analysis/ml40/p6_classifier_check.py ood --model xl0_v8_s42 --threshold 0.017450
+    python analysis/ml40/p6_classifier_check.py report --model xl0_v8_s42 --threshold 0.017450
 
 The classifier is the run the live head comes from: exp292-294 (seeds 42, 123, 7; exp293 is the live
 dino3b16_segxl0v7r_country_aug8_ml37lin_s123), each seed's head (outputs/frozen_head/s<seed>/model.pt, checked
@@ -153,6 +153,8 @@ def check_recrop(n: int, photos: list[tuple[str, str]], index: dict) -> None:
         if not same:
             bad.append(rel)
     print(f"check: {n - len(bad)} of {n} re-crops with today's segmenter equal the pool's")
+    (CROPS / "recrop_check.json").write_text(json.dumps({"checked": [rel for rel, _ in photos[:n]],
+                                                         "differ": bad}, indent=1) + "\n")
     if bad:
         raise SystemExit(f"re-crops differ from the pool's: {bad[:5]}; the candidate's crops would differ by more "
                          "than the segmenter")
@@ -321,6 +323,17 @@ def report(model: str, threshold: float) -> None:
     recrop = json.loads((CROPS / model / "recrop.json").read_text())
     L.append(f"re-cropped: {len(recrop['photos'])} photos, {sum(r['fallback'] for r in recrop['photos'])} D18 "
              f"fallbacks with {model} at {threshold}")
+    check = json.loads((CROPS / "recrop_check.json").read_text())
+    n = len(check["checked"])
+    L.append(f"re-crop check: {n - len(check['differ'])} of {n} photos re-cropped with today's code and {BASE} equal "
+             "the rebuilt pool's crop and mask")
+    same = [reproduces(SCRATCH / "cls" / BASE / f"s{seed}" / f"predictions_{split}.csv",
+                       exp_dir(seed) / f"predictions_{split}.csv") for seed in EXPS for split in SPLITS]
+    L.append(f"base arm: {sum(same)} of {len(same)} seed/split prediction files reproduce exp292-294's (tol 1e-4)")
+    status = subprocess.run(["dvc", "status", "merge_segpool"], cwd=REPO_ROOT, capture_output=True, text=True)
+    L.append(f"the pool's stage, dvc status merge_segpool: {status.stdout.strip() or status.stderr.strip()}")
+    L.append("Seeds here are the head recipe's three runs (exp292-294), each with its own split and patch draw, so a")
+    L.append("range over seeds holds head, split and draw variance together, not three draws of the live head alone.")
     by_split = {s: defaultdict(dict) for s in SPLITS}
     for split in SPLITS:
         for seed in EXPS:

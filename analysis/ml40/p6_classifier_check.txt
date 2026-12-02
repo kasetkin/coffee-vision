@@ -4,6 +4,11 @@ photos of the pool it was fitted on (a19d4c8); only those photos re-cropped, in 
 pool. Patches drawn as the run draws them; photo answer = the mean of its patch probabilities.
 
 re-cropped: 1198 photos, 0 D18 fallbacks with xl0_v8_s42 at 0.01745
+re-crop check: 20 of 20 photos re-cropped with today's code and xl0_v7r_s123 equal the rebuilt pool's crop and mask
+base arm: 6 of 6 seed/split prediction files reproduce exp292-294's (tol 1e-4)
+the pool's stage, dvc status merge_segpool: Data and pipelines are up to date.
+Seeds here are the head recipe's three runs (exp292-294), each with its own split and patch draw, so a
+range over seeds holds head, split and draw variance together, not three draws of the live head alone.
 
 == val ==
   patch macro-F1 per seed (42, 123, 7) and range:

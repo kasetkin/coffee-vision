@@ -112,9 +112,6 @@ class TestLoadSegDataset(unittest.TestCase):
                 self.load(*entries)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class TestCacheKey(unittest.TestCase):
     """A cached forward pass is the photo through one checkpoint *and one serving path*: the segmenter, its
@@ -142,3 +139,7 @@ class TestCacheKey(unittest.TestCase):
         k = self.key(self.cfg)
         self.assertEqual(k.parent, Path("c"))
         self.assertTrue(k.name.startswith("v5_abababababab_40_1_photo_"), k.name)
+
+
+if __name__ == "__main__":
+    unittest.main()
