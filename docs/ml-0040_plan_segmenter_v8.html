@@ -188,18 +188,18 @@
 
   <h2>8. P6 &mdash; Measurement: masks, threshold, classifier check</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-02: masks, D7's threshold 0.017450, the comparison, the owner's paired verdicts and the classifier check recorded (Activity); best by D6's validation score <code>xl0_v8_s42</code>; nothing chosen</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
   </div>
   <p>D6, D7, D3. Everything here measures; nothing is chosen. The report compares each candidate with
     <code>xl0_v7r_s123</code>, and names the best candidate by D6's validation score for the owner to look at first.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>dvc.yaml</code> stage <code>seg_ml40_predict</code> (as <code>seg_ml19_predict</code>), <code>foreach</code> the three candidates: masks of every test photo, positives and negatives, to <code>data/seg_masks_ml40/&lt;name&gt;</code>; <code>xl0_v7r_s123</code>'s are <code>seg_ml19_predict</code>'s.</span></li>
-    <li><span class="box"></span><span>D7: <code>seg_min_area_frac</code> = half the smallest area fraction among test1's accepted positive labels (dropped photos not counted), to six decimals as before. In <code>analysis/ml40/p6_threshold.txt</code>, with the photo it comes from.</span></li>
-    <li><span class="box"></span><span><code>analysis/ml40/p6_compare.py</code>, per model, at both 0.028521 and the new threshold: validation score (the cards'); test mIoU and median IoU against test1's labels, by source (pool, segmenter positive, internet); test positives whose mask is empty or tiny; test negatives empty or tiny; ML-23's photos (ML-16's 11 D18 fallbacks, <code>analysis/ml16/recrop_report.txt</code>, and the Vietnam example) masked or not. Report <code>analysis/ml40/p6_compare.txt</code>.</span></li>
-    <li><span class="box"></span><span>D6 (c)'s pages: every test positive where the best candidate's mask and <code>xl0_v7r_s123</code>'s differ by IoU below 0.95, side by side with test1's label, through <code>seg_review paired</code> on the two mask directories (blind sides, as before), so the owner's verdicts are recorded.</span></li>
-    <li><span class="box"></span><span>D3 (c): the live classifier, unchanged, on the best candidate's crops at the new threshold against <code>xl0_v7r_s123</code>'s crops of the same photos: the classifier's validation and test photos (<code>data/segcropped/pool</code>'s split) re-cropped into <code>tmp/ml40_crops/&lt;model&gt;/</code>, never into the pool; patch macro-F1, photo top-1 and per-class F1, paired by photo, over the head's three patch draws (seeds 42/123/7); the OOD probe's refusals on the segmenter test split (<code>coffeecv.ood_eval</code>). After ML-37's <code>bits_cls_refit_eval</code> (<code>analysis/ml37/</code>). Report <code>analysis/ml40/p6_classifier_check.txt</code>.</span></li>
-    <li><span class="box"></span><span>Checks: the crops in <code>tmp/</code> only, the pool's <code>dvc status</code> unchanged; the report's numbers as ranges over seeds, per class (<a href="agents/experiments.md">experiments.md</a>, "Reporting").</span></li>
+    <li><span class="box done"></span><span><code>dvc.yaml</code> stage <code>seg_ml40_predict</code> (as <code>seg_ml19_predict</code>), <code>foreach</code> the three candidates: masks of every test photo, positives and negatives, to <code>data/seg_masks_ml40/&lt;name&gt;</code>; <code>xl0_v7r_s123</code>'s are <code>seg_ml19_predict</code>'s.</span></li>
+    <li><span class="box done"></span><span>D7: <code>seg_min_area_frac</code> = half the smallest area fraction among test1's accepted positive labels (dropped photos not counted), to six decimals as before. In <code>analysis/ml40/p6_threshold.txt</code>, with the photo it comes from.</span></li>
+    <li><span class="box done"></span><span><code>analysis/ml40/p6_compare.py</code>, per model, at both 0.028521 and the new threshold: validation score (the cards'); test mIoU and median IoU against test1's labels, by source (pool, segmenter positive, internet); test positives whose mask is empty or tiny; test negatives empty or tiny; ML-23's photos (ML-16's 11 D18 fallbacks, <code>analysis/ml16/recrop_report.txt</code>, and the Vietnam example) masked or not. Report <code>analysis/ml40/p6_compare.txt</code>.</span></li>
+    <li><span class="box done"></span><span>D6 (c)'s pages: every test positive where the best candidate's mask and <code>xl0_v7r_s123</code>'s differ by IoU below 0.95, side by side with test1's label, through <code>seg_review paired</code> on the two mask directories (blind sides, as before), so the owner's verdicts are recorded.</span></li>
+    <li><span class="box done"></span><span>D3 (c): the live classifier, unchanged, on the best candidate's crops at the new threshold against <code>xl0_v7r_s123</code>'s crops of the same photos: the classifier's validation and test photos (<code>data/segcropped/pool</code>'s split) re-cropped into <code>tmp/ml40_crops/&lt;model&gt;/</code>, never into the pool; patch macro-F1, photo top-1 and per-class F1, paired by photo, over the head's three patch draws (seeds 42/123/7); the OOD probe's refusals on the segmenter test split (<code>coffeecv.ood_eval</code>). After ML-37's <code>bits_cls_refit_eval</code> (<code>analysis/ml37/</code>). Report <code>analysis/ml40/p6_classifier_check.txt</code>.</span></li>
+    <li><span class="box done"></span><span>Checks: the crops in <code>tmp/</code> only, the pool's <code>dvc status</code> unchanged; the report's numbers as ranges over seeds, per class (<a href="agents/experiments.md">experiments.md</a>, "Reporting").</span></li>
   </ol>
 
   <h2>9. P7 &mdash; The owner's decision <span class="pill sm open">stop</span></h2>
@@ -233,7 +233,7 @@
     <li><span class="box"></span><span>P3: both sessions with no pending photo, in DVC and on the remote.</span></li>
     <li><span class="box"></span><span>P4: the measurement and D8's rule recorded; training frames equal serving's; the toy run and a resume pass.</span></li>
     <li><span class="box"></span><span>P5: three candidates recorded as stages, pushed.</span></li>
-    <li><span class="box"></span><span>P6: the pool untouched; the reports per class and over seeds.</span></li>
+    <li><span class="box done"></span><span>P6: the pool untouched; the reports per class and over seeds.</span></li>
     <li><span class="box"></span><span>P8: D7's check passes; <code>--verify</code> passes on the live site.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh</code> green at each phase's last commit.</span></li>
   </ul>
@@ -367,6 +367,29 @@
       from pass18 on the new path, is dropped, since the owner checked the folder and deleted it. The new path is what
       the three fine-tunes trained on (their cards: <code>frame_precision: float16</code>), and the dump script follows
       it since P1's merge.</div>
+    <div><div class="when">2026-12-02</div>P6 done; nothing chosen. Stage <code>seg_ml40_predict</code> wrote the three
+      candidates' masks of the 506 test photos (<code>data/seg_masks_ml40/</code>, in <code>dvc.lock</code>, not yet
+      pushed to the remote). D7: half of test1's smallest accepted area fraction, 0.034901
+      (<code>20261104_120916_Pixel_9_Pro_Brazil.jpg</code>), gives <code>seg_min_area_frac</code> 0.017450
+      (<code>analysis/ml40/p6_threshold.txt</code>). <code>analysis/ml40/p6_compare.txt</code>: test mIoU against test1,
+      <code>xl0_v7r_s123</code> 0.9849, s42 0.9881, s123 0.9821, s7 0.9870; paired change against v7r, s42 +0.0032
+      (95% [+0.0004, +0.0079]), s123 &minus;0.0029, s7 +0.0021 ([&minus;0.0010, +0.0070]); ML-23's 12 photos masked: v7r
+      0, s42 7 (8 at 0.017450), s123 4, s7 7; test negatives masked at 0.017450: v7r 8, s42 8, s123 5, s7 6 of 164. Best
+      by D6's validation score: s42 (0.9964). D6 (c): <code>seg_review paired</code> now shows only the photos whose masks
+      differ (<code>--below</code>) and test1's label beside them as a third panel, never judged
+      (<code>--labels</code>); on the 5 test positives where s42's and v7r's masks differ below IoU 0.95, the owner,
+      blind to the sides, accepted s42's mask on 5 and v7r's on 1 (<code>labels/ml5/ml40_d6.paired.jsonl</code>).
+      D3 (c) (<code>analysis/ml40/p6_classifier_check.txt</code>): the live classifier's three heads (exp292&ndash;294)
+      on their own validation and test photos of the pool they were fitted on (a19d4c8's, rebuilt in
+      <code>tmp/ml40_crops/</code> from the DVC cache; today's pool gained photos since, ML-38), those 1,198 photos
+      re-cropped by s42 at 0.017450 with no D18 fallback. The base arm reproduced exp292&ndash;294's predictions exactly;
+      20 of 20 re-crops with today's code equalled the pool's. Patch macro-F1, s42's crops against v7r's, paired change
+      over the seeds: validation +0.0016 (95% [&minus;0.0012, +0.0046], each seed &gt; 0), test +0.0023 ([&minus;0.0007,
+      +0.0057], each seed &gt; 0); photo top-1 the same or higher on every seed and split; 6 photo answers change over
+      the seeds: 4 to the true class (1 validation, 3 test), 1 away from it, 1 from one wrong class to another. The OOD probe on the segmenter test split: the same with both,
+      164 of 164 negatives caught, 2 of 191 untrained positives refused. <code>ood_eval</code>'s embedding cache is now
+      keyed on the whole run config, not only the checkpoint, so two segmenters never share an entry. The pool's
+      <code>dvc status</code> unchanged. P7 is the owner's.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,
