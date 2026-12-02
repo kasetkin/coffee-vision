@@ -207,6 +207,41 @@ class TestSamInput(unittest.TestCase):
                              ResizeLongestSide.get_preprocess_shape(h, w, 1024))
 
 
+def _sam_input_before_ml40(rgb: np.ndarray, side: int) -> np.ndarray:
+    """sam_input as it was before ML-40 P1 split sam_frame out of it (coffeecv/model_io.py at 13a03d5), kept here as
+    the reference the split must equal to the bit."""
+    small = model_io.sam_resize(rgb, side)
+    ih, iw = small.shape[:2]
+    x = np.zeros((1, 3, side, side), dtype=np.float32)
+    x[0, :, :ih, :iw] = model_io._to_chw_normalised(small, model_io.SAM_MEAN, model_io.SAM_STD)
+    return x
+
+
+class TestSamFrame(unittest.TestCase):
+    """ML-40 P1 (D9): the model input before the mean and standard deviation scaling."""
+
+    def test_a_photo_at_the_frame_is_its_levels_over_255_padded_with_black(self):
+        rgb = _smooth_rgb(768, 1024, 3)
+        frame, input_size = model_io.sam_frame(rgb, 1024)
+        self.assertEqual((frame.dtype, frame.shape, input_size), (np.float32, (1024, 1024, 3), (768, 1024)))
+        np.testing.assert_array_equal(frame[:768], rgb.astype(np.float32) / np.float32(255))
+        self.assertEqual(np.count_nonzero(frame[768:]), 0)
+
+    def test_a_tall_photo_is_padded_on_the_right(self):
+        frame, (ih, iw) = model_io.sam_frame(_smooth_rgb(4032, 3024, 4), 1024)
+        self.assertEqual((ih, iw), (1024, 768))
+        self.assertEqual(np.count_nonzero(frame[:, 768:]), 0)
+        self.assertGreater(np.count_nonzero(frame[:, :768]), 0)
+
+    def test_sam_input_is_byte_identical_to_before_the_split(self):
+        for seed, (h, w) in enumerate(((3000, 4000), (4032, 3024), (1024, 768), (500, 700), (1024, 1024))):
+            rgb = _smooth_rgb(h, w, seed)
+            with self.subTest(hw=(h, w)):
+                x, input_size = model_io.sam_input(rgb, 1024)
+                self.assertEqual(x.tobytes(), _sam_input_before_ml40(rgb, 1024).tobytes())
+                self.assertEqual(input_size, model_io.sam_preprocess_shape(h, w, 1024))
+
+
 class TestSamBox(unittest.TestCase):
     def test_bit_identical_to_apply_boxes_torch(self):
         sam = _efficientvit_sam()
@@ -267,6 +302,11 @@ class TestOnFixturePhotos(unittest.TestCase):
                 x, _ = model_io.sam_input(rgb, 1024)
                 self.assertLessEqual(float(np.abs(x - _sam_oracle(rgb, 1024)).max()),
                                      _normalised_bound(model_io.SAM_STD))
+
+    def test_sam_input_byte_identical_to_before_ml40_p1(self):
+        for name, rgb in self.photos:
+            with self.subTest(photo=name):
+                self.assertEqual(model_io.sam_input(rgb, 1024)[0].tobytes(), _sam_input_before_ml40(rgb, 1024).tobytes())
 
     def test_sam_input_within_one_level_of_todays(self):
         """Today's 8-bit SamResize against the float resize, in levels: one rounding, no filter change."""

@@ -598,8 +598,10 @@ entry = classify_segmented(seg, cfg, class_ids, class_labels, classifier, ref,
     </div>
     <p>The segmenter is the one the model's training crops were cut with (XL0-v7 refined at seed 123, <code>xl0_v7r_s123</code>, ticket ML-16, 2026-11-08), named and
       sha-pinned by the model's own config through <code>seg_params(cfg)</code>; a mismatch fails the worker's boot, not
-      a request. It sees the photo at 1024 px on its long side, prompted with one box over the whole photo, and its
-      mask is scaled back to the full photo. Both models' resizes (<code>model_io.sam_resize</code> here,
+      a request. It sees the photo at 1024 px on its long side, padded with black at the bottom and right to
+      1024&times;1024 (<code>model_io.sam_frame</code>, the model input ML-40's inspection folder writes out) and
+      then scaled by SAM's mean and standard deviation (<code>model_io.sam_input</code>), prompted with one box over
+      the whole photo, and its mask is scaled back to the full photo. Both models' resizes (<code>model_io.sam_resize</code> here,
       <code>eval_resize</code> from the 448 px patch to 224 px) take the 8-bit picture and give float in [0, 1] by
       PIL's bilinear in mode "F", channel by channel, with no rounding to 8 bits after them (ML-37 D11 (b)): within
       one level of the 8-bit resize they replaced. Non-bean pixels in the crop are filled with ImageNet's mean colour, and the
