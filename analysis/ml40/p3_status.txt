@@ -1,0 +1,20 @@
+ML-40 P3: seg_review status of both sessions (python -m coffeecv.seg_review status --session <name>), 2026-12-02
+
+== pass18
+1034 positives + 470 negatives (empty labels)
+  status: {'accepted': 1034}
+  carried from the earlier session: 888
+  accepted by round (not carried): {'r1': 0, 'r2': 132, 'r3': 13, 'r4': 1, 'r5': 0, 'r6': 0, 'r7': 0}
+    internet_positive    {'carried_r1': 8}
+    pool                 {'accepted_r2': 130, 'accepted_r3': 13, 'accepted_r4': 1, 'carried_r1': 252, 'carried_r2': 211, 'carried_r3': 158, 'carried_r4': 21, 'carried_r5': 4}
+    segmenter_positive   {'accepted_r2': 2, 'carried_r1': 229, 'carried_r2': 4, 'carried_r3': 1}
+
+== test1
+342 positives + 164 negatives (empty labels)
+  status: {'accepted': 340, 'dropped': 2}
+  accepted by round: {'r1': 0, 'r2': 331, 'r3': 9, 'r4': 0, 'r5': 0, 'r6': 0, 'r7': 0}
+    internet_positive    {'accepted_r2': 1, 'dropped': 2}
+    pool                 {'accepted_r2': 255, 'accepted_r3': 7}
+    segmenter_positive   {'accepted_r2': 75, 'accepted_r3': 2}
+  dropped: dataset/ood_positives_internet/internet_beans/internet_beans_002.jpg (internet_positive): declined in round 7
+  dropped: dataset/ood_positives_internet/internet_beans/internet_beans_003.jpg (internet_positive): declined in round 7

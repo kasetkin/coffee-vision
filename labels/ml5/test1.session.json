@@ -1,0 +1,14 @@
+{
+  "session": "test1",
+  "proposer": "xl0_v7r_s123",
+  "redraw": "xl0_v7r_s123",
+  "redraw_output": "multi3",
+  "splits": [
+    "test"
+  ],
+  "carry": null,
+  "recheck": null,
+  "since": null,
+  "rounds": 7,
+  "created": "2026-12-02T10:22:53+00:00"
+}

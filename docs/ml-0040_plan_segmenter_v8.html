@@ -139,7 +139,7 @@
 
   <h2>5. P3 &mdash; pass18 and test1 <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-11-29: pass18 judged by the owner, 1,034 of 1,034 accepted, in DVC and pushed; test1 later, at the owner's word</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-11-29: pass18 judged by the owner, 1,034 of 1,034 accepted, in DVC and pushed; 2026-12-02: test1 judged, 340 of 342 accepted, 2 dropped, in DVC and pushed; analysis/ml40/p3_status.txt</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <p>Both sessions are proposed and redrawn by the live segmenter, seven rounds (ADR 0030). pass18 shows only the 146
@@ -331,6 +331,16 @@
       the init's sha256 (<code>996bddf8&hellip;</code>), lr 2e-5, its seed, <code>frame_precision: float16</code>, the
       pipeline and pass18's label-set hash (<code>a8a641af&hellip;</code>); none is in <code>NAMED_SEGMENTERS</code>.
       By score: s42 0.9964 (epoch 22), s123 0.9911 (epoch 10), s7 0.9888 (epoch 6). P5 done.</div>
+    <div><div class="when">2026-12-02</div>test1 judged by the owner: 340 of 342 test positives accepted (r2 331, r3 9),
+      2 dropped (<code>internet_beans_002.jpg</code>, <code>internet_beans_003.jpg</code>, declined in round 7), so one
+      of the three internet positives in test has a label; 164 empty negative labels. Checked: the session's 506 photos
+      are the dataset's 506 test photos, sha256 and source alike, none from training or validation; every accepted and
+      negative mask exists, is binary, matches its <code>mask_sha256</code>; every positive's mask has its photo's
+      canonical size and is not empty; every negative's is empty. Smallest accepted area fraction 0.0349
+      (<code>20261104_120916_Pixel_9_Pro_Brazil.jpg</code>), so D7's threshold will be about 0.0175. 89 of 340 masks
+      cover the whole frame (pass18: 235 of 1,034). <code>data/ml5_labels/test1</code> in DVC
+      (<code>42d1a5a8&hellip;</code>.dir, 875 files), pushed alone and each of its 610 objects verified on the remote.
+      <code>analysis/ml40/p3_status.txt</code> holds both sessions' status. P3 done.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,
