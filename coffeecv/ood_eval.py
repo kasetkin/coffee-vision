@@ -26,6 +26,8 @@ docs/ood_guard_eval.md) chose the probe and retired with the calibrated threshol
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import hashlib
 import json
 import sys
 from collections.abc import Callable
@@ -238,6 +240,18 @@ class Unmeasurable(Exception):
     """
 
 
+def cache_key(cache_dir: Path, ckpt_sha: str, cfg: RunConfig, n_patches: int, tta: bool, path: Path) -> Path:
+    """The cache file of one photo's forward pass: the checkpoint, the patch count, TTA, the photo, and a hash of
+    the whole config, which names the segmenter, its threshold and the patch geometry (ML-40 P6 runs a checkpoint
+    with another segmenter through --config; a hit across configs would be silent).
+
+    The version leads the name because entries written before logits (v2) or the segmenter's empty-mask flag
+    (v3, ML-5 D9) cannot serve a request that needs them; v4 (ML-19) entries are measured from canonical photos;
+    v5 (ML-40) keys the config."""
+    config = hashlib.sha256(json.dumps(dataclasses.asdict(cfg), sort_keys=True, default=str).encode()).hexdigest()
+    return cache_dir / f"v5_{ckpt_sha[:12]}_{n_patches}_{int(tta)}_{path.stem}_{config[:12]}.npz"
+
+
 def embed_photo(path: Path, cfg, model, head, n_patches: int, tta: bool,
                  cache_dir: Path | None, ckpt_sha: str) -> tuple[np.ndarray, np.ndarray, dict]:
     """(probs, embeds, diagnostics) for one photo, cached on disk.
@@ -254,10 +268,7 @@ def embed_photo(path: Path, cfg, model, head, n_patches: int, tta: bool,
         path = canonical_for(path)
     key = None
     if cache_dir is not None:
-        # v3 in the key because entries written before logits (v2) or the segmenter's empty-mask flag
-        # (v3, ML-5 D9) were captured cannot serve a request that needs them, and a stale hit would be silent.
-        # v4 (ML-19): measured from canonical photos; a v3 entry is an original's.
-        key = cache_dir / f"v4_{ckpt_sha[:12]}_{n_patches}_{int(tta)}_{path.stem}.npz"
+        key = cache_key(cache_dir, ckpt_sha, cfg, n_patches, tta, path)
         if key.exists():
             z = np.load(key, allow_pickle=True)
             diag = json.loads(str(z["diag"]))

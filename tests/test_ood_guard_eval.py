@@ -114,3 +114,31 @@ class TestLoadSegDataset(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCacheKey(unittest.TestCase):
+    """A cached forward pass is the photo through one checkpoint *and one serving path*: the segmenter, its
+    threshold and the patch geometry come from the config, and ML-40 P6 runs the same checkpoint with another
+    segmenter (--config). A hit across configs would be silent."""
+
+    def setUp(self):
+        from dataclasses import replace
+        from coffeecv.config import RunConfig
+        self.replace = replace
+        self.cfg = replace(RunConfig.from_params_yaml(), crop_method="segment")
+        self.key = lambda cfg: ood_eval.cache_key(Path("c"), "ab" * 32, cfg, 40, True, Path("p/photo.jxl"))
+
+    def test_the_same_config_reads_the_same_entry(self):
+        self.assertEqual(self.key(self.cfg), self.key(self.replace(self.cfg)))
+
+    def test_another_segmenter_or_threshold_reads_another_entry(self):
+        for change in ({"seg_decoder": "models/seg/other.pt", "seg_decoder_sha256": "0" * 64},
+                       {"seg_min_area_frac": 0.017},
+                       {"patch_crop_size": self.cfg.patch_crop_size + 1}):
+            with self.subTest(change=change):
+                self.assertNotEqual(self.key(self.cfg), self.key(self.replace(self.cfg, **change)))
+
+    def test_the_key_names_the_checkpoint_patches_tta_and_photo(self):
+        k = self.key(self.cfg)
+        self.assertEqual(k.parent, Path("c"))
+        self.assertTrue(k.name.startswith("v5_abababababab_40_1_photo_"), k.name)
