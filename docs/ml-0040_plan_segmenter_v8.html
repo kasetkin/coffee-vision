@@ -172,7 +172,7 @@
 
   <h2>7. P5 &mdash; Three fine-tunes</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-11-29: stage <code>seg_ml40_refine</code> committed; started at the owner's word on pass18 before test1 (the fine-tune never reads test1); xl0_v8_s42 done 2026-11-30 (epoch 22 of 30, val mIoU 0.9928, neg_select empty 1.0, score 0.9964), pushed; s123 running since 2026-12-01 03:16, then s7</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-11-29: stage <code>seg_ml40_refine</code> committed; started at the owner's word on pass18 before test1 (the fine-tune never reads test1); xl0_v8_s42 done 2026-11-30 (chose epoch 22, stopped by patience after 30 of at most 40; val mIoU 0.9928, neg_select empty 1.0, score 0.9964), pushed; xl0_v8_s123 done 2026-12-01 (chose epoch 10, stopped after 18; val mIoU 0.9822, neg_select empty 1.0, score 0.9911), pushed; s7 running since 2026-12-01 20:23</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3, P4</span></div>
   </div>
   <p>D2, D5: each candidate refines <code>xl0_v7r_s123</code>'s decoder at lr 2e-5, cosine to <code>lr_min</code>
@@ -316,6 +316,14 @@
       which is pushed alone at the owner's word and verified on the remote (md5 <code>65125dad&hellip;</code>), and the
       fine-tune cards (<code>cache: false</code>, in git). s123 started at 03:16. Each run takes about 28 h, not the
       plan's 7&ndash;10 h: s123 about Dec 2, s7 about Dec 3.</div>
+    <div><div class="when">2026-12-02</div><code>xl0_v8_s123</code> done: 17 h 7 min, stopped by patience after epoch 18
+      (the limit is 40 epochs, patience 8; s42 too stopped by patience, not at a cap), chose epoch 10: validation mIoU
+      0.9822, every validation negative empty, score 0.9911, above the init's 0.9868 and below s42's 0.9964. Its epochs
+      traded one term for the other: those with every negative empty had the lower mIoU (epoch 12: 0.9385), those with
+      the higher mIoU left one to four negatives with a mask (epoch 14: 0.9938, 0.955); none reached both, as s42's
+      epoch 22 did. The card names the same init (<code>996bddf8&hellip;</code>) and label set (<code>a8a641af&hellip;</code>,
+      n=1504). <code>xl0_v8_s123.pt</code> pushed alone at the owner's word and verified on the remote (md5
+      <code>8ae29804&hellip;</code>). s7 started at 20:23.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,
