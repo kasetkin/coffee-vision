@@ -155,7 +155,7 @@
 
   <h2>6. P4 &mdash; The training frame's precision</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-11-29 on branch <code>ml40-segmenter-v8</code>; 2026-11-29: the measurement, float16 chosen by D8's rule, and the code, tests and toy run done (<code>37abc5d</code>, <code>e270ecc</code>, on <code>ml40-p4-precision</code>); the re-make of <code>augmented/</code> waits for P3</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-11-29: the measurement, float16 chosen by D8's rule, and the code, tests and toy run done (<code>37abc5d</code>, <code>e270ecc</code>, on <code>ml40-p4-precision</code>); 2026-12-02: the re-make of <code>augmented/</code> dropped at the owner's word (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">the measurement runs beside P3; the folder's re-make waits for P3</span></span></div>
   </div>
   <p>D8: float16 if the median per-sample change the augmentation makes, spatial transforms aside, is at least 100 times
@@ -363,6 +363,10 @@
       the frame already at serving's resize (float32), which the 8-bit check refused. The dump and its check now only
       pad the draw (<code>pad_frame</code>), and a new test holds that padded draw, scaled, to
       <code>seg_finetune.frame_input</code>'s. Fast suite green. P1 done.</div>
+    <div><div class="when">2026-12-02</div>P4 done at the owner's word: its last step, <code>augmented/</code> re-made
+      from pass18 on the new path, is dropped, since the owner checked the folder and deleted it. The new path is what
+      the three fine-tunes trained on (their cards: <code>frame_precision: float16</code>), and the dump script follows
+      it since P1's merge.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,
