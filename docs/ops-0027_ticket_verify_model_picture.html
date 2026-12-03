@@ -12,7 +12,7 @@
     and into a full deploy before anything stops (D3). Decided and planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; D1&ndash;D11 decided and <a href="ops-0027_plan_verify_model_picture.html">planned</a> 2026-12-03; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-28; D1&ndash;D11 decided and <a href="ops-0027_plan_verify_model_picture.html">planned</a> 2026-12-03; implemented on <code>ops-27-impl</code> and merged into <code>main</code> 2026-12-03 (<code>c2bbd74</code>); the live <code>--verify</code> passed, largest difference 1 (P4); for the owner to close</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Deploy: a release check</span></div>
@@ -208,6 +208,18 @@
       is fine, keep it. You can even make it 5000."): D11. Code review of <code>ops-27-impl</code>: D6's skip now
       means a release without <code>coffeecv.readback</code> (it tested <code>load_canonical</code>, which predates
       ML-37); the plan's Activity has the review's findings and fixes.</div>
+    <div><div class="when">2026-12-03</div>Implemented (the plan's P1&ndash;P3 and the review's fixes, on
+      <code>ops-27-impl</code>) and merged into <code>main</code> by <code>git merge --no-ff</code>
+      (<code>c2bbd74</code>), at the owner's word ("implement P4, skip additional rehearsal": the local rehearsal ran
+      before the review's fixes, not after). <code>DOMAIN=coffee.kasetkin.com scripts/deploy_webapp.sh --verify</code>
+      from <code>c2bbd74</code> on the live release <code>20261203T0445Z-7afc5f3-dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>
+      passed (exit 0, 34 checks ok), its model-picture lines (D7, D10):
+      <pre>model picture: the hashes differ in 423 tiles: those fetched from both
+model picture  front  3000 x 4000 x 3, sha256 e7531a9130b69c786866d42a872fe1afa4ed6d5381cdb3cea2688d825228709e, peak 185 MB
+model picture  host   3000 x 4000 x 3, sha256 231be3941db1216a5087581380d5db8355bfafcecb4e53cf9bc95e4fdfb016fd, peak 265 MB
+model picture  largest difference 1, 432 samples differ in 423 of 47000 tiles (8-bit levels, bar 1)</pre>
+      Against P8's by-hand check (front and host on 431 of 12 M pixels, at most 1 level apart): the same bar met, 432
+      samples now. The front's peak, 185 MB, is well under its <code>MemoryMax=600M</code> (R1).</div>
   </div>
 
   <footer>Plan: <a href="ops-0027_plan_verify_model_picture.html">OPS-27's plan</a>. Related: <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a> (D15, D22, P8),

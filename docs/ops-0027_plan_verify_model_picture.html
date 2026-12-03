@@ -13,7 +13,7 @@
     phase changes a model's input or answer.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-03; no questions open; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">written 2026-12-03; P1&ndash;P4 done 2026-12-03, merged into <code>main</code> (<code>c2bbd74</code>)</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0027_ticket_verify_model_picture.html"><code>ops-0027_ticket_verify_model_picture.html</code></a> (OPS-27)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -133,7 +133,7 @@
 
   <h2>6. P4 &mdash; one <code>--verify</code> on the live release <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: merged into <code>main</code> (<code>c2bbd74</code>); the live <code>--verify</code> passed, largest difference 1 in 432 samples (the ticket's Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <ol class="tasks">
@@ -248,6 +248,11 @@ DEPLOY FAILED: the front's and the host's model pictures of the smoke photo diff
       <code>--help</code> prints its whole header comment, not a line range; "1 tile", not "1 tiles". The
       descriptions stay dicts, as their JSON line is. What runs on the hosts is unchanged beyond names and
       structure.</div>
+    <div><div class="when">2026-12-03</div>P4 done, at the owner's go-ahead ("implement P4, skip additional
+      rehearsal"; the rehearsal was not re-run after the review's fixes). <code>ops-27-impl</code> merged into
+      <code>main</code> by <code>git merge --no-ff</code> (<code>c2bbd74</code>). The live <code>--verify</code> from
+      it passed: largest difference 1, 432 samples differ in 423 of 47,000 tiles, peaks 185 MB (front) and 265 MB
+      (host); the full lines are in the ticket's Activity. Against P8's 431 pixels by hand, the same.</div>
   </div>
 
   <footer>Related: <a href="ops-0027_ticket_verify_model_picture.html">OPS-27 ticket</a>,
