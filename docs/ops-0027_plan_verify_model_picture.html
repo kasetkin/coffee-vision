@@ -112,7 +112,7 @@
 
   <h2>5. P3 &mdash; rehearsal and the runbook</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-03: the rehearsal run</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>2ce8c5e</code>; <code>scripts/rehearse_deploy_local.sh</code> passed, with a new step that refuses a front 2 levels off before <code>make_room</code>; <code>docs/agents/deploy.md</code>; <code>scripts/check.sh</code> green</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <ol class="tasks">
@@ -195,6 +195,32 @@
       samples per host (about 5 s), over four times P8's 431 differing pixels, and a difference that wide is no
       1-level rounding D7 would pass blind. The deploy script can now be sourced for its functions (its main returns
       when sourced), which the tests do.</div>
+    <div><div class="when">2026-12-03</div>P3 done (<code>2ce8c5e</code>): <code>scripts/rehearse_deploy_local.sh</code>
+      passed end to end, P2's code its first run on real release venvs, with no fix needed; REHEARSE_MODEL
+      <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>, from a scratch clone whose main was
+      <code>ops-27-impl</code> (deploy 1) plus an empty commit (deploy 2). The check printed its lines 9 times: before the stop and
+      in verify in both deploys, in the standalone <code>--verify</code> (the photo made here, D4) and in each of the
+      four rollbacks' verify (the three nginx refusals' output is kept only on a failure); each time, both hosts being
+      this machine:
+      <pre>model picture  front  3000 x 4000 x 3, sha256 631344240a304906089a285482d927ef7d7795e9bdb67f1f4d3e1c549f95b36d, peak 363 MB
+model picture  host   3000 x 4000 x 3, sha256 631344240a304906089a285482d927ef7d7795e9bdb67f1f4d3e1c549f95b36d, peak 345 MB
+model picture  largest difference 0, 0 samples differ in 0 of 47000 tiles (8-bit levels, bar 1)</pre>
+      (deploy 2's, before the stop; the peaks were 334&ndash;366 MB across the runs). The rehearsed failure is now a
+      step of the rehearsal, after <code>--compare</code>: the live front release's <code>.venv/bin/python</code> is
+      wrapped (no manifest checks <code>.venv/</code>), and for <code>model_picture.py</code>'s runs only the wrapper
+      puts first on the path a <code>sitecustomize</code> that adds 2 to <code>load_canonical</code>'s first sample;
+      <code>--stage-only</code> of the live release then printed
+      <pre>model picture: the hashes differ in 1 tiles: those fetched from both
+model picture  front  3000 x 4000 x 3, sha256 9902f388e9b46906b6805f4117c9c3ba986bc2991bf537a8d80940f62256cb50, peak 358 MB
+model picture  host   3000 x 4000 x 3, sha256 631344240a304906089a285482d927ef7d7795e9bdb67f1f4d3e1c549f95b36d, peak 358 MB
+model picture  largest difference 2, 1 samples differ in 1 of 47000 tiles (8-bit levels, bar 1)
+FAIL: model picture: the model pictures differ by up to 2 levels (bar: 1)
+DEPLOY FAILED: the front's and the host's model pictures of the smoke photo differ, or the check could not run (OPS-27 D3, D9): nothing stopped, the owner decides</pre>
+      with no "Stop the live service", both hosts on deploy 2 and both services running; the step puts the python
+      back, refused or not. Written test-first: with the offset at 0 the same step failed ("expected a refusal",
+      the deploy going on to its smoke). <code>docs/agents/deploy.md</code>'s "Deployed" paragraph names the check,
+      its bar and where it runs. <code>docs/inference_path.html</code> names none of the deploy's checks, so it is
+      unchanged. Next: P4, the owner's.</div>
   </div>
 
   <footer>Related: <a href="ops-0027_ticket_verify_model_picture.html">OPS-27 ticket</a>,
