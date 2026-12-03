@@ -5,7 +5,7 @@ unittest.
     python -m unittest tests.test_model_picture -v
 
 The comparison runs on pictures made here (numpy arrays standing for a host's read-back); the script itself runs once
-on a JPEG XL canonicalized here, through its own output format, and once on a coffeecv stub without load_canonical,
+on a JPEG XL canonicalized here, through its own output format, and once on a coffeecv stub without coffeecv.readback,
 a release from before ML-37 (D6).
 """
 from __future__ import annotations
@@ -92,21 +92,36 @@ class Script(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp)
 
-    def test_a_release_without_load_canonical_is_skipped_with_a_note(self):
+    def release(self, canonical_py: str) -> Path:
+        """A release's coffeecv without ML-37's read-back (no coffeecv/readback.py), its canonical.py as given."""
         release = self.tmp / "release"
         (release / "coffeecv").mkdir(parents=True)
         (release / "coffeecv" / "__init__.py").write_text("")
-        (release / "coffeecv" / "canonical.py").write_text("def canonicalize(data, name):\n    return data\n")
+        (release / "coffeecv" / "canonical.py").write_text(canonical_py)
+        return release
+
+    def test_a_release_without_the_read_back_is_skipped_with_a_note(self):
+        """Before ML-37 a release has load_canonical (since ML-19) but no coffeecv.readback: skipped, its
+        load_canonical not called (D6)."""
+        release = self.release("def load_canonical(data):\n    raise RuntimeError('called')\n")
         photo = self.tmp / "smoke.jxl"
         photo.write_bytes(b"not read")
         r = run("describe", str(photo), pythonpath=release)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("load_canonical", mp.read_line(r.stdout, "PICTURE")["skip"])
+        self.assertIn("no coffeecv.readback", mp.read_line(r.stdout, "PICTURE")["skip"])
         for desc in ("front", "host"):
             (self.tmp / f"{desc}.desc").write_text(r.stdout)
         r = run("compare", str(self.tmp / "front.desc"), str(self.tmp / "host.desc"))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("skipped", r.stdout)
+
+    def test_a_release_without_the_read_back_whose_canonical_cannot_be_imported_is_skipped(self):
+        release = self.release("import a_module_this_host_lacks\n")
+        photo = self.tmp / "smoke.jxl"
+        photo.write_bytes(b"not read")
+        r = run("describe", str(photo), pythonpath=release)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("no coffeecv.readback", mp.read_line(r.stdout, "PICTURE")["skip"])
 
     @real_data   # no real photo, but five runs of the script, ~2 s
     def test_a_description_and_its_tiles_round_trip_through_the_scripts_output(self):

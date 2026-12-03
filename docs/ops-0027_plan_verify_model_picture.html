@@ -34,8 +34,14 @@
         <code>build</code>; a standalone <code>--verify</code> runs no build, so it makes that one file (D4) with
         <code>as_the_front_sends</code>. Folded into P2.</li>
       <li><b>A rollback's <code>verify()</code> can meet a release from before ML-37</b>, whose
-        <code>coffeecv</code> has no <code>load_canonical</code> of D15's read-back: the script prints a skip there
-        (D6), and only there (D9). Folded into P1.</li>
+        <code>coffeecv</code> has no <code>coffeecv/readback.py</code>, ML-37's read-back (<code>load_canonical</code>
+        is older, ML-19 P3): the script prints a skip there (D6), without importing that release's
+        <code>coffeecv.canonical</code>, so one that cannot be imported is a skip too; a release with
+        <code>readback.py</code> whose read-back fails is a failure (D9). A release with no <code>.venv</code> is
+        a failure, not a skip: every release a rollback can reach has one on both hosts (the inference host's since
+        OPS-1, the front's since its first release, OPS-15 P4, built before <code>.complete</code>), so one without
+        is incomplete, not from before the read-back. A front release with a venv and no <code>coffeecv</code> (from
+        before OPS-22) is a skip. Folded into P1; corrected at review (2026-12-03).</li>
     </ol>
   </div>
 
@@ -68,7 +74,7 @@
     <li><span class="box"></span><span><code>describe &lt;jxl&gt; [--tile N]</code>: reads the file with
       <code>coffeecv.canonical.load_canonical</code> and prints the picture's size, its sha256, one hash per tile
       (16&times;16 by default; edge tiles cut short), and its own peak memory from <code>ru_maxrss</code> (D10). A
-      release without the read-back (no <code>load_canonical</code>) prints a skip line and exits 0; any other
+      release without the read-back (no <code>coffeecv.readback</code>) prints a skip line and exits 0; any other
       error exits non-zero (D9).</span></li>
     <li><span class="box"></span><span><code>tiles &lt;jxl&gt; &lt;tile ids&gt;</code>: the same read-back, then the
       raw bytes of the named tiles, for the second round (D5).</span></li>
@@ -78,7 +84,7 @@
       samples out. Over 1 level fails (D7).</span></li>
     <li><span class="box"></span><span>Tests here (<code>tests/</code>): a picture against itself; one sample off by
       1 and by 2 in an edge tile; a size mismatch; the skip on a <code>coffeecv</code> stub without
-      <code>load_canonical</code>; a description and its tiles round-tripped through the script's own output
+      <code>readback</code>; a description and its tiles round-tripped through the script's own output
       format.</span></li>
     <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
   </ol>

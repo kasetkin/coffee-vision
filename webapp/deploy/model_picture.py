@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import importlib.util
 import json
 import resource
 import sys
@@ -203,11 +204,16 @@ def _peak_mb() -> int:
 def _read_back(photo: Path) -> np.ndarray | str:
     """The release's model picture of `photo`, or why this release has none (D6)."""
     sys.dont_write_bytecode = True   # a release is immutable: no __pycache__ in it
+    # ML-37's read-back is coffeecv/readback.py (load_canonical is older, ML-19): a release without the module, or
+    # without coffeecv, predates it, and its canonical is not imported. Found but failing to import is a failure (D9).
+    try:
+        found = importlib.util.find_spec("coffeecv.readback") is not None
+    except ModuleNotFoundError:   # no coffeecv at all
+        found = False
+    if not found:
+        return "no coffeecv.readback (a release from before ML-37)"
     from coffeecv import canonical
-    load = getattr(canonical, "load_canonical", None)
-    if load is None:
-        return f"no coffeecv.canonical.load_canonical in {Path(canonical.__file__).parent.parent} (before ML-37)"
-    return load(photo.read_bytes())
+    return canonical.load_canonical(photo.read_bytes())
 
 
 def _read_ids(source: str) -> list[int]:

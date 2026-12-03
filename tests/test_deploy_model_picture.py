@@ -81,19 +81,24 @@ class CheckModelPicture(unittest.TestCase):
         np.save(buf, pic)
         self.photo.write_bytes(buf.getvalue())
 
-    def release(self, root: Path, release_id: str, read_back: str | None = "", current: bool = True) -> None:
+    def release(self, root: Path, release_id: str, read_back: str | None = "", current: bool = True,
+                venv: bool = True) -> None:
         """A release on a host: its venv's python (this interpreter) and a coffeecv whose load_canonical runs `edit`
-        on the picture, or, with read_back None, none (a release from before ML-37, D6)."""
+        on the picture, beside a coffeecv/readback.py; with read_back None, no readback.py and a load_canonical that
+        must not be called (a release from before ML-37, which has ML-19's load_canonical, D6)."""
         r = root / "releases" / release_id
         (r / "coffeecv").mkdir(parents=True)
         (r / "coffeecv" / "__init__.py").write_text("")
         (r / "coffeecv" / "canonical.py").write_text(
-            "def canonicalize(data, name):\n    return data\n" if read_back is None
-            else READ_BACK.format(edit="    " + (read_back or "pass")))
-        (r / ".venv" / "bin").mkdir(parents=True)
-        python = r / ".venv" / "bin" / "python"
-        python.write_text(f'#!/usr/bin/env bash\nexec {sys.executable} "$@"\n')
-        python.chmod(0o755)
+            "def load_canonical(data):\n    raise RuntimeError('a release before ML-37 read back')\n"
+            if read_back is None else READ_BACK.format(edit="    " + (read_back or "pass")))
+        if read_back is not None:
+            (r / "coffeecv" / "readback.py").write_text("")
+        if venv:
+            (r / ".venv" / "bin").mkdir(parents=True)
+            python = r / ".venv" / "bin" / "python"
+            python.write_text(f'#!/usr/bin/env bash\nexec {sys.executable} "$@"\n')
+            python.chmod(0o755)
         if current:
             (root / "current").symlink_to(r)
 
@@ -152,7 +157,17 @@ class CheckModelPicture(unittest.TestCase):
         self.release(self.fe_root, "r0", read_back=None)
         r = self.check()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("model picture  skipped: front's release: no coffeecv.canonical.load_canonical", r.stdout)
+        self.assertIn("model picture  skipped: front's release: no coffeecv.readback", r.stdout)
+
+    def test_a_release_without_a_venv_is_a_failure(self):
+        """Every release a rollback can reach has a venv on both hosts (the front's since its first, OPS-15): one
+        without is incomplete, not from before the read-back (D9)."""
+        self.release(self.vm_root, "r1")
+        self.release(self.fe_root, "r1", venv=False)
+        r = self.check()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("FAIL: model picture: the check cannot run: describe on the front failed", r.stdout)
+        self.assertIn("no release venv", r.stdout)
 
     def test_one_release_from_before_the_read_back_is_a_failure(self):
         self.release(self.vm_root, "r1")
