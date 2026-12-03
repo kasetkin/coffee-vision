@@ -2,9 +2,10 @@
 
     python -m unittest tests.test_agent_files
 
-webapp/static/llms.txt, openapi.json and .well-known/ard.json describe POST /analyze for LLM agents (webapp/README.md,
-"For agents"). Nothing in the app reads them, so nothing else fails when they drift: this checks their form fields,
-routes, parts and verdicts against webapp/app.py's source, every URL in them against what the release serves, and
+webapp/static/llms.txt, openapi.json and .well-known/ard.json describe POST /analyze and GET /queue for LLM agents
+(webapp/README.md, "For agents"). Nothing in the app reads them, so nothing else fails when they drift: this checks their
+form fields, routes, parts and verdicts against webapp/app.py's and the front's source, the queue's numbers against
+webapp/serving.toml, every URL in them against what the release serves, and
 that every static file ships in the release.
 """
 from __future__ import annotations
@@ -24,13 +25,19 @@ from release_manifest import front_manifest  # noqa: E402
 
 sys.path.insert(0, str(REPO / "webapp" / "front"))
 import check_service  # noqa: E402
+import photo_queue  # noqa: E402
+
+sys.path.insert(0, str(REPO))
+from webapp import serving  # noqa: E402
 
 LLMS = (STATIC / "llms.txt").read_text()
 OPENAPI = json.loads((STATIC / "openapi.json").read_text())
 ARD = json.loads((STATIC / ".well-known" / "ard.json").read_text())
 INDEX = (STATIC / "index.html").read_text()
 # Paths nginx answers that are not files under webapp/static (the front's site, ticket OPS-15 P3).
-NON_FILE_PATHS = {"/", "/analyze"}
+NON_FILE_PATHS = {"/", "/analyze", "/queue"}
+SERVING = serving.load()
+FRONT_SITE = (REPO / "webapp/deploy/coffee-cv-front.nginx.conf.template").read_text()
 
 
 def app_routes() -> dict[str, set[str]]:
@@ -38,6 +45,14 @@ def app_routes() -> dict[str, set[str]]:
     for method, path in re.findall(r'@app\.(get|post|put|patch|delete)\("([^"]+)"', APP_SRC):
         routes.setdefault(path, set()).add(method)
     return routes
+
+
+def front_routes() -> dict[str, set[str]]:
+    """The public paths the front's check service answers itself, beside the app's: GET /queue (ticket OPS-8 D16)."""
+    src = Path(check_service.__file__).read_text()
+    do_get = src[src.index("    def do_GET("):]
+    do_get = do_get[:do_get.index("\n    def ", 1)]
+    return {path: {"get"} for path in re.findall(r'if path == "(/[a-z]+)":', do_get)}
 
 
 def site_host() -> str:
@@ -49,7 +64,8 @@ class AgentFilesMatchApp(unittest.TestCase):
     def test_openapi_routes_are_the_apps(self):
         documented = {path: {m for m in ops if m in {"get", "post", "put", "patch", "delete"}}
                       for path, ops in OPENAPI["paths"].items()}
-        self.assertEqual(documented, app_routes())
+        self.assertEqual(documented, app_routes() | front_routes())
+        self.assertEqual(front_routes(), {"/queue": {"get"}})
 
     def test_form_fields_are_the_ones_analyze_reads(self):
         read = set(re.findall(r'request\.(?:files|form)\.get\("([^"]+)"\)', APP_SRC))
@@ -64,9 +80,7 @@ class AgentFilesMatchApp(unittest.TestCase):
         parts = {s["properties"]["part"]["const"] for s in schemas.values() if "part" in s.get("properties", {})}
         # The front writes the preview line and its own error lines (ML-37 D15, D26); the host the rest.
         front_src = Path(check_service.__file__).read_text()
-        # OPS-8 P2 made the front's progress line (D9); P5 documents it in openapi.json and llms.txt, and then drops
-        # this `| {"progress"}`: the branch ships as one release (D29), never with the part undocumented.
-        self.assertEqual(parts | {"progress"}, set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)))
+        self.assertEqual(parts,set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)))
         self.assertEqual(set(re.findall(r'"part": "([a-z]+)"', front_src)), {"preview", "progress", "error"})
         outcomes = set(check_service.MESSAGES)   # the error line's words (review S5: one place)
         self.assertEqual(set(schemas["ErrorPart"]["properties"]["outcome"]["enum"]), outcomes)
@@ -114,6 +128,81 @@ class AgentFilesAndPageStateTheFrontsAnswers(unittest.TestCase):
         self.assertIn("busy", json.dumps(responses["503"]))
         self.assertEqual(responses["413"]["content"]["application/json"]["schema"],
                          {"$ref": "#/components/schemas/Error"})
+
+
+class AgentFilesStateTheQueue(unittest.TestCase):
+    """Ticket OPS-8 D3: API callers wait in the front's queue too, so the agent files document the progress line, the
+    full queue's 503 with Retry-After and GET /queue, with the numbers webapp/serving.toml holds (ADR 0045)."""
+
+    def test_the_progress_part_is_the_queues(self):
+        part = OPENAPI["components"]["schemas"]["ProgressPart"]
+        stages = {photo_queue.QUEUED, photo_queue.CROSSING_STAGE, photo_queue.CLASSIFYING}
+        self.assertEqual(set(part["properties"]["stage"]["enum"]), stages)
+        self.assertEqual(set(part["required"]), {"part", "stage", "eta_s"})
+        self.assertEqual(set(part["properties"]), {"part", "stage", "ahead", "eta_s"})
+        lines = OPENAPI["paths"]["/analyze"]["post"]["responses"]["200"]["content"]["application/x-ndjson"]
+        self.assertIn({"$ref": "#/components/schemas/ProgressPart"}, lines["schema"]["oneOf"])
+        self.assertIn('{"part": "progress"', LLMS)
+        every = f"at least every {SERVING['queue']['heartbeat_s']} s"
+        for name, text in (("openapi.json", json.dumps(part)), ("llms.txt", " ".join(LLMS.split()))):
+            with self.subTest(file=name):
+                self.assertIn(every, text, f"{name} does not state the heartbeat, [queue] heartbeat_s")
+        for stage in stages:
+            self.assertIn(f'"{stage}"', LLMS, f"llms.txt does not describe the progress stage {stage}")
+
+    def test_get_queue_answers_the_queues_keys(self):
+        keys = set(photo_queue.Queue(places=2, window=3, retry_s=(1, 2)).status())
+        get = OPENAPI["paths"]["/queue"]["get"]
+        ref = get["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
+        schema = OPENAPI["components"]["schemas"][ref.removeprefix("#/components/schemas/")]
+        self.assertEqual(set(schema["properties"]), keys)
+        self.assertEqual(set(schema["required"]), keys)
+        self.assertIn("`GET /queue`", LLMS)
+        for key in keys:
+            self.assertIn(f"`{key}`", LLMS, f"llms.txt does not describe GET /queue's {key}")
+        bounds = f"between {SERVING['queue']['retry_s_min']} and {SERVING['queue']['retry_s_max']} s"
+        for name, text in (("openapi.json", json.dumps(schema["properties"]["retry_s"])),
+                           ("llms.txt", " ".join(LLMS.split()))):
+            with self.subTest(file=name):
+                self.assertIn(bounds, text, f"{name} does not state retry_s's bounds, [queue] retry_s_min and _max")
+
+    def test_get_queues_refusals_are_the_fronts(self):
+        responses = OPENAPI["paths"]["/queue"]["get"]["responses"]
+        self.assertEqual(set(responses), {"200", "405", "429", "503"})
+        self.assertIn("""return 405 '{"error": "use GET /queue"}';""", FRONT_SITE)
+        self.assertIn("use GET /queue", json.dumps(responses["405"]))
+        self.assertIn("""return 429 '{"error": "the queue was asked too often;""", FRONT_SITE)
+        self.assertIn("Retry-After", responses["429"]["headers"])
+        retry_max = SERVING["queue"]["retry_s_max"]
+        for name, text in (("openapi.json", json.dumps(responses["429"])), ("llms.txt", " ".join(LLMS.split()))):
+            with self.subTest(file=name):
+                self.assertIn(f"{retry_max} s", text, f"{name} does not state the 429's wait, retry_s_max")
+        self.assertIn(check_service.MESSAGES[check_service.OFFLINE], json.dumps(responses["503"]))
+        rate = f"about {SERVING['front']['queue_rate_per_s']} a second"
+        for name, text in (("openapi.json", OPENAPI["paths"]["/queue"]["get"]["description"]),
+                           ("llms.txt", " ".join(LLMS.split()))):
+            with self.subTest(file=name):
+                self.assertIn(rate, text, f"{name} does not state GET /queue's rate, [front] queue_rate_per_s")
+
+    def test_a_full_queues_503_carries_retry_after(self):
+        busy = OPENAPI["paths"]["/analyze"]["post"]["responses"]["503"]
+        self.assertIn("Retry-After", busy["headers"])
+        self.assertIn("`Retry-After`", LLMS)
+
+    def test_the_places_stated_are_the_files(self):
+        places = SERVING["queue"]["places"]
+        for name, text in (("llms.txt", " ".join(LLMS.split())), ("openapi.json", json.dumps(OPENAPI))):
+            with self.subTest(file=name):
+                self.assertEqual(set(re.findall(r"up to (\d+) photos", text)), {str(places)})
+
+    def test_no_file_still_says_one_photo_at_a_time(self):
+        readme = (REPO / "webapp" / "README.md").read_text()
+        for name, text in (("llms.txt", LLMS), ("openapi.json", json.dumps(OPENAPI)), ("README.md", readme)):
+            with self.subTest(file=name):
+                text = " ".join(text.split()).lower()
+                self.assertNotIn("wait about 10 s and retry", text)
+                self.assertNotIn("never send photos in parallel", text)
+                self.assertNotIn("do not send photos in parallel", text)
 
 
 class ThePageAndTheAgentFilesSayWhatIsLogged(unittest.TestCase):
