@@ -18,7 +18,8 @@ FILE = Path(__file__).resolve().with_name("serving.toml")
 # know is refused rather than ignored, since a misspelt one would leave the real limit at a value nobody chose.
 SCHEMA: dict[str, dict[str, type]] = {
     "front": {"max_upload_mb": int, "form_allowance_kb": int, "max_pixels": int, "raw_max_pixels": int,
-              "upload_timeout_s": int, "answer_timeout_s": int, "proxy_read_timeout_s": int, "send_timeout_s": int},
+              "upload_timeout_s": int, "answer_timeout_s": int, "proxy_read_timeout_s": int, "send_timeout_s": int,
+              "queue_rate_per_s": int, "queue_burst": int},
     "queue": {"places": int, "queued": bool, "heartbeat_s": int, "eof_check_s": int, "retry_s_min": int,
               "retry_s_max": int, "median_window": int},
     "inference": {"gate": int, "proxy_read_timeout_s": int, "gunicorn_timeout_s": int},
@@ -71,7 +72,7 @@ TEMPLATES = {"front-site": "coffee-cv-front.nginx.conf.template", "inference-sit
 
 def template_values(config: dict, template: str) -> dict[str, str]:
     """What the template substitutes, by name, as render_template.py takes it: the file's values with their units
-    (nginx's 190s, 41024k), and those computed from more than one key."""
+    (nginx's 60s, 41024k, 10r/s), and those computed from more than one key."""
     front, inference = config["front"], config["inference"]
     values = {
         "front-site": {
@@ -79,7 +80,10 @@ def template_values(config: dict, template: str) -> dict[str, str]:
             "FRONT_CLIENT_MAX_BODY_SIZE": f"{front['max_upload_mb'] * 1024 + front['form_allowance_kb']}k",
             "FRONT_MAX_UPLOAD_MB": str(front["max_upload_mb"]),
             "FRONT_PROXY_READ_TIMEOUT": f"{front['proxy_read_timeout_s']}s",
-            "FRONT_SEND_TIMEOUT": f"{front['send_timeout_s']}s"},
+            "FRONT_SEND_TIMEOUT": f"{front['send_timeout_s']}s",
+            "FRONT_QUEUE_RATE": f"{front['queue_rate_per_s']}r/s",
+            "FRONT_QUEUE_BURST": str(front["queue_burst"]),
+            "FRONT_QUEUE_RETRY_AFTER": str(config["queue"]["retry_s_max"])},
         "inference-site": {
             "INFERENCE_LIMIT_CONN": str(inference["gate"]),
             "INFERENCE_PROXY_READ_TIMEOUT": f"{inference['proxy_read_timeout_s']}s"},

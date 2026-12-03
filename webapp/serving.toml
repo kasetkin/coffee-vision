@@ -21,12 +21,18 @@ raw_max_pixels = 16_000_000
 upload_timeout_s = 120
 # ... then this many for each read of its answer.
 answer_timeout_s = 60
-# OPS-15 D16, OPS-8 D15: the front's nginx waits this long between reads from the check service; longer than
-# upload_timeout_s + answer_timeout_s, so the visitor gets the check service's own answer. OPS-8 P3 makes it 60.
-proxy_read_timeout_s = 190
+# OPS-8 D15, D21 (190 s by OPS-15 D16 before): the front's nginx waits this long between reads from the check service.
+# Once the answer streams, a waiting photo gets a line every heartbeat_s and the inference host cuts a silent answer
+# itself, so this only ever ends the silent wait for the canonicalizer before the stream opens (R1, accepted).
+proxy_read_timeout_s = 60
 # OPS-8 D15: the front's nginx gives up on a visitor who reads nothing of the answer for this long (nginx's default,
 # stated since OPS-8).
 send_timeout_s = 60
+# OPS-8 D25: GET /queue at the front's nginx, one rate for everyone (it sees every visitor as 127.0.0.1): this many a
+# second, with bursts of queue_burst, past which a 429 saying to ask again in retry_s_max. A page waiting for a place
+# asks about once every retry_s, so this is many waiting pages' worth.
+queue_rate_per_s = 10
+queue_burst = 50
 
 [queue]
 # OPS-8 D1, D6: the photos admitted at once, each holding its place from admission until it starts crossing to the

@@ -160,7 +160,7 @@
 
   <h2>5. P3 &mdash; The front's nginx</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>075cc26</code>, <code>9ffb752</code>, <code>4444add</code>; <code>nginx -t</code> passes on the render; full suite green but for the tests that need DVC data, absent from the worktree it ran in</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <p>D12, D15, D16, D21, D25. All in the release's own site, so no root step.</p>
@@ -303,6 +303,18 @@
       thread otherwise kept about 6 MB of freed canonicalization input (the 10-photo memory test caught it); and
       <code>tests/test_agent_files.py</code> knows the progress part until P5 documents it in
       <code>openapi.json</code>.</div>
+    <div><div class="when">2026-12-03</div>Claude implements P3 (<code>075cc26</code>, <code>9ffb752</code>,
+      <code>4444add</code>): the front's <code>proxy_read_timeout</code> 60 s in <code>serving.toml</code>, the gate's
+      comments calling it a backstop; <code>Retry-After</code> exposed beside <code>X-Request-Id</code> on every answer
+      to <code>/analyze</code>, the check service's 503 relayed as it is; <code>location = /queue</code>, GET only,
+      outside the gate, under one global <code>limit_req</code> from the file's new <code>[front]
+      queue_rate_per_s</code> (10) and <code>queue_burst</code> (50). <code>nginx -t</code> passes on the render, in
+      <code>tests/test_front_site.py</code>'s rig and alone; <code>scripts/rehearse_deploy_local.sh</code> was not run
+      (a clone on <code>origin/main</code> and the DVC model, as in P2). Three things beside the plan: the 429 is JSON
+      with <code>Retry-After</code> at <code>[queue] retry_s_max</code>, so a caller learns the upper bound D25 has the
+      page wait; any method but GET is nginx's own 405 (the check service has no HEAD), and the check service gone is
+      the offline 503, both readable cross-origin; and <code>--verify</code> takes either exposed-headers list, so a
+      release from before OPS-8 still verifies until P6.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8 ticket</a>, <a
