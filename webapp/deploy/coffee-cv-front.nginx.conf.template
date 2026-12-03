@@ -30,6 +30,9 @@ limit_conn_zone $server_name zone=coffee_cv_front_inflight:1m;
 # few times what one photo at a time can send. Another site's page may not send one (D24): an Origin that is neither
 # the site's own nor absent (a same-site beacon may send none, and curl can fake either) is refused.
 limit_req_zone $server_name zone=coffee_cv_front_timeline:1m rate=12r/m;
+# GET /queue, what a photo sent now would meet (ticket OPS-8 D16, D25): one global rate from webapp/serving.toml,
+# keyed like the gate, generous enough for many pages waiting for a place, each asking about once every retry_s.
+limit_req_zone $server_name zone=coffee_cv_front_queue:1m rate=$FRONT_QUEUE_RATE;
 map $http_origin $coffee_cv_front_foreign_origin {
     ""                  0;
     "https://$DOMAIN"   0;
@@ -171,6 +174,35 @@ server {
         # No CORS headers: only the site's own page sends a timeline. Not the photo's gate: limit_conn is /analyze's.
     }
 
+    # The queue's state, {"free", "ahead", "eta_s", "retry_s"}, from the check service (ticket OPS-8 D16): the page asks
+    # it before sending a photo, and so may any caller. Never the photo's gate, so it answers while the queue is full
+    # (D25); rate-limited instead, past which @queue_too_often. Readable from any origin like /analyze (ADR 0035).
+    location = /queue {
+        default_type application/json;   # this nginx's own answers; the check service's carry their own type
+        # GET only: the check service has no HEAD. A `return` runs before limit_req, so a wrong method costs no rate.
+        if ($request_method != GET) {
+            add_header Access-Control-Allow-Origin "*" always;
+            add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
+            add_header X-Request-Id $request_id always;
+            add_header Allow "GET" always;
+            return 405 '{"error": "use GET /queue"}';
+        }
+        limit_req zone=coffee_cv_front_queue burst=$FRONT_QUEUE_BURST nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:$CHECK_PORT;
+        proxy_set_header Host $host;
+        proxy_set_header X-Request-Id $request_id;
+        proxy_set_header X-Real-IP "";
+        proxy_set_header X-Forwarded-For "";
+        proxy_set_header Forwarded "";
+        add_header Access-Control-Allow-Origin "*" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Expose-Headers;
+        error_page 429 = @queue_too_often;
+        error_page 502 504 = @offline;
+    }
+
     # The front's refusals in their own locations: they inherit none of /analyze's add_header, so each sends the same
     # two CORS headers itself (OPS-19 D1, D4), or a cross-origin caller cannot read the error the contract promises,
     # and the request ID, which the page's timeline names (OPS-3 P1): an internal redirect keeps $request_id.
@@ -188,6 +220,16 @@ server {
         add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
         add_header X-Request-Id $request_id always;
         return 503 '{"error": "the classifier is busy with another photo"}';
+    }
+
+    # GET /queue past its rate (OPS-8 D25): ask again at the upper bound of retry_s, as the page does after a 429.
+    location @queue_too_often {
+        default_type application/json;
+        add_header Access-Control-Allow-Origin "*" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
+        add_header X-Request-Id $request_id always;
+        add_header Retry-After "$FRONT_QUEUE_RETRY_AFTER" always;
+        return 429 '{"error": "the queue was asked too often; ask again in $FRONT_QUEUE_RETRY_AFTER s"}';
     }
 
     location @offline {
