@@ -8,6 +8,8 @@
 # The smoke and --compare stop the live service while they run (ADR 0026): photo answers are down, the page is up.
 #   scripts/deploy_webapp.sh --verify                        check what `current` serves, on both hosts
 #   scripts/deploy_webapp.sh --rollback                      switch both hosts back to `previous`
+# A deploy before it stops anything, and --verify, check the front's and the host's model picture of one JPEG XL:
+# at most 1 level apart (ML-37 D22, OPS-27), or the deploy stops, and verify fails (check_model_picture).
 #
 # Runs locally and drives both hosts over SSH. <git-ref> must resolve to a commit on origin/main. <model> is a name
 # under models/ (e.g. dino3b16_segxl0v3_country_aug8_s123). Environment (defaults in brackets):
@@ -19,6 +21,8 @@
 #   CHECK_PORT [8100: the check service's]  TLS_CERT, TLS_KEY [required to deploy: the front's certificate files]
 #   FRONT_LOG_DIR [/var/log/coffee-cv-front: the check service's log, which verify reads for its timeline]
 #   DEPLOY_SKIP_CHECK [unset; 1 skips check.sh]
+#   DEPLOY_MODEL_PICTURE_MAX_TILES [unset: model_picture.py's MAX_TILES, 2000: the most differing 16 px tiles the
+#     model-picture check fetches from each host; more fail unfetched (OPS-27 D11)]
 #
 # One release ID, two trees (webapp/deploy/release_manifest.py): the inference host's (the app, the model, its nginx
 # site) and the front's (the page, the check service, its nginx site). Each host's conf.d includes the site from
@@ -38,7 +42,7 @@
 # a flip only if it is enabled.
 set -euo pipefail
 
-usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { awk 'NR == 1 { next } !/^#/ { exit } { sub(/^# ?/, ""); print }' "$0"; exit 2; }   # the header comment
 
 # ---------------------------------------------------------------------------------------------- config
 HOST=${HOST:-webappremote}
@@ -88,7 +92,7 @@ PY_VERSION=${PY_VERSION:-3.12.14}
 # --compare's PyTorch reference (ADR 0020): this machine's training environment, which has torch.
 TORCH_PY=${TORCH_PY:-python}
 
-REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+REPO=$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)
 SCRATCH=${DEPLOY_SCRATCH:-${XDG_CACHE_HOME:-$HOME/.cache}/coffee-cv-deploy}
 DEPLOY_DIR="$REPO/webapp/deploy"
 FIX="$APP_ROOT/fixtures"          # on the VM: probe script, photos, expected answers -- never in a release
@@ -264,7 +268,7 @@ guard() {
 }
 
 # --------------------------------------------------------------------------------------------- build
-build() {   # sets SHA, ID, STAGE, MANIFEST
+build() {   # sets SHA, ID, STAGE, MANIFEST, FRONT_SMOKE
   local ref=$1 model=$2
   say "Build $model from $ref (local)"
   git -C "$REPO" fetch -q origin main \
@@ -323,6 +327,7 @@ build() {   # sets SHA, ID, STAGE, MANIFEST
   logs=$(mktemp -d); smoke_name="$(basename "$(fixtures smoke)").jxl"
   # OPS-22 D6, D7: through the same app, the smoke photo and each example as the front sends them (its own settings).
   more=("$CANON_FIX/front/$smoke_name")
+  FRONT_SMOKE="$CANON_FIX/front/$smoke_name"   # OPS-27 D4: the model-picture check's photo, before the stop and in verify
   for f in "$CANON_FIX"/front/examples/*.jxl; do [[ -e "$f" ]] && more+=("$f"); done   # none before OPS-16
   rm -rf "$answers"
   # The models on this machine's CPU (COFFEE_CV_LITERT_ON_CPU): the release's accelerator is the host's (ML-7 P10).
@@ -804,6 +809,76 @@ verify_cors() {   # verify_cors <the check service's state, systemctl is-enabled
   rm -f "$hdr"
 }
 
+# ML-37 D22 (ticket OPS-27): the front's model picture of a photo is the host's, to at most 1 level (D7). One JPEG XL,
+# the smoke photo as the front makes it (D4), is sent with webapp/deploy/model_picture.py to a scratch folder on each
+# host, outside any release, and read back there by the release's own venv and coffeecv (D6): on the inference host
+# capped, as every step that runs code there; on the front plain, as its deploy user may not run systemd-run. Round
+# one, each host's picture hash and tile hashes; round two, only if the hashes differ, the differing tiles from both
+# (D5), unless more differ than model_picture.py fetches (MAX_TILES, or DEPLOY_MODEL_PICTURE_MAX_TILES), which fails.
+# The comparison here prints both hashes, the largest difference, the differing samples and each host's peak memory
+# (D7, D10). A failure, a check that cannot run included (D9), returns non-zero; both releases without the read-back
+# (from before ML-37) are a note.
+check_model_picture() {   # check_model_picture <release id, or current> <JPEG XL here>
+  local rel=$1 photo=$2 name tmp rc=0 side n
+  # Each side (vm, fe): its name in the output, its root, and how it runs the release's python in $D with $R on the path.
+  # shellcheck disable=SC2016   # the runners are expanded on the host
+  local -A label=([vm]=host [fe]=front) root=([vm]=$APP_ROOT [fe]=$FRONT_APP_ROOT) runner=(
+    [vm]='capped "$CAP_CPU" "$D" -E PYTHONPATH="$R" -E PYTHONDONTWRITEBYTECODE=1'
+    [fe]='cd "$D" && PYTHONPATH="$R" PYTHONDONTWRITEBYTECODE=1')
+  local max_tiles=()
+  [[ -n "${DEPLOY_MODEL_PICTURE_MAX_TILES:-}" ]] && max_tiles=(--max-tiles "$DEPLOY_MODEL_PICTURE_MAX_TILES")
+  name=$(basename "$photo")
+  tmp=$(mktemp -d)
+  send() {   # send vm|fe <file...>: to that host's scratch folder
+    local side=$1; shift
+    "to_$side" -a --chmod=F644 "$@" "${root[$side]}/model-picture/" >/dev/null && return 0
+    note "FAIL: model picture: the check cannot run: $(basename "$1") could not be sent to the ${label[$side]}"
+    return 1
+  }
+  on_host() {   # on_host vm|fe describe|tiles: model_picture.py on that host's release, its output to $tmp/<side>.<cmd>
+    local side=$1 cmd=$2
+    # shellcheck disable=SC2016   # expanded on the host
+    "$side" '
+      if [[ "$REL" == current ]]; then R=$(readlink -f "$APP_ROOT/current"); else R="$APP_ROOT/releases/$REL"; fi
+      [[ -x "$R/.venv/bin/python" ]] || { echo "no release venv at $R" >&2; exit 1; }
+      D="$APP_ROOT/model-picture"
+      args=("$CMD" "$D/$NAME"); [[ "$CMD" == tiles ]] && args+=("$D/ids")
+      '"${runner[$side]}"' "$R/.venv/bin/python" -B "$D/model_picture.py" "${args[@]}"' \
+      REL="$rel" CMD="$cmd" NAME="$name" > "$tmp/$side.$cmd" 2> "$tmp/$side.$cmd.err" && return 0
+    note "FAIL: model picture: the check cannot run: $cmd on the ${label[$side]} failed"
+    tail -5 "$tmp/$side.$cmd.err" | sed 's/^/      /'
+    return 1
+  }
+  for side in vm fe; do   # the script and the photo to a scratch folder on each host, outside any release; round one
+    # shellcheck disable=SC2016
+    if ! "$side" 'mkdir -p "$APP_ROOT/model-picture" && rm -f "$APP_ROOT/model-picture/ids"'; then
+      note "FAIL: model picture: the check cannot run: no scratch folder on the ${label[$side]}"
+      rc=1; continue
+    fi
+    send "$side" "$photo" "$DEPLOY_DIR/model_picture.py" && on_host "$side" describe || rc=1
+  done
+  if (( rc == 0 )); then
+    local tiles=()
+    # The ids to fetch; none when the hashes are equal or a side skipped. A size mismatch, or more tiles than
+    # MAX_TILES, fetches none: compare below says which.
+    "$LOCAL_PY" "$DEPLOY_DIR/model_picture.py" differing "$tmp/fe.describe" "$tmp/vm.describe" "${max_tiles[@]}" \
+      > "$tmp/ids" 2>/dev/null || : > "$tmp/ids"
+    if [[ -s "$tmp/ids" ]]; then
+      n=$(wc -l < "$tmp/ids")
+      note "model picture: the hashes differ in $n tile$( (( n == 1 )) || echo s): those fetched from both"
+      for side in vm fe; do send "$side" "$tmp/ids" && on_host "$side" tiles || rc=1; done
+      tiles=(--tiles "$tmp/fe.tiles" "$tmp/vm.tiles")
+    fi
+    if (( rc == 0 )); then
+      "$LOCAL_PY" "$DEPLOY_DIR/model_picture.py" compare "$tmp/fe.describe" "$tmp/vm.describe" "${tiles[@]}" \
+        "${max_tiles[@]}" > "$tmp/compare" 2>&1 || rc=1
+      sed 's/^  //' "$tmp/compare" | while IFS= read -r line; do note "$line"; done
+    fi
+  fi
+  rm -rf "$tmp"
+  return "$rc"
+}
+
 verify() {   # returns non-zero on a failed check
   say "Verify what current serves"
   [[ -n "$PUBLIC_URL" || -n "$PUBLIC_URL_GIVEN" ]] || die "DOMAIN is not set -- the public checks need it (DOMAIN=... $0 --verify)"
@@ -870,6 +945,15 @@ verify() {   # returns non-zero on a failed check
   else
     note "the service is not enabled: backend checks skipped (the owner enables it: plan Phase B)"
   fi
+
+  # The front's model picture of the smoke photo is the host's, to 1 level (OPS-27 D1, D3): both hosts' current. A
+  # full deploy has the photo from its build; a standalone --verify or --rollback makes it here (D4).
+  local smoke_jxl=${FRONT_SMOKE:-}
+  if [[ -z "$smoke_jxl" ]]; then
+    smoke_jxl=$("$LOCAL_PY" "$DEPLOY_DIR/canonical_fixtures.py" "$FIXTURES" "$CANON_FIX" --front-smoke-only) \
+      || { note "FAIL: model picture: the check cannot run: the front's smoke photo could not be made here"; smoke_jxl=""; }
+  fi
+  if [[ -n "$smoke_jxl" ]]; then check_model_picture current "$smoke_jxl" || fails=$((fails + 1)); else fails=$((fails + 1)); fi
 
   # Through the domain: the front's TLS, its page, its check service, and the inference host behind them (ADR 0031).
   if [[ -z "$PUBLIC_URL" ]]; then
@@ -1093,6 +1177,8 @@ bootstrap() {
 }
 
 # -------------------------------------------------------------------------------------------- main
+# Sourced (tests/test_deploy_model_picture.py), the functions only.
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
 mkdir -p "$SCRATCH"
 on_exit() { revert_both; restore_live; }
 trap on_exit EXIT
@@ -1126,6 +1212,7 @@ front_preflight
 build "$REF" "$MODEL"
 stage
 stage_front
+check_model_picture "$ID" "$FRONT_SMOKE" || die "the front's and the host's model pictures of the smoke photo differ, or the check could not run (OPS-27 D3, D9): nothing stopped, the owner decides"
 make_room
 smoke "$ID"
 if [[ "$MODE" == stage ]]; then

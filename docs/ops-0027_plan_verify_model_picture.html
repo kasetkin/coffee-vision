@@ -34,8 +34,14 @@
         <code>build</code>; a standalone <code>--verify</code> runs no build, so it makes that one file (D4) with
         <code>as_the_front_sends</code>. Folded into P2.</li>
       <li><b>A rollback's <code>verify()</code> can meet a release from before ML-37</b>, whose
-        <code>coffeecv</code> has no <code>load_canonical</code> of D15's read-back: the script prints a skip there
-        (D6), and only there (D9). Folded into P1.</li>
+        <code>coffeecv</code> has no <code>coffeecv/readback.py</code>, ML-37's read-back (<code>load_canonical</code>
+        is older, ML-19 P3): the script prints a skip there (D6), without importing that release's
+        <code>coffeecv.canonical</code>, so one that cannot be imported is a skip too; a release with
+        <code>readback.py</code> whose read-back fails is a failure (D9). A release with no <code>.venv</code> is
+        a failure, not a skip: every release a rollback can reach has one on both hosts (the inference host's since
+        OPS-1, the front's since its first release, OPS-15 P4, built before <code>.complete</code>), so one without
+        is incomplete, not from before the read-back. A front release with a venv and no <code>coffeecv</code> (from
+        before OPS-22) is a skip. Folded into P1; corrected at review (2026-12-03).</li>
     </ol>
   </div>
 
@@ -58,7 +64,7 @@
 
   <h2>3. P1 &mdash; the script and its comparison</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>771243f</code>; 7 tests in <code>tests/test_model_picture.py</code> (the round trip through the script in the full tier, ~2 s); <code>scripts/check.sh</code> green</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p><code>webapp/deploy/model_picture.py</code>, run on a host by the release's <code>.venv/bin/python</code> with
@@ -68,7 +74,7 @@
     <li><span class="box"></span><span><code>describe &lt;jxl&gt; [--tile N]</code>: reads the file with
       <code>coffeecv.canonical.load_canonical</code> and prints the picture's size, its sha256, one hash per tile
       (16&times;16 by default; edge tiles cut short), and its own peak memory from <code>ru_maxrss</code> (D10). A
-      release without the read-back (no <code>load_canonical</code>) prints a skip line and exits 0; any other
+      release without the read-back (no <code>coffeecv.readback</code>) prints a skip line and exits 0; any other
       error exits non-zero (D9).</span></li>
     <li><span class="box"></span><span><code>tiles &lt;jxl&gt; &lt;tile ids&gt;</code>: the same read-back, then the
       raw bytes of the named tiles, for the second round (D5).</span></li>
@@ -78,14 +84,14 @@
       samples out. Over 1 level fails (D7).</span></li>
     <li><span class="box"></span><span>Tests here (<code>tests/</code>): a picture against itself; one sample off by
       1 and by 2 in an edge tile; a size mismatch; the skip on a <code>coffeecv</code> stub without
-      <code>load_canonical</code>; a description and its tiles round-tripped through the script's own output
+      <code>readback</code>; a description and its tiles round-tripped through the script's own output
       format.</span></li>
     <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
   </ol>
 
   <h2>4. P2 &mdash; the deploy's step</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>fce5c43</code>; 6 tests of the function against two local stub hosts (full tier, ~11 s) and 3 of where the deploy calls it in <code>tests/test_deploy_model_picture.py</code>, 1 in <code>tests/test_canonical_fixtures.py</code>; <code>scripts/check.sh</code> green; not yet run against a real release venv (P3)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <p>One function in <code>scripts/deploy_webapp.sh</code>, <code>check_model_picture &lt;release id&gt;</code>,
@@ -112,7 +118,7 @@
 
   <h2>5. P3 &mdash; rehearsal and the runbook</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>2ce8c5e</code>; <code>scripts/rehearse_deploy_local.sh</code> passed, with a new step that refuses a front 2 levels off before <code>make_room</code>; <code>docs/agents/deploy.md</code>; <code>scripts/check.sh</code> green</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <ol class="tasks">
@@ -158,6 +164,90 @@
     <div><div class="when">2026-12-03</div>Claude reads ticket OPS-27 at <code>1659303</code>, grilled with the owner
       to D1&ndash;D10, and writes this plan. Three findings from the code, none needing a decision; no questions
       open. Not implemented.</div>
+    <div><div class="when">2026-12-03</div>P1 done (<code>771243f</code>): <code>webapp/deploy/model_picture.py</code>
+      and its 7 tests. On a host, <code>PYTHONPATH=$REL $REL/.venv/bin/python -B model_picture.py describe X.jxl</code>
+      prints one <code>PICTURE &lt;json&gt;</code> line (size, sha256, an 8-byte BLAKE2b per 16 px tile in base64,
+      <code>peak_mb</code>; or <code>{"skip": ...}</code> and exit 0 on a release without
+      <code>load_canonical</code>); <code>... tiles X.jxl -</code> reads the tile ids on stdin and prints one
+      <code>TILES &lt;json&gt;</code> line. How P2 calls it: round one, <code>describe</code> on both hosts into
+      <code>fe.picture</code> and <code>vm.picture</code>; here, <code>python webapp/deploy/model_picture.py differing
+      fe.picture vm.picture &gt; ids</code> (exit 1 on a size mismatch; empty when the hashes are equal or a side
+      skipped); only if <code>ids</code> is not empty, round two, <code>tiles X.jxl -</code> on both hosts with
+      <code>ids</code> on the SSH's stdin (not argv: a long id list would pass the remote shell's 128 KB argument
+      limit); then <code>model_picture.py compare fe.picture vm.picture [--tiles fe.tiles vm.tiles]</code>, which
+      prints the check's lines (indented two spaces, as <code>release_probe.py</code>'s) and exits 0 on a pass or both
+      sides skipped, 1 on a failure, a check that cannot run included (D9). Measured here on a random 12 MP picture:
+      describe 0.15 s, its line 0.5 MB; the worst case, every tile different, is a 48 MB <code>TILES</code> line per
+      host, which P2 may want to bound.</div>
+    <div><div class="when">2026-12-03</div>P2 done (<code>fce5c43</code>): <code>check_model_picture &lt;release id, or
+      current&gt; &lt;JPEG XL&gt;</code> in <code>scripts/deploy_webapp.sh</code>. It sends
+      <code>model_picture.py</code> and the photo to <code>$APP_ROOT/model-picture/</code> on each host (outside any
+      release), runs <code>describe</code> from the release's venv with the release on <code>PYTHONPATH</code>
+      (on the inference host inside <code>capped</code>, as every step that runs code there; on the front plain, as
+      its deploy user may not run <code>systemd-run</code>), and only if the hashes differ, sends the ids as a file
+      (<code>capped</code> closes stdin, so not on stdin) and runs <code>tiles</code> on both; then
+      <code>compare</code> here. A full deploy and <code>--stage-only</code> call it on <code>$ID</code> between
+      <code>stage_front</code> and <code>make_room</code> and die on a failure, nothing stopped (D3, D9);
+      <code>verify()</code> calls it on <code>current</code> after the backend checks, a failure one more of its
+      <code>fails</code> (D1); both releases from before ML-37 are a note (D6). The photo is the build's
+      <code>$CANON_FIX/front/&lt;smoke&gt;.jxl</code> (<code>FRONT_SMOKE</code>); a standalone <code>--verify</code>
+      or <code>--rollback</code> makes it here with the new <code>canonical_fixtures.py --front-smoke-only</code> (D4).
+      What the deploy prints, indented as verify's notes: both hosts' size, sha256 and peak MB, then "largest
+      difference N, S samples differ in T of 47,000-odd tiles (8-bit levels, bar 1)", a "the hashes differ in T tiles:
+      those fetched from both" line before round two, and a <code>FAIL: model picture: ...</code> line on a failure.
+      <strong>An implementation choice for the owner to confirm</strong>, not a decision of the ticket (confirmed
+      2026-12-03: the ticket's <a href="ops-0027_ticket_verify_model_picture.html">D11</a>):
+      <code>MAX_TILES = 2000</code> in <code>model_picture.py</code>. More differing tiles than that fail as "too many
+      differing tiles", unfetched, in place of a 48 MB line per host over the ~0.3 MB/s link; 2,000 tiles are 1.5 MB of
+      samples per host (about 5 s), over four times P8's 431 differing pixels, and a difference that wide is no
+      1-level rounding D7 would pass blind. The deploy script can now be sourced for its functions (its main returns
+      when sourced), which the tests do.</div>
+    <div><div class="when">2026-12-03</div>P3 done (<code>2ce8c5e</code>): <code>scripts/rehearse_deploy_local.sh</code>
+      passed end to end, P2's code its first run on real release venvs, with no fix needed; REHEARSE_MODEL
+      <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>, from a scratch clone whose main was
+      <code>ops-27-impl</code> (deploy 1) plus an empty commit (deploy 2). The check printed its lines 9 times: before the stop and
+      in verify in both deploys, in the standalone <code>--verify</code> (the photo made here, D4) and in each of the
+      four rollbacks' verify (the three nginx refusals' output is kept only on a failure); each time, both hosts being
+      this machine:
+      <pre>model picture  front  3000 x 4000 x 3, sha256 631344240a304906089a285482d927ef7d7795e9bdb67f1f4d3e1c549f95b36d, peak 363 MB
+model picture  host   3000 x 4000 x 3, sha256 631344240a304906089a285482d927ef7d7795e9bdb67f1f4d3e1c549f95b36d, peak 345 MB
+model picture  largest difference 0, 0 samples differ in 0 of 47000 tiles (8-bit levels, bar 1)</pre>
+      (deploy 2's, before the stop; the peaks were 334&ndash;366 MB across the runs). The rehearsed failure is now a
+      step of the rehearsal, after <code>--compare</code>: the live front release's <code>.venv/bin/python</code> is
+      wrapped (no manifest checks <code>.venv/</code>), and for <code>model_picture.py</code>'s runs only the wrapper
+      puts first on the path a <code>sitecustomize</code> that adds 2 to <code>load_canonical</code>'s first sample;
+      <code>--stage-only</code> of the live release then printed
+      <pre>model picture: the hashes differ in 1 tiles: those fetched from both
+model picture  front  3000 x 4000 x 3, sha256 9902f388e9b46906b6805f4117c9c3ba986bc2991bf537a8d80940f62256cb50, peak 358 MB
+model picture  host   3000 x 4000 x 3, sha256 631344240a304906089a285482d927ef7d7795e9bdb67f1f4d3e1c549f95b36d, peak 358 MB
+model picture  largest difference 2, 1 samples differ in 1 of 47000 tiles (8-bit levels, bar 1)
+FAIL: model picture: the model pictures differ by up to 2 levels (bar: 1)
+DEPLOY FAILED: the front's and the host's model pictures of the smoke photo differ, or the check could not run (OPS-27 D3, D9): nothing stopped, the owner decides</pre>
+      with no "Stop the live service", both hosts on deploy 2 and both services running; the step puts the python
+      back, refused or not. Written test-first: with the offset at 0 the same step failed ("expected a refusal",
+      the deploy going on to its smoke). <code>docs/agents/deploy.md</code>'s "Deployed" paragraph names the check,
+      its bar and where it runs. <code>docs/inference_path.html</code> names none of the deploy's checks, so it is
+      unchanged. Next: P4, the owner's.</div>
+    <div><div class="when">2026-12-03</div>Code review of <code>ops-27-impl</code> (standards and spec), fixed on
+      <code>ops-27-review-fixes</code>. Spec: D6's skip tested <code>coffeecv.canonical.load_canonical</code>, which
+      exists since ML-19 P3, so a release from before ML-37 would have been read back with its old
+      <code>load_canonical</code>, not skipped; now the skip is a release without <code>coffeecv/readback.py</code>
+      (or without <code>coffeecv</code>), found with <code>importlib.util.find_spec</code> before that release's
+      <code>coffeecv.canonical</code> is imported, so one whose canonical cannot be imported is a skip too; a release
+      with <code>readback.py</code> that fails is a failure (D9). A release with no <code>.venv</code> stays a failure
+      (the callout's third finding, above, says why); tests on stubs with <code>load_canonical</code> and no
+      <code>readback</code>, and one for a front release with no venv. Standards: <code>MAX_TILES</code> names what
+      its evidence lacks and takes an override, <code>--max-tiles</code> on <code>differing</code> and
+      <code>compare</code>, from the deploy's <code>DEPLOY_MODEL_PICTURE_MAX_TILES</code> (its header and
+      <code>docs/agents/deploy.md</code>); the owner's answer is the ticket's D11. <code>check_model_picture</code>
+      maps each side to its label, root and runner in one place, and sends files through one <code>send</code>;
+      <code>model_picture.py</code>'s wire format is <code>encode_line</code>/<code>decode_line</code>, its outcome a
+      <code>Verdict</code>, <code>compare</code> takes the front and the host by name, and <code>tiles</code> reads
+      its ids from a file only (the stdin <code>-</code> and <code>--labels</code>, unused, are gone; <code>--tile</code>
+      stays); <code>canonical_fixtures.py</code> writes the front's smoke photo through one helper; the deploy's
+      <code>--help</code> prints its whole header comment, not a line range; "1 tile", not "1 tiles". The
+      descriptions stay dicts, as their JSON line is. What runs on the hosts is unchanged beyond names and
+      structure.</div>
   </div>
 
   <footer>Related: <a href="ops-0027_ticket_verify_model_picture.html">OPS-27 ticket</a>,

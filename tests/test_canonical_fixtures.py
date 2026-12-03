@@ -63,6 +63,18 @@ class CanonicalFixtures(unittest.TestCase):
         self.assertNotEqual(made.read_bytes(), (self.out / "smoke.jpg.jxl").read_bytes())
         self.assertEqual([p.name for p in (self.out / canonical_fixtures.FRONT_DIR).iterdir()], ["smoke.jpg.jxl"])
 
+    def test_the_front_smoke_only_writes_that_one_file(self):
+        """A standalone --verify's model-picture check (OPS-27 D4): the smoke photo as the front sends it, nothing
+        else, through the command line the deploy calls."""
+        r = subprocess.run([sys.executable, str(REPO / "webapp" / "deploy" / "canonical_fixtures.py"),
+                            str(self.fixtures), str(self.out), "--front-smoke-only"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        made = self.out / canonical_fixtures.FRONT_DIR / "smoke.jpg.jxl"
+        self.assertEqual(r.stdout.strip(), str(made))
+        self.assertEqual(made.read_bytes(), front(self.photos["smoke.jpg"], "smoke.jpg"))
+        self.assertEqual(sorted(str(p.relative_to(self.out)) for p in self.out.rglob("*")),
+                         [canonical_fixtures.FRONT_DIR, f"{canonical_fixtures.FRONT_DIR}/smoke.jpg.jxl"])
+
     def test_a_fixture_that_does_not_match_its_sha256_stops_it(self):
         (self.dir / "one.jpg").write_bytes(jpeg(9))
         with self.assertRaises(SystemExit):
