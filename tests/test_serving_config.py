@@ -199,6 +199,16 @@ class TheDeployReadsTheFileItDeploys(unittest.TestCase):
                     before = re.findall(r"serving_values \"\$SHA\" ([a-z-]+)", script[:call.start()])
                     self.assertEqual(before[-1:], [template], "the values read last before it are another template's")
 
+    def test_the_fronts_unit_takes_nothing_from_the_file(self):   # D24: installed by the owner, as root
+        script = (REPO / "scripts" / "deploy_webapp.sh").read_text()
+        calls = re.findall(r'render "\$SHA" webapp/deploy/coffee-cv-front\.service\.template ([^)]*)\)', script)
+        self.assertEqual(calls, ['FRONT_SERVICE_USER="$FRONT_SERVICE_USER" \\\n           '
+                                 'RELEASE_DIR="$FRONT_APP_ROOT/current"'])
+        self.assertNotIn("coffee-cv-front.service.template", serving.TEMPLATES.values())
+        unit = (DEPLOY / "coffee-cv-front.service.template").read_text()
+        directives = "".join(line for line in unit.splitlines(keepends=True) if not line.startswith("#"))
+        self.assertEqual(set(re.findall(r"\$\{?([A-Z_]+)", directives)), {"FRONT_SERVICE_USER", "RELEASE_DIR"})
+
     def test_a_wrong_file_stops_the_deploy_with_the_reason(self):
         run = self.run_reader(FILE_TEXT.replace("gate = 1", "gate = 0"), "inference-site")
         self.assertNotEqual(run.returncode, 0)

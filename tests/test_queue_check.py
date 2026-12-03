@@ -11,6 +11,7 @@ the deploy script's wiring as text.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -174,6 +175,56 @@ class VerifyChecksTheQueue(unittest.TestCase):
     def test_the_exposed_headers_are_the_releases_exactly(self):
         self.assertIn('if [[ "$(kv QUEUE "$front")" == 1 ]]; then want="X-Request-Id, Retry-After"; '
                       'else want=X-Request-Id; fi', self.VERIFY)
+
+
+class VerifyOnEachRelease(unittest.TestCase):
+    """verify's own lines for the queue, run in bash with the front's answers given and queue_check.py stood in for:
+    a front release with the queue is checked and its failure fails verify; one from before OPS-8 is a note, exposing
+    X-Request-Id alone, and no failure (D28, plan P6)."""
+
+    SCRIPT = VerifyChecksTheQueue.SCRIPT
+    KV = re.search(r"^kv\(\) \{.*\}$", SCRIPT, re.M)[0]
+    CHECK = re.search(r"^  (check\(\) \{.*\})$", SCRIPT, re.M)[1]
+    EXPOSE = SCRIPT[SCRIPT.index("      # OPS-8 D12 exposes"):SCRIPT.index('check "    its Access-Control-Expose-Headers"')]
+    QUEUE = SCRIPT[SCRIPT.index("      # The queue (ticket OPS-8 D28)"):SCRIPT.index("      # The page's example photos")]
+
+    def verify(self, front: str, expose: str, queue_rc: int = 0) -> tuple[int, str]:
+        """verify's failures and lines, the front saying `front` and its POST exposing `expose`."""
+        with tempfile.TemporaryDirectory() as tmp:
+            stand_in = Path(tmp) / "queue_check.py"
+            stand_in.write_text(f"import sys\nprint('ran', *sys.argv[1:])\nprint('FAIL  stand-in' if {queue_rc} else "
+                                f"'ok    stand-in')\nsys.exit({queue_rc})\n")
+            script = "\n".join([
+                "note() { printf '   %s\\n' \"$*\"; }", self.KV,
+                "verify() {", "  local fails=0 want", "  " + self.CHECK, self.EXPOSE,
+                '      check "    its Access-Control-Expose-Headers" "$expose" "$want"', self.QUEUE,
+                '  echo "fails=$fails"', "}", "verify"])
+            run = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True, env={
+                "PATH": "/usr/bin:/bin", "front": front, "expose": expose, "LOCAL_PY": sys.executable,
+                "DEPLOY_DIR": tmp, "PUBLIC_URL": f"https://{DOMAIN}", "photo": "smoke.jpg", "top1": TOP1})
+        return int(re.search(r"^fails=(\d+)$", run.stdout, re.M)[1]), run.stdout
+
+    def test_a_release_with_the_queue_is_checked(self):
+        fails, said = self.verify("CURRENT=r2\nQUEUE=1", "X-Request-Id, Retry-After")
+        self.assertEqual(fails, 0, said)
+        self.assertIn(f"ran --url https://{DOMAIN} --photo smoke.jpg --top1 {TOP1}", said)
+        self.assertIn("ok        its Access-Control-Expose-Headers: X-Request-Id, Retry-After", said)
+
+    def test_its_failed_queue_check_fails_verify(self):
+        fails, said = self.verify("QUEUE=1", "X-Request-Id, Retry-After", queue_rc=1)
+        self.assertEqual(fails, 1, said)
+        self.assertIn("FAIL  stand-in", said)
+
+    def test_a_release_with_the_queue_that_hides_retry_after_fails(self):
+        fails, said = self.verify("QUEUE=1", "X-Request-Id")
+        self.assertEqual(fails, 1, said)
+
+    def test_a_release_from_before_ops8_is_a_note_not_a_failure(self):
+        fails, said = self.verify("CURRENT=r1\nQUEUE=", "X-Request-Id")
+        self.assertEqual(fails, 0, said)
+        self.assertNotIn("ran ", said)
+        self.assertIn("the front's release has no queue (from before OPS-8): its checks skipped", said)
+        self.assertIn("ok        its Access-Control-Expose-Headers: X-Request-Id", said)
 
 
 if __name__ == "__main__":
