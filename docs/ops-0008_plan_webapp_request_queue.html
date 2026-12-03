@@ -218,7 +218,7 @@
 
   <h2>8. P6 &mdash; The deploy checks the queue</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>2822bde</code>, <code>a61739f</code>, <code>0d65706</code>; <code>scripts/rehearse_deploy_local.sh</code> passes (its public checks, the queue's among them, skipped as always there); the queue check passes through the rendered front site against the real check service and a fake inference host; full suite green but for the tests that need DVC data</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
   </div>
   <p>D28.</p>
@@ -339,6 +339,18 @@
       and every queue number stated in the four files to the code and <code>serving.toml</code>. Two things beside
       the plan: the README's link rate is the live log's 7.3 Mbit/s (D23), not OPS-15's 2.1; the answer's times are
       restated from §2 (preview about 2&ndash;10 s, about 20 s in all with nothing ahead, about 14 s a photo ahead).</div>
+    <div><div class="when">2026-12-03</div>Claude implements P6 (<code>2822bde</code>, <code>a61739f</code>,
+      <code>0d65706</code>): <code>webapp/deploy/queue_check.py</code>, which <code>--verify</code> runs through the
+      domain on a front release that has <code>webapp/front/photo_queue.py</code>: the smoke photo twice at once, marked
+      as the deploy's, the second told <code>stage: queued, ahead: 1</code> and both answered with the expected top-1;
+      then <code>GET /queue</code>'s four keys, <code>Access-Control-Allow-Origin: *</code> and
+      <code>X-Request-Id, Retry-After</code> exposed. A front release from before OPS-8 is a note and is held to
+      <code>X-Request-Id</code> alone, so the either-list of P3 is gone. Tests: the check against the rendered front
+      site with the real check service and a fake host; verify's own lines run in bash on each kind of release; the
+      front's unit render held to its two names (D24). The site and unit renders from <code>serving.toml</code> were
+      P1's and are unchanged. <code>scripts/rehearse_deploy_local.sh</code> passed from a scratch clone (main this
+      branch plus an empty commit, the model <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>); it runs
+      without <code>PUBLIC_URL</code>, so the queue check itself is first run through a real domain at P7.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8 ticket</a>, <a

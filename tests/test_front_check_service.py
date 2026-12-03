@@ -100,6 +100,7 @@ class FakeInferenceHost(BaseHTTPRequestHandler):
     # The app answers under the ID it was sent (OPS-3 D8); off, an answer with none, as yappy's nginx's own busy 503.
     echo_id = True
     gap_s = 1.0   # between a streamed answer's two lines
+    classification = b'{"part": "classification"}\n'   # a streamed answer's last line (tests/test_queue_check.py ranks)
 
     def do_POST(self):  # noqa: N802
         body = self.rfile.read(int(self.headers["Content-Length"]))
@@ -133,7 +134,7 @@ class FakeInferenceHost(BaseHTTPRequestHandler):
         self.wfile.write(SEGMENTATION)
         self.wfile.flush()
         time.sleep(FakeInferenceHost.gap_s)
-        self.wfile.write(b'{"part": "classification"}\n')
+        self.wfile.write(FakeInferenceHost.classification)
 
     def send_id(self):
         if FakeInferenceHost.echo_id and "X-Request-Id" in self.headers:
