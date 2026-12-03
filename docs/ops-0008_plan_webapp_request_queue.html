@@ -97,7 +97,7 @@
 
   <h2>4. P2 &mdash; The queue in the check service</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-03</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>254eecd</code>, <code>3832fe3</code>, <code>0ab2176</code>, <code>2920b5d</code>, <code>9a8636c</code>, <code>c78c3ac</code>; full suite green but for the tests that need DVC data, absent from the worktree it ran in; three photos at once behind the rendered front site each got their lines</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <p>D1, D2, D6&ndash;D14, D18, D19, D22, D23, <a href="adr/0044-the-front-queues-canonical-photos.md">ADR 0044</a>. A
@@ -285,6 +285,24 @@
       has a place (the only rendered change but comments); <code>[inference] gate</code> holds yappy's
       <code>limit_conn</code>, which ADR 0045 names; yappy's <code>client_max_body_size 20m</code> stays a literal,
       held equal to <code>webapp/app.py</code>'s cap, which runs on a host without the file.</div>
+    <div><div class="when">2026-12-03</div>Claude implements P2 (<code>254eecd</code>, <code>3832fe3</code>,
+      <code>0ab2176</code>, <code>2920b5d</code>, <code>9a8636c</code>, <code>c78c3ac</code>):
+      <code>webapp/front/photo_queue.py</code>, the queue (places, the canonicalizer's and the crossing's turns in
+      arrival order, photos ahead, the estimate), shipped in the front's release; the check service spooling the upload
+      and the canonical photo to <code>/tmp</code>, admitting or refusing with a 503 and <code>Retry-After</code>,
+      sending progress lines, dropping a visitor who left at each stage, answering <code>GET /queue</code> and telling
+      each waiter it is offline on SIGTERM; <code>serving.toml</code>'s <code>[queue]</code> keys (the front's gate now
+      renders 12); <code>coffeecv/timelines.py</code>'s steps 8w, 8q and 8e and the two new outcomes; and
+      <code>tests/test_front_queue.py</code>. A local run of the real check service behind the rendered front site,
+      three photos at once against a slow fake host, gave each its preview, progress lines and answer;
+      <code>scripts/rehearse_deploy_local.sh</code> was not run (it needs a clone on <code>origin/main</code> and the
+      DVC model). Four things beside the plan: the estimate's host-time seed is 12.2 s, so that a typical 1.3 MB photo's
+      seeded turn is D23's 13.6 s (the plan said 13.6 s for the host alone); a photo with nothing ahead whose crossing
+      ends before its preview is out gets <code>classifying</code> as its first progress line, not
+      <code>crossing</code>; the check service fixes glibc's mmap threshold at 1 MB at start-up, since each waiting
+      thread otherwise kept about 6 MB of freed canonicalization input (the 10-photo memory test caught it); and
+      <code>tests/test_agent_files.py</code> knows the progress part until P5 documents it in
+      <code>openapi.json</code>.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8 ticket</a>, <a
