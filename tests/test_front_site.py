@@ -81,9 +81,14 @@ class SiteAgreesWithTheCheckService(unittest.TestCase):
         [size] = re.findall(r"^\s*client_max_body_size (\d+)k;", self.ANALYZE, re.M)
         self.assertEqual(int(size) * 1024, check_service.MAX_UPLOAD_BYTES + check_service.FORM_ALLOWANCE)
 
-    def test_nginx_outwaits_the_check_services_longest_wait_for_an_answer(self):
+    def test_nginx_outwaits_every_silence_once_the_answer_streams(self):   # OPS-8 D15, D21
+        """A waiting photo gets a progress line every heartbeat, and the inference host cuts a silent answer itself
+        (its nginx's read timeout), so the check service hears that and says so before this nginx gives up. The
+        silence before the stream opens, waiting for the canonicalizer, is R1, accepted (D21)."""
         [wait] = re.findall(r"^\s*proxy_read_timeout (\d+)s;", self.ANALYZE, re.M)
-        self.assertGreater(int(wait), check_service.UPLOAD_TIMEOUT_S + check_service.ANSWER_TIMEOUT_S)
+        config = serving.load()
+        self.assertGreater(int(wait), 2 * config["queue"]["heartbeat_s"])
+        self.assertGreater(int(wait), config["inference"]["proxy_read_timeout_s"])
 
     def test_nginxs_own_413_says_what_the_check_services_does(self):
         body = re.search(r"location @too_large \{.*?return 413 '([^']*)';", self.SITE, re.S)[1]
@@ -224,9 +229,10 @@ http {{
         return resp.status, json.loads(resp.read())
 
     def assert_cross_origin(self, resp):
-        """A cross-origin caller can read this answer and its X-Request-Id (OPS-19 D1, D4), each header sent once."""
+        """A cross-origin caller can read this answer, its X-Request-Id (OPS-19 D1, D4) and a full queue's Retry-After
+        (OPS-8 D12), each header sent once."""
         self.assertEqual(resp.headers.get_all("Access-Control-Allow-Origin"), ["*"])
-        self.assertEqual(resp.headers.get_all("Access-Control-Expose-Headers"), ["X-Request-Id"])
+        self.assertEqual(resp.headers.get_all("Access-Control-Expose-Headers"), ["X-Request-Id, Retry-After"])
 
     @contextlib.contextmanager
     def uploads_in_progress(self):
@@ -290,14 +296,49 @@ class FrontSite(FrontRig):
         resp.read()
         self.assertEqual(resp.status, 404)
 
-    def test_only_analyze_and_the_agent_files_are_open_to_other_origins(self):   # OPS-19 scope, ADR 0035
-        for path, cors in (("/", None), ("/examples/brazil-grinder.webp", None), ("/no-such-file", None),
-                           ("/llms.txt", ["*"]), ("/openapi.json", ["*"]), ("/.well-known/ard.json", ["*"])):
+    def test_only_analyze_the_queue_and_the_agent_files_are_open_to_other_origins(self):   # OPS-19, ADR 0035; OPS-8 D25
+        for path, cors, expose in (
+                ("/", None, None), ("/examples/brazil-grinder.webp", None, None), ("/no-such-file", None, None),
+                ("/llms.txt", ["*"], None), ("/openapi.json", ["*"], None), ("/.well-known/ard.json", ["*"], None),
+                ("/queue", ["*"], ["X-Request-Id, Retry-After"])):
             with self.subTest(path=path):
                 resp = self.visit("GET", path, headers={"Origin": ELSEWHERE})
                 resp.read()
                 self.assertEqual(resp.headers.get_all("Access-Control-Allow-Origin"), cors)
-                self.assertIsNone(resp.getheader("Access-Control-Expose-Headers"))
+                self.assertEqual(resp.headers.get_all("Access-Control-Expose-Headers"), expose)
+
+    def test_the_queue_is_read_from_any_origin_with_its_request_id(self):   # OPS-8 D16, D25
+        resp = self.visit("GET", "/queue", headers={"Origin": ELSEWHERE})
+        state = json.loads(resp.read())
+        self.assertEqual(resp.status, 200)
+        self.assertEqual(state, {"free": 10, "ahead": 0, "eta_s": state["eta_s"], "retry_s": 3})
+        self.assertEqual(resp.getheader("Cache-Control"), "no-store")
+        self.assertEqual(len(resp.headers.get_all("X-Request-Id")), 1)
+        self.assertEqual(self.access_line(resp.getheader("X-Request-Id"))[3:5], ["200", '"GET /queue HTTP/1.1"'])
+        self.assert_cross_origin(resp)
+
+    def test_the_queue_is_read_while_the_gate_is_full(self):   # OPS-8 D25: never the photo's gate
+        with self.uploads_in_progress():
+            resp = self.visit("GET", "/queue")
+            resp.read()
+            self.assertEqual(resp.status, 200)
+
+    def test_the_queue_is_only_read(self):   # OPS-8 D16: GET only
+        for method in ("POST", "PUT", "DELETE"):
+            with self.subTest(method=method):
+                resp = self.visit(method, "/queue", b"", {"Origin": ELSEWHERE})
+                self.assertEqual((resp.status, json.loads(resp.read())), (405, {"error": "use GET /queue"}))
+                self.assertEqual(resp.getheader("Allow"), "GET")
+                self.assert_cross_origin(resp)
+
+    def test_the_queue_with_the_check_service_stopped_is_offline(self):   # OPS-8 D16: the page shows offline
+        self.stop_check_service()
+        try:
+            resp = self.visit("GET", "/queue", headers={"Origin": ELSEWHERE})
+            self.assertEqual((resp.status, json.loads(resp.read())), (503, {"error": check_service.MESSAGES["offline"]}))
+            self.assert_cross_origin(resp)
+        finally:
+            self.start_check_service()
 
     def test_a_photo_reaches_the_inference_host_and_streams_back(self):
         forged = {"X-Real-IP": "203.0.113.9", "X-Forwarded-For": "203.0.113.9", "Forwarded": "for=203.0.113.9"}
@@ -350,10 +391,12 @@ class FrontSite(FrontRig):
 
     def test_a_full_queue_is_the_check_services_503_with_retry_after(self):   # OPS-8 D12
         with full_queue(self.check):
-            resp = self.visit("POST", "/analyze", form("beans.jpg", JPEG))
+            retry_s = self.check.RequestHandlerClass.queue.status()["retry_s"]
+            resp = self.visit("POST", "/analyze", form("beans.jpg", JPEG), {"Origin": ELSEWHERE})
             payload = json.loads(resp.read())
         self.assertEqual((resp.status, payload), (503, {"error": check_service.MESSAGES["busy"]}))
-        self.assertTrue((resp.getheader("Retry-After") or "").isdigit())
+        self.assertEqual(resp.headers.get_all("Retry-After"), [str(retry_s)])   # relayed as the check service sent it
+        self.assert_cross_origin(resp)   # and readable by a script on another site
         self.assertEqual(FakeInferenceHost.seen, [])
 
     def test_nginxs_gate_is_a_backstop_at_the_places_and_two(self):   # OPS-8 D12, R2
@@ -580,6 +623,37 @@ class TimelineRate(FrontRig):
         self.assertEqual(set(statuses), {204, 429})
         self.assertIn(statuses.count(204), (21, 22))   # the burst, the first, and one more if 5 s went by
         self.assertEqual(statuses, sorted(statuses, key=lambda s: s == 429))
+        resp = self.visit("POST", "/analyze", form("beans.jpg", b"some text"))
+        resp.read()
+        self.assertEqual(resp.status, 400)
+
+
+@real_data   # a second: its own nginx, since a burst uses up the rate for any test after it
+class QueueRate(FrontRig):
+    def test_past_one_burst_the_queue_is_refused_readably_and_photos_are_not(self):   # OPS-8 D25
+        """One global rate for GET /queue, from serving.toml: 10 a second with bursts of 50. Past it a 429 that a
+        script on another site can read, saying to ask again at retry_s_max, as the page does after one."""
+        conn = Visit(self.stream_port, self.tmp / "cert.pem")   # one connection, so the requests come fast
+        self.addCleanup(conn.close)
+        statuses, refused = [], None
+        start = time.monotonic()
+        for _ in range(80):
+            conn.request("GET", "/queue", headers={"Origin": ELSEWHERE})
+            resp = conn.getresponse()
+            body = resp.read()
+            statuses.append(resp.status)
+            if resp.status == 429 and refused is None:
+                refused = resp, json.loads(body)
+        took = time.monotonic() - start
+        self.assertEqual(set(statuses), {200, 429})
+        # the burst and the first, and the rate's 10 a second over the time they took
+        self.assertGreaterEqual(statuses.count(200), 51)
+        self.assertLessEqual(statuses.count(200), 51 + int(10 * took) + 1)
+        resp, payload = refused
+        self.assertEqual(payload, {"error": "the queue was asked too often; ask again in 30 s"})
+        self.assertEqual(resp.getheader("Retry-After"), "30")
+        self.assertEqual(len(resp.headers.get_all("X-Request-Id")), 1)
+        self.assert_cross_origin(resp)
         resp = self.visit("POST", "/analyze", form("beans.jpg", b"some text"))
         resp.read()
         self.assertEqual(resp.status, 400)

@@ -1008,7 +1008,9 @@ verify() {   # returns non-zero on a failed check
     if [[ "$enabled" == enabled ]]; then
       check "public POST /analyze" "$code" 200
       check "    its Access-Control-Allow-Origin" "$allow_origin" "*"
-      check "    its Access-Control-Expose-Headers" "$expose" X-Request-Id
+      # OPS-8 D12 exposes a full queue's Retry-After too; a release from before OPS-8 exposes X-Request-Id alone.
+      if [[ "$expose" == "X-Request-Id, Retry-After" ]]; then want=$expose; else want=X-Request-Id; fi
+      check "    its Access-Control-Expose-Headers" "$expose" "$want"
       # The lines the staged app gave the same photo, after the front's own preview line (ML-37 D15, D24): a release
       # from before ML-37 has a host whose first line is the preview itself, and a front that adds none.
       local host_lines fronts_preview=0
