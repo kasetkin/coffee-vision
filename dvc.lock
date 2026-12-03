@@ -5833,16 +5833,16 @@ stages:
       size: 65770
     - path: models/dino3b16_segxl0v7r_country_aug8_ml37lin_s123.json
       hash: md5
-      md5: c695ac03490c34dca13cfd4e0b6695b8
-      size: 13059
+      md5: 8e14251317a43dff72bcbe59f29bdaa7
+      size: 13558
     - path: models/dino3b16_segxl0v7r_country_aug8_ml37lin_s123.pt
       hash: md5
       md5: 77608bd7405bf3555a99167e24ebed6b
       size: 63701
-    - path: models/seg/xl0_v7r_s123.pt
+    - path: models/seg/xl0_v8.pt
       hash: md5
-      md5: 33f460a8fba55e7cea9e56157cb97b39
-      size: 16272965
+      md5: 65125dadd3d493f1972baaf21b2c80ff
+      size: 16272713
     - path: 
         models_pretrained/dinov3/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth
       hash: md5
@@ -5855,8 +5855,8 @@ stages:
     outs:
     - path: models/dino3b16_segxl0v7r_country_aug8_ml37lin_s123.litert
       hash: md5
-      md5: 78ac26b42ac5e9d2bc73837ef693c494.dir
-      size: 815666136
+      md5: c98790640d18489f1127c81d4bde7cda.dir
+      size: 815666151
       nfiles: 7
   seg_ml40_refine@xl0_v8_s42:
     cmd: python -m coffeecv.seg_finetune train --labels pass18 --seed 42 --name 
