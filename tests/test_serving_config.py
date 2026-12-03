@@ -152,10 +152,11 @@ class TheCheckServiceTakesItsLimitsFromTheFile(unittest.TestCase):
 
         got = handler()
         self.assertEqual((got.queue.places, got.queue.retry_bounds, got.queue.link_bits_s.maxlen, got.heartbeat_s,
-                          got.eof_check_s), (10, (3, 30), 20, 5, 1))
+                          got.eof_check_s, got.stop_drain_s), (10, (3, 30), 20, 5, 1, 30))
         got = handler(serving.loads(FILE_TEXT.replace("places = 10", "places = 4")
-                                    .replace("heartbeat_s = 5", "heartbeat_s = 7")))
-        self.assertEqual((got.queue.places, got.heartbeat_s), (4, 7))
+                                    .replace("heartbeat_s = 5", "heartbeat_s = 7")
+                                    .replace("stop_drain_s = 30", "stop_drain_s = 12")))
+        self.assertEqual((got.queue.places, got.heartbeat_s, got.stop_drain_s), (4, 7, 12))
 
     def test_a_limit_changed_in_the_file_is_the_check_services(self):
         import check_service

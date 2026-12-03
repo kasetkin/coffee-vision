@@ -21,7 +21,7 @@ SCHEMA: dict[str, dict[str, type]] = {
               "upload_timeout_s": int, "answer_timeout_s": int, "proxy_read_timeout_s": int, "send_timeout_s": int,
               "queue_rate_per_s": int, "queue_burst": int},
     "queue": {"places": int, "queued": bool, "heartbeat_s": int, "eof_check_s": int, "retry_s_min": int,
-              "retry_s_max": int, "median_window": int},
+              "retry_s_max": int, "median_window": int, "stop_drain_s": int},
     "inference": {"gate": int, "max_upload_mb": int, "proxy_read_timeout_s": int, "gunicorn_timeout_s": int},
 }
 

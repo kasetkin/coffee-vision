@@ -196,9 +196,6 @@ SPOOL_DIR = Path(tempfile.gettempdir())
 CHUNK = 64 * 1024
 # A form part's headers are a few hundred bytes; the photo's are looked for within this many after its boundary.
 PART_HEADERS_CAP = 16 * 1024
-# OPS-8 D18: on SIGTERM, how long the service waits for every waiting visitor to have been told it is offline before it
-# exits; one still being canonicalized is told once its canonicalization ends (up to about 21 s at 60 MP).
-STOP_DRAIN_S = 30
 
 
 def request_id(sent: str | None) -> str:
@@ -354,6 +351,7 @@ class CheckHandler(BaseHTTPRequestHandler):
     queue: photo_queue.Queue     # set by make_server: the places, the two gates and the estimate (OPS-8)
     heartbeat_s: float           # set by make_server: serving.toml's [queue]
     eof_check_s: float           # set by make_server: serving.toml's [queue]
+    stop_drain_s: float          # set by make_server: serving.toml's [queue], how long a stop waits (D18)
     spool: Path                  # set by make_server: where uploads and canonical photos wait (D22)
     log: JsonLines               # set by make_server
     examples: frozenset[str]     # set by make_server: the release's example names
@@ -896,19 +894,20 @@ def make_server(listen: tuple[str, int], inference_url: str, log_dir: Path, conf
         "examples": timeline_schema.example_names(EXAMPLES_LIST), "budget": DailyBudget(),
         "queue": photo_queue.Queue(places=queue["places"], window=queue["median_window"],
                                    retry_s=(queue["retry_s_min"], queue["retry_s_max"])),
-        "heartbeat_s": queue["heartbeat_s"], "eof_check_s": queue["eof_check_s"], "spool": spool_dir or SPOOL_DIR})
+        "heartbeat_s": queue["heartbeat_s"], "eof_check_s": queue["eof_check_s"], "stop_drain_s": queue["stop_drain_s"],
+        "spool": spool_dir or SPOOL_DIR})
     server = ThreadingHTTPServer(listen, handler)
     server.daemon_threads = True
     return server
 
 
-def stop(server: ThreadingHTTPServer, drain_s: float = STOP_DRAIN_S) -> None:
+def stop(server: ThreadingHTTPServer) -> None:
     """OPS-8 D18, on SIGTERM: no photo admitted any more, and each waiting visitor told the classifier is offline (an
-    error line, or a 503 for one whose stream is not open yet), waited for up to `drain_s`. The photo being answered
-    is not waited for: the exit cuts it, as before the queue."""
-    queue = server.RequestHandlerClass.queue
-    queue.close()
-    queue.drain(drain_s)
+    error line, or a 503 for one whose stream is not open yet), waited for up to serving.toml's stop_drain_s. The photo
+    being answered is not waited for: the exit cuts it, as before the queue."""
+    handler = server.RequestHandlerClass
+    handler.queue.close()
+    handler.queue.drain(handler.stop_drain_s)
 
 
 def options(argv: list[str], env: Mapping[str, str]) -> tuple[tuple[str, int], str, Path]:

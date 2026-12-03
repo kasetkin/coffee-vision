@@ -206,7 +206,7 @@ class AgentFilesStateTheQueue(unittest.TestCase):
             with self.subTest(file="README.md", phrase=phrase):
                 self.assertTrue(phrase in readme, f"webapp/README.md does not say {phrase!r} (serving.toml)")
         for phrase in (f"holds up to {queue['places']} photos", f"places + 2 ({queue['places'] + 2})",
-                       f"up to {check_service.STOP_DRAIN_S} s"):
+                       f"up to {queue['stop_drain_s']} s"):
             with self.subTest(file="deploy.md", phrase=phrase):
                 self.assertTrue(phrase in deploy, f"docs/agents/deploy.md does not say {phrase!r}")
 
