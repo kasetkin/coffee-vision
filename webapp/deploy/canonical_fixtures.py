@@ -3,6 +3,7 @@ against its sha256, canonicalized here, on the machine that builds the canonical
 photos as the front sends them, made with its own settings (canonical.FRONT_SETTINGS, OPS-22 D1, D3).
 
     python webapp/deploy/canonical_fixtures.py webapp/deploy/fixtures.txt OUT_DIR [--examples-from SHA]
+    python webapp/deploy/canonical_fixtures.py webapp/deploy/fixtures.txt OUT_DIR --front-smoke-only
 
 Writes OUT_DIR/<basename>.jxl for every fixture and OUT_DIR/fixtures.canonical.txt, in fixtures.txt's own format
 (`<role> <sha256> <path>`), each line the canonical file's sha256 and name: release_probe.py's --list reads it on the
@@ -14,6 +15,8 @@ so its expected answer there is the staged app's on this one (OPS-22 D6). With -
 <name>.jxl is each of that commit's examples (webapp/static/examples/) as the front re-encodes it, which the deploy
 answers with the staged app before anything is stopped (OPS-22 D7). Neither is in fixtures.canonical.txt: they never
 reach the inference host's fixtures. A commit without the example list (before OPS-16) has none to write.
+With --front-smoke-only, OUT_DIR/front/<basename>.jxl alone, its path printed: the one file a standalone --verify's
+model-picture check needs (OPS-27 D4).
 
 Both are made by this checkout's coffeecv, as the store's fixtures are (the deploy runs from the release's commit).
 That this machine makes the front's bytes is ML-19 P1's finding for libjxl at efforts 3-7; for the front's integer
@@ -53,12 +56,8 @@ def _git_show(commit: str, path: str) -> bytes | None:
     return r.stdout if r.returncode == 0 else None
 
 
-def write(fixtures: Path, out: Path, examples_from: str | None = None) -> int:
-    """Writes OUT_DIR's files (above); returns how many fixtures."""
-    Image.MAX_IMAGE_PIXELS = DATASET_MAX_PIXELS   # the owner's own photos, as the dataset tools read them
-    front = out / FRONT_DIR
-    front.mkdir(parents=True, exist_ok=True)
-    lines = []
+def _rows(fixtures: Path):
+    """(role, path, its bytes) for each fixture, each checked against its sha256."""
     for line in fixtures.read_text().splitlines():
         if not line.strip() or line.startswith("#"):
             continue
@@ -66,6 +65,28 @@ def write(fixtures: Path, out: Path, examples_from: str | None = None) -> int:
         data = (REPO / path).read_bytes()
         if hashlib.sha256(data).hexdigest() != sha:
             raise SystemExit(f"canonical_fixtures: {path} does not match its sha256 in {fixtures}")
+        yield role, path, data
+
+
+def write_front_smoke(fixtures: Path, out: Path) -> Path:
+    """OUT_DIR/front/<smoke>.jxl alone (OPS-27 D4); returns its path."""
+    Image.MAX_IMAGE_PIXELS = DATASET_MAX_PIXELS
+    for role, path, data in _rows(fixtures):
+        if role == "smoke":
+            target = out / FRONT_DIR / f"{Path(path).name}.jxl"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(as_the_front_sends(data, Path(path).name))
+            return target
+    raise SystemExit(f"canonical_fixtures: no smoke photo in {fixtures}")
+
+
+def write(fixtures: Path, out: Path, examples_from: str | None = None) -> int:
+    """Writes OUT_DIR's files (above); returns how many fixtures."""
+    Image.MAX_IMAGE_PIXELS = DATASET_MAX_PIXELS   # the owner's own photos, as the dataset tools read them
+    front = out / FRONT_DIR
+    front.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for role, path, data in _rows(fixtures):
         name = f"{Path(path).name}.jxl"
         target = out / name
         target.write_bytes(canonical.canonicalize(data, Path(path).name))   # every run: never a stale one
@@ -93,7 +114,12 @@ def main() -> None:
     ap.add_argument("out", type=Path)
     ap.add_argument("--examples-from", metavar="SHA",
                     help="also each of this commit's examples as the front sends it (OPS-22 D7)")
+    ap.add_argument("--front-smoke-only", action="store_true",
+                    help="only the smoke photo as the front sends it, its path printed (OPS-27 D4)")
     args = ap.parse_args()
+    if args.front_smoke_only:
+        print(write_front_smoke(args.fixtures, args.out))
+        return
     n = write(args.fixtures, args.out, args.examples_from)
     print(f"canonical_fixtures: {n} fixtures in {args.out}")
 
