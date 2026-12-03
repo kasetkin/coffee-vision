@@ -41,6 +41,8 @@ import check_service  # noqa: E402
 from render_template import render  # noqa: E402
 
 from tests._tiers import real_data  # noqa: E402
+from tests.test_serving_config import DEPLOY_VALUES, rendered  # noqa: E402
+from webapp import serving  # noqa: E402
 from tests.test_timeline_schema import timeline  # noqa: E402
 from tests.test_front_check_service import (BOUNDARY, JPEG, OFFLINE_LINE, RID, SEGMENTATION,  # noqa: E402
                                             FakeInferenceHost, form, free_port, lines,
@@ -68,9 +70,10 @@ class Visit(http.client.HTTPSConnection):
 
 
 class SiteAgreesWithTheCheckService(unittest.TestCase):
-    """The site's limits, read from the template, are the check service's (OPS-15 D15, D16; OPS-16 D8)."""
+    """The site's limits, read from the site as the deploy renders it from webapp/serving.toml (OPS-8 D17), are the
+    check service's (OPS-15 D15, D16; OPS-16 D8)."""
 
-    SITE = SITE_TEMPLATE.read_text()
+    SITE = rendered("front-site", DEPLOY_VALUES["front-site"])
     ANALYZE = re.search(r"location = /analyze \{(.*?)\n    \}", SITE, re.S)[1]
 
     def test_the_body_cap_is_the_photos_cap_and_the_forms_allowance(self):
@@ -133,7 +136,8 @@ class FrontRig(unittest.TestCase):
         cls.stream_port, front_port = free_port(), free_port()
         site = render(SITE_TEMPLATE.read_text(), {
             "DOMAIN": DOMAIN, "FRONT_PORT": str(front_port), "CHECK_PORT": str(cls.check_port),
-            "APP_ROOT": str(app_root), "TLS_CERT": str(cls.tmp / "cert.pem"), "TLS_KEY": str(cls.tmp / "key.pem")})
+            "APP_ROOT": str(app_root), "TLS_CERT": str(cls.tmp / "cert.pem"), "TLS_KEY": str(cls.tmp / "key.pem")}
+            | serving.template_values(serving.load(), "front-site"))
         assert NGINX_LOG_DIR in site, f"the site no longer logs under {NGINX_LOG_DIR}"
         (cls.tmp / "site.conf").write_text(site.replace(NGINX_LOG_DIR, f"{cls.logs}/"))
         temp_paths = "".join(f"    {kind}_temp_path {cls.tmp}/{kind};\n"

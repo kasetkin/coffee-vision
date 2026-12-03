@@ -71,28 +71,43 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # the release's r
 from upload_check import HEAD_BYTES, refusal  # noqa: E402
 
 from coffeecv import canonical, preview, timeline_schema  # noqa: E402
+from webapp import serving  # noqa: E402
 
+
+def limits(config: dict) -> dict[str, int]:
+    """The check service's limits, from webapp/serving.toml's [front] (ticket OPS-8 D17, ADR 0045), in bytes, pixels and
+    seconds, by the module names below."""
+    front = config["front"]
+    return {"MAX_UPLOAD_BYTES": front["max_upload_mb"] * 2**20, "FORM_ALLOWANCE": front["form_allowance_kb"] * 1024,
+            "MAX_PIXELS": front["max_pixels"], "RAW_MAX_PIXELS": front["raw_max_pixels"],
+            "UPLOAD_TIMEOUT_S": front["upload_timeout_s"], "ANSWER_TIMEOUT_S": front["answer_timeout_s"]}
+
+
+# Read once, at start-up (OPS-8 D17): a file that is not what serving.py expects stops the service here, never at a
+# photo. The values, and why each is what it is, are in the file; main() logs them.
+SERVING = serving.load()
+_LIMITS = limits(SERVING)
 # ML-19 D23: the photo's own size, as the page measures it. Since the front canonicalizes, the photo that crosses the
 # tunnel is the canonical one (at most about 14 MB at 60 MP, analysis/ml19/p4_sizes.md) and memory is held by the
 # pixel ceilings below, so this cap only bounds an upload: room for every photo the ceilings take (a 12 MP DNG is
 # 23 MB) and for a 200 MP JPEG (26-33 MB), refused by its pixels rather than its bytes. 10 MB before (OPS-16 D8).
-MAX_UPLOAD_BYTES = 40 * 1024 * 1024
+MAX_UPLOAD_BYTES = _LIMITS["MAX_UPLOAD_BYTES"]
 # The form around the photo (its boundaries, the part headers, skip_crop) is a few hundred bytes; the body may be this
-# much over the photo's cap, and the front's nginx allows the same (client_max_body_size 41024k).
-FORM_ALLOWANCE = 64 * 1024
+# much over the photo's cap, and the front's nginx allows the same (its client_max_body_size, computed from both).
+FORM_ALLOWANCE = _LIMITS["FORM_ALLOWANCE"]
 # D16, OPS-16 D8: 10 MB crosses the tunnel in about 40 s (2.1 Mbit/s measured into yappy, 2026-11-02) and
 # /analyze takes about 9-12 s there. The connect and the whole upload (sendall) get UPLOAD_TIMEOUT_S, then each read
 # of the answer ANSWER_TIMEOUT_S: at most about 180 s before an answer starts, which the front's nginx outwaits
-# (proxy_read_timeout 190s).
-UPLOAD_TIMEOUT_S = 120
+# (its proxy_read_timeout, tests/test_front_site.py).
+UPLOAD_TIMEOUT_S = _LIMITS["UPLOAD_TIMEOUT_S"]
 # ML-19 D38, decided by the owner 2026-11-04: the largest photo canonicalized here, in pixels, told from its header,
 # 60 MP as canonical.KEEP_MAX_PIXELS (ticket ML-19 P8: 50 MP took 400 MB and 17 s on the front, an 8-bit 60 MP 461 MB
 # and 21 s, under a 500M scope without swap; a 16-bit one is not measured). The unit's MemoryMax is 600M, swap allowed;
 # the log lines are the review. D24: a RAW photo is developed at 16 bits through several full frames, so its own
 # ceiling (a 12 MP DNG took 373 MB; a 50 MP one was killed at 500M): 16 MP, decided by the owner 2026-11-04.
-MAX_PIXELS = 60_000_000
-RAW_MAX_PIXELS = 16_000_000
-ANSWER_TIMEOUT_S = 60
+MAX_PIXELS = _LIMITS["MAX_PIXELS"]
+RAW_MAX_PIXELS = _LIMITS["RAW_MAX_PIXELS"]
+ANSWER_TIMEOUT_S = _LIMITS["ANSWER_TIMEOUT_S"]
 # OPS-22 D1: the front's own canonical photo, cheaper than the store's; the inference host reads both (ADR 0036).
 SETTINGS = canonical.FRONT_SETTINGS
 # What the service says for each of the ends it shares with the page's timeline (timeline_schema's outcome words): in
@@ -589,8 +604,9 @@ def main() -> None:
     listen, inference, log_dir = options(sys.argv[1:], os.environ)
     server = make_server(listen, inference, log_dir)
     # The journal's one line: each request's goes to the log file.
+    read = " ".join(f"{section}.{k}={v}" for section in ("front", "queue") for k, v in SERVING[section].items())
     sys.stderr.write(f"check service on {listen[0]}:{listen[1]}, forwarding to {inference}, "
-                     f"logging to {log_dir / LOG_FILE}\n")
+                     f"logging to {log_dir / LOG_FILE}, limits from webapp/serving.toml: {read}\n")
     server.serve_forever()
 
 

@@ -1,8 +1,9 @@
 # The inference host's site (ADR 0031, ticket OPS-15). Rendered by scripts/deploy_webapp.sh, which substitutes
-# $INFERENCE_ADDR, $INFERENCE_PORT and $PORT (and nothing else -- every other $ here is nginx's own) and installs the
-# result as /etc/nginx/conf.d/coffee-cv.conf on the host. The front (the proxy) holds TLS, the page and the visitor's
-# connection, and forwards /analyze here over the tailnet; this site serves /analyze and nothing else. The address
-# is the host's tailnet address, read on the host by the deploy, so none enters git.
+# $INFERENCE_ADDR, $INFERENCE_PORT and $PORT, and the limits webapp/serving.toml holds (the gate and the read timeout,
+# named as webapp/serving.py names them; ticket OPS-8 D17, ADR 0045), and nothing else -- every other $ here is
+# nginx's own -- and installs the result as /etc/nginx/conf.d/coffee-cv.conf on the host. The front (the proxy) holds
+# TLS, the page and the visitor's connection, and forwards /analyze here over the tailnet; this site serves /analyze
+# and nothing else. The address is the host's tailnet address, read on the host by the deploy, so none enters git.
 
 # Deliberately no client IP in this format, nor anywhere on this host: the visitor's IP stops at the proxy's stream
 # block (ticket OPS-15 D20). This file keeps 365 days (docs/logging_plan.html section 06). This host's own
@@ -44,12 +45,12 @@ server {
     }
 
     location = /analyze {
-        limit_conn coffee_cv_inflight 1;
+        limit_conn coffee_cv_inflight $INFERENCE_LIMIT_CONN;
         client_max_body_size 20m;
         # The whole upload is read here before the app sees a byte (nginx's default, stated because it matters, OPS-15
         # D10): over a 2.1 Mbit/s tunnel, a sync worker reading the body itself would be held for the whole crossing.
         proxy_request_buffering on;
-        proxy_read_timeout 30s;
+        proxy_read_timeout $INFERENCE_PROXY_READ_TIMEOUT;
         proxy_pass http://127.0.0.1:$PORT;
         proxy_set_header Host $host;
         # The front's request ID, to the app unchanged (OPS-3 D8); nginx would pass it anyway, stated because it matters.

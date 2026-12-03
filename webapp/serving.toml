@@ -1,0 +1,45 @@
+# Every limit and timeout on a photo's path through both hosts (ticket OPS-8 D17, ADR 0045). Read by
+# webapp/serving.py: the front's check service reads it at start-up and logs what it read, and the deploy renders the
+# front's nginx site, the inference host's nginx site and its unit from it. A change here is a new release (ADR 0008);
+# never edit it on a host. The front's own systemd unit (MemoryMax) takes nothing from it (D24). Every key is
+# required and a positive whole number, or a true/false where it says so; tests/test_serving_config.py holds the
+# templates and the check service to it.
+
+[front]
+# ML-19 D23 (10 MB by OPS-16 D8 before): the photo's own size, as the page measures it, in MiB. The check service
+# refuses a larger one with a 413, and so does the front's nginx, whose body cap is this plus form_allowance_kb.
+max_upload_mb = 40
+# The form around the photo (its boundaries, the part headers, skip_crop), in KiB: the body may be this much over
+# max_upload_mb, in the check service and in the front's nginx (client_max_body_size, computed).
+form_allowance_kb = 64
+# ML-19 D38, by the owner 2026-11-04: the largest photo canonicalized at the front, in pixels, told from its header.
+max_pixels = 60_000_000
+# ML-19 D24, by the owner 2026-11-04: a RAW photo's own ceiling, developed at 16 bits through several full frames.
+raw_max_pixels = 16_000_000
+# OPS-15 D16, OPS-16 D8, OPS-8 D15: the check service gives the inference host this many seconds for the connect and
+# the whole upload ...
+upload_timeout_s = 120
+# ... then this many for each read of its answer.
+answer_timeout_s = 60
+# OPS-15 D16, OPS-8 D15: the front's nginx waits this long between reads from the check service; longer than
+# upload_timeout_s + answer_timeout_s, so the visitor gets the check service's own answer. OPS-8 P3 makes it 60.
+proxy_read_timeout_s = 190
+# OPS-8 D15: the front's nginx gives up on a visitor who reads nothing of the answer for this long (nginx's default,
+# stated since OPS-8).
+send_timeout_s = 60
+
+[queue]
+# OPS-8 D1, D12: the photos admitted at once. 1 until the check service queues (OPS-8 P2): the front's nginx gate.
+places = 1
+# OPS-8 D12: false while the check service does not queue, and the front's nginx gate is places itself; true (P2) and
+# the gate is places + 2, a backstop behind the check service's own refusal.
+queued = false
+
+[inference]
+# OPS-15 D11: the inference host's nginx gate, one request at a time for its one gunicorn worker (ADR 0026), behind
+# the front's.
+gate = 1
+# OPS-8 D15: the inference host's nginx waits this long between reads from gunicorn ...
+proxy_read_timeout_s = 30
+# ... and gunicorn kills a worker silent for this long (its --timeout); the host never queues.
+gunicorn_timeout_s = 30
