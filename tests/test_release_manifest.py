@@ -227,6 +227,19 @@ class TestTwoReleases(unittest.TestCase):
         self.assertTrue(seen - {"webapp/front/check_service.py", "webapp/front/upload_check.py"})
         self.assertEqual(seen - shipped, set())
 
+    def test_every_module_beside_the_check_service_it_imports_is_shipped(self):
+        """OPS-8 P2: the queue is a module of its own beside check_service.py (photo_queue), as upload_check is."""
+        import ast
+        front_dir = REPO / "webapp" / "front"
+        local = {p.stem for p in front_dir.glob("*.py")}
+        imported = set()
+        for node in ast.walk(ast.parse((front_dir / "check_service.py").read_text())):
+            names = [node.module] if isinstance(node, ast.ImportFrom) and node.module else \
+                [a.name for a in node.names] if isinstance(node, ast.Import) else []
+            imported |= {n for n in names if n in local}
+        self.assertIn("photo_queue", imported)
+        self.assertEqual({f"webapp/front/{m}.py" for m in imported} - set(front_manifest()["git"]), set())
+
     def test_the_front_carries_the_gain_map_reader_its_settings_apply(self):
         """ML-29 P11: FRONT_SETTINGS applies gain maps, so the front's release carries gain_map.py and canonicalizes
         a photo with a map through it."""
