@@ -11,8 +11,18 @@ OPS-22 D1, ADR 0036: kept up to 18 MP, over that area-averaged to at most 15 MP;
 effort 3), not the store's. Every upload is canonicalized here, an already canonical one (each of the page's examples)
 included: ML-19 D17's pass-through is gone (OPS-22 D3). A photo over the pixel ceiling (D38; a RAW one over its own,
 D24) is refused with a 413 from its header before any pixel is decoded, and one that cannot be read is the 400 the
-inference host gives. Those refusals,
-and busy, are HTTP statuses: they come before the answer's stream opens (ML-37 D16).
+inference host gives. Those refusals, and a full queue's, are HTTP statuses: they come before the answer's stream
+opens (ML-37 D16, OPS-8 D12).
+
+Photos wait in a queue here (ADR 0044, ticket OPS-8; photo_queue.py): one is admitted while one of serving.toml's
+places (10) is free, else refused with a 503, the busy message and Retry-After (D12). The upload is spooled to the
+service's private /tmp as it is read, and its canonical photo written there once made (D22). Canonicalization and the
+preview's making go one photo at a time, in arrival order (D7, D13); then the photo waits, its stream open, for its
+turn to cross, one at a time in arrival order, the photo being answered holding no place. Between the preview and the
+host's first line, the answer carries {"part": "progress", "stage": "queued" | "crossing" | "classifying", "ahead": N,
+"eta_s": T} lines, on every change and at least every heartbeat_s, ahead only while queued (D8, D9, D10, D14). A
+visitor whose connection closes is dropped at any stage before the photo has crossed (D2, D11). GET /queue says
+{"free", "ahead", "eta_s", "retry_s"} (D16). On SIGTERM every waiter gets an offline error line (D18).
 
 Once the canonical photo is made, the answer opens: a 200 of NDJSON lines (ADR 0023), unbuffered by the front's nginx
 (X-Accel-Buffering: no). Its first line is the preview, {"part": "preview", "jpeg": <base64>} (ML-37 D15, D24): the
@@ -26,10 +36,9 @@ nginx, is "the classifier is offline" (D12), its 503 "busy", and any other refus
 open, an error line {"part": "error", "outcome": ..., "message": ...} after the preview (ML-37 D26). Every request
 keeps the ID the front's nginx made for it (OPS-3 D8): forwarded to the inference host, and on every answer.
 
-On http.server (D19): the front's nginx gates one request at a time (D11), so a thread per request never means more
-than one at work, and canonicalizing (with the store's settings, up to about 21 s and 460 MB at 60 MP,
-analysis/ml19/p8/README.md; with the front's, about 3 s for a 50 MP photo, OPS-22 §2) happens inside the same
-one-at-a-time gate as the crossing. Since ML-19 the service is no longer standard-library only: it
+On http.server (D19): a thread per request, the queue's places plus the photo being answered (the front's nginx gates
+at places + 2), but never more than one canonicalizing (with the store's settings, up to about 21 s and 460 MB at
+60 MP, analysis/ml19/p8/README.md; with the front's, about 7.8 s since ML-37, OPS-8 §2) and one crossing. Since ML-19 the service is no longer standard-library only: it
 imports the release's coffeecv.canonical, with training's decoders, colour management and encoder at training's
 versions (coffeecv.lock_check).
 
@@ -42,7 +51,10 @@ the preview's making included (ML-19 D38, ML-37 D27: the ceiling and MemoryMax a
 preview's build and when it went out, on this service's clock from the stream's opening, or why it was not made
 (preview_build_ms, to_preview_ms, preview_error); the crossing to the inference host, and its answer's headers, first
 line (to_segmentation_ms) and end as they passed, from the photo's last byte. After a host refusal past the preview,
-status is the stream's 200, upstream_status the host's and outcome the word the error line carries (ML-37 D26).
+status is the stream's 200, upstream_status the host's and outcome the word the error line carries (ML-37 D26). The
+queue's own (OPS-8 D19): the places free when it arrived (queue_places_free), the photos ahead and the estimate it
+was admitted with (ahead_at_entry, eta_s_at_entry), its waits for the canonicalizer and in the queue
+(canonicalize_wait_ms, queue_wait_ms), and the outcomes queue_full and left_queue, with left_stage.
 Only its start-up line goes to stderr, for the journal.
 """
 from __future__ import annotations
@@ -136,8 +148,9 @@ ANSWER_TIMEOUT_S = _LIMITS["ANSWER_TIMEOUT_S"]
 SETTINGS = canonical.FRONT_SETTINGS
 # What the service says for each of the ends it shares with the page's timeline (timeline_schema's outcome words): in
 # an error line after the preview (ML-37 D26) or as a JSON answer's error. Offline: the inference host cannot be
-# reached or its app is down (D12); busy: the front's nginx gate says the same (D11); failed: a refusal of the
-# inference host's that says nothing readable, or a failure here.
+# reached or its app is down (D12), or this service is stopping (OPS-8 D18); busy: a full queue (OPS-8 D12), and the
+# front's nginx gate says the same; failed: a refusal of the inference host's that says nothing readable, or a failure
+# here.
 OFFLINE, BUSY, FAILED = timeline_schema.OFFLINE, timeline_schema.BUSY, timeline_schema.FAILED
 MESSAGES = {OFFLINE: "the classifier is offline", BUSY: "the classifier is busy with another photo",
             FAILED: "could not process this photo"}
