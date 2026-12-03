@@ -6,8 +6,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -26,12 +26,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -42,8 +42,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -90,8 +90,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -110,12 +110,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -126,8 +126,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -174,8 +174,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -194,12 +194,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -210,8 +210,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -258,8 +258,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -278,12 +278,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -294,8 +294,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -342,8 +342,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -362,12 +362,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -378,8 +378,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -426,8 +426,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -446,12 +446,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -462,8 +462,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -510,8 +510,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -530,12 +530,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -546,8 +546,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -594,8 +594,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -614,12 +614,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -630,8 +630,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -678,8 +678,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -698,12 +698,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -714,8 +714,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -762,8 +762,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -782,12 +782,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -798,8 +798,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -846,8 +846,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -866,12 +866,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -882,8 +882,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -930,8 +930,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -950,12 +950,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -966,8 +966,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -1014,8 +1014,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -1034,12 +1034,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -1050,8 +1050,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -1098,8 +1098,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -1118,12 +1118,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -1134,8 +1134,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -1182,8 +1182,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -1202,12 +1202,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -1218,8 +1218,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -1266,8 +1266,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -1286,12 +1286,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -1302,8 +1302,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -1734,8 +1734,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -1754,12 +1754,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -1770,8 +1770,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -3763,8 +3763,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -3817,8 +3817,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -3871,8 +3871,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -3925,8 +3925,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -3979,8 +3979,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4033,8 +4033,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4087,8 +4087,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4141,8 +4141,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4195,8 +4195,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4249,8 +4249,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4303,8 +4303,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4357,8 +4357,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4412,8 +4412,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4466,8 +4466,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4520,8 +4520,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4574,8 +4574,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4629,8 +4629,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4683,8 +4683,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4737,8 +4737,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -4791,8 +4791,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -5302,8 +5302,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonical_store.py
       hash: md5
       md5: a85569f0556feacaa2191bb522e17dce
@@ -5350,8 +5350,8 @@ stages:
       size: 9200
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -5442,8 +5442,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -5496,8 +5496,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonicalize_folder.py
       hash: md5
       md5: a0d4ce82557e4d6d041695a94256747f
@@ -5550,8 +5550,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -5570,12 +5570,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -5586,8 +5586,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -5633,8 +5633,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/colour_declaration.py
       hash: md5
       md5: 41d8055485b7c5fac1602ab2c0644793
@@ -5653,12 +5653,12 @@ stages:
       size: 11630
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/readback.py
       hash: md5
-      md5: 5c89d6955130e80f70ace3d343d2cb66
-      size: 4475
+      md5: 8534a8cf5cdb9b398b782f13b2698c02
+      size: 4474
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -5669,8 +5669,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -5868,16 +5868,16 @@ stages:
       size: 4440
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonical_store.py
       hash: md5
       md5: a85569f0556feacaa2191bb522e17dce
       size: 2454
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -6033,16 +6033,16 @@ stages:
       size: 4440
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonical_store.py
       hash: md5
       md5: a85569f0556feacaa2191bb522e17dce
       size: 2454
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -6198,16 +6198,16 @@ stages:
       size: 4440
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonical_store.py
       hash: md5
       md5: a85569f0556feacaa2191bb522e17dce
       size: 2454
     - path: coffeecv/model_io.py
       hash: md5
-      md5: 6468f8e34d4ac304d4c6e11e63fc46af
-      size: 7641
+      md5: 30c75306271984d1c3d636449f7d0ce1
+      size: 8259
     - path: coffeecv/sam_loader.py
       hash: md5
       md5: e8615df752d8acadfae306946fdc6d21
@@ -6360,8 +6360,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonical_store.py
       hash: md5
       md5: a85569f0556feacaa2191bb522e17dce
@@ -6408,8 +6408,8 @@ stages:
       size: 9200
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -6453,8 +6453,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonical_store.py
       hash: md5
       md5: a85569f0556feacaa2191bb522e17dce
@@ -6501,8 +6501,8 @@ stages:
       size: 9200
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -6546,8 +6546,8 @@ stages:
     deps:
     - path: coffeecv/canonical.py
       hash: md5
-      md5: e625cc81924ddee7b0f54d3344d1bf99
-      size: 40355
+      md5: 7a89477ec94e000c092489375801fb65
+      size: 40353
     - path: coffeecv/canonical_store.py
       hash: md5
       md5: a85569f0556feacaa2191bb522e17dce
@@ -6594,8 +6594,8 @@ stages:
       size: 9200
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: ba3fe95fbedf8c88acad95f552eacd96
-      size: 25457
+      md5: e9e54f1871878254b7eb30bfa6046a2a
+      size: 25593
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
