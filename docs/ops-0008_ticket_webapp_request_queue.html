@@ -13,7 +13,7 @@
     batching only if memory allows. To be researched and written later.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">stub written 2026-10-17, re-scoped 2026-11-02, researched 2026-12-03 (§4); not written, not planned</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">stub written 2026-10-17, re-scoped 2026-11-02, researched 2026-12-03 (§4); D1, D2 decided 2026-12-03 (§5); not written, not planned</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Not set (stub)</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: serving capacity</span></div>
@@ -96,49 +96,73 @@
     <li><b>nginx cannot be the queue.</b> <code>limit_conn</code> only refuses. <code>limit_req</code>'s burst delays
       requests on a timer and tells the client nothing. The upstream <code>queue</code> directive is NGINX Plus
       only.</li>
-    <li><b>Proposed here: a FIFO gate in <code>webapp/front/check_service.py</code></b>, replacing the non-blocking
-      <code>crossing</code> lock. It is a <code>deque</code> of waiters under one <code>threading.Condition</code>,
-      explicitly FIFO because Python does not define which waiter gets a <code>Lock</code> next. A visitor enters it
-      after the upload's header checks and before canonicalization.</li>
-    <li><b>Within ADR 0023's one streamed answer.</b> A visitor who has to wait gets the 200 NDJSON stream opened
-      early, with <code>{"part": "queue", "position": N, "eta_s": T}</code> every ~3 s. These lines also keep nginx's
-      <code>proxy_read_timeout</code> from running out, since it counts the time between reads. When their turn comes,
-      the usual preview line and the host's lines follow. A visitor who does not wait sees exactly what they see
-      today. The page's busy retries (3, 6 and 12 s, <code>webapp/static/index.html</code>) give way to the
-      queue.</li>
-    <li><b>Limits (proposed).</b> At most 3 waiting (4 in all). A newcomer whose estimated wait is over ~120 s, or who
-      finds the queue full, gets a 503 with <code>Retry-After</code>. A waiter still waiting at ~150 s gets a busy error
-      line. Waiters' uploads are spooled to disk: 3 &times; 40 MB beside the ~460 MB canonicalization peak would reach
-      the unit's <code>MemoryMax=600M</code>. The front's nginx <code>limit_conn</code> goes from 1 to 4. The inference
-      host is unchanged.</li>
-    <li><b>The estimate.</b> The median of the last ~20 gate hold times (canonicalization, crossing and inference
-      together), times the places ahead, plus the time left on the current photo. Before there are any hold times,
-      it starts at ~25 s.</li>
-    <li><b>Disconnects and logs.</b> When a queue line cannot be written, the visitor is taken out of the queue and the
-      request is logged as <code>left_queue</code>. The request line also gets <code>queue_position</code>,
-      <code>queue_wait_ms</code> and <code>eta_first_s</code>.</li>
-    <li><b>Not now: pipelining.</b> Letting the next photo cross while the current one is classified would need the
-      host's gate at 2 and the front's gate split in two. None of the reference systems does it. Revisit only if the
-      log shows queues forming.</li>
+    <li><b>Proposed here, after D1 and D2: canonicalize first, then queue the canonical photo.</b> An upload takes one
+      of 10 places before its body is read, or gets a 503 with <code>Retry-After</code>. It is spooled to disk,
+      canonicalized one at a time as today, and gets its 200 stream and preview line at once. Its canonical JPEG XL
+      then waits in RAM in a FIFO in <code>webapp/front/check_service.py</code>, replacing the non-blocking
+      <code>crossing</code> lock. The FIFO is a <code>deque</code> of waiters under one
+      <code>threading.Condition</code>, explicitly ordered because Python does not define which waiter gets a
+      <code>Lock</code> next.</li>
+    <li><b>Within ADR 0023's one streamed answer, ADR 0043 kept.</b> Every refusal comes before the stream opens, as
+      today. A visitor who has to wait gets <code>{"part": "queue", "position": N, "eta_s": T}</code> every ~3 s,
+      after the preview and before the host's segmentation line. These lines also keep nginx's
+      <code>proxy_read_timeout</code> from running out. A visitor who does not wait sees today's answer. The page's
+      busy retries (3, 6 and 12 s, <code>webapp/static/index.html</code>) stay for a full queue.</li>
+    <li><b>Memory.</b> At the front's settings a canonical photo is 1&ndash;3 MB (OPS-22 §2), so 10 waiting are about
+      10&ndash;30 MB, 50 MB at most. That sits beside the one canonicalization's ~470 MB peak, under the unit's
+      <code>MemoryMax=600M</code>; <code>peak_mb</code> is read after release.</li>
+    <li><b>The estimate.</b> Each waiting photo's canonical size is known, so its crossing is its bytes over the median
+      link rate of recent crossings. Inference is the median of recent host times. The estimate is the time left on
+      the current photo, plus crossing and inference for each photo ahead, plus the visitor's own. With 10 ahead it
+      is about 2.5&ndash;3.5 minutes.</li>
+    <li><b>A visitor who leaves (D2).</b> When the browser closes, the front's nginx closes its connection to the check
+      service (<code>proxy_ignore_client_abort</code> off, the default). About once a second, a waiter checks that
+      connection for end-of-file, as nginx itself checks a client. A failed queue-line write is the backstop. A
+      visitor who has left is taken out of the queue, their photo is freed, the next one moves up, and the request is
+      logged as <code>left_queue</code>. The same check runs before canonicalization and during the crossing: a
+      crossing whose visitor has gone is stopped. Once the photo has crossed, the host's answer is waited out, as
+      today. A phone that loses its network without closing is bounded by a ~300 s wait cap.</li>
+    <li><b>nginx.</b> The front's <code>limit_conn</code> goes from 1 to 12: 10 places, the photo being answered and
+      one spare. The inference host is unchanged.</li>
+    <li><b>Not now: pipelining.</b> Letting the next photo cross while the current one is classified would cut each
+      queued photo's share of the wait by roughly a third. It needs the host's gate at 2. It is the first lever if the
+      log shows long waits.</li>
     <li><b>Not now: batching.</b> There is no gain. DINOv3's LiteRT graph has a fixed batch of 8 (the manifests), and
-      a photo's 40 patches already fill 5 full batches. The segmenter takes batch 1. A larger batch would mean a new
-      conversion (ADR 0022) and more GPU memory on a host without it.</li>
+      a photo's 40 patches already fill 5 full batches. The segmenter takes batch 1.</li>
   </ul>
-  <p><b>Open for the owner</b>, before the ticket is written:</p>
+  <p><b>Open for the owner</b>, before the ticket is written (Q-a and Q-c are answered by D1):</p>
   <ul>
-    <li><b>Q-a, ADR 0043.</b> For a visitor who waits, "too many pixels" and "unreadable" would arrive as error lines
-      after a 200, not as HTTP statuses. Either amend ADR 0043, or add a header-only pixel check to
-      <code>coffeecv/canonical.py</code> before the gate, so that only "unreadable" moves.</li>
-    <li><b>Q-b, the public API</b> (ADR 0035, <code>openapi.json</code>, <code>llms.txt</code>). The queue line
-      becomes a new first line. Should API callers get queue lines too, or keep today's immediate 503 unless they ask
-      to wait?</li>
-    <li><b>Q-c, the limits.</b> Are 3 waiting, a 120 s admission cap and a 150 s give-up right for this site?</li>
+    <li><b>Q-b, the public API</b> (ADR 0035, <code>openapi.json</code>, <code>llms.txt</code>). Queue lines are a new
+      line type between the preview and the segmentation. Should API callers get them too, or keep today's immediate
+      503 unless they ask to wait?</li>
     <li><b>Q-d, what the page shows:</b> the position, the time, or both, and how the time is rounded.</li>
+    <li><b>Q-e, the wait cap.</b> Is ~300 s right? Should a newcomer whose estimate is already over it be refused at
+      once?</li>
     <li><b>To check, not to decide:</b> whether the proxy's <code>/tmp</code> is tmpfs, which decides where uploads
-      are spooled. Also how fast a visitor leaving mid-wait shows up as a failed write through the stream (SNI) hop;
-      a curl that disconnects mid-wait will measure it. The request log's rate of 503s and of overlapping requests,
-      one of §3's questions, has not been read yet.</li>
+      are spooled. Also how fast a visitor's close reaches the check service through the stream (SNI) hop; a curl
+      that disconnects mid-wait will measure it. The request log's rate of 503s and of overlapping requests, one of
+      §3's questions, has not been read yet.</li>
   </ul>
+
+  <h2>5. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>What waits in the queue, and how many?</td>
+        <td>(a) The raw upload, before canonicalization, at most 3, spooled to disk (the research's first version).
+          (b) The canonical photo, after canonicalization and the preview, held in RAM as JPEG XL, at least 10.</td>
+        <td>(b), 2026-12-03. The front holds at least 10 visitors' photos. A photo is accepted while the queue has a
+          free place, canonicalized, its preview sent to the visitor, and its canonical JPEG XL kept in RAM until its
+          turn. A canonical photo is 1&ndash;3 MB, so the queue needs little memory. Every refusal stays an HTTP
+          status before the stream, so ADR 0043 is unchanged (answers Q-a and Q-c).</td></tr>
+      <tr><td class="id">D2</td><td>What happens to a visitor who leaves while waiting?</td>
+        <td>(a) Their photo keeps its place and is classified anyway. (b) The queue checks the visitor still wants
+          the answer and drops them when they have gone.</td>
+        <td>(b), 2026-12-03. For example, the 8th visitor who uploads, waits 40 s and closes the connection is
+          dropped from the queue, and everyone behind moves up. Proposed mechanism: §4, "A visitor who
+          leaves".</td></tr>
+    </tbody>
+  </table></div>
 
   <h2>Activity</h2>
   <div class="log">
@@ -151,6 +175,9 @@
       research note</a>): the proposal is an in-process FIFO gate in the check service, with queue lines on the open
       stream, at most 3 waiting, and no pipelining or batching for now. Questions Q-a to Q-d are open for the owner.
       Not written, not planned.</div>
+    <div><div class="when">2026-12-03</div>D1 and D2 by the owner (§5): queue the canonical photo in RAM after its
+      preview, with at least 10 places, and drop a visitor who has left. §4 and the research note are revised to
+      match. Q-a and Q-c are answered; Q-b, Q-d and Q-e are open. Not written, not planned.</div>
   </div>
 
   <footer>Related: <a href="ops-0015_ticket_front_and_inference_host.html">OPS-15</a> (D4, D10, D11, D15), <a

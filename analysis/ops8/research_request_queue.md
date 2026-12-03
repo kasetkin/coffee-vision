@@ -5,6 +5,12 @@ local checkout at `57b1165` (`main`). A recommendation for the owner, not a deci
 deploy templates or the ADRs was changed. Sources are primary (source code at a named commit, official docs, specs);
 each claim links to the file and lines or section read.
 
+**Revised 2026-12-03 after the owner's OPS-8 D1 and D2.** The first version proposed queueing raw uploads before
+canonicalization, at most 3 waiting. The owner chose instead (D1) to canonicalize and preview each photo first and
+then hold its canonical JPEG XL in RAM while it waits, with at least 10 places, and (D2) to drop from the queue a
+visitor who has left. The short answer, §2.1's ADR 0043 cost, §2.3's leaver check, §2.4, §2.5, §3 and §5 now
+follow D1 and D2; §1, §2.2 and §4 are unchanged.
+
 ## Question and short answer
 
 **Question.** What is the common, good, low-complexity way to put a FIFO queue in front of a single-worker ML
@@ -19,13 +25,17 @@ how does it fit this project (stdlib `ThreadingHTTPServer` front, ADR 0023's one
   "average process time × places ahead + time left on the job running now" (§1).
 - nginx cannot be the queue: `limit_conn` only refuses, `limit_req burst` delays blindly with no position, and the
   upstream `queue` directive is NGINX Plus only (§2.2).
-- For this project: **a small FIFO gate inside `check_service.py`** (a `deque` of waiters under one
-  `threading.Condition`, replacing the non-blocking `crossing` lock), entered after the upload's header checks and
-  before canonicalization; a waiting visitor's request opens the 200 NDJSON stream early and gets
-  `{"part": "queue", "position": N, "eta_s": T}` lines every ~3 s until their turn, then the usual preview and
-  host lines. **At most 3 waiting** (4 in all), refused with a 503 and `Retry-After` when full; waiting bodies
-  spooled to disk, not held in memory; ETA = median of the last ~20 gate hold times × places ahead + time left on
-  the current one. A failed write of a queue line removes the waiter. Front nginx: `limit_conn` 1 → 4 (§3).
+- For this project (D1): **canonicalize first, then queue the canonical photo.** An upload takes one of the
+  queue's places (10 waiting behind the photo being answered) before its body is read, is canonicalized one at a
+  time as today, and gets its 200 NDJSON stream and preview line at once. Its canonical JPEG XL (1-3 MB at the
+  front's settings) then waits in RAM in a FIFO (a `deque` under one `threading.Condition`, replacing the
+  non-blocking `crossing` lock), and the visitor gets `{"part": "queue", "position": N, "eta_s": T}` lines every
+  ~3 s until their photo crosses. Ten waiting photos are about 10-30 MB. A full queue is a 503 with `Retry-After`
+  before anything is read. Refusals stay HTTP statuses (ADR 0043 unchanged). ETA from each waiting photo's known
+  canonical size over the measured link rate plus the median inference time (§3).
+- A visitor who leaves is dropped (D2): while waiting, the service checks its connection to the front's nginx
+  for end-of-file about once a second, as nginx itself checks a client, with a failed queue-line write as the
+  backstop; the photo is freed and the next one moves up (§2.3).
 - No pipelining of the next crossing behind the current classification, and no cross-visitor batching, for now:
   both add moving parts for gains that matter only under traffic this site does not have (§2.5, §4).
 
@@ -125,15 +135,13 @@ held-open response.
   (none). `parts()` in `webapp/static/index.html` already yields lines as they complete.
 - **The body is close-delimited** today (`close_connection = True`, HTTP/1.0 from `BaseHTTPRequestHandler`), so no
   chunking change is needed.
-- **The cost against ADR 0043.** ADR 0043 keeps "too large, not an image, unreadable, busy at its gate" as HTTP
-  statuses because they come before the stream opens. A visitor who must wait gets a 200 before their photo is
-  canonicalized, so for them `too_many_pixels`, `unreadable` and a canonicalization `failed` become error lines
-  (`{"part": "error", "outcome": ...}`). The cheap header checks (size, format, `upload_check.refusal`) still run
-  before the gate and stay statuses. A visitor who does not wait sees today's behaviour exactly, if the stream
-  opens early only when there is a wait. `coffeecv/canonical.py` has no public header-only pixel probe (the ceiling
-  is checked inside the decode, `_check_size`, L344), so the pixel refusal cannot cheaply move before the gate
-  without one. This changes the public line order (`openapi.json`, `llms.txt`, ADR 0035's callers): an ADR
-  amendment to 0023/0043.
+- **ADR 0043 is kept (D1).** ADR 0043 keeps "too large, not an image, unreadable, busy at its gate" as HTTP
+  statuses because they come before the stream opens. With canonicalization before the queue, every refusal
+  (`too_many_pixels` and `unreadable` included) still comes before the 200, for a visitor who waits as for one who
+  does not. The stream opens at the preview, as today; the queue lines come after the preview and before the host's
+  segmentation line. *(Superseded: the first version queued before canonicalization, which turned those refusals
+  into error lines for a waiter and needed an amendment to ADR 0043.)* The public line order still gains a line
+  type between existing ones (`openapi.json`, `llms.txt`, ADR 0035's callers).
 
 ### 2.2 nginx as the queue: no
 
@@ -161,13 +169,42 @@ held-open response.
   `notify_all()`. A waiter that gives up removes itself and `notify_all()`s. A deque beats a ticket counter
   (`my_ticket − now_serving`) here because leavers make the counter's arithmetic wrong without extra bookkeeping.
   `notify_all` to ≤3 waiters is free.
-- **Detecting a visitor who left.** The front's nginx closes its upstream connection when the client goes
-  (`proxy_ignore_client_abort off`, the default,
-  [docs](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ignore_client_abort)). The waiter's next
-  write then fails with `BrokenPipeError` (EPIPE) or `ConnectionResetError` (ECONNRESET), both `OSError`s
-  ([exceptions docs](https://docs.python.org/3/library/exceptions.html#BrokenPipeError)); on TCP the first write
-  after the peer's close can still succeed and the error shows on the next one, so a leaver is noticed within one
-  or two line intervals (~3-6 s). The existing code already treats a failed write as "visitor gone" (`send_preview`).
+- **Detecting a visitor who left (D2).** Two checks, the first doing the work:
+  - **The front's nginx closes its upstream connection when the client goes** (`proxy_ignore_client_abort off`, the
+    default: "Determines whether the connection with a proxied server should be closed when a client closes the
+    connection without waiting for a response",
+    [docs](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ignore_client_abort)). The visitor's TLS
+    session reaches that nginx through the proxy's stream block, and a stream session ends when either side closes
+    unless `proxy_half_close` is on (off by default, since 1.21.4,
+    [docs](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_half_close)), so a browser's close is
+    passed along the chain.
+  - **The waiter checks its socket for end-of-file**, about once a second, between queue lines. Once the body is
+    read, the front's nginx sends nothing more on that connection (HTTP/1.0 to the upstream by default,
+    [`proxy_http_version`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_http_version)), so a
+    readable socket whose `recv(1, MSG_PEEK | MSG_DONTWAIT)` returns `b""` means the peer closed
+    ([`socket.recv`](https://docs.python.org/3/library/socket.html#socket.socket.recv),
+    [`select.poll` and `POLLRDHUP`](https://docs.python.org/3/library/select.html#poll-objects)). nginx checks its
+    own clients the same way: `ngx_http_upstream_check_broken_connection` in
+    [`src/http/ngx_http_upstream.c`](https://github.com/nginx/nginx/blob/master/src/http/ngx_http_upstream.c) peeks
+    with `recv(..., MSG_PEEK)` or uses `EPOLLRDHUP`. This does not depend on a write failing.
+  - **Backstop: a failed queue-line write** raises `BrokenPipeError` or `ConnectionResetError`, both `OSError`s
+    ([exceptions docs](https://docs.python.org/3/library/exceptions.html#BrokenPipeError)); on TCP the first write
+    after the peer's close can still succeed, so this alone notices a leaver one or two lines late (~3-6 s). The
+    existing code already treats a failed write as "visitor gone" (`send_preview`).
+  - **A visitor who vanishes without closing** (a phone that loses its network) sends no FIN, and nginx's small
+    writes still fit the kernel's send buffer, so nothing fails until TCP gives up (minutes;
+    [`send_timeout`](https://nginx.org/en/docs/http/ngx_http_core_module.html#send_timeout) only counts while a write
+    is blocked). The waiter's wait cap (§3) bounds it. TCP keepalive on the stream block's `listen 443`
+    (`so_keepalive`, [docs](https://nginx.org/en/docs/stream/ngx_stream_core_module.html#listen)) would notice
+    sooner, but that listener serves the proxy's other sites too: not proposed.
+  - **The same check while the photo crosses.** Today a crossing goes on after its visitor has left. With D2 the
+    check runs during the upload to the inference host too: a visitor gone mid-crossing stops the crossing, and the
+    host's nginx discards a partial upload before the worker sees it (`proxy_request_buffering on` on the host,
+    `webapp/deploy/coffee-cv.nginx.conf.template`). Once the photo has crossed, the host's worker classifies it
+    regardless, so the gate is held until its answer, as today (the host's `limit_conn 1` would refuse the next
+    photo otherwise).
+- **Not verified by test:** how many milliseconds the close takes through the stream hop and the front's nginx; to
+  be measured with a curl that disconnects mid-wait.
 - **Threads.** `ThreadingHTTPServer` makes one thread per request; a waiter is one blocked thread, cheap.
   `ThreadingMixIn.daemon_threads` decides whether the server waits for its threads
   ([socketserver docs](https://docs.python.org/3/library/socketserver.html)); `ThreadingHTTPServer` sets it `True`
@@ -175,15 +212,28 @@ held-open response.
 
 ### 2.4 Where to queue, memory, and a full queue
 
-- Today the whole body (≤ 40 MB + form) is read into Python memory *before* the gate (`analyze`: `body =
-  self.rfile.read(length)`), and canonicalization peaks up to ~460 MB inside it under `MemoryMax=600M`. Three
-  waiters holding 40 MB each beside a 460 MB peak would reach the cap. **So a waiter's body goes to disk** (read in
-  chunks to a temporary file; reread when its turn comes), or the gate is entered before the body is read.
-- Entering before reading is fragile: the body sits in nginx's request buffer (on disk, `proxy_request_buffering` on
-  by default, "the entire request body is read from the client before sending",
-  [docs](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_request_buffering)), but nginx then writes
-  it to the check service and `proxy_send_timeout` (default 60 s, between two writes) would cut a waiter whose body
-  does not fit the loopback socket buffers. Read first, spool, then wait.
+- **Queue the canonical photo, not the upload (D1).** Canonical photos at the front's settings (kept up to 18 MP,
+  over that area-averaged to at most 15 MP, quality 90, effort 3) measured 1.72 MB for a 12.5 MP Pixel photo and
+  1.07-3.11 MB for 50 MP ones ([OPS-22 §2](../../docs/ops-0022_ticket_front_fast_canonicalization.html)). Ten
+  waiting are about 10-30 MB; allow 5 MB each for an unusual photo, 50 MB. The preview's memory is freed once its
+  line has gone out.
+- **Canonicalization stays one at a time.** It peaks at about 470 MB at 50 MP under `MemoryMax=600M` (OPS-22 R3:
+  409-477 MB). With 50 MB of waiting photos beside it the peak is about 520 MB: under the cap, but the log's
+  `peak_mb` is to be read after release.
+- **Uploads waiting for canonicalization are spooled to disk.** Today the whole body (≤ 40 MB + form) is read into
+  memory before the gate (`analyze`: `body = self.rfile.read(length)`). If several uploads arrive together, each
+  waits a few seconds for the canonicalization gate; held in RAM, ten 40 MB bodies would exceed the cap. Leaving the
+  body unread in the socket is fragile: the front's nginx writes it to the check service after buffering it
+  (`proxy_request_buffering` on by default, "the entire request body is read from the client before sending",
+  [docs](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_request_buffering)), and
+  `proxy_send_timeout` (60 s between two writes) would cut a body left unread too long. So: read the body in chunks
+  to a temporary file (a systemd `CacheDirectory=`, or the unit's `PrivateTmp` if `/tmp` is not tmpfs on the
+  proxy), canonicalize from it when the gate is free, delete it.
+- **Admission before the body is read.** A place is taken when the request's headers arrive and kept until the
+  answer ends or the visitor leaves; places count photos waiting for canonicalization, being canonicalized and
+  waiting to cross, not the one being answered. When none is free, the body is read and dropped (as the oversize
+  path does today: an upstream that answers without reading risks nginx's write failing into a 502, which the
+  front shows as "offline") and the answer is a 503.
 - **Full queue:** 503 with `Retry-After: <seconds>`: "When sent with a 503 … Retry-After indicates how long the
   service is expected to be unavailable" ([RFC 9110 §10.2.3](https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3),
   [§15.6.4](https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4)). The page's existing busy retries
@@ -199,49 +249,59 @@ held-open response.
   canonicalization would overlap the current preview build, which ADR 0043's consequences keep apart for memory.
   None of the systems in §1 does this; their queue is in front of a local worker. **Not worth it at hobby traffic**;
   revisit if the log shows queues forming often.
+- *With D1:* the canonical photos are already made and in RAM, so the overlap with canonicalization is gone and only
+  the host's gate is in the way. With 10 places this is the first lever if waits run long: it would cut each
+  queued photo's share of the wait from crossing + inference to about max(crossing, inference), roughly a third.
+  Still not proposed for the first version.
 
-## 3. Recommended design sketch
+## 3. Recommended design sketch (after D1, D2)
 
 | Option | Complexity | Memory on the front | ADR 0023/0043 | On disconnect |
 | --- | --- | --- | --- | --- |
 | Today (503 + page retries 3/6/12 s) | none | 1 photo | fits | nothing held |
 | nginx `limit_req burst` | config only | N bodies on nginx disk + N threads | fits, but no position | nginx drops it |
-| **FIFO gate in check service + queue lines** | ~80 lines + page handler | 1 photo + spooled bodies on disk | one new line type; some refusals become lines for waiters (amend 0043) | write fails → leaves queue |
+| FIFO gate before canonicalization (first version) | ~80 lines + page handler | 1 photo + spooled bodies | some refusals become lines (amend 0043) | write fails → leaves |
+| **Canonicalize, preview, then queue the canonical photo (D1)** | ~120 lines + page handler | ≤ ~50 MB of canonical photos + 1 canonicalization | fits; one new line type after the preview | EOF check → leaves (D2) |
 | Gradio-style join + SSE | high | as above | contradicts 0023 (token, SSE) | session cleanup |
 
-- **Where.** In `check_service.py`, in place of `crossing.acquire(blocking=False)`: header checks → read body →
-  if nobody is in or ahead, proceed as today (no queue line, the stream opens at the preview); else spool body to
-  disk, open the 200 stream, emit queue lines until first in line, reread the body, then canonicalize and go on as
-  today. The gate is held through canonicalize + crossing + answer, as the lock is now.
-- **Line.** `{"part": "queue", "position": N, "eta_s": T}`: `N` = photos ahead including the one being answered
-  (1 = "next"); `T` = whole seconds until this visitor's *answer*, or `null` until the gate has history. Sent on
-  entering and every 3 s, and at once when `N` changes. No queue line once the visitor's turn starts; the preview
-  follows.
-- **Limits.** `MAX_WAITING = 3` (4 in all, one being answered); a newcomer is refused also when its ETA at
-  admission would exceed **120 s**; a waiter still waiting at **150 s** gets an error line `outcome: "busy"` and
-  leaves (stays inside the front's `proxy_read_timeout 190s` even if the lines stopped). The refusal: 503
-  `{"error": "the classifier is busy with another photo"}` plus `Retry-After` = the current ETA of the last place.
-- **ETA.** Keep a `deque(maxlen=20)` of gate hold times (canonicalize + crossing + answer, i.e. what the log line's
-  `total_ms` minus `read_ms` measures), seeded at start-up with ~25 s (3 s canonicalize + ~10 s crossing at 2.1
-  Mbit/s + 9.4 s inference; replace with the log's real median). `S = median(deque)`. For a waiter with `k` waiting
-  ahead: `eta = max(S − elapsed_current, 2) + k·S + S`. A median, not Gradio's all-time mean, so one 40 s crossing
-  or a cold start does not skew it; the crossing could later be modelled per photo from `canonical_bytes` / the
-  measured link rate, but the photo's canonical size is unknown until its own canonicalization, so the median is the
-  honest first version. Show it rounded up to 5 s ("about 35 s").
-- **Disconnect.** A failed queue-line write (`OSError`) removes the waiter, deletes its spooled body,
-  `notify_all()`s, logs `outcome: "left_queue"`. A visitor who leaves mid-answer is as today (the crossing goes on).
-- **nginx (front).** `limit_conn coffee_cv_front_inflight 4` (MAX_WAITING + 1) as the outer cap, so nginx's own
-  `@busy` 503 becomes rare and the check service's queue-full answer (with `Retry-After`) is the usual one;
-  `proxy_read_timeout 190s` unchanged. `client_body_buffer_size` unchanged (bodies on nginx's disk). Inference host:
-  unchanged (`limit_conn 1` backstop stays right while the front sends one at a time).
-- **Spool location.** A file under the unit's private `/tmp` (`PrivateTmp=true`) only if `/tmp` is disk on the
-  proxy; if it is tmpfs its pages count against the cgroup's memory, so use a systemd `CacheDirectory=` instead.
-- **Page.** On a `queue` part: keep the spinner, show "2 photos ahead of yours, answer in about 35 s" (and "Yours is
-  next" at N=1), update in place; the preview and the rest as today. Timeline (OPS-3): add when the first queue line
-  and the last one came, so `queue_wait_ms` shows in the page's own record.
-- **Log (front's request line).** `queue_position` at arrival, `queue_wait_ms`, `eta_first_s` (to measure the ETA's
-  error against the real wait), `queue_lines`, outcomes `queue_full` and `left_queue`, and the gate's hold time; the
-  OPS-8 §3 traffic question (rate of 503s and overlaps) can be answered from these after a few weeks.
+- **The path of one upload.** Header arrives → take a place, or 503 `queue_full` (body drained) → read the body to
+  a spool file → wait for the canonicalization gate (one at a time; no lines, the stream is not open yet) →
+  canonicalize; refusals here are HTTP statuses as today → open the 200 stream, start the preview thread → join the
+  crossing FIFO with the canonical photo in RAM → if it is not first and the host is busy, send queue lines until
+  it is → cross, relay the host's lines as today → release the place.
+- **Two gates.** The canonicalization gate: a plain lock held through canonicalization and the preview build (their
+  memory must not overlap). The crossing gate: the FIFO (`deque` of waiters under one `threading.Condition`), held
+  from the crossing to the end of the host's answer, as the `crossing` lock is now.
+- **Line.** `{"part": "queue", "position": N, "eta_s": T}`, after the preview line and before the host's
+  segmentation line: `N` = photos ahead including the one being answered (1 = "next"); `T` = whole seconds until
+  this visitor's answer, or `null` until there is history. Sent on joining when the visitor has to wait, every 3 s,
+  and at once when `N` changes; never once the visitor's photo starts crossing. A visitor who does not wait gets
+  no queue line: their answer is today's.
+- **Limits.** `QUEUE_PLACES = 10` beside the photo being answered (D1: "at least 10"). A waiter still waiting at
+  **300 s** gets an error line `outcome: "busy"` and is dropped; queue lines keep the front's `proxy_read_timeout
+  190s` from firing, so it stays. The refusal when full: 503 `{"error": "the classifier is busy with other
+  photos"}` plus `Retry-After` = the current ETA of the last place.
+- **ETA.** With D1 each waiting photo's canonical size is known, so the crossing can be estimated per photo:
+  `cross(b) = b / R`, with `R` the median link rate of the last ~20 crossings (`canonical_bytes / crossing_ms`,
+  seeded at 2.1 Mbit/s), and `I` the median of the last ~20 host times (`to_end_ms`, seeded at 9.4 s). For a waiter:
+  `eta = max(left on the current photo, 2) + Σ over photos ahead (cross(b) + I) + cross(own) + I`. Medians, not
+  Gradio's all-time mean, so one slow crossing or a cold start does not skew it. Shown rounded up to 5 s; at 10
+  ahead it is about 2.5-3.5 minutes.
+- **Disconnect (D2).** Every second a waiter checks its socket for end-of-file (§2.3), and every queue-line write
+  can fail; either removes it from the FIFO, frees its canonical photo, `notify_all()`s and logs
+  `outcome: "left_queue"`. A visitor gone before their turn to canonicalize is dropped there too (its spool file
+  deleted, `left_before_canonical`). The same check during the crossing stops an upload whose visitor has gone
+  (`left_crossing`); after the crossing the host's answer is waited out, as today.
+- **nginx (front).** `limit_conn coffee_cv_front_inflight 12` (10 places + the photo being answered + 1, so the
+  check service's 503 with `Retry-After` is the usual refusal, not nginx's own `@busy`); `proxy_read_timeout 190s`
+  unchanged. Inference host: unchanged (`limit_conn 1` backstop stays right while the front sends one at a time).
+- **Page.** On a `queue` part: keep the preview on screen with the spinner, show "2 photos ahead of yours, answer in
+  about 35 s" ("Yours is next" at N=1), update in place; the rest as today. Leaving the page closes the XHR's
+  connection, which is all D2 needs from it. Timeline (OPS-3): when the first queue line and the last one came.
+- **Log (front's request line).** `queue_position` on joining, `queue_wait_ms`, `eta_first_s` (to measure the ETA
+  against the real wait), `queue_lines`, outcomes `queue_full`, `left_queue`, `left_before_canonical`,
+  `left_crossing`, and `peak_mb` with the waiting photos' total bytes beside it; OPS-8 §3's traffic question can be
+  answered from these after a few weeks.
 
 ## 4. Batching across visitors
 
@@ -261,12 +321,11 @@ held-open response.
 - **Not found:** any first-party doc describing a visible queue position for ZeroGPU's own GPU queue; ComfyUI and
   Triton report no ETA. A1111's `FIFOLock` source cites a gist as its origin (not read).
 - Whether `/tmp` on the proxy is tmpfs (decides the spool location).
+- **Answered by the owner (OPS-8 D1, D2):** the old questions 1 (ADR 0043: kept, refusals stay statuses) and 3
+  (limits: 10 places) and the leaver rule.
 - **Open for the owner:**
-  1. Accept that for a *waiting* visitor, "too many pixels" and "unreadable" arrive as error lines after a 200, not as
-     statuses (an amendment to ADR 0043), or add a header-only pixel probe in `coffeecv/canonical.py` so only
-     "unreadable" moves?
-  2. The new first line changes the public API's line order for callers who wait (ADR 0035): acceptable, or should
-     API callers without the page get today's immediate 503 (e.g. queue lines only when the request asks for them)?
-  3. Limits: 3 waiting, 120 s admission cap, 150 s give-up: right for this site?
-  4. ETA wording and rounding on the page; whether to show position, time, or both.
-  5. Revisit pipelining (§2.5) only if the log shows queues forming; agreed?
+  1. The queue line changes the public API's line order for callers who wait (ADR 0035): acceptable, or should API
+     callers without the page get today's immediate 503 (e.g. queue lines only when the request asks for them)?
+  2. The 300 s wait cap for a waiter, and whether a newcomer whose ETA is already over it is refused at once.
+  3. ETA wording and rounding on the page; whether to show position, time, or both.
+  4. Revisit pipelining (§2.5) once the log shows how long queues get; agreed?
