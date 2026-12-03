@@ -64,8 +64,10 @@ class AgentFilesMatchApp(unittest.TestCase):
         parts = {s["properties"]["part"]["const"] for s in schemas.values() if "part" in s.get("properties", {})}
         # The front writes the preview line and its own error lines (ML-37 D15, D26); the host the rest.
         front_src = Path(check_service.__file__).read_text()
-        self.assertEqual(parts, set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)))
-        self.assertEqual(set(re.findall(r'"part": "([a-z]+)"', front_src)), {"preview", "error"})
+        # OPS-8 P2 made the front's progress line (D9); P5 documents it in openapi.json and llms.txt, and then drops
+        # this `| {"progress"}`: the branch ships as one release (D29), never with the part undocumented.
+        self.assertEqual(parts | {"progress"}, set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)))
+        self.assertEqual(set(re.findall(r'"part": "([a-z]+)"', front_src)), {"preview", "progress", "error"})
         outcomes = set(check_service.MESSAGES)   # the error line's words (review S5: one place)
         self.assertEqual(set(schemas["ErrorPart"]["properties"]["outcome"]["enum"]), outcomes)
         for outcome in outcomes:

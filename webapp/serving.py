@@ -19,7 +19,8 @@ FILE = Path(__file__).resolve().with_name("serving.toml")
 SCHEMA: dict[str, dict[str, type]] = {
     "front": {"max_upload_mb": int, "form_allowance_kb": int, "max_pixels": int, "raw_max_pixels": int,
               "upload_timeout_s": int, "answer_timeout_s": int, "proxy_read_timeout_s": int, "send_timeout_s": int},
-    "queue": {"places": int, "queued": bool},
+    "queue": {"places": int, "queued": bool, "heartbeat_s": int, "eof_check_s": int, "retry_s_min": int,
+              "retry_s_max": int, "median_window": int},
     "inference": {"gate": int, "proxy_read_timeout_s": int, "gunicorn_timeout_s": int},
 }
 

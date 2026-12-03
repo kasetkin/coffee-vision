@@ -14,6 +14,7 @@ so its address is told apart from the stream hop's 127.0.0.1. Without nginx and 
 """
 from __future__ import annotations
 
+import contextlib
 import getpass
 import http.client
 import json
@@ -45,8 +46,8 @@ from tests.test_serving_config import DEPLOY_VALUES, rendered  # noqa: E402
 from webapp import serving  # noqa: E402
 from tests.test_timeline_schema import timeline  # noqa: E402
 from tests.test_front_check_service import (BOUNDARY, JPEG, OFFLINE_LINE, RID, SEGMENTATION,  # noqa: E402
-                                            FakeInferenceHost, form, free_port, lines,
-                                            log_line)
+                                            FakeInferenceHost, form, free_port, full_queue, lines,
+                                            log_line, next_line)
 from tests.test_front_check_service import log_lines as check_service_lines  # noqa: E402
 
 NGINX = shutil.which("nginx") or next((p for p in ("/usr/sbin/nginx",) if Path(p).exists()), None)
@@ -207,6 +208,7 @@ http {{
         FakeInferenceHost.reply = "stream"
         FakeInferenceHost.extra_headers = {}
         FakeInferenceHost.echo_id = True
+        FakeInferenceHost.gap_s = 1.0
 
     def visit(self, method: str, path: str, body: bytes | None = None, headers: dict | None = None):
         """Opens the request; the caller reads the response."""
@@ -225,6 +227,25 @@ http {{
         """A cross-origin caller can read this answer and its X-Request-Id (OPS-19 D1, D4), each header sent once."""
         self.assertEqual(resp.headers.get_all("Access-Control-Allow-Origin"), ["*"])
         self.assertEqual(resp.headers.get_all("Access-Control-Expose-Headers"), ["X-Request-Id"])
+
+    @contextlib.contextmanager
+    def uploads_in_progress(self):
+        """As many uploads still arriving as the site's gate lets in (OPS-8 R2: nginx counts a connection while its
+        body arrives), held until the block ends: the next request meets nginx's own 503."""
+        held = []
+        try:
+            for _ in range(serving.front_gate(serving.load())):
+                conn = Visit(self.stream_port, self.tmp / "cert.pem")
+                held.append(conn)
+                conn.putrequest("POST", "/analyze")
+                conn.putheader("Content-Type", f"multipart/form-data; boundary={BOUNDARY}")
+                conn.putheader("Content-Length", "100000")
+                conn.endheaders(b"--" + BOUNDARY.encode())
+            time.sleep(0.3)   # each one counted by nginx
+            yield
+        finally:
+            for conn in held:
+                conn.close()
 
     def cross_origin(self, body: bytes) -> tuple[int, dict]:
         """A photo sent by a script on another site's page: its answer, which that script can read."""
@@ -281,10 +302,10 @@ class FrontSite(FrontRig):
     def test_a_photo_reaches_the_inference_host_and_streams_back(self):
         forged = {"X-Real-IP": "203.0.113.9", "X-Forwarded-For": "203.0.113.9", "Forwarded": "for=203.0.113.9"}
         resp = self.visit("POST", "/analyze", form("beans.jpg", JPEG), forged)
-        preview = json.loads(resp.readline())
-        first = resp.readline()
+        preview = json.loads(next_line(resp))
+        first = next_line(resp)
         t_first = time.monotonic()
-        second = resp.readline()
+        second = next_line(resp)
         waited = time.monotonic() - t_first
         self.assertEqual(resp.status, 200)
         self.assertEqual(preview["part"], "preview")   # the front's own (ML-37 D15)
@@ -313,13 +334,31 @@ class FrontSite(FrontRig):
         self.assertTrue(payload["error"].startswith("could not read this as an image: "), payload)
         self.assertEqual(FakeInferenceHost.seen, [])
 
-    def test_a_second_photo_while_one_is_in_flight_is_busy(self):
-        FakeInferenceHost.reply = "stream"
-        first = self.visit("POST", "/analyze", form("beans.jpg", JPEG))   # held: its answer takes a second
-        status, payload = self.answer(form("beans.jpg", JPEG))
+    def test_a_second_photo_while_one_is_in_flight_waits_in_the_queue(self):   # OPS-8 D1 (D11 before: busy)
+        FakeInferenceHost.release.clear()
+        self.addCleanup(FakeInferenceHost.release.set)
+        first = self.visit("POST", "/analyze", form("beans.jpg", JPEG))
+        self.assertEqual(json.loads(first.readline())["part"], "preview")
+        second = self.visit("POST", "/analyze", form("beans.jpg", JPEG))
+        self.assertEqual(json.loads(next_line(second))["part"], "preview")
+        queued = json.loads(second.readline())   # through nginx unbuffered, as it is sent
+        self.assertEqual((queued["part"], queued["stage"], queued["ahead"]), ("progress", "queued", 1))
+        FakeInferenceHost.release.set()
         first.read()
-        self.assertEqual((status, payload), (503, {"error": check_service.MESSAGES["busy"]}))
-        self.assertEqual(len(FakeInferenceHost.seen), 1)
+        self.assertEqual([ln["part"] for ln in lines(second)], ["segmentation", "classification"])
+        self.assertEqual(len(FakeInferenceHost.seen), 2)
+
+    def test_a_full_queue_is_the_check_services_503_with_retry_after(self):   # OPS-8 D12
+        with full_queue(self.check):
+            resp = self.visit("POST", "/analyze", form("beans.jpg", JPEG))
+            payload = json.loads(resp.read())
+        self.assertEqual((resp.status, payload), (503, {"error": check_service.MESSAGES["busy"]}))
+        self.assertTrue((resp.getheader("Retry-After") or "").isdigit())
+        self.assertEqual(FakeInferenceHost.seen, [])
+
+    def test_nginxs_gate_is_a_backstop_at_the_places_and_two(self):   # OPS-8 D12, R2
+        with self.uploads_in_progress():
+            self.assertEqual(self.answer(form("beans.jpg", JPEG)), (503, {"error": check_service.MESSAGES["busy"]}))
 
     def test_the_inference_host_down_is_offline_after_the_preview(self):   # ML-37 D16, D26
         FakeInferenceHost.reply = 502
@@ -393,9 +432,9 @@ class FrontSite(FrontRig):
     def test_a_cross_origin_caller_reads_the_fronts_own_refusals(self):   # OPS-19 D1
         photo = JPEG + b"\x00" * (check_service.MAX_UPLOAD_BYTES + 2**20)
         self.assertEqual(self.cross_origin(form("beans.jpg", photo)), (413, {"error": check_service.TOO_LARGE}))
-        first = self.visit("POST", "/analyze", form("beans.jpg", JPEG))   # held: its answer takes a second
-        self.assertEqual(self.cross_origin(form("beans.jpg", JPEG)), (503, {"error": check_service.MESSAGES["busy"]}))
-        first.read()
+        with self.uploads_in_progress():   # nginx's own busy, at its gate (OPS-8 R2)
+            self.assertEqual(self.cross_origin(form("beans.jpg", JPEG)),
+                             (503, {"error": check_service.MESSAGES["busy"]}))
         self.stop_check_service()
         try:
             self.assertEqual(self.cross_origin(form("beans.jpg", JPEG)), (503, {"error": check_service.MESSAGES["offline"]}))
@@ -427,9 +466,8 @@ class FrontSite(FrontRig):
     def test_the_fronts_own_refusals_carry_the_request_id(self):   # OPS-3 P1: the page needs it for its timeline
         def refusals():
             yield "over the body cap", JPEG + b"\x00" * (check_service.MAX_UPLOAD_BYTES + 2**20), 413
-            first = self.visit("POST", "/analyze", form("beans.jpg", JPEG))   # held: its answer takes a second
-            yield "busy", JPEG, 503
-            first.read()
+            with self.uploads_in_progress():   # nginx's own busy, at its gate (OPS-8 R2)
+                yield "busy", JPEG, 503
             self.stop_check_service()
             try:
                 yield "offline", JPEG, 503

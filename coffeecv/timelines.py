@@ -33,6 +33,12 @@ segmentation: the timeline is at version 2, the app logs segmentation_ms and seg
 service preview_build_ms and to_preview_ms on its own clock from the stream's opening (or preview_error, a preview it
 could not make, D23, counted among the front's failures as preview_not_made), and to_segmentation_ms from the photo's
 last byte. Each step reads the form it was measured in; the other form's steps are gaps.
+
+Since OPS-8 (D19) the check service queues: its line adds the wait for the canonicalizer (canonicalize_wait_ms,
+before the canonicalization) and the wait in the queue (queue_wait_ms, from the stream's opening to the crossing),
+which the steps after them count in, and the estimate given at admission (eta_s_at_entry), reported against the
+answer's actual end; a full queue (queue_full) and a visitor who left (left_queue, by its left_stage) are among the
+front's failures. A line from before has no waits.
 """
 from __future__ import annotations
 
@@ -208,16 +214,16 @@ def front_made_preview(s: dict) -> bool:
 def _service_preview_at(s: dict) -> int | None:
     """When the preview left the check service, from its start: its read, checks and canonicalization, then (since
     ML-37) the preview made beside the crossing, or (before it) the crossing and its wait for the host's preview."""
-    head = [s.get("read_ms"), s.get("check_ms"), s.get("canonicalize_ms", 0)]
+    head = [s.get("read_ms"), s.get("check_ms"), s.get("canonicalize_wait_ms", 0), s.get("canonicalize_ms", 0)]
     parts = head + ([s.get("to_preview_ms")] if front_made_preview(s) else [s.get("crossing_ms"), s.get("to_preview_ms")])
     return None if None in parts else sum(parts)
 
 
 def _service_segmentation_at(s: dict) -> int | None:
-    """When the host's segmentation left the check service (ML-37), from its start: its read, checks,
-    canonicalization, crossing, then its wait for the segmentation."""
-    parts = [s.get("read_ms"), s.get("check_ms"), s.get("canonicalize_ms", 0), s.get("crossing_ms"),
-             s.get("to_segmentation_ms")]
+    """When the host's segmentation left the check service (ML-37), from its start: its read, checks, wait for the
+    canonicalizer and canonicalization, wait in the queue (OPS-8), crossing, then its wait for the segmentation."""
+    parts = [s.get("read_ms"), s.get("check_ms"), s.get("canonicalize_wait_ms", 0), s.get("canonicalize_ms", 0),
+             s.get("queue_wait_ms", 0), s.get("crossing_ms"), s.get("to_segmentation_ms")]
     return None if None in parts else sum(parts)
 
 
@@ -234,6 +240,15 @@ def _page_first_host_line(p: "Photo") -> int | None:
     if not t:
         return None
     return t.get("to_segmentation_ms") if t.get("v") == 2 else t.get("to_preview_ms")
+
+
+def _estimate_short_by(s: dict) -> int | None:
+    """OPS-8 D19, R5: how much later the answer ended than the estimate the photo was given at admission
+    (eta_s_at_entry), negative when it came sooner: from admission, the waits for the canonicalizer and in the queue,
+    the canonicalization, the crossing and the host's answer."""
+    parts = [s.get(k) for k in ("canonicalize_wait_ms", "canonicalize_ms", "queue_wait_ms", "crossing_ms", "to_end_ms")]
+    eta = s.get("eta_s_at_entry")
+    return None if None in parts or not isinstance(eta, int) else sum(parts) - eta * 1000
 
 
 def _diff(a, b):
@@ -337,7 +352,10 @@ STEPS: tuple[tuple[str, str, object], ...] = (
     ("6", "busy waits (page)", lambda p: sum(a.get("wait_ms", 0) for a in p.timeline["attempts"]) or None
         if p.timeline else None),
     ("7", "front's checks (check service)", lambda p: p.service.get("check_ms")),
+    ("8w", "waiting for the canonicalizer (check service)", lambda p: p.service.get("canonicalize_wait_ms")),
     ("8", "canonicalization (check service)", lambda p: p.service.get("canonicalize_ms")),
+    ("8q", "waiting in the queue (check service)", lambda p: p.service.get("queue_wait_ms")),
+    ("8e", "answer's end less the estimate at admission (check service)", lambda p: _estimate_short_by(p.service)),
     ("8p", "preview built (check service)", lambda p: p.service.get("preview_build_ms")),
     ("13p", "preview, proxy to browser (~)", lambda p: _preview_to_browser(p) if front_made_preview(p.service)
         else None),
@@ -438,9 +456,14 @@ def waterfall(p: Photo) -> list[dict]:
     bar("", "front", sent, s.get("read_ms"), "read of the upload (check service)")
     checks = total(sent, s.get("read_ms"))
     bar("7", "front", checks, s.get("check_ms"))
-    canonical = total(checks, s.get("check_ms"))
+    # OPS-8: the wait for the canonicalizer, the canonicalization, then the wait in the queue (none before the queue).
+    waiting = total(checks, s.get("check_ms"))
+    bar("8w", "front", waiting, s.get("canonicalize_wait_ms"))
+    canonical = total(waiting, s.get("canonicalize_wait_ms", 0))
     bar("8", "front", canonical, s.get("canonicalize_ms"))
-    crossing = total(canonical, s.get("canonicalize_ms", 0))
+    stream = total(canonical, s.get("canonicalize_ms", 0))   # the answer opens, the preview's making begins
+    bar("8q", "front", stream, s.get("queue_wait_ms"))
+    crossing = total(stream, s.get("queue_wait_ms", 0))
     bar("9", "network", crossing, s.get("crossing_ms"))
     since_ml37 = front_made_preview(s)
     # The host's first line through the front: its preview before ML-37, its segmentation since (D24).
@@ -448,8 +471,8 @@ def waterfall(p: Photo) -> list[dict]:
     bar("16f", "front", front_first, _diff(s.get("to_end_ms"), _first_line_at_front(s)))
     bar("17f", "front", sent, s.get("total_ms"))
     if since_ml37:   # ML-37 D15: the front's preview, built beside the crossing from the stream's opening
-        bar("8p", "front", crossing, s.get("preview_build_ms"))
-        bar("13p", "network-approx", total(crossing, s.get("to_preview_ms")),
+        bar("8p", "front", stream, s.get("preview_build_ms"))
+        bar("13p", "network-approx", total(stream, s.get("to_preview_ms")),
             _preview_to_browser(p) if p.timeline else None)
 
     # Yappy, from the crossing's start: its nginx, then the app once that nginx holds the whole upload.
@@ -623,7 +646,10 @@ def build(logs: dict[str, list[str]], domain: str, since: str | None = None, unt
     def front_failures(s: dict) -> list[str]:
         if s.get("kind") != "request" or s.get("endpoint") != "/analyze" or s.get("probe"):
             return []
-        return ([] if s.get("outcome") == "relayed" else [s.get("outcome", "?")]) + \
+        outcome = s.get("outcome", "?")
+        if outcome == "left_queue":   # OPS-8 D19: with the stage the visitor left at
+            outcome = f"left_queue ({s.get('left_stage', '?')})"
+        return ([] if outcome == "relayed" else [outcome]) + \
             (["preview_not_made"] if s.get("preview_error") else [])
 
     report.failures = {
@@ -847,13 +873,13 @@ const LANE = {};
 // Coloured by what the time is spent on, not by who measured it: the wire is grey, solid where one side measured it,
 // striped where it is one host's time less another's (~).
 for (const k of ['1', '3', '6', '14', '14s', '16', '16s', '17s', '17']) LANE[k] = 'page';
-for (const k of ['7', '8', '8p', '16f', '17f']) LANE[k] = 'front';
+for (const k of ['7', '8w', '8', '8q', '8e', '8p', '16f', '17f']) LANE[k] = 'front';
 for (const k of ['10', '11', '12', '12s', '15', '17n', '17a']) LANE[k] = 'yappy';
 for (const k of ['2', '4', '5', '9']) LANE[k] = 'network';
 for (const k of ['9y', '13a', '13b', '13p', '13s', '13t']) LANE[k] = 'network-approx';
 const GROUPS = [['Totals', ['17s', '17', '17f', '17n', '17a']],
                 ['On the phone, before the upload', ['1', '2', '3', '4', '5', '6']],
-                ['At the front', ['7', '8', '8p', '9']],
+                ['At the front', ['7', '8w', '8', '8q', '8e', '8p', '9']],
                 ['To yappy, and in the app', ['9y', '10', '11', '12', '12s', '15']],
                 ['Back to the phone', ['13p', '14', '13a', '13b', '13s', '13t', '14s', '16f', '16', '16s']]];
 

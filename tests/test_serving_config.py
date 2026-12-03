@@ -49,7 +49,7 @@ class TheTemplatesRenderFromTheFile(unittest.TestCase):
 
     def test_each_value_is_where_the_template_held_it(self):
         for template, lines in {
-            "front-site": ["limit_conn coffee_cv_front_inflight 1;", "client_max_body_size 41024k;",
+            "front-site": ["limit_conn coffee_cv_front_inflight 12;", "client_max_body_size 41024k;",
                            "proxy_read_timeout 190s;", "send_timeout 60s;",
                            """return 413 '{"error": "this photo is over the 40 MB limit"}';"""],
             "inference-site": ["limit_conn coffee_cv_inflight 1;", "proxy_read_timeout 30s;"],
@@ -83,11 +83,12 @@ class TheTemplatesRenderFromTheFile(unittest.TestCase):
 
 
 class TheFileHoldsTodaysLimits(unittest.TestCase):
-    """P1 moves numbers without changing them: what each template gets is what it held as a literal at 2c95a16."""
+    """P1 moved numbers without changing them: what each template gets is what it held as a literal at 2c95a16, but
+    for the front's gate, 12 since the check service queues (OPS-8 P2: 10 places, D1, D12)."""
 
     def test_the_fronts_site_gets_its_gate_body_cap_and_timeouts(self):
         self.assertEqual(serving.template_values(serving.load(), "front-site"), {
-            "FRONT_LIMIT_CONN": "1", "FRONT_CLIENT_MAX_BODY_SIZE": "41024k", "FRONT_MAX_UPLOAD_MB": "40",
+            "FRONT_LIMIT_CONN": "12", "FRONT_CLIENT_MAX_BODY_SIZE": "41024k", "FRONT_MAX_UPLOAD_MB": "40",
             "FRONT_PROXY_READ_TIMEOUT": "190s", "FRONT_SEND_TIMEOUT": "60s"})
 
     def test_the_inference_hosts_site_gets_its_gate_and_read_timeout(self):
@@ -102,12 +103,14 @@ class TheFrontsGateIsComputed(unittest.TestCase):
     """limit_conn is never typed (D17): the places while the check service does not queue, places + 2 once it does."""
 
     def test_the_gate_is_the_places_until_the_check_service_queues(self):
-        config = serving.loads(FILE_TEXT.replace("places = 1", "places = 10"))
+        config = serving.loads(FILE_TEXT.replace("queued = true", "queued = false"))
         self.assertEqual(serving.template_values(config, "front-site")["FRONT_LIMIT_CONN"], "10")
 
     def test_a_queue_of_10_places_is_a_gate_of_12(self):
-        config = serving.loads(FILE_TEXT.replace("places = 1", "places = 10").replace("queued = false", "queued = true"))
-        self.assertEqual(serving.template_values(config, "front-site")["FRONT_LIMIT_CONN"], "12")
+        self.assertIn("\nplaces = 10\n", FILE_TEXT)
+        self.assertEqual(serving.template_values(serving.loads(FILE_TEXT), "front-site")["FRONT_LIMIT_CONN"], "12")
+        config = serving.loads(FILE_TEXT.replace("places = 10", "places = 4"))
+        self.assertEqual(serving.template_values(config, "front-site")["FRONT_LIMIT_CONN"], "6")
 
 
 class TheCheckServiceTakesItsLimitsFromTheFile(unittest.TestCase):
@@ -119,6 +122,23 @@ class TheCheckServiceTakesItsLimitsFromTheFile(unittest.TestCase):
         self.assertEqual((check_service.MAX_UPLOAD_BYTES, check_service.FORM_ALLOWANCE, check_service.MAX_PIXELS,
                           check_service.RAW_MAX_PIXELS, check_service.UPLOAD_TIMEOUT_S, check_service.ANSWER_TIMEOUT_S),
                          (40 * 2**20, 64 * 1024, 60_000_000, 16_000_000, 120, 60))
+
+    def test_its_queue_is_the_files(self):   # OPS-8 P2: D1, D10, D12, D14, D16
+        import check_service
+        logs = tempfile.TemporaryDirectory()
+        self.addCleanup(logs.cleanup)
+
+        def handler(config=None):
+            server = check_service.make_server(("127.0.0.1", 0), "http://127.0.0.1:9", Path(logs.name), config)
+            self.addCleanup(server.server_close)
+            return server.RequestHandlerClass
+
+        got = handler()
+        self.assertEqual((got.queue.places, got.queue.retry_bounds, got.queue.link_bits_s.maxlen, got.heartbeat_s,
+                          got.eof_check_s), (10, (3, 30), 20, 5, 1))
+        got = handler(serving.loads(FILE_TEXT.replace("places = 10", "places = 4")
+                                    .replace("heartbeat_s = 5", "heartbeat_s = 7")))
+        self.assertEqual((got.queue.places, got.heartbeat_s), (4, 7))
 
     def test_a_limit_changed_in_the_file_is_the_check_services(self):
         import check_service
@@ -190,7 +210,7 @@ class AFileThatIsWrongIsRefused(unittest.TestCase):
         self.assertIn(says, str(caught.exception))
 
     def test_an_unknown_key_is_refused(self):   # a typo would leave the real key's value unread
-        self.assertRefused(FILE_TEXT.replace("places = 1", "places = 1\nplaces_ = 2"), "[queue] places_")
+        self.assertRefused(FILE_TEXT.replace("places = 10", "places = 10\nplaces_ = 2"), "[queue] places_")
 
     def test_an_unknown_section_is_refused(self):
         self.assertRefused(FILE_TEXT + "\n[fronts]\nmax_upload_mb = 4\n", "[fronts]")
@@ -205,7 +225,7 @@ class AFileThatIsWrongIsRefused(unittest.TestCase):
                                    "[front] answer_timeout_s")
 
     def test_a_switch_that_is_not_true_or_false_is_refused(self):
-        self.assertRefused(FILE_TEXT.replace("queued = false", "queued = 0"), "[queue] queued")
+        self.assertRefused(FILE_TEXT.replace("queued = true", "queued = 0"), "[queue] queued")
 
     def test_a_file_that_is_not_toml_is_refused(self):
         self.assertRefused("[front\n", "not TOML")

@@ -399,6 +399,56 @@ class TheLinesSinceML37(unittest.TestCase):
         self.assertEqual((by[old]["16f"], by[new]["16f"]), (8000 - 2600, 8000 - 2600))
 
 
+class TheLinesSinceTheQueue(unittest.TestCase):
+    """OPS-8 D19: the check service's line of a photo that waited, first for the canonicalizer, then in the queue, with
+    the estimate it was given at admission; and its two new outcomes, a full queue and a visitor who left."""
+
+    report = TheLinesSinceML37.report
+    steps = staticmethod(TheLinesSinceML37.steps)
+
+    def queued(self, r: str, **fields) -> str:
+        return service_v2(r, **{"queue_places_free": 9, "ahead_at_entry": 1, "eta_s_at_entry": 30,
+                                "canonicalize_wait_ms": 500, "queue_wait_ms": 20000, **fields})
+
+    def test_its_waits_and_its_estimate(self):
+        r = rid()
+        s = self.steps(self.report(self.queued(r), app_v2(r), timeline_v2(r, to_segmentation_ms=35500)))
+        self.assertEqual((s["8w"], s["8q"]), (500, 20000))
+        # Admitted to the answer's end: the waits, the canonicalization, the crossing, the host's answer, against 30 s.
+        self.assertEqual(s["8e"], (500 + 2000 + 20000 + 9000 + 8000) - 30000)
+        front_start = 120 + (21000 - 19000)
+        # The segmentation reaches the front after both waits, not before them.
+        self.assertEqual(s["13t"], (3000 + 35500) - (front_start + 20 + 1 + 500 + 2000 + 20000 + 9000 + 2600))
+        self.assertEqual(s["13p"], (3000 + 2100) - (front_start + 20 + 1 + 500 + 2000 + 800))
+
+    def test_its_waterfall_waits_then_crosses(self):
+        r = rid()
+        [photo] = self.report(self.queued(r), app_v2(r), timeline_v2(r)).photos
+        bars = {b["step"]: b for b in tl.waterfall(photo)}
+        end = lambda k: bars[k]["start"] + bars[k]["ms"]   # noqa: E731
+        self.assertEqual(end("7"), bars["8w"]["start"])
+        self.assertEqual(end("8w"), bars["8"]["start"])
+        self.assertEqual(end("8"), bars["8q"]["start"])
+        self.assertEqual(bars["8p"]["start"], end("8"))   # the preview, made as the wait begins
+        self.assertEqual(end("8q"), bars["9"]["start"])
+        self.assertEqual({bars[k]["lane"] for k in ("8w", "8q")}, {"front"})
+
+    def test_a_line_from_before_the_queue_has_no_waits(self):
+        r = rid()
+        s = self.steps(self.report(service_v2(r), app_v2(r), timeline_v2(r)))
+        self.assertEqual((s["8w"], s["8q"], s["8e"]), (None, None, None))
+
+    def test_a_full_queue_and_a_visitor_who_left_are_the_fronts_failures(self):
+        full, left = rid(), rid()
+        report = tl.build(logs(front_access=[access(full, "POST /analyze HTTP/1.1", status=503),
+                                             access(left, "POST /analyze HTTP/1.1")],
+                               service=[service(full, status=503, outcome="queue_full", queue_places_free=0),
+                                        self.queued(left, outcome="left_queue", left_stage="queued",
+                                                    crossing_ms=None, to_end_ms=None)]), DOMAIN)
+        self.assertEqual(report.failures["front"], {"queue_full": 1, "left_queue (queued)": 1})
+        self.assertIn("left_queue (queued) 1", tl.summary(report))
+
+
 class ThePageFiltersInTheBrowser(unittest.TestCase):
     """P11 (D25): the page gets everything since the release, each count with its day, and recounts in the browser."""
 
