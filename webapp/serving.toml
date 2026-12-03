@@ -49,7 +49,7 @@ heartbeat_s = 5
 # visitor who closed is dropped. There is no wait cap.
 eof_check_s = 1
 # OPS-8 D12, D16: GET /queue's retry_s and a full queue's Retry-After, kept between these: the lower one while a place
-# is free, else the time left on the photo being answered plus one turn. The page waits the upper one after a 429.
+# is free, else the time left on the photo being answered plus one turn. A 429 names the upper one.
 retry_s_min = 3
 retry_s_max = 30
 # OPS-8 D10: the estimate's rolling medians (link rate, host time) are over the last this many answered photos.

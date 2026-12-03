@@ -222,7 +222,7 @@ server {
         return 503 '{"error": "the classifier is busy with another photo"}';
     }
 
-    # GET /queue past its rate (OPS-8 D25): ask again at the upper bound of retry_s, as the page does after a 429.
+    # GET /queue past its rate (OPS-8 D25): ask again at the upper bound of retry_s, which the page waits after a 429.
     location @queue_too_often {
         default_type application/json;
         add_header Access-Control-Allow-Origin "*" always;
