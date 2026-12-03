@@ -5,7 +5,8 @@
 > was trained on. Free, no key, no account. The photo is never stored. We log each photo's file name, type and size,
 > how it was picked, how long each step took, the browser's name and the page that linked here, not the photo.
 
-The service is one HTTP endpoint, `POST /analyze`, behind the web page. It is meant for people with a phone, and is
+The service is one HTTP endpoint, `POST /analyze`, behind the web page, and `GET /queue`, which says whether a photo
+sent now would be taken. It is meant for people with a phone, and is
 open to agents acting for a person (send their photo, report the answer) and to cross-origin callers, scripts on
 other sites' pages.
 
@@ -16,10 +17,11 @@ other sites' pages.
 - [Agent resource manifest](https://coffee.kasetkin.com/.well-known/ard.json): this file and the API, for agent
   registries.
 
-Call it with one multipart form upload:
+Call it with one multipart form upload. `-N` prints each line as it comes; the call waits in the queue, with its
+connection open, until its photo is answered:
 
 ```
-curl -sS -F photo=@beans.jpg https://coffee.kasetkin.com/analyze
+curl -sS -N -F photo=@beans.jpg https://coffee.kasetkin.com/analyze
 ```
 
 - `photo` (required): the image file. JPEG, PNG, WebP, HEIC/HEIF, AVIF, JPEG XL, GIF, BMP and camera RAW (DNG, CR2,
@@ -30,38 +32,69 @@ curl -sS -F photo=@beans.jpg https://coffee.kasetkin.com/analyze
   tone-mapped into standard range; a JPEG XL with an embedded ICC profile is refused.
 - `skip_crop` (optional): send `1` to classify the whole photo instead of the beans the server finds in it.
 
-The answer is `application/x-ndjson`: up to three JSON objects, one per line, streamed. The last line is always the
-result or an error.
+The answer is `application/x-ndjson`: JSON objects, one per line, streamed. The last line is always the result or an
+error; an agent can skip every line before it.
 
-1. `{"part": "preview", "jpeg": ...}` after about 1-3 s: the photo as the model reads it, a base64 JPEG, long side at
-   most 1024 px. Left out if the server could not make it. An agent can skip this line.
-2. `{"part": "segmentation", ...}` after about 5 s: the bean region (`mask`, a base64 PNG or null) and the crop
-   (`box`, fractions of the photo as `[x0, y0, x1, y1]`, or null), to draw over the preview. An agent can skip this
-   line.
-3. The result, after about 9 s in all. `{"part": "classification", "verdict": ...}`, where `verdict` is one of:
+1. `{"part": "preview", "jpeg": ...}` after about 2-10 s, longer while other photos are converted before it: the
+   photo as the model reads it, a base64 JPEG, long side at most 1024 px. Left out if the server could not make it.
+2. `{"part": "progress", "stage": ..., "ahead": N, "eta_s": T}`, on every change and at least every 5 s until the
+   segmentation: where the photo is. `stage` is `"queued"` (waiting for its turn; `ahead` is the photos to be answered
+   before it, the one being answered now included, never 0), then `"crossing"` (being sent to the classifier), then
+   `"classifying"`; `ahead` is present only while queued. `eta_s` is the estimated seconds until the result. A photo
+   with nothing ahead gets these from `"crossing"`, or from `"classifying"`.
+3. `{"part": "segmentation", ...}`: the bean region (`mask`, a base64 PNG or null) and the crop (`box`, fractions of
+   the photo as `[x0, y0, x1, y1]`, or null), to draw over the preview.
+4. The result, about 20 s in all with no photo ahead, plus about 14 s for each photo ahead.
+   `{"part": "classification", "verdict": ...}`, where `verdict` is one of:
    - `predicted`: `ranked` lists every country as `{"id", "label", "score"}`, best first; `label` is the country.
    - `warned`: the same `ranked`, plus `warning` ("Uncertain", "Uncertain framing"): say the answer is unsure.
    - `refused_ood`: the photo does not look like coffee beans the model knows. There is no country to report.
    - `refused_unreadable`: the photo could not be read as beans.
 
    Or `{"part": "error", "message": ...}` in place of the lines still to come. With `"outcome": "busy"` or
-   `"offline"`, the classifier could not take the photo after the preview went out: as the `503`s below. With
-   `"failed"`, or none, the server failed.
+   `"offline"`, the classifier could not take the photo after the preview went out: as the `503`s below (offline too
+   when the server is updated while the photo waits). With `"failed"`, or none, the server failed.
+
+Keep the connection open until the last line: a caller that closes it is taken out of the queue, and its photo is
+not classified.
 
 Errors before the stream starts, each with `{"error": ...}`: `400` (no photo, or a file that is not an image), `413`
 (a photo over 40 MB, or over its megapixel limit), and `503`, which is one of two:
 
-- `{"error": "the classifier is busy with another photo"}`, or a `503` without a JSON body: another photo is being
-  analyzed. Wait about 10 s and retry.
+- `{"error": "the classifier is busy with another photo"}`, or a `503` without a JSON body: the queue is full. Wait
+  the seconds its `Retry-After` header says, then send again. Without `Retry-After` (the server refused the upload
+  before its queue saw it), ask `GET /queue` and wait its `retry_s`.
 - `{"error": "the classifier is offline"}`: the classifier is down or being updated. Try again in a few minutes; do
   not retry in a loop.
+
+## The queue
+
+The classifier answers one photo at a time. The server holds up to 10 photos in a queue, answered in the order they
+arrived, and refuses a photo when the queue is full. `GET /queue` says what a photo sent now would meet, and never
+takes a place:
+
+```
+curl -sS https://coffee.kasetkin.com/queue
+{"free": 9, "ahead": 1, "eta_s": 28, "retry_s": 3}
+```
+
+- `free`: places free now. Above 0, send the photo. At 0, a photo sent now gets the busy `503`: wait `retry_s`
+  seconds and ask again. A free place is not held for you; another caller may take it first.
+- `ahead`: the photos that would be answered before a photo sent now, the one being answered included.
+- `eta_s`: the estimated seconds until a photo sent now gets its result.
+- `retry_s`: when to ask again, between 3 and 30 s; the same number is a full queue's `Retry-After`.
+
+It answers every origin. All callers share one rate, about 10 a second; past it, a `429`
+`{"error": "the queue was asked too often; ask again in 30 s"}` with `Retry-After: 30`. Any method but GET is a `405`.
+
+Callers waiting outside a full queue have no order among themselves: whoever sends first when a place frees gets it.
+The web page waits this way without giving up, until its visitor cancels.
 
 ## From a web page
 
 A cross-origin caller, a script on a page of any site, may call `POST /analyze` and read the answer: every answer,
-errors included, carries
-`Access-Control-Allow-Origin: *` and exposes `X-Request-Id`, and a preflight is answered. Send no credentials; the API
-takes none. The answer streams, so read it line by line:
+errors included, carries `Access-Control-Allow-Origin: *` and exposes `X-Request-Id` and `Retry-After`, and a
+preflight is answered. Send no credentials; the API takes none. The answer streams, so read it line by line:
 
 ```
 const form = new FormData();
@@ -76,7 +109,7 @@ let text = "";
 for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
   text += chunk.value;
   for (let end; (end = text.indexOf("\n")) >= 0; text = text.slice(end + 1)) {
-    const part = JSON.parse(text.slice(0, end));   // "preview", "segmentation", then "classification" or "error"
+    const part = JSON.parse(text.slice(0, end));   // "preview", "progress"..., "segmentation", then the result
     console.log(part.part, part.verdict);
   }
 }
@@ -85,14 +118,14 @@ for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) 
 A site that calls the API from its page:
 
 - should tell its visitors that their photo is sent to this service, which never stores it;
-- shares the one worker with this page and every other caller: on a busy `503`, wait about 10 s and retry, never
-  in a loop and never in parallel, as in Limits below;
+- shares the queue with this page and every other caller: on a busy `503`, wait its `Retry-After` and send again,
+  as in "The queue" above, and send its visitor's photos one after another;
 - can quote the answer's `X-Request-Id` when it reports a problem.
 
 ## Limits
 
-- One photo at a time for everyone: the server has one worker. On a busy `503`, wait about 10 s and retry; do not
-  send photos in parallel.
+- One classifier, one photo at a time, behind a queue of up to 10 photos (above). Send your photos one after another,
+  each once the last is answered: photos sent at once take a place each, and wait their turns anyway.
 - At most 40 MB and 60 megapixels a photo, and 16 megapixels for a camera RAW file: the server converts each photo
   within a fixed memory budget. A phone photo is under both; a camera's full-size RAW may not be, so send a smaller
   export or a JPEG.
