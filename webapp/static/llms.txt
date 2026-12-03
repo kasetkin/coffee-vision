@@ -44,7 +44,7 @@ error; an agent can skip every line before it.
    with nothing ahead gets these from `"crossing"`, or from `"classifying"`.
 3. `{"part": "segmentation", ...}`: the bean region (`mask`, a base64 PNG or null) and the crop (`box`, fractions of
    the photo as `[x0, y0, x1, y1]`, or null), to draw over the preview.
-4. The result, about 20 s in all with no photo ahead, plus about 15 s for each photo ahead.
+4. The result, about 20 s in all with no photo ahead, plus about 14 s for each photo ahead.
    `{"part": "classification", "verdict": ...}`, where `verdict` is one of:
    - `predicted`: `ranked` lists every country as `{"id", "label", "score"}`, best first; `label` is the country.
    - `warned`: the same `ranked`, plus `warning` ("Uncertain", "Uncertain framing"): say the answer is unsure.
@@ -93,9 +93,8 @@ The web page waits this way without giving up, until its visitor cancels.
 ## From a web page
 
 A cross-origin caller, a script on a page of any site, may call `POST /analyze` and read the answer: every answer,
-errors included, carries
-`Access-Control-Allow-Origin: *` and exposes `X-Request-Id` and `Retry-After`, and a preflight is answered. Send no credentials; the API
-takes none. The answer streams, so read it line by line:
+errors included, carries `Access-Control-Allow-Origin: *` and exposes `X-Request-Id` and `Retry-After`, and a
+preflight is answered. Send no credentials; the API takes none. The answer streams, so read it line by line:
 
 ```
 const form = new FormData();
