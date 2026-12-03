@@ -13,7 +13,7 @@
     batching only if memory allows. To be researched and written later.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">stub written 2026-10-17, re-scoped 2026-11-02, researched 2026-12-03 (§4); D1, D2 decided 2026-12-03 (§5); not written, not planned</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">stub written 2026-10-17, re-scoped 2026-11-02, researched 2026-12-03 (§4); D1&ndash;D5 decided 2026-12-03 (§5); not written, not planned</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Not set (stub)</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: serving capacity</span></div>
@@ -130,14 +130,8 @@
     <li><b>Not now: batching.</b> There is no gain. DINOv3's LiteRT graph has a fixed batch of 8 (the manifests), and
       a photo's 40 patches already fill 5 full batches. The segmenter takes batch 1.</li>
   </ul>
-  <p><b>Open for the owner</b>, before the ticket is written (Q-a and Q-c are answered by D1):</p>
+  <p><b>Owner questions</b>: Q-a and Q-c are answered by D1, Q-b by D3, Q-d by D4, Q-e by D5. Left:</p>
   <ul>
-    <li><b>Q-b, the public API</b> (ADR 0035, <code>openapi.json</code>, <code>llms.txt</code>). Queue lines are a new
-      line type between the preview and the segmentation. Should API callers get them too, or keep today's immediate
-      503 unless they ask to wait?</li>
-    <li><b>Q-d, what the page shows:</b> the position, the time, or both, and how the time is rounded.</li>
-    <li><b>Q-e, the wait cap.</b> Is ~300 s right? Should a newcomer whose estimate is already over it be refused at
-      once?</li>
     <li><b>To check, not to decide:</b> whether the proxy's <code>/tmp</code> is tmpfs, which decides where uploads
       are spooled. Also how fast a visitor's close reaches the check service through the stream (SNI) hop; a curl
       that disconnects mid-wait will measure it. The request log's rate of 503s and of overlapping requests, one of
@@ -161,6 +155,26 @@
         <td>(b), 2026-12-03. For example, the 8th visitor who uploads, waits 40 s and closes the connection is
           dropped from the queue, and everyone behind moves up. Proposed mechanism: §4, "A visitor who
           leaves".</td></tr>
+      <tr><td class="id">D3</td><td>Q-b: do API callers get queue lines?</td>
+        <td>(a) Yes, the same answer as the page's. (b) No, API callers keep today's immediate 503 unless they ask
+          to wait.</td>
+        <td>(a), 2026-12-03. API callers get their place in line too. The public answer gains the
+          <code>queue</code> line between the preview and the segmentation, so <code>openapi.json</code> and
+          <code>llms.txt</code> document it, and ADR 0023/0043's line order is amended when the ticket is
+          written.</td></tr>
+      <tr><td class="id">D4</td><td>Q-d: what does the page show a waiting visitor?</td>
+        <td>(a) The place in line. (b) The estimated time. (c) Both, and more where it is good and relevant.</td>
+        <td>(c), 2026-12-03. Both the place in line and the estimated time for the answer. Anything more is shown
+          only if the service has good, relevant information for it. What qualifies is settled when the ticket is
+          written; candidates are the stage the photo is at (waiting, crossing to the classifier, being
+          classified) and a crossing estimate from the photo's own size.</td></tr>
+      <tr><td class="id">D5</td><td>Q-e: how long may a visitor wait before the queue gives up on them?</td>
+        <td>(a) Fix a value now. (b) Start with a provisional value and set it from measurements after
+          implementation.</td>
+        <td>(b), 2026-12-03. The right wait cap is measured after implementation, from the request log
+          (<code>queue_wait_ms</code>, <code>left_queue</code> and when visitors leave). The first release needs a
+          provisional cap, because a phone that loses its network without closing would otherwise keep its place
+          for minutes; ~300 s (§4) until the log says otherwise.</td></tr>
     </tbody>
   </table></div>
 
@@ -178,6 +192,10 @@
     <div><div class="when">2026-12-03</div>D1 and D2 by the owner (§5): queue the canonical photo in RAM after its
       preview, with at least 10 places, and drop a visitor who has left. §4 and the research note are revised to
       match. Q-a and Q-c are answered; Q-b, Q-d and Q-e are open. Not written, not planned.</div>
+    <div><div class="when">2026-12-03</div>D3&ndash;D5 by the owner (§5): API callers get queue lines too; the page
+      shows the place in line and the estimated time, and more where the information is good and relevant; the wait
+      cap is set from measurements after implementation, ~300 s until then. No owner questions left open. Not
+      written, not planned.</div>
   </div>
 
   <footer>Related: <a href="ops-0015_ticket_front_and_inference_host.html">OPS-15</a> (D4, D10, D11, D15), <a

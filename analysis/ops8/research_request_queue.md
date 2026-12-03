@@ -321,11 +321,8 @@ held-open response.
 - **Not found:** any first-party doc describing a visible queue position for ZeroGPU's own GPU queue; ComfyUI and
   Triton report no ETA. A1111's `FIFOLock` source cites a gist as its origin (not read).
 - Whether `/tmp` on the proxy is tmpfs (decides the spool location).
-- **Answered by the owner (OPS-8 D1, D2):** the old questions 1 (ADR 0043: kept, refusals stay statuses) and 3
-  (limits: 10 places) and the leaver rule.
-- **Open for the owner:**
-  1. The queue line changes the public API's line order for callers who wait (ADR 0035): acceptable, or should API
-     callers without the page get today's immediate 503 (e.g. queue lines only when the request asks for them)?
-  2. The 300 s wait cap for a waiter, and whether a newcomer whose ETA is already over it is refused at once.
-  3. ETA wording and rounding on the page; whether to show position, time, or both.
-  4. Revisit pipelining (§2.5) once the log shows how long queues get; agreed?
+- **Answered by the owner (OPS-8 D1-D5):** the old questions 1 (ADR 0043: kept, refusals stay statuses) and 3
+  (limits: 10 places) and the leaver rule (D1, D2); API callers get queue lines too (D3); the page shows the place
+  in line and the estimated time, and more where the information is good and relevant (D4); the wait cap is set
+  from the log after implementation, with ~300 s as the provisional value (D5).
+- **Still open:** revisit pipelining (§2.5) once the log shows how long queues get.
