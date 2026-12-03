@@ -364,6 +364,7 @@ class QueueRig(unittest.TestCase):
         FakeInferenceHost.release.set()
         FakeInferenceHost.echo_id = True
         FakeInferenceHost.gap_s = 0.05
+        self.addCleanup(setattr, FakeInferenceHost, "gap_s", 1.0)   # the other modules' tests time its gap
         self.addCleanup(FakeInferenceHost.release.set)
         self.service = self.serve()
         self.addCleanup(self.assert_spool_empty)

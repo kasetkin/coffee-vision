@@ -208,6 +208,7 @@ http {{
         FakeInferenceHost.reply = "stream"
         FakeInferenceHost.extra_headers = {}
         FakeInferenceHost.echo_id = True
+        FakeInferenceHost.gap_s = 1.0
 
     def visit(self, method: str, path: str, body: bytes | None = None, headers: dict | None = None):
         """Opens the request; the caller reads the response."""
