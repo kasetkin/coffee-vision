@@ -12,8 +12,8 @@ The conversion lock (`convert/uv.lock`, the LiteRT conversion env's) is read too
 which refuses some versions at import, so a pin moved in the other locks broke the conversion only at the next export
 (ML-27, ML-37 P8). It is held to the others on every package but `EXCEPTIONS`, those litert-torch holds back, each
 with its reason (OPS-28 D1, D2). An exception exempts its package only between the conversion lock and the others:
-the three main locks still hold one version of it. An exception the conversion lock no longer needs (the package at
-the version of every other lock that holds it) fails too, naming the entry to drop (D3).
+the three main locks still hold one version of it. An exception that exempts nothing (the conversion lock no longer
+holds the package, or no other lock holds it at a different version) fails too, naming the entry to drop (D3).
 
 Given explicit paths, the conversion lock is the one whose path ends in `convert/uv.lock`; at most one may. Standard
 library only, so the pre-commit hook runs it without importing torch.
@@ -26,8 +26,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-LOCKS = ("uv.lock", "webapp/uv.lock", "webapp/front/uv.lock", "convert/uv.lock")
-CONVERSION = LOCKS[3]
+CONVERSION = "convert/uv.lock"
+LOCKS = ("uv.lock", "webapp/uv.lock", "webapp/front/uv.lock", CONVERSION)
 REPO = Path(__file__).resolve().parents[1]
 # The packages the conversion lock may hold at its own version, each with the reason (ticket OPS-28 D1, D2). They are
 # exempt only between the conversion lock and the others: the three main locks still hold one version of each.
@@ -78,13 +78,13 @@ def mismatches(locks: dict[str, dict[str, frozenset[str]]], conversion: str | No
 
 
 def unneeded(locks: dict[str, dict[str, frozenset[str]]], conversion: str) -> list[str]:
-    """The exceptions the conversion lock no longer needs: it holds the package at the version of every other lock
-    that holds it (D3). An exception for a package no other lock holds is left alone: there is nothing to compare."""
+    """The exceptions that exempt nothing (D3): an exception is needed only while the conversion lock holds its
+    package and some other lock holds it at a different version."""
     held = locks.get(conversion, {})
     found = []
     for name in sorted(EXCEPTIONS):
         others = [h[name] for label, h in locks.items() if label != conversion and name in h]
-        if name in held and others and all(v == held[name] for v in others):
+        if not (name in held and any(v != held[name] for v in others)):
             found.append(name)
     return found
 
@@ -98,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     paths = [Path(a) for a in args] if args else [REPO / p for p in LOCKS]
     labels = [str(p.relative_to(REPO)) if p.is_relative_to(REPO) else str(p) for p in paths]
-    conversions = [label for label, path in zip(labels, paths) if path.parts[-2:] == ("convert", "uv.lock")]
+    conversions = [label for label, path in zip(labels, paths) if path.parts[-2:] == Path(CONVERSION).parts]
     if len(conversions) > 1:
         print(f"lock_check: more than one conversion lock given: {', '.join(conversions)}")
         return 2
@@ -112,8 +112,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"lock_check: {len(found)} of {shared} shared packages held at different versions "
               "(ADR 0033, ML-19 D41; align the pyproject.toml pins and re-lock):\n" + report(found))
     if stale:
-        print(f"lock_check: {conversion} holds {', '.join(stale)} at the others' version; drop it from "
-              "coffeecv.lock_check.EXCEPTIONS (OPS-28 D3)")
+        print(f"lock_check: no exception needed for {', '.join(stale)} ({conversion} does not hold it, or no other "
+              "lock holds it at another version); drop it from coffeecv.lock_check.EXCEPTIONS (OPS-28 D3)")
     if found or stale:
         return 1
     print(f"lock_check: {shared} packages shared by {len(paths)} locks, each at one version")

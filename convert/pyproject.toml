@@ -27,6 +27,7 @@ dependencies = [
   # lock_check holds this lock to; a plain `uv lock` would not move them.
   "pillow==13.0.0",
   # coffeecv.infer, which builds the models as serving does, imports the photo decoders: webapp/pyproject.toml's
+  # set, at the versions lock_check holds this lock to.
   "pillow-heif==1.8.0",
   "pillow-avif-plugin==1.6.0",
   "pillow-jxl-plugin==1.3.8",
