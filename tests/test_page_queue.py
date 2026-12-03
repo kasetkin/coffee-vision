@@ -85,9 +85,15 @@ class ThePageCancels(unittest.TestCase):   # D26
                 self.assertIn(step, handler[0])
 
     def test_a_photo_that_never_got_a_place_has_its_wait_measured(self):   # D19: cancelled or left while held
-        self.assertIn("r.placeFrom = performance.now();", js_function("postAnalyze"))
-        self.assertIn("if (r.placeFrom !== null && r.times.place_wait_ms === undefined) mark(r, 'place_wait_ms', "
-                      "r.placeFrom);", js_function("endRun"))
+        """Each wait, before the first upload (place_wait_ms) or after a lost race (that attempt's wait_ms), is
+        measured when it ends, or when the photo ends during it: a Cancel or the page left."""
+        post = js_function("postAnalyze")
+        self.assertIn("r.waiting = {from: performance.now(), after: lost};", post)
+        self.assertLess(post.index("await waitForPlace("), post.index("endWait(r);"))
+        self.assertIn("endWait(r);", js_function("endRun"))
+        end_wait = js_function("endWait")
+        self.assertIn("w.after.waitMs = performance.now() - w.from;", end_wait)
+        self.assertIn("mark(r, 'place_wait_ms', w.from);", end_wait)
 
     def test_cancel_shows_while_a_photo_is_in_flight(self):
         self.assertIn("cancelBtn.hidden = !busy;", js_function("setBusy"))

@@ -498,7 +498,7 @@ let run = null, lastRun = null;
 function startRun(control, example, t0, rerunOf) {
   endRun('abandoned');
   run = lastRun = {t0, control, example: example ? example.name : null, rerunOf: rerunOf || null, times: {},
-                   attempts: [], progress: [], placeFrom: null, sentAt: null, requestId: null, ended: false};
+                   attempts: [], progress: [], waiting: null, sentAt: null, requestId: null, ended: false};
   return run;
 }
 
@@ -513,6 +513,16 @@ function keepProgress(r, part, arrived) {
   if (r.progress.length < TIMELINE_MAX_PROGRESS) {
     r.progress.push({stage: part.stage, ahead, eta_s: part.eta_s, at: span(r.sentAt, arrived)});
   }
+}
+
+// The end of a wait for a place (OPS-8 D16, D19): the first, before any upload, is the timeline's place_wait_ms;
+// one after a lost race is that attempt's wait_ms. Ended once, when the wait is over or the photo ends during it.
+function endWait(r) {
+  const w = r.waiting;
+  if (!w) return;
+  r.waiting = null;
+  if (w.after) w.after.waitMs = performance.now() - w.from;
+  else mark(r, 'place_wait_ms', w.from);
 }
 
 function mark(r, name, since) {
@@ -550,8 +560,7 @@ function endRun(outcome, r = run) {
   if (!r || r.ended) return;
   r.ended = true;
   if (run === r) run = null;
-  // A photo that ended while held in the browser (cancelled, or the page left) waited for a place until now (OPS-8).
-  if (r.placeFrom !== null && r.times.place_wait_ms === undefined) mark(r, 'place_wait_ms', r.placeFrom);
+  endWait(r);   // a photo that ended while held in the browser (cancelled, or the page left) waited until now (OPS-8)
   r.times.total_ms = performance.now() - r.t0;
   const last = r.attempts[r.attempts.length - 1];
   r.requestId = last ? last.requestId : null;
@@ -1068,12 +1077,10 @@ function errorLineOutcome(part) {
 async function postAnalyze(file, skipCrop, isStale, r) {
   let after = null, lost = null;   // a lost race's Retry-After, and its attempt
   for (;;) {
-    if (!lost) r.placeFrom = performance.now();
-    const waited = performance.now();
+    r.waiting = {from: performance.now(), after: lost};
     await waitForPlace(isStale, after);
-    if (isStale()) return null;
-    if (lost) lost.waitMs = performance.now() - waited;
-    else mark(r, 'place_wait_ms', r.placeFrom);
+    if (isStale()) return null;   // the photo's end measured the wait
+    endWait(r);
     showNote('');
     const form = new FormData();
     form.append('photo', file);
