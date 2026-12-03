@@ -289,14 +289,18 @@
     <span>segmenter: EfficientViT-SAM XL0 + xl0_v8 decoder</span>
     <span>classifier: DINOv3 ViT-B/16, frozen, + linear head</span>
     <span>runtime: LiteRT on the host's GPU, no torch</span>
-    <span>as of 2026-11-28 (ML-16: xl0_v7r_s123; ML-19: canonical photos; ML-21: the decode threaded; OPS-22: the front's own canonical photo; ML-29: colour declarations, HDR tone-mapped, JPEG XL extra channels, gain maps, its model trained on them; ML-31: JPEG XL LinearRaw DNGs; 2026-11-26, ML-37 P1&ndash;P4: the preview made at the front, the host's segmentation line, OPS-25's trial ended; the models' two resizes give float; ML-37 P8: its model, the head refitted on the linear store's crops; live with ML-37's release; 2026-12-03, ML-40: the XL0-v8 segmenter and its threshold, by the card's serving block)</span>
+    <span>as of 2026-11-28 (ML-16: xl0_v7r_s123; ML-19: canonical photos; ML-21: the decode threaded; OPS-22: the front's own canonical photo; ML-29: colour declarations, HDR tone-mapped, JPEG XL extra channels, gain maps, its model trained on them; ML-31: JPEG XL LinearRaw DNGs; 2026-11-26, ML-37 P1&ndash;P4: the preview made at the front, the host's segmentation line, OPS-25's trial ended; the models' two resizes give float; ML-37 P8: its model, the head refitted on the linear store's crops; live with ML-37's release; 2026-12-03, ML-40: the XL0-v8 segmenter and its threshold, by the card's serving block; 2026-12-03, OPS-8: the front's queue, its progress lines and GET /queue, the limits in serving.toml, live with OPS-8's release)</span>
   </div>
 
   <div class="callout">
     <b>Before <code>app.py</code></b> (ticket OPS-15, ADR 0031, live 2026-11-02): the photo reaches the app through
     two hosts. The proxy that serves the domain reads the TLS session's SNI in its <code>stream {}</code> block and
-    hands it to <b>the front</b>, an nginx site on the same machine that terminates TLS, serves the page, lets one
-    <code>/analyze</code> through at a time and refuses a body over 40 MB (413; ML-19 D23, 10 MB by OPS-16 D8 and 5 MB before). Its check service,
+    hands it to <b>the front</b>, an nginx site on the same machine that terminates TLS, serves the page, lets up to
+    12 <code>/analyze</code> through at once (its gate, the queue's places + 2, a backstop since OPS-8; one at a time
+    before) and refuses a body over 40 MB (413; ML-19 D23, 10 MB by OPS-16 D8 and 5 MB before). Every such limit and
+    timeout on the photo's path, on both hosts, is in <code>webapp/serving.toml</code> (ticket OPS-8 D17,
+    <a href="adr/0045-serving-limits-live-in-one-config-file.md">ADR 0045</a>), read by the check service at start-up and
+    rendered into both nginx sites and the inference host's unit by the deploy. Its check service,
     <code>webapp/front/check_service.py</code>, reads the form and checks the photo's first bytes (and a RAW file's
     extension) against the accepted formats (<code>upload_check.py</code> calling <code>canonical.recognise</code> on
     <code>coffeecv/data/accepted_formats.csv</code>; ticket OPS-18, ADR 0034: GIF and BMP pass since OPS-18, and only a
@@ -324,7 +328,21 @@
     <b>the preview</b>, <code>{"part": "preview", "jpeg": ...}</code>, the canonical photo read back as the host reads it
     and shrunk to 1024 px (<code>coffeecv/preview.py</code>), made on a thread while the photo crosses; the host's lines
     are relayed after it. A host refusal from then on is an error line, <code>outcome</code> busy, offline or failed
-    (D26), and a preview the front cannot make is left out (D23). It forwards the
+    (D26), and a preview the front cannot make is left out (D23).
+    Since OPS-8 (<a href="adr/0044-the-front-queues-canonical-photos.md">ADR 0044</a>) photos wait in <b>the front's
+    queue</b> (<code>webapp/front/photo_queue.py</code>): a photo that passes the checks takes one of its 10 places
+    (<code>[queue] places</code>), or is refused with a <code>503</code>, busy, and <code>Retry-After</code> (D12). Its
+    upload, then its canonical photo, wait on disk in the check service's private <code>/tmp</code> (systemd's
+    <code>PrivateTmp</code>, outside its <code>MemoryMax</code>; <code>webapp/front/spooled_form.py</code>, D22).
+    Canonicalization and the preview stay one photo at a time, in arrival order; then the photo waits its turn, its
+    stream open, and crosses alone: the inference host never queues. Between the preview and the host's first line the
+    answer carries progress lines, <code>{"part": "progress", "stage": "queued" | "crossing" | "classifying", "ahead":
+    N, "eta_s": T}</code>, on every change and every 5 s (D9, D14); a visitor whose connection closes is dropped, those
+    behind moving up (D11). <code>GET /queue</code> answers <code>{"free", "ahead", "eta_s", "retry_s"}</code> for a
+    photo sent now, behind one rate for everyone at the front's nginx (D16, D25); the page asks it before each upload.
+    The front's nginx waits 60 s between reads from the check service (its <code>proxy_read_timeout</code>, 190 s
+    before D15), which the progress lines keep from ending a waiting answer. On SIGTERM each waiting photo gets an
+    offline error line (D18). It forwards the
     form with the canonical photo in place of the visitor's over the
     tailnet, in plain HTTP, to <b>the inference host</b>'s nginx, which hands it to gunicorn and
     <code>analyze()</code>. <code>analyze()</code> refuses anything that is not a canonical photo and decodes the rest
@@ -339,11 +357,12 @@
     offline".
     The front's nginx also opens <code>/analyze</code> to a cross-origin caller, a script on another site's page
     (ticket OPS-19, <a href="adr/0035-the-api-is-open-to-pages-on-any-origin.md">ADR 0035</a>): every answer, its own
-    413 and 503 included, carries <code>Access-Control-Allow-Origin: *</code> and exposes <code>X-Request-Id</code>,
-    and a preflight <code>OPTIONS</code> gets a 204 from nginx before the one-at-a-time gate, never reaching the check
-    service. The app and the check service send no CORS header, and the front strips any they would. The contract
-    (<code>llms.txt</code>, "From a web page", OPS-19 D5) asks a calling site to tell its visitors their photo is sent
-    here, and to wait and retry on a busy 503, never in a loop: it shares the one worker with the page.
+    413 and 503 included, and <code>GET /queue</code> carry <code>Access-Control-Allow-Origin: *</code> and expose
+    <code>X-Request-Id</code> and <code>Retry-After</code>, and a preflight <code>OPTIONS</code> gets a 204 from nginx
+    before the gate, never reaching the check service. The app and the check service send no CORS header, and the front
+    strips any they would. The contract (<code>llms.txt</code>, "From a web page", OPS-19 D5) asks a calling site to
+    tell its visitors their photo is sent here, and on a busy 503 to wait its <code>Retry-After</code> and send again:
+    it shares the queue with the page.
   </div>
 
   <div class="callout">
