@@ -446,10 +446,23 @@ class AQueuedPhoto(QueueRig):
         self.assertEqual(got[0]["part"], "preview")
         self.assertEqual([ln["part"] for ln in got if ln["part"] != "progress"],
                          ["preview", "segmentation", "classification"])
-        # Its stage once the preview is out: crossing, or already classifying when the crossing beat the preview.
-        self.assertIn(progress(got)[0]["stage"], ("crossing", "classifying"))
+        self.assertEqual(progress(got)[0]["stage"], "crossing")
         self.assertEqual({ln["stage"] for ln in progress(got)} - {"crossing", "classifying"}, set())
         self.assertNotIn("ahead", {k for ln in progress(got) for k in ln})
+
+    def test_its_first_line_is_crossing_even_when_the_crossing_beat_the_preview(self):   # D9
+        real = check_service.preview.from_canonical
+
+        def slow(canon):
+            self.crossing()   # the photo has crossed before its preview is made
+            time.sleep(0.2)
+            return real(canon)
+
+        with mock.patch.object(check_service.preview, "from_canonical", new=slow):
+            _, resp = self.post(form("beans.jpg", JPEG))
+            got = [json.loads(ln) for ln in resp.read().splitlines()]
+        self.assertEqual([(ln["part"], ln.get("stage")) for ln in got][:3],
+                         [("preview", None), ("progress", "crossing"), ("progress", "classifying")])
 
     def test_the_log_line_of_a_queued_photo(self):   # D19
         FakeInferenceHost.release.clear()

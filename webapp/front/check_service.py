@@ -646,8 +646,9 @@ class CheckHandler(BaseHTTPRequestHandler):
 
     def progress(self, view: dict) -> bool:
         """A progress line (D9, D14), after the preview and before the host's first line: on every change of stage or
-        of the photos ahead, else once every heartbeat. `ahead` only while queued (D8). False if it could not be
-        written: the visitor has gone."""
+        of the photos ahead, else once every heartbeat. `ahead` only while queued (D8). A photo whose first line would
+        be classifying, its crossing over before its preview went out, is told crossing first: every photo's lines
+        start at queued or crossing (D9). False if it could not be written: the visitor has gone."""
         if not self.previewed.is_set():
             return True
         stage = view["stage"]
@@ -656,10 +657,12 @@ class CheckHandler(BaseHTTPRequestHandler):
             now = time.monotonic()
             if self.relaying or (key == self.progress_key and now - self.progress_at < self.heartbeat_s):
                 return True
-            line = {"part": "progress", "stage": stage,
-                    **({"ahead": view["ahead"]} if stage == photo_queue.QUEUED else {}), "eta_s": view["eta_s"]}
+            stages = [photo_queue.CROSSING_STAGE] if self.progress_key is None and stage == photo_queue.CLASSIFYING \
+                else []
+            lines = [{"part": "progress", "stage": s, **({"ahead": view["ahead"]} if s == photo_queue.QUEUED else {}),
+                      "eta_s": view["eta_s"]} for s in [*stages, stage]]
             try:
-                self.wfile.write(json.dumps(line).encode() + b"\n")
+                self.wfile.write(b"".join(json.dumps(line).encode() + b"\n" for line in lines))
                 self.wfile.flush()
             except OSError:
                 return False

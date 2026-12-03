@@ -124,7 +124,7 @@
       },
       "ProgressPart": {
         "type": "object",
-        "description": "Where the photo is, between the preview and the segmentation: sent on every change, and at least every 5 s, so a quiet connection means a problem. A photo with nothing ahead gets them from crossing, or from classifying. Display only; an agent can skip it.",
+        "description": "Where the photo is, between the preview and the segmentation: sent on every change, and at least every 5 s, so a quiet connection means a problem. A photo with nothing ahead gets them from crossing. Display only; an agent can skip it.",
         "required": ["part", "stage", "eta_s"],
         "properties": {
           "part": {"const": "progress"},

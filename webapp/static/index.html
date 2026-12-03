@@ -440,7 +440,7 @@ const QUEUE_JITTER = 0.2;   // each wait is retry_s, 20% either way, so pages th
 const LINE_FULL = 'The line is full: your photo will be sent as soon as a place frees up';
 // D27: each progress line's stage in words, then the estimate, counted down between lines (D14), and at 0 ANY_MOMENT.
 // The words are the check service's (webapp/front/photo_queue.py, held equal by the same test). A photo with nothing
-// ahead gets its lines from its turn, crossing or classifying first.
+// ahead gets its lines from its turn, crossing first, even when its crossing ended before its preview went out (D9).
 const STAGE_TEXT = {
   queued: n => `Waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours`,
   crossing: () => 'Sending to the classifier',
