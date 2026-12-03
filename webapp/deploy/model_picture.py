@@ -23,7 +23,8 @@ Here, on the two hosts' outputs:
 
 compare prints the hashes, the peaks, the largest difference and the number of differing samples, and exits 1 over
 the bar, on a different size or when the check cannot run (one side skipped, the tiles missing or of another picture);
-both sides skipped is a note and exit 0. differing exits 1 when the two cannot be compared tile by tile.
+both sides skipped is a note and exit 0. differing exits 1 when the two cannot be compared tile by tile, or when
+more than MAX_TILES tiles differ, which compare fails unfetched.
 """
 from __future__ import annotations
 
@@ -42,6 +43,11 @@ import numpy as np
 TILE = 16       # a tile's side in pixels (D5); the edge tiles are cut short
 DIGEST = 8      # bytes of BLAKE2b per tile: 0.4 MB of hashes for a 12 MP picture's 47,000 tiles
 BAR = 1         # the largest accepted difference, in 8-bit levels (D7)
+# The most differing tiles round two fetches (OPS-27 P2, an implementation choice for the owner to confirm): 2,000 tiles
+# of 16 px are 1.5 MB of samples per host, about 5 s over a 0.3 MB/s link (OPS-29), where every tile of a 12 MP
+# picture would be 48 MB. P8's by-hand check found 431 differing pixels, so at most 431 tiles; a difference over
+# 2,000 tiles is no 1-level rounding to pass unseen, and it fails (D7, D9) with its count, unfetched.
+MAX_TILES = 2000
 
 
 # ----- on a host -----
@@ -116,7 +122,7 @@ def _size(desc: dict) -> str:
 
 def differing_tiles(a: dict, b: dict) -> list[int]:
     """The ids of the tiles whose hashes differ; none when the whole pictures' hashes are equal. Mismatch when the
-    sizes or the tile grids differ."""
+    sizes or the tile grids differ, or more than MAX_TILES tiles differ."""
     if _size(a) != _size(b):
         raise Mismatch(f"the model pictures are {_size(a)} and {_size(b)}")
     if a["tile"] != b["tile"] or len(a["tiles"]) != len(b["tiles"]):
@@ -124,7 +130,10 @@ def differing_tiles(a: dict, b: dict) -> list[int]:
     if a["sha256"] == b["sha256"]:
         return []
     ha, hb = (np.frombuffer(d["tiles"], np.dtype((np.void, DIGEST))) for d in (a, b))
-    return np.flatnonzero(ha != hb).tolist()
+    ids = np.flatnonzero(ha != hb).tolist()
+    if len(ids) > MAX_TILES:
+        raise Mismatch(f"too many differing tiles: {len(ids)}, over the {MAX_TILES} fetched at most (MAX_TILES)")
+    return ids
 
 
 @dataclass

@@ -85,7 +85,7 @@
 
   <h2>4. P2 &mdash; the deploy's step</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>fce5c43</code>; 6 tests of the function against two local stub hosts (full tier, ~11 s) and 3 of where the deploy calls it in <code>tests/test_deploy_model_picture.py</code>, 1 in <code>tests/test_canonical_fixtures.py</code>; <code>scripts/check.sh</code> green; not yet run against a real release venv (P3)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <p>One function in <code>scripts/deploy_webapp.sh</code>, <code>check_model_picture &lt;release id&gt;</code>,
@@ -173,6 +173,28 @@
       sides skipped, 1 on a failure, a check that cannot run included (D9). Measured here on a random 12 MP picture:
       describe 0.15 s, its line 0.5 MB; the worst case, every tile different, is a 48 MB <code>TILES</code> line per
       host, which P2 may want to bound.</div>
+    <div><div class="when">2026-12-03</div>P2 done (<code>fce5c43</code>): <code>check_model_picture &lt;release id, or
+      current&gt; &lt;JPEG XL&gt;</code> in <code>scripts/deploy_webapp.sh</code>. It sends
+      <code>model_picture.py</code> and the photo to <code>$APP_ROOT/model-picture/</code> on each host (outside any
+      release), runs <code>describe</code> from the release's venv with the release on <code>PYTHONPATH</code>
+      (on the inference host inside <code>capped</code>, as every step that runs code there; on the front plain, as
+      its deploy user may not run <code>systemd-run</code>), and only if the hashes differ, sends the ids as a file
+      (<code>capped</code> closes stdin, so not on stdin) and runs <code>tiles</code> on both; then
+      <code>compare</code> here. A full deploy and <code>--stage-only</code> call it on <code>$ID</code> between
+      <code>stage_front</code> and <code>make_room</code> and die on a failure, nothing stopped (D3, D9);
+      <code>verify()</code> calls it on <code>current</code> after the backend checks, a failure one more of its
+      <code>fails</code> (D1); both releases from before ML-37 are a note (D6). The photo is the build's
+      <code>$CANON_FIX/front/&lt;smoke&gt;.jxl</code> (<code>FRONT_SMOKE</code>); a standalone <code>--verify</code>
+      or <code>--rollback</code> makes it here with the new <code>canonical_fixtures.py --front-smoke-only</code> (D4).
+      What the deploy prints, indented as verify's notes: both hosts' size, sha256 and peak MB, then "largest
+      difference N, S samples differ in T of 47,000-odd tiles (8-bit levels, bar 1)", a "the hashes differ in T tiles:
+      those fetched from both" line before round two, and a <code>FAIL: model picture: ...</code> line on a failure.
+      <strong>An implementation choice for the owner to confirm</strong>, not a decision of the ticket:
+      <code>MAX_TILES = 2000</code> in <code>model_picture.py</code>. More differing tiles than that fail as "too many
+      differing tiles", unfetched, in place of a 48 MB line per host over the ~0.3 MB/s link; 2,000 tiles are 1.5 MB of
+      samples per host (about 5 s), over four times P8's 431 differing pixels, and a difference that wide is no
+      1-level rounding D7 would pass blind. The deploy script can now be sourced for its functions (its main returns
+      when sourced), which the tests do.</div>
   </div>
 
   <footer>Related: <a href="ops-0027_ticket_verify_model_picture.html">OPS-27 ticket</a>,
