@@ -13,7 +13,7 @@
     batching only if memory allows. To be researched and written later.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">stub written 2026-10-17, re-scoped 2026-11-02; not researched, not written, not planned</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">stub written 2026-10-17, re-scoped 2026-11-02, researched 2026-12-03 (§4); not written, not planned</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Not set (stub)</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: serving capacity</span></div>
@@ -84,6 +84,62 @@
     <li>How much traffic there is: the request log's rate of 503s and of overlapping requests.</li>
   </ul>
 
+  <h2>4. Research, 2026-12-03</h2>
+  <p>Findings in <a href="../analysis/ops8/research_request_queue.md">analysis/ops8/research_request_queue.md</a>,
+    read at <code>57b1165</code>, every claim cited to a primary source (Gradio, ComfyUI and AUTOMATIC1111 source at named
+    commits; nginx.org, Python, RFC 9110, Triton and TorchServe docs). A proposal, not a decision.</p>
+  <ul>
+    <li><b>The common pattern.</b> Gradio (what Hugging Face Spaces run on), ComfyUI and AUTOMATIC1111 all keep one
+      bounded FIFO inside the app process, in front of a single worker slot. A full queue is refused at once (Gradio's
+      <code>max_size</code>). Gradio sends each waiter its rank, the queue's size and an ETA on its open response. The
+      ETA is the average processing time times the places ahead, plus the time left on the job running now.</li>
+    <li><b>nginx cannot be the queue.</b> <code>limit_conn</code> only refuses. <code>limit_req</code>'s burst delays
+      requests on a timer and tells the client nothing. The upstream <code>queue</code> directive is NGINX Plus
+      only.</li>
+    <li><b>Proposed here: a FIFO gate in <code>webapp/front/check_service.py</code></b>, replacing the non-blocking
+      <code>crossing</code> lock. It is a <code>deque</code> of waiters under one <code>threading.Condition</code>,
+      explicitly FIFO because Python does not define which waiter gets a <code>Lock</code> next. A visitor enters it
+      after the upload's header checks and before canonicalization.</li>
+    <li><b>Within ADR 0023's one streamed answer.</b> A visitor who has to wait gets the 200 NDJSON stream opened
+      early, with <code>{"part": "queue", "position": N, "eta_s": T}</code> every ~3 s. These lines also keep nginx's
+      <code>proxy_read_timeout</code> from running out, since it counts the time between reads. When their turn comes,
+      the usual preview line and the host's lines follow. A visitor who does not wait sees exactly what they see
+      today. The page's busy retries (3, 6 and 12 s, <code>webapp/static/index.html</code>) give way to the
+      queue.</li>
+    <li><b>Limits (proposed).</b> At most 3 waiting (4 in all). A newcomer whose estimated wait is over ~120 s, or who
+      finds the queue full, gets a 503 with <code>Retry-After</code>. A waiter still waiting at ~150 s gets a busy error
+      line. Waiters' uploads are spooled to disk: 3 &times; 40 MB beside the ~460 MB canonicalization peak would reach
+      the unit's <code>MemoryMax=600M</code>. The front's nginx <code>limit_conn</code> goes from 1 to 4. The inference
+      host is unchanged.</li>
+    <li><b>The estimate.</b> The median of the last ~20 gate hold times (canonicalization, crossing and inference
+      together), times the places ahead, plus the time left on the current photo. Before there are any hold times,
+      it starts at ~25 s.</li>
+    <li><b>Disconnects and logs.</b> When a queue line cannot be written, the visitor is taken out of the queue and the
+      request is logged as <code>left_queue</code>. The request line also gets <code>queue_position</code>,
+      <code>queue_wait_ms</code> and <code>eta_first_s</code>.</li>
+    <li><b>Not now: pipelining.</b> Letting the next photo cross while the current one is classified would need the
+      host's gate at 2 and the front's gate split in two. None of the reference systems does it. Revisit only if the
+      log shows queues forming.</li>
+    <li><b>Not now: batching.</b> There is no gain. DINOv3's LiteRT graph has a fixed batch of 8 (the manifests), and
+      a photo's 40 patches already fill 5 full batches. The segmenter takes batch 1. A larger batch would mean a new
+      conversion (ADR 0022) and more GPU memory on a host without it.</li>
+  </ul>
+  <p><b>Open for the owner</b>, before the ticket is written:</p>
+  <ul>
+    <li><b>Q-a, ADR 0043.</b> For a visitor who waits, "too many pixels" and "unreadable" would arrive as error lines
+      after a 200, not as HTTP statuses. Either amend ADR 0043, or add a header-only pixel check to
+      <code>coffeecv/canonical.py</code> before the gate, so that only "unreadable" moves.</li>
+    <li><b>Q-b, the public API</b> (ADR 0035, <code>openapi.json</code>, <code>llms.txt</code>). The queue line
+      becomes a new first line. Should API callers get queue lines too, or keep today's immediate 503 unless they ask
+      to wait?</li>
+    <li><b>Q-c, the limits.</b> Are 3 waiting, a 120 s admission cap and a 150 s give-up right for this site?</li>
+    <li><b>Q-d, what the page shows:</b> the position, the time, or both, and how the time is rounded.</li>
+    <li><b>To check, not to decide:</b> whether the proxy's <code>/tmp</code> is tmpfs, which decides where uploads
+      are spooled. Also how fast a visitor leaving mid-wait shows up as a failed write through the stream (SNI) hop;
+      a curl that disconnects mid-wait will measure it. The request log's rate of 503s and of overlapping requests,
+      one of §3's questions, has not been read yet.</li>
+  </ul>
+
   <h2>Activity</h2>
   <div class="log">
     <div><div class="when">2026-10-17</div>Stub created at the owner's request while planning OPS-7 (D12), which
@@ -91,6 +147,10 @@
     <div><div class="when">2026-11-02</div>Re-scoped at the owner's direction while grilling OPS-15 (D11, D17): a queue
       at the front with each visitor's place and estimated wait; no parallel workers; batching if memory allows.
       Blocked by OPS-15. Not researched, not written.</div>
+    <div><div class="when">2026-12-03</div>Researched (§4, <a href="../analysis/ops8/research_request_queue.md">the
+      research note</a>): the proposal is an in-process FIFO gate in the check service, with queue lines on the open
+      stream, at most 3 waiting, and no pipelining or batching for now. Questions Q-a to Q-d are open for the owner.
+      Not written, not planned.</div>
   </div>
 
   <footer>Related: <a href="ops-0015_ticket_front_and_inference_host.html">OPS-15</a> (D4, D10, D11, D15), <a
