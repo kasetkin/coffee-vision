@@ -933,6 +933,7 @@ verify() {   # returns non-zero on a failed check
     echo "CURRENT=$(basename "$cur")"
     echo "INDEX_SHA=$(sha256sum < "$cur/webapp/static/index.html" | cut -c1-64)"
     echo "TIMELINES=$([[ -f "$cur/coffeecv/timeline_schema.py" ]] && echo 1)"   # a release from OPS-3 on
+    echo "QUEUE=$([[ -f "$cur/webapp/front/photo_queue.py" ]] && echo 1)"   # a release from OPS-8 on
     echo "ENABLED=$(systemctl is-enabled coffee-cv-front 2>/dev/null || true)"
     if [[ "$(systemctl is-enabled coffee-cv-front 2>/dev/null || true)" == enabled ]]; then
       for _ in $(seq 1 40); do
@@ -1008,8 +1009,8 @@ verify() {   # returns non-zero on a failed check
     if [[ "$enabled" == enabled ]]; then
       check "public POST /analyze" "$code" 200
       check "    its Access-Control-Allow-Origin" "$allow_origin" "*"
-      # OPS-8 D12 exposes a full queue's Retry-After too; a release from before OPS-8 exposes X-Request-Id alone.
-      if [[ "$expose" == "X-Request-Id, Retry-After" ]]; then want=$expose; else want=X-Request-Id; fi
+      # OPS-8 D12 exposes a full queue's Retry-After too; a front release from before OPS-8 exposes X-Request-Id alone.
+      if [[ "$(kv QUEUE "$front")" == 1 ]]; then want="X-Request-Id, Retry-After"; else want=X-Request-Id; fi
       check "    its Access-Control-Expose-Headers" "$expose" "$want"
       # The lines the staged app gave the same photo, after the front's own preview line (ML-37 D15, D24): a release
       # from before ML-37 has a host whose first line is the preview itself, and a front that adds none.
@@ -1018,8 +1019,9 @@ verify() {   # returns non-zero on a failed check
       [[ "$host_lines" == segmentation* ]] && fronts_preview=1
       if (( fronts_preview )); then want="preview, $host_lines"; else want=$host_lines; fi
       check "public /analyze parts" "$(jq -rs 'map(.part) | join(", ")' < "$body" 2>/dev/null)" "${want:-preview, segmentation, classification}"
-      want=$(jq -r '.analyze.parts | map(select(.part == "classification"))[0].ranked[0].id // "-"' <<<"$public_expected" 2>/dev/null)
-      check "public /analyze top-1" "$(jq -rs 'map(select(.part == "classification"))[0].ranked[0].id // "-"' < "$body" 2>/dev/null)" "${want:-?}"
+      local top1
+      top1=$(jq -r '.analyze.parts | map(select(.part == "classification"))[0].ranked[0].id // "-"' <<<"$public_expected" 2>/dev/null)
+      check "public /analyze top-1" "$(jq -rs 'map(select(.part == "classification"))[0].ranked[0].id // "-"' < "$body" 2>/dev/null)" "${top1:-?}"
       if (( fronts_preview )); then
         # ML-37 D15: the front's preview, first, a JPEG at the mask's size.
         local preview preview_rc=0
@@ -1045,6 +1047,18 @@ verify() {   # returns non-zero on a failed check
         (( posted_rc == 0 )) || fails=$((fails + 1))
       else
         note "the front's release takes no timelines (from before OPS-3): its check skipped"
+      fi
+      # The queue (ticket OPS-8 D28): the same photo sent twice at once, the second told it waits with one photo ahead
+      # and then answered with the same top-1; and GET /queue's four keys, readable from another origin. About one
+      # photo's turn longer. A front release from before OPS-8 has no queue.
+      if [[ "$(kv QUEUE "$front")" == 1 ]]; then
+        local queue queue_rc=0
+        queue=$("$LOCAL_PY" "$DEPLOY_DIR/queue_check.py" --url "$PUBLIC_URL" --photo "$photo" --top1 "${top1:-?}") \
+          || queue_rc=$?
+        while IFS= read -r line; do [[ -n "$line" ]] && note "$line"; done <<<"$queue"
+        (( queue_rc == 0 )) || fails=$((fails + 1))
+      else
+        note "the front's release has no queue (from before OPS-8): its checks skipped"
       fi
       # The page's example photos (ticket OPS-16 D14, D17): each fetched through the domain, held to the release
       # commit's file, posted, and its answer held to its country or a refusal; one after another, about 1.5 min. A
