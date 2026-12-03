@@ -13,7 +13,7 @@
     <a href="ops-0008_plan_webapp_request_queue.html">the plan</a>; not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">stub 2026-10-17, re-scoped 2026-11-02, researched and D1&ndash;D29 decided 2026-12-03; written and planned 2026-12-03; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">stub 2026-10-17, re-scoped 2026-11-02, researched and D1&ndash;D29 decided 2026-12-03; written and planned 2026-12-03; P1&ndash;P6 implemented on branch <code>ops-8-request-queue</code> 2026-12-03 (merge 7ca7126 at its tip), not merged to main or released; P7 is the owner&rsquo;s</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: serving capacity</span></div>
@@ -451,6 +451,13 @@
       the queue; the page's wording; <code>--verify</code> checks the queue; a branch and one release. Ticket written
       from the template, <a href="ops-0008_plan_webapp_request_queue.html">plan</a> written, ADRs 0044 and 0045
       accepted. Not implemented.</div>
+    <div><div class="when">2026-12-03</div>P1&ndash;P6 of the <a href="ops-0008_plan_webapp_request_queue.html">plan</a>
+      implemented by Claude on the branch <code>ops-8-request-queue</code>, each phase merged with
+      <code>--no-ff</code>, then a two-axis code review and its fixes (merge 7ca7126). Full suite at the worktrees'
+      baseline (only tests needing DVC data fail, as on <code>main</code>); the local deploy rehearsal passed. Left
+      for the owner, per the plan's Activity: the glibc mmap threshold the check service sets, the D10 estimate
+      leaving out a visitor's own canonicalization (R5), and P7 (merge, release, <code>--verify</code> through the
+      domain, measurements).</div>
   </div>
 
   <footer>Related: <a href="ops-0008_plan_webapp_request_queue.html">OPS-8 plan</a>, <a
