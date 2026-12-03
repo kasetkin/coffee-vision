@@ -14,7 +14,11 @@
 # Since OPS-15 P4 the deploy builds a front release too, from the commit's front templates and its check service's
 # unit, so REHEARSE_PREV_REF must also be from OPS-15 P4 on.
 #
-# Last passed 2026-11-10 (OPS-22 P3: the front's expected answer and the examples answered in the build), with
+# Last passed 2026-12-03 (OPS-27 P3: the front's and the host's model pictures compared before the stop and in verify,
+# and a front 2 levels off refused before make_room), with REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123
+# and REHEARSE_PREV_REF=origin/main~1, from a scratch clone whose main was branch ops-27-impl (deploy 1) plus an empty
+# commit (deploy 2), the source's ignored files under models/ and models_pretrained/ linked in file by file.
+# Before that, passed 2026-11-10 (OPS-22 P3: the front's expected answer and the examples answered in the build), with
 # REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_s42 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone whose main
 # was branch ops22-front-fast-canonicalization (deploy 1) plus an empty commit (deploy 2), with the source's ignored
 # files under models/ and models_pretrained/ linked in for --compare; the public checks skipped, as always here.
@@ -305,6 +309,40 @@ while read -r f; do
 done < <(git -C "$SRC" ls-files -o -i --exclude-standard -- models models_pretrained)
 "$D" --compare "$(basename "$(readlink "$APP_ROOT/current")")"
 PATH="$S:$PATH" systemctl is-active --quiet coffee-cv-web || { echo "--compare did not start the live service again"; exit 1; }
+
+step "refusal: the front's model picture 2 levels off -> --stage-only stops before make_room, nothing stopped"
+# Ticket OPS-27 D3, D7: the live release's front reads the smoke photo back with one sample 2 levels off. Its venv's
+# python is wrapped (no manifest checks .venv/), and for model_picture.py's runs only the wrapper puts first on the
+# path a sitecustomize that adds 2 to load_canonical's first sample. --stage-only reuses both hosts' live release.
+fbin="$(readlink -f "$FA/current")/.venv/bin"
+mkdir -p "$R/inject"
+cat > "$R/inject/sitecustomize.py" <<'EOF'
+import numpy as np
+from coffeecv import canonical
+_load = canonical.load_canonical
+def load_canonical(*args, **kwargs):
+    picture = np.array(_load(*args, **kwargs))
+    picture.flat[0] = picture.flat[0] + 2 if picture.flat[0] < 254 else picture.flat[0] - 2
+    return picture
+canonical.load_canonical = load_canonical
+EOF
+mv "$fbin/python" "$fbin/python.real"
+cat > "$fbin/python" <<EOF
+#!/usr/bin/env bash
+case " \$* " in *model_picture.py*) export PYTHONPATH="$R/inject\${PYTHONPATH:+:\$PYTHONPATH}" ;; esac
+exec "$fbin/python.real" "\$@"
+EOF
+chmod +x "$fbin/python"
+rc=0; ( expect_fail "model pictures of the smoke photo differ" "$D" --stage-only "$SHA" "$MODEL" ) || rc=$?
+rm "$fbin/python"; mv "$fbin/python.real" "$fbin/python"   # the release as it was, refused or not
+(( rc == 0 )) || exit "$rc"
+grep "model picture" "$R/expect_fail.log"
+grep -q "FAIL: model picture: the model pictures differ by up to 2 levels" "$R/expect_fail.log" \
+  || { echo "the check did not fail on the 2-level difference"; exit 1; }
+! grep -q "Stop the live service" "$R/expect_fail.log" || { echo "the live service was stopped"; exit 1; }
+both_on "*-${SHA:0:7}-$MODEL" "after the model picture's refusal"
+both_active "after the model picture's refusal"
+echo "   stopped before make_room, both services running"
 
 step "refusal: a redeploy of the live release fails after the flip -> both hosts stay on it"
 expect_fail "nginx -t rejected a release's site" env STUB_NGINX_FAIL="$R/sys-front" "$D" "$SHA" "$MODEL"
