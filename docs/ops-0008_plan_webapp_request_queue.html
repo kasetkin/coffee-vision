@@ -351,6 +351,24 @@
       P1's and are unchanged. <code>scripts/rehearse_deploy_local.sh</code> passed from a scratch clone (main this
       branch plus an empty commit, the model <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>); it runs
       without <code>PUBLIC_URL</code>, so the queue check itself is first run through a real domain at P7.</div>
+    <div><div class="when">2026-12-03</div>Claude fixes the code review's findings on the integration branch, test
+      first. Spec: the inference host's upload cap is <code>[inference] max_upload_mb</code> (20), rendered into its
+      nginx site, with <code>webapp/app.py</code>'s literal held equal to it by a test (D17); the stop's drain is
+      <code>[queue] stop_drain_s</code> (30 s, D18), no longer a constant in the check service; the page waits what the
+      server names, a 429's and a lost race's <code>Retry-After</code> and <code>GET /queue</code>'s
+      <code>retry_s</code>, its copies of the retry bounds replaced by two commented fallbacks for an answer that names
+      none (D17); a visitor gone while the host classifies is logged <code>left_queue</code>, <code>left_stage</code>
+      <code>classifying</code>, the host's answer still read to its end, <code>cut</code> keeping its meaning from
+      before OPS-8 (D19); a photo with nothing ahead is told <code>crossing</code> first even when its crossing ended
+      before its preview went out (D9). Standards: <code>docs/inference_path.html</code> has the queue; in the check
+      service and the queue, the gates and the stages are named apart, one map of gates replaces the two switches,
+      <code>limits()</code> gives way to plain constants, and the spooling and the form move to
+      <code>webapp/front/spooled_form.py</code> (shipped in the front's release), which raises
+      <code>SpoolFailed</code> once instead of each caller returning the 500 and bundles the forwarded form. P4's
+      browser checks, rerun on the relay rig with a 429 that names 12 s: all pass, and the Cancel while classifying is
+      now <code>left_queue (classifying)</code>. Left for the owner, unchanged: glibc's mmap threshold
+      (<code>return_large_blocks</code>), the estimate's formula (D10) and the repeated CORS headers in the front's
+      nginx site.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8 ticket</a>, <a
