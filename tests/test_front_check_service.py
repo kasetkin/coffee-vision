@@ -99,6 +99,7 @@ class FakeInferenceHost(BaseHTTPRequestHandler):
     extra_headers: dict[str, str] = {}   # sent with every status or stream answer as well (tests/test_front_site.py)
     # The app answers under the ID it was sent (OPS-3 D8); off, an answer with none, as yappy's nginx's own busy 503.
     echo_id = True
+    gap_s = 1.0   # between a streamed answer's two lines
 
     def do_POST(self):  # noqa: N802
         body = self.rfile.read(int(self.headers["Content-Length"]))
@@ -131,7 +132,7 @@ class FakeInferenceHost(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(SEGMENTATION)
         self.wfile.flush()
-        time.sleep(1.0)
+        time.sleep(FakeInferenceHost.gap_s)
         self.wfile.write(b'{"part": "classification"}\n')
 
     def send_id(self):
@@ -150,9 +151,32 @@ FakeInferenceHost.release.set()   # answering at once unless a test holds it (te
 SEGMENTATION = b'{"part": "segmentation"}\n'   # the fake host's first line (ML-37 D24)
 
 
-def lines(resp) -> list[dict]:
-    """An answer's lines (ADR 0023), each one JSON object, read to its end."""
-    return [json.loads(ln) for ln in resp.read().splitlines()]
+def lines(resp, progress: bool = False) -> list[dict]:
+    """An answer's lines (ADR 0023), each one JSON object, read to its end; its progress lines (OPS-8 D9) left out
+    unless asked for: tests/test_front_queue.py tests them, and how many come depends on timing."""
+    got = [json.loads(ln) for ln in resp.read().splitlines()]
+    return got if progress else [ln for ln in got if ln["part"] != "progress"]
+
+
+@contextlib.contextmanager
+def full_queue(server):
+    """Every place in the service's queue taken, as by photos waiting (OPS-8 D6), until the block ends."""
+    queue = server.RequestHandlerClass.queue
+    taken = []
+    while (ticket := queue.admit()) is not None:
+        taken.append(ticket)
+    try:
+        yield
+    finally:
+        for ticket in taken:
+            queue.done(ticket)
+
+
+def next_line(resp) -> bytes:
+    """The answer's next line as sent, past any progress line (OPS-8 D9)."""
+    while (line := resp.readline()).startswith(b'{"part": "progress"'):
+        pass
+    return line
 
 
 def preview_of(photo: bytes) -> bytes:
@@ -211,6 +235,7 @@ class CheckService(unittest.TestCase):
         FakeInferenceHost.reply = "stream"
         FakeInferenceHost.release.set()
         FakeInferenceHost.echo_id = True
+        FakeInferenceHost.gap_s = 1.0
 
     def post(self, body: bytes, server=None, headers: dict | None = None, path: str = "/analyze"):
         """Opens the request, with a fresh request ID unless `headers` names one; the caller reads the response.
@@ -227,10 +252,10 @@ class CheckService(unittest.TestCase):
     def test_a_photo_crosses_canonicalized_and_its_answer_streams_back(self):
         body = form("beans.jpg", JPEG, skip_crop=True)
         _, resp = self.post(body, headers={"Accept-Language": "pt-BR", "User-Agent": "Mozilla/5.0 (Android)"})
-        preview = json.loads(resp.readline())
-        first = resp.readline()
+        preview = json.loads(next_line(resp))
+        first = next_line(resp)
         t_first = time.monotonic()
-        second = resp.readline()
+        second = next_line(resp)
         waited = time.monotonic() - t_first
         self.assertEqual(resp.status, 200)
         self.assertEqual(set(preview), {"part", "jpeg"})   # ML-37 D24
@@ -519,7 +544,7 @@ class CheckService(unittest.TestCase):
         FakeInferenceHost.reply = "cut"
         _, resp = self.post(form("beans.jpg", JPEG))
         self.assertEqual(resp.status, 200)
-        got = resp.read().splitlines(keepends=True)
+        got = [ln for ln in resp.read().splitlines(keepends=True) if not ln.startswith(b'{"part": "progress"')]
         self.assertEqual(json.loads(got[0])["part"], "preview")
         self.assertEqual(got[1:], [SEGMENTATION])
         line = self.line(resp)
@@ -534,14 +559,18 @@ class CheckService(unittest.TestCase):
         rid = resp.getheader("X-Request-Id")
         timings = {k: line.pop(k) for k in ("read_ms", "check_ms", "canonicalize_ms", "crossing_ms", "to_headers_ms",
                                             "preview_build_ms", "to_preview_ms", "to_segmentation_ms", "to_end_ms",
-                                            "total_ms", "peak_mb", "swap_mb")}
+                                            "total_ms", "peak_mb", "swap_mb", "canonicalize_wait_ms", "queue_wait_ms")}
+        # OPS-8 D19: the queue as this photo found it; the estimate's value depends on the photos answered before.
+        self.assertIsInstance(line.pop("eta_s_at_entry"), int)
         self.assertRegex(line.pop("ts"), r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}\+00:00$")
         self.assertEqual(line, {
             "kind": "request", "request_id": rid, "method": "POST", "endpoint": "/analyze", "status": 200,
             "outcome": "relayed", "filename": "IMG 0001.jpg", "ext": ".jpg", "format": "jpeg", "bytes": len(JPEG),
             "canonical": "canonicalized", "canonical_settings": "front: float e3 q90 18/15 MP", "width": 64,
             "height": 48, "bits": 8, "canonical_bytes": len(front(JPEG, "beans.jpg")),
-            "relayed_bytes": len(answer) - len(answer.split(b"\n")[0]) - 1})   # the host's lines, not the preview
+            "queue_places_free": 10, "ahead_at_entry": 0,
+            # the host's lines, not the preview nor the progress lines
+            "relayed_bytes": sum(len(ln) + 1 for ln in answer.split(b"\n")[1:-1] if b'"progress"' not in ln)})
         for k, v in timings.items():
             self.assertIsInstance(v, int, k)
             self.assertGreaterEqual(v, 0, k)
@@ -579,12 +608,8 @@ class CheckService(unittest.TestCase):
             yield "busy", form("beans.jpg", JPEG), 200
             FakeInferenceHost.reply = "stream"
             yield "relayed", form("beans.jpg", JPEG), 200
-            gate = self.service.RequestHandlerClass.crossing
-            gate.acquire()
-            try:
-                yield "busy", form("beans.jpg", JPEG), 503
-            finally:
-                gate.release()
+            with full_queue(self.service):   # OPS-8 D12, D19: the page's busy, the log's queue_full
+                yield "queue_full", form("beans.jpg", JPEG), 503
         for outcome, body, status in cases():
             with self.subTest(outcome):
                 _, resp = self.post(body)
@@ -710,7 +735,8 @@ class CheckService(unittest.TestCase):
         self.assertEqual((status, payload), (413, {"error": "this photo is 40.1 MB; the limit is 40 MB"}))
 
     def test_one_photo_crosses_at_a_time(self):
-        """The front's nginx frees its gate when a visitor leaves; the crossing it started goes on (D11)."""
+        """A second photo waits in the queue while the first crosses and is answered (OPS-8 D1; D11 before, a 503);
+        tests/test_front_queue.py tests the queue itself."""
         FakeInferenceHost.release.clear()
         first = threading.Thread(target=lambda: self.post(form("beans.jpg", JPEG))[1].read())
         first.start()
@@ -718,11 +744,14 @@ class CheckService(unittest.TestCase):
             if FakeInferenceHost.seen:
                 break
             time.sleep(0.02)
-        status, payload = self.answer(form("beans.jpg", JPEG))
-        FakeInferenceHost.release.set()
-        first.join(10)
-        self.assertEqual((status, payload), (503, {"error": "the classifier is busy with another photo"}))
+        _, resp = self.post(form("beans.jpg", JPEG))
+        self.assertEqual(json.loads(next_line(resp))["part"], "preview")
+        self.assertEqual(json.loads(resp.readline())["stage"], "queued")
         self.assertEqual(len(FakeInferenceHost.seen), 1)
+        FakeInferenceHost.release.set()
+        self.assertEqual([ln["part"] for ln in lines(resp)], ["segmentation", "classification"])
+        first.join(10)
+        self.assertEqual(len(FakeInferenceHost.seen), 2)
 
     def test_the_fronts_request_id_crosses_and_comes_back(self):   # OPS-3 D8
         _, resp = self.post(form("beans.jpg", JPEG), headers={"X-Request-Id": RID})
@@ -755,12 +784,8 @@ class CheckService(unittest.TestCase):
             FakeInferenceHost.reply, FakeInferenceHost.echo_id = 503, False
             yield "the inference host's busy, with no id", form("beans.jpg", JPEG), 200
             FakeInferenceHost.reply, FakeInferenceHost.echo_id = "stream", True
-            gate = self.service.RequestHandlerClass.crossing
-            gate.acquire()
-            try:
+            with full_queue(self.service):
                 yield "busy", form("beans.jpg", JPEG), 503
-            finally:
-                gate.release()
         for name, body, status in refusals():
             with self.subTest(name):
                 _, resp = self.post(body, headers={"X-Request-Id": RID})
@@ -869,12 +894,8 @@ class Timelines(unittest.TestCase):
         self.assertEqual(self.line(resp)["outcome"], "too_large")
 
     def test_a_timeline_never_takes_the_photos_gate(self):
-        gate = self.service.RequestHandlerClass.crossing
-        gate.acquire()
-        try:
+        with full_queue(self.service):
             self.assertEqual(self.send(timeline()).status, 204)
-        finally:
-            gate.release()
 
     def test_a_get_is_refused(self):
         self.assertEqual(self.send(b"", method="GET").status, 405)

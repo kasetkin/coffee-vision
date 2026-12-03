@@ -29,11 +29,25 @@ proxy_read_timeout_s = 190
 send_timeout_s = 60
 
 [queue]
-# OPS-8 D1, D12: the photos admitted at once. 1 until the check service queues (OPS-8 P2): the front's nginx gate.
-places = 1
-# OPS-8 D12: false while the check service does not queue, and the front's nginx gate is places itself; true (P2) and
-# the gate is places + 2, a backstop behind the check service's own refusal.
-queued = false
+# OPS-8 D1, D6: the photos admitted at once, each holding its place from admission until it starts crossing to the
+# inference host, its visitor leaves, or canonicalization refuses it; the photo being answered holds none. An 11th is
+# refused with a 503 and Retry-After (D12).
+places = 10
+# OPS-8 D12: true since the check service queues (P2), and the front's nginx gate is places + 2, a backstop behind the
+# check service's own refusal (R2); false, the gate would be places itself.
+queued = true
+# OPS-8 D14: a waiting visitor gets a progress line on every change and at least this often, well inside the front's
+# nginx proxy_read_timeout (D15).
+heartbeat_s = 5
+# OPS-8 D2, D11: how often a waiter checks its connection for end of file (a visitor who left), and so how soon a
+# visitor who closed is dropped. There is no wait cap.
+eof_check_s = 1
+# OPS-8 D12, D16: GET /queue's retry_s and a full queue's Retry-After, kept between these: the lower one while a place
+# is free, else the time left on the photo being answered plus one turn. The page waits the upper one after a 429.
+retry_s_min = 3
+retry_s_max = 30
+# OPS-8 D10: the estimate's rolling medians (link rate, host time) are over the last this many answered photos.
+median_window = 20
 
 [inference]
 # OPS-15 D11: the inference host's nginx gate, one request at a time for its one gunicorn worker (ADR 0026), behind

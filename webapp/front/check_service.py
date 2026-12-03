@@ -53,14 +53,20 @@ import http.client
 import json
 import logging
 import math
+import mmap
 import os
 import re
+import select
+import signal
+import socket
 import sys
+import tempfile
 import threading
 import time
 import uuid
 from collections.abc import Mapping
 from datetime import datetime, timezone
+from typing import NamedTuple
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from logging.handlers import WatchedFileHandler
 from urllib.parse import unquote, urlsplit
@@ -68,6 +74,8 @@ from urllib.parse import unquote, urlsplit
 from pathlib import Path, PurePath
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # the release's root: coffeecv/
+import photo_queue  # noqa: E402
+from photo_queue import CANONICALIZER, CLOSED, CROSSING, LEFT  # noqa: E402
 from upload_check import HEAD_BYTES, refusal  # noqa: E402
 
 from coffeecv import canonical, preview, timeline_schema  # noqa: E402
@@ -150,6 +158,18 @@ PROBE_HEADER, PROBE = "X-Coffee-CV-Probe", timeline_schema.PROBE
 # compressed), and a real day is a few hundred KB. The count starts again when the service restarts.
 EXAMPLES_LIST = Path(__file__).resolve().parents[1] / "static" / "examples" / "examples.json"
 TIMELINE_DAILY_BYTES = 20 * 2**20
+# The queue's own words in the log line (OPS-8 D19): a photo refused because every place was taken (its 503 says
+# busy, as the page's timeline does), and one whose visitor left while it waited, with left_stage beside it.
+QUEUE_FULL, LEFT_QUEUE = "queue_full", "left_queue"
+# OPS-8 D22: the upload, and then its canonical photo, wait in files here, never whole in memory: /tmp, which the
+# unit's PrivateTmp makes the service's own, on disk and outside its MemoryMax. Read and written in chunks of this.
+SPOOL_DIR = Path(tempfile.gettempdir())
+CHUNK = 64 * 1024
+# A form part's headers are a few hundred bytes; the photo's are looked for within this many after its boundary.
+PART_HEADERS_CAP = 16 * 1024
+# OPS-8 D18: on SIGTERM, how long the service waits for every waiting visitor to have been told it is offline before it
+# exits; one still being canonicalized is told once its canonicalization ends (up to about 21 s at 60 MP).
+STOP_DRAIN_S = 30
 
 
 def request_id(sent: str | None) -> str:
@@ -158,10 +178,14 @@ def request_id(sent: str | None) -> str:
     return sent if sent is not None and REQUEST_ID.fullmatch(sent) else uuid.uuid4().hex
 
 
-def photo_part(content_type: str, body: bytes) -> tuple[str, bytes, int] | None:
-    """The `photo` form field's filename, its first HEAD_BYTES bytes and its size, or None when the body has none."""
-    found = _photo(content_type, body)
-    return None if found is None else (found[0], found[1][:HEAD_BYTES], len(found[1]))
+class PhotoSpan(NamedTuple):
+    """Where the `photo` form field is in a body: its filename; its part, from just after its boundary to the next
+    boundary (or the body's end); and its bytes within that part."""
+    filename: str
+    part_start: int
+    part_end: int
+    start: int
+    end: int
 
 
 def _boundary(content_type: str) -> bytes | None:
@@ -171,33 +195,46 @@ def _boundary(content_type: str) -> bytes | None:
     return b"--" + m[1].encode()
 
 
-def _photo(content_type: str, body: bytes) -> tuple[str, bytes, int] | None:
-    """The `photo` form field's filename, its bytes and the index of its part in the body split at the boundary."""
+def photo_span(content_type: str, body) -> PhotoSpan | None:
+    """The `photo` field of a multipart body, found by searching, never by splitting: `body` is the spooled upload
+    mapped from disk (D22), and a split would copy all of it into memory. None when the form has none."""
     boundary = _boundary(content_type)
     if boundary is None:
         return None
-    for index, part in enumerate(body.split(boundary)[1:], 1):
-        headers, sep, data = part.partition(b"\r\n\r\n")
-        disposition = re.search(rb"(?im)^content-disposition:(.*)$", headers)
-        if not sep or disposition is None or not re.search(rb';\s*name="photo"', disposition[1]):
+    at = body.find(boundary)
+    while at != -1:
+        part_start = at + len(boundary)
+        at = body.find(boundary, part_start)
+        part_end = len(body) if at == -1 else at
+        head_end = body.find(b"\r\n\r\n", part_start, min(part_end, part_start + PART_HEADERS_CAP))
+        if head_end == -1:
             continue
-        data = data.removesuffix(b"\r\n")   # the line break before the next boundary is the form's, not the photo's
+        disposition = re.search(rb"(?im)^content-disposition:(.*)$", body[part_start:head_end])
+        if disposition is None or not re.search(rb';\s*name="photo"', disposition[1]):
+            continue
+        start, end = head_end + 4, part_end
+        if end - start >= 2 and body[end - 2:end] == b"\r\n":   # the line break before the next boundary is the form's
+            end -= 2
         plain = re.search(rb';\s*filename="([^"]*)"', disposition[1])
         encoded = re.search(rb";\s*filename\*=[^']*'[^']*'([^;\s]+)", disposition[1])   # RFC 5987, as werkzeug reads
         filename = unquote(encoded[1].decode("ascii", "replace")) if encoded else \
             plain[1].decode("utf-8", "replace") if plain else ""
-        return (filename, data, index) if filename else None
+        return PhotoSpan(filename, part_start, part_end, start, end) if filename else None
     return None
 
 
-def with_photo(content_type: str, body: bytes, filename: str, data: bytes) -> bytes:
-    """The form with its `photo` part replaced by `data` under `filename`, every other part as it was."""
-    boundary = _boundary(content_type)
-    parts = body.split(boundary)
-    _, _, index = _photo(content_type, body)
-    parts[index] = (f'\r\nContent-Disposition: form-data; name="photo"; filename="{filename}"\r\n'
-                    "Content-Type: image/jxl\r\n\r\n").encode() + data + b"\r\n"
-    return boundary.join(parts)
+def _photo(content_type: str, body: bytes) -> tuple[str, bytes, int] | None:
+    """The `photo` form field's filename, its bytes and where they start in the body."""
+    span = photo_span(content_type, body)
+    return None if span is None else (span.filename, bytes(body[span.start:span.end]), span.start)
+
+
+def photo_part_header(filename: str) -> bytes:
+    """The forwarded photo part's headers (D21): the canonical photo under the visitor's name, kept to a safe alphabet
+    because it goes into the header, with .jxl."""
+    name = f"{re.sub(r'[^A-Za-z0-9._-]', '_', PurePath(filename).stem)[:100] or 'photo'}.jxl"
+    return (f'\r\nContent-Disposition: form-data; name="photo"; filename="{name}"\r\n'
+            "Content-Type: image/jxl\r\n\r\n").encode()
 
 
 def reset_peak_memory() -> bool:
@@ -270,16 +307,38 @@ class DailyBudget:
 
 class CheckHandler(BaseHTTPRequestHandler):
     inference: tuple[str, int]   # set by make_server
-    crossing: threading.Lock     # set by make_server: held while a photo crosses and its answer comes back
+    queue: photo_queue.Queue     # set by make_server: the places, the two gates and the estimate (OPS-8)
+    heartbeat_s: float           # set by make_server: serving.toml's [queue]
+    eof_check_s: float           # set by make_server: serving.toml's [queue]
+    spool: Path                  # set by make_server: where uploads and canonical photos wait (D22)
     log: JsonLines               # set by make_server
     examples: frozenset[str]     # set by make_server: the release's example names
     budget: DailyBudget          # set by make_server
     server_version = "coffee-cv-front"
     sys_version = ""
 
+    def setup(self):
+        super().setup()
+        # A request's own state: its place in the queue, its spooled files, and its answer's stream, which the
+        # preview's thread, the progress lines and the relay share under out_lock.
+        self.ticket: photo_queue.Ticket | None = None
+        self.files: list = []
+        self.mapped: mmap.mmap | None = None
+        self.out_lock = threading.Lock()
+        self.previewed = threading.Event()
+        self.relaying = self.left = False
+        self.progress_key, self.progress_at = None, 0.0
+        self.upstream: http.client.HTTPConnection | None = None
+
     def do_POST(self):  # noqa: N802
         """Answers, then writes the request's one line: what this service alone knows of it (OPS-3 P2), and never the
-        client's address, which is the front's nginx's 127.0.0.1 anyway (D20)."""
+        client's address, which is the front's nginx's 127.0.0.1 anyway (D20). Then its place and its files go."""
+        try:
+            self.post()
+        finally:
+            self.end_request()
+
+    def post(self):
         t0 = time.monotonic()
         self.request_id = request_id(self.headers.get("X-Request-Id"))
         path = urlsplit(self.path).path
@@ -302,6 +361,8 @@ class CheckHandler(BaseHTTPRequestHandler):
         self.request_id = request_id(self.headers.get("X-Request-Id"))
         self.record = {}
         path = urlsplit(self.path).path
+        if path == "/queue":   # OPS-8 D16: stateless, never a gate, not logged (the front's nginx logs and limits it)
+            return self.json(200, self.queue.status(), "", {"Cache-Control": "no-store"})
         self.json(405 if path in ("/analyze", "/timeline") else 404,
                   {"error": f"use POST {path if path == '/timeline' else '/analyze'}"}, "")
 
@@ -346,6 +407,10 @@ class CheckHandler(BaseHTTPRequestHandler):
             self.json(status, {"error": error}, outcome)
 
     def analyze(self) -> str:
+        """The photo's stages (OPS-8 D6-D14): read into the spool and checked, as before the queue; admitted, taking a
+        place, or refused with a 503 and Retry-After (D12); waiting for the canonicalizer, silent (D7); canonicalized
+        and previewed under the canonicalizer's gate, the stream opened (D13); queued, with progress lines (D9, D14);
+        then its turn: its place freed, crossing, classifying, and the host's lines relayed."""
         if "Content-Length" not in self.headers:
             self.close_connection = True
             return self.json(411, {"error": "a Content-Length is required"}, "bad_length")
@@ -360,17 +425,20 @@ class CheckHandler(BaseHTTPRequestHandler):
             # Read and dropped, not left unread: a sender cut off mid-body sees a reset, not the 413. The front's nginx
             # caps the body at the same size first, so this is a backstop.
             left = length
-            while left > 0 and (chunk := self.rfile.read(min(65536, left))):
+            while left > 0 and (chunk := self.rfile.read(min(CHUNK, left))):
                 left -= len(chunk)
             return self.json(413, {"error": TOO_LARGE}, "too_large")
         t = time.monotonic()
-        body = self.rfile.read(length)
+        body = self.spool_upload(length)
+        if isinstance(body, str):
+            return body
         self.record["read_ms"] = ms_since(t)
         t = time.monotonic()
-        part = photo_part(self.headers.get("Content-Type", ""), body)
+        part = photo_span(self.headers.get("Content-Type", ""), body)
         if part is None:
             return self.json(400, {"error": "no photo uploaded"}, "no_photo")   # the app's wording (webapp/app.py)
-        filename, head, size = part
+        filename, size = part.filename, part.end - part.start
+        head = body[part.start:min(part.end, part.start + HEAD_BYTES)]
         # The visitor's original, as sent (OPS-3 D10): its name, kept whole up to a cap, its format by its content.
         self.record.update(filename=filename[:FILENAME_CAP], ext=PurePath(filename).suffix.lower()[:EXT_CAP], bytes=size)
         if (fmt := canonical.recognise(head, filename)) is not None:
@@ -384,16 +452,33 @@ class CheckHandler(BaseHTTPRequestHandler):
         self.record["check_ms"] = ms_since(t)
         if reason is not None:
             return self.json(400, {"error": f"could not read this as an image: {reason}"}, "not_an_image")
-        # One photo is canonicalized and crosses at a time (D11). The front's nginx gates first, but it frees its gate
-        # when a visitor leaves, and the crossing that visitor started goes on here until the inference host answers.
-        if not self.crossing.acquire(blocking=False):
-            return self.json(503, {"error": MESSAGES[BUSY]}, BUSY)
+
+        # Admission (D6, D12): a place, or a 503 saying when to ask again. Every refusal is a status, before the stream.
+        free = self.queue.status()["free"]
+        ticket = self.queue.admit()
+        if ticket is None:
+            self.record["queue_places_free"] = 0
+            if self.queue.closing:   # stopping for a deploy (D18)
+                return self.json(503, {"error": MESSAGES[OFFLINE]}, OFFLINE)
+            return self.json(503, {"error": MESSAGES[BUSY]}, QUEUE_FULL,
+                             {"Retry-After": str(self.queue.status()["retry_s"])})
+        self.ticket = ticket
+        entry = self.queue.view(ticket)
+        self.record.update(queue_places_free=free, ahead_at_entry=entry["ahead"], eta_s_at_entry=entry["eta_s"])
+
+        # The canonicalizer's gate (D7, D13): its wait silent, the stream not open yet, but checked for a visitor gone.
+        t = time.monotonic()
+        got = self.queue.wait_for(ticket, CANONICALIZER, lambda view: self.visitor_there(), self.eof_check_s)
+        self.record["canonicalize_wait_ms"] = ms_since(t)
+        if got == LEFT:
+            return self.left_queue(photo_queue.WAITING_TO_CANONICALIZE)
+        if got == CLOSED:
+            return self.json(503, {"error": MESSAGES[OFFLINE]}, OFFLINE)
+        previewing = False
         try:
-            content_type = self.headers.get("Content-Type", "")
-            _, data, _ = _photo(content_type, body)
             raw = PurePath(filename).suffix.lower() in canonical.RAW_EXTENSIONS
             try:
-                canon = self.canonicalize(data, filename, RAW_MAX_PIXELS if raw else MAX_PIXELS)
+                canon = self.canonicalize(body[part.start:part.end], filename, RAW_MAX_PIXELS if raw else MAX_PIXELS)
             except canonical.TooLarge:
                 limit = (RAW_MAX_PIXELS if raw else MAX_PIXELS) / 1e6
                 return self.json(413, {"error": f"this photo has too many pixels; the limit is {limit:.0f} MP"
@@ -403,25 +488,155 @@ class CheckHandler(BaseHTTPRequestHandler):
             except Exception as exc:   # noqa: BLE001 -- any other failure is an answer, not a dropped connection
                 self.record["error"] = f"{type(exc).__name__}: {exc}"[:ERROR_CAP]
                 return self.json(500, {"error": MESSAGES[FAILED]}, FAILED)
-            del data
             self.record["canonical_bytes"] = len(canon)
-            # The visitor's name, kept to a safe alphabet: it goes into the forwarded part's header.
-            name = f"{re.sub(r'[^A-Za-z0-9._-]', '_', PurePath(filename).stem)[:100] or 'photo'}.jxl"
-            forwarded = with_photo(content_type, body, name, canon)
-            del body
-            # ML-37 D15: the answer opens now; the preview is made beside the crossing and goes out first.
+            try:   # D22: it waits for its turn on disk, read back as it crosses
+                canonical_file = self.spool_file("canonical")
+                canonical_file.write(canon)
+                canonical_file.flush()
+            except OSError as exc:
+                return self.spool_failed(exc)
+            self.queue.canonicalized(ticket, len(canon))
+            # ML-37 D15: the answer opens now; the preview is made beside the queue's wait, or the crossing for a photo
+            # with nothing ahead, and goes out first. Its thread frees the canonicalizer once it is made (D13).
             self.open_stream()
-            previewed = threading.Event()
-            threading.Thread(target=self.send_preview, args=(canon, time.monotonic(), previewed), daemon=True).start()
+            threading.Thread(target=self.send_preview, args=(canon, time.monotonic(), ticket), daemon=True).start()
+            previewing = True
             del canon
-            try:
-                return self.forward(forwarded, previewed)
-            finally:
-                previewed.wait()   # one photo's work at a time (D11): the preview's memory too
         finally:
-            self.crossing.release()
+            if not previewing:   # refused: the next photo's turn at the canonicalizer, and its place freed (D6)
+                self.queue.release_canonicalizer(ticket)
+                self.queue.leave(ticket)
+        try:
+            # Queued (D9, D14): progress lines after the preview, on every change and every heartbeat.
+            t = time.monotonic()
+            got = self.queue.wait_for(ticket, CROSSING, self.tick_queued, self.eof_check_s)
+            self.record["queue_wait_ms"] = ms_since(t)
+            if got == LEFT:
+                return self.left_queue(photo_queue.QUEUED)
+            if got == CLOSED:   # D18: a deploy; the page says the classifier is offline
+                return self.error_line(OFFLINE)
+            if not self.visitor_there():   # D11: once more at its turn, before crossing
+                return self.left_queue(photo_queue.QUEUED)
+            return self.forward(ticket, body, part, canonical_file)
+        finally:
+            self.previewed.wait()   # the log line holds the preview's times
 
-    def canonicalize(self, data: bytes, filename: str, max_pixels: int) -> bytes:
+    def spool_upload(self, length: int):
+        """The body, written to the spool as it is read, in chunks (D22), and mapped back from disk for the checks; or,
+        when the spool cannot be written, the 500's outcome."""
+        try:
+            upload = self.spool_file("upload")
+        except OSError as exc:
+            return self.spool_failed(exc)
+        left = length
+        while left > 0 and (chunk := self.rfile.read(min(CHUNK, left))):
+            left -= len(chunk)
+            try:
+                upload.write(chunk)
+            except OSError as exc:
+                return self.spool_failed(exc)
+        try:
+            upload.flush()
+        except OSError as exc:
+            return self.spool_failed(exc)
+        size = length - left   # less than sent only when the visitor stopped sending
+        if size == 0:
+            return b""
+        self.mapped = mmap.mmap(upload.fileno(), size, access=mmap.ACCESS_READ)
+        return self.mapped
+
+    def spool_file(self, kind: str):
+        """A new file in the spool, removed when the request ends, whatever its outcome (end_request)."""
+        fd, path = tempfile.mkstemp(prefix=f"coffee-cv-{kind}-", dir=self.spool)
+        self.files.append((f := os.fdopen(fd, "w+b"), path))
+        return f
+
+    def spool_failed(self, exc: OSError) -> str:
+        """A spool that cannot be written (OPS-8 R6: the disk full, a quota): failed, logged with its error."""
+        self.record["error"] = f"spool: {type(exc).__name__}: {exc}"[:ERROR_CAP]
+        self.close_connection = True
+        return self.json(500, {"error": MESSAGES[FAILED]}, FAILED)
+
+    def end_request(self) -> None:
+        """Its place given back if it still held one, and every file it spooled removed (D22)."""
+        if self.ticket is not None:
+            self.queue.done(self.ticket)
+        if self.mapped is not None:
+            self.mapped.close()
+        for f, path in self.files:
+            f.close()
+            Path(path).unlink(missing_ok=True)
+
+    def visitor_there(self) -> bool:
+        """D11: whether the visitor's connection (the front's nginx's, which it closes when the visitor's closes) is
+        still open: a poll that returns at once, then a peek at what is there, end of file meaning gone."""
+        try:
+            poll = select.poll()
+            poll.register(self.connection, select.POLLIN)
+            events = poll.poll(0)
+            if not events:
+                return True
+            if events[0][1] & (select.POLLERR | select.POLLNVAL):
+                return False
+            return self.connection.recv(1, socket.MSG_PEEK | socket.MSG_DONTWAIT) != b""
+        except BlockingIOError:
+            return True
+        except (OSError, ValueError):
+            return False
+
+    def left_queue(self, stage: str) -> str:
+        """A visitor who left while the photo waited (D2, D11): out of the queue, the others moved up, logged with the
+        stage it was at. Nothing more is sent: there is no one to send it to."""
+        self.queue.leave(self.ticket)
+        self.record["left_stage"] = stage
+        self.close_connection = True
+        return LEFT_QUEUE
+
+    def tick_queued(self, view: dict) -> bool:
+        """While queued, at every change and every eof_check_s: the visitor still there, and a progress line if due."""
+        return self.visitor_there() and self.progress(view)
+
+    def progress(self, view: dict) -> bool:
+        """A progress line (D9, D14), after the preview and before the host's first line: on every change of stage or
+        of the photos ahead, else once every heartbeat. `ahead` only while queued (D8). False if it could not be
+        written: the visitor has gone."""
+        if not self.previewed.is_set():
+            return True
+        stage = view["stage"]
+        key = (stage, view["ahead"] if stage == photo_queue.QUEUED else None)
+        with self.out_lock:
+            now = time.monotonic()
+            if self.relaying or (key == self.progress_key and now - self.progress_at < self.heartbeat_s):
+                return True
+            line = {"part": "progress", "stage": stage,
+                    **({"ahead": view["ahead"]} if stage == photo_queue.QUEUED else {}), "eta_s": view["eta_s"]}
+            try:
+                self.wfile.write(json.dumps(line).encode() + b"\n")
+                self.wfile.flush()
+            except OSError:
+                return False
+            self.progress_key, self.progress_at = key, now
+            return True
+
+    def tick_answered(self, ticket: photo_queue.Ticket, stop: threading.Event) -> None:
+        """Beside the crossing and the host's work, until the answer is relayed: progress lines on change and every
+        heartbeat, and while crossing, the visitor checked every eof_check_s: a crossing whose visitor has gone is
+        stopped (D11). Once crossed, the host's answer is waited out, as before the queue."""
+        while not stop.wait(self.eof_check_s):
+            view = self.queue.view(ticket)
+            if view["stage"] == photo_queue.CROSSING_STAGE and not (self.visitor_there() and self.progress(view)):
+                self.left = True
+                sock = self.upstream.sock
+                if sock is not None:
+                    try:
+                        sock.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+                return
+            if not self.progress(view):
+                return
+
+    def canonicalize(self, data, filename: str, max_pixels: int) -> bytes:
         """The photo decoded and encoded with the front's settings (OPS-22 D1), an already canonical one too (D3: it is
         re-encoded, not passed on), noting in the log line the settings, what was decoded and the memory it took
         (ML-19 D38)."""
@@ -450,10 +665,11 @@ class CheckHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.close_connection = True
 
-    def send_preview(self, canon: bytes, opened: float, previewed: threading.Event) -> None:
-        """The answer's first line (ML-37 D15, D24), on its own thread beside the crossing; `previewed` set once it has
-        gone out or failed, since the host's lines wait for it. A preview that cannot be made is left out, its error in
-        the log line (D23); one that cannot be sent finds the visitor gone, which the relay meets too."""
+    def send_preview(self, canon: bytes, opened: float, ticket: photo_queue.Ticket) -> None:
+        """The answer's first line (ML-37 D15, D24), on its own thread; `previewed` set once it has gone out or
+        failed, since every later line waits for it, then the canonicalizer freed for the next photo (D13). A preview
+        that cannot be made is left out, its error in the log line (D23); one that cannot be sent finds the visitor
+        gone, which the queue's check or the relay meets too."""
         try:
             t = time.monotonic()
             try:
@@ -465,61 +681,107 @@ class CheckHandler(BaseHTTPRequestHandler):
             del canon
             self.record["preview_build_ms"] = ms_since(t)
             try:
-                self.wfile.write(line)
-                self.wfile.flush()
+                with self.out_lock:
+                    self.wfile.write(line)
+                    self.wfile.flush()
             except OSError:
                 return
             self.record["to_preview_ms"] = ms_since(opened)
         finally:
             self.note_memory()
-            previewed.set()
+            self.previewed.set()
+            self.queue.release_canonicalizer(ticket)
 
-    def forward(self, body: bytes, previewed: threading.Event) -> str:
-        """Sends the photo on and relays the answer's lines after the preview's (`previewed`). The log line's
-        crossing_ms is the connection and the whole upload; its to_*_ms of the host's answer count from the upload's
-        last byte (OPS-3 D6, steps 9-16)."""
+    def forward(self, ticket: photo_queue.Ticket, body, part: PhotoSpan, canonical_file) -> str:
+        """Its turn: sends the form on, the canonical photo in the visitor's photo's place (D21), streamed from the
+        spool (D22), and relays the answer's lines after the preview. The log line's crossing_ms is the connection and
+        the whole upload; its to_*_ms of the host's answer count from the upload's last byte (OPS-3 D6, steps 9-16).
+        A completed crossing and answer join the estimate's medians (D10)."""
         t = time.monotonic()
-        conn = http.client.HTTPConnection(*self.inference, timeout=UPLOAD_TIMEOUT_S)
+        header = photo_part_header(part.filename)
+        canonical_bytes = canonical_file.tell()
+        total = part.part_start + len(header) + canonical_bytes + 2 + (len(body) - part.part_end)
+        conn = self.upstream = http.client.HTTPConnection(*self.inference, timeout=UPLOAD_TIMEOUT_S)
+        stop = threading.Event()
+        ticker = threading.Thread(target=self.tick_answered, args=(ticket, stop), daemon=True)
+        self.progress(self.queue.view(ticket))   # crossing, at once: a change of stage
+        ticker.start()
+        crossing_s = host_s = None
         try:
-            conn.putrequest("POST", self.path, skip_accept_encoding=True)
-            for k, v in self.headers.items():   # items(), not a dict: a header sent twice goes on twice
-                if k.lower() not in NOT_FORWARDED:
-                    conn.putheader(k, v)
-            conn.putheader("X-Request-Id", self.request_id)
-            conn.putheader("Content-Length", str(len(body)))
-            conn.endheaders(body)
-            del body
-            sent = time.monotonic()
-            self.record["crossing_ms"] = ms_since(t)
-            conn.sock.settimeout(ANSWER_TIMEOUT_S)   # the photo has crossed: from here, each read of the answer
-            resp = conn.getresponse()
-            self.record["to_headers_ms"] = ms_since(sent)
-        except (OSError, http.client.HTTPException) as exc:   # refused, unreachable, timed out, not HTTP
-            conn.close()
-            self.record["error"] = type(exc).__name__
-            return self.error_line(OFFLINE, previewed)
-        try:
-            return self.relay(resp, sent, previewed)
+            try:
+                conn.putrequest("POST", self.path, skip_accept_encoding=True)
+                for k, v in self.headers.items():   # items(), not a dict: a header sent twice goes on twice
+                    if k.lower() not in NOT_FORWARDED:
+                        conn.putheader(k, v)
+                conn.putheader("X-Request-Id", self.request_id)
+                conn.putheader("Content-Length", str(total))
+                conn.endheaders()
+                deadline = t + UPLOAD_TIMEOUT_S   # the connect and the whole upload, as one sendall had it
+                canonical_file.seek(0)
+                for piece in self.form_pieces(body, part, header, canonical_file):
+                    if (left := deadline - time.monotonic()) <= 0:
+                        raise TimeoutError("the upload outlasted its timeout")
+                    conn.sock.settimeout(left)
+                    conn.sock.sendall(piece)
+                sent = time.monotonic()
+                self.record["crossing_ms"] = ms_since(t)
+                self.queue.crossed(ticket)
+                self.progress(self.queue.view(ticket))   # classifying, at once
+                conn.sock.settimeout(ANSWER_TIMEOUT_S)   # the photo has crossed: from here, each read of the answer
+                resp = conn.getresponse()
+                self.record["to_headers_ms"] = ms_since(sent)
+            except (OSError, http.client.HTTPException) as exc:   # refused, unreachable, timed out, not HTTP
+                conn.close()
+                if self.left:
+                    return self.left_queue(photo_queue.CROSSING_STAGE)
+                self.record["error"] = type(exc).__name__
+                return self.error_line(OFFLINE)
+            try:
+                outcome = self.relay(resp, sent)
+            finally:
+                conn.close()
+            if outcome == "relayed":
+                crossing_s, host_s = sent - t, self.record["to_end_ms"] / 1000
+            return outcome
         finally:
-            conn.close()
+            stop.set()
+            ticker.join()
+            self.queue.answered(ticket, crossing_s, host_s)
 
-    def relay(self, resp: http.client.HTTPResponse, sent: float, previewed: threading.Event) -> str:
+    @staticmethod
+    def form_pieces(body, part: PhotoSpan, header: bytes, canonical_file):
+        """The forwarded form, chunk by chunk: the parts before the photo's, read from the spooled upload; the photo's
+        part with the canonical photo, read from its own file; the parts after it."""
+        for at in range(0, part.part_start, CHUNK):
+            yield body[at:min(part.part_start, at + CHUNK)]
+        yield header
+        while chunk := canonical_file.read(CHUNK):
+            yield chunk
+        yield b"\r\n"
+        for at in range(part.part_end, len(body), CHUNK):
+            yield body[at:min(len(body), at + CHUNK)]
+
+    def relay(self, resp: http.client.HTTPResponse, sent: float) -> str:
         """The inference host's answer: its lines as they arrive (ADR 0023; read1 returns what is there, so the
-        segmentation goes out before the classification exists), or its refusal as an error line (ML-37 D26)."""
+        segmentation goes out before the classification exists), or its refusal as an error line (ML-37 D26). Its
+        first line ends the progress lines (D9)."""
         if resp.status != 200:
             self.record["upstream_status"] = resp.status
             if resp.status in APP_DOWN:
-                return self.error_line(OFFLINE, previewed)
+                return self.error_line(OFFLINE)
             if resp.status == 503:
-                return self.error_line(BUSY, previewed)
-            return self.error_line(FAILED, previewed, self.refusal_message(resp))
-        previewed.wait()
+                return self.error_line(BUSY)
+            return self.error_line(FAILED, self.refusal_message(resp))
+        self.previewed.wait()
+        self.progress(self.queue.view(self.ticket))   # a photo that crossed while its preview was made: its stage, once
         sent_bytes, outcome = 0, "relayed"
         segmentation_pending = True   # the host's first line (ML-37 D24): when its end has gone out, D27
         try:
             while chunk := resp.read1(65536):
-                self.wfile.write(chunk)
-                self.wfile.flush()
+                with self.out_lock:
+                    self.relaying = True
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
                 sent_bytes += len(chunk)
                 if segmentation_pending and b"\n" in chunk:
                     self.record["to_segmentation_ms"], segmentation_pending = ms_since(sent), False
@@ -539,20 +801,23 @@ class CheckHandler(BaseHTTPRequestHandler):
             message = None
         return message[:ERROR_CAP] if isinstance(message, str) and message else MESSAGES[FAILED]
 
-    def error_line(self, outcome: str, previewed: threading.Event, message: str | None = None) -> str:
-        """The answer's last line when the inference host gives none of its own (ML-37 D26): the outcome's word, one
-        of MESSAGES', which the page maps to its own, and what to say, the outcome's message unless the host said
-        something. After the preview, as every line of the host's would be."""
+    def error_line(self, outcome: str, message: str | None = None) -> str:
+        """The answer's last line when the inference host gives none of its own (ML-37 D26), or when the service stops
+        while the photo waits (OPS-8 D18): the outcome's word, one of MESSAGES', which the page maps to its own, and
+        what to say, the outcome's message unless the host said something. After the preview, as every line of the
+        host's would be."""
         message = MESSAGES[outcome] if message is None else message
-        previewed.wait()
+        self.previewed.wait()
         try:
-            self.wfile.write(json.dumps({"part": "error", "outcome": outcome, "message": message}).encode() + b"\n")
-            self.wfile.flush()
+            with self.out_lock:
+                self.relaying = True
+                self.wfile.write(json.dumps({"part": "error", "outcome": outcome, "message": message}).encode() + b"\n")
+                self.wfile.flush()
         except OSError as exc:
             self.record["error"] = type(exc).__name__
         return outcome
 
-    def json(self, status: int, payload: dict, outcome: str) -> str:
+    def json(self, status: int, payload: dict, outcome: str, headers: dict[str, str] | None = None) -> str:
         """Sends a JSON answer of this service's own; returns `outcome`, the log line's word for it."""
         data = json.dumps(payload).encode()
         self.send_response(status)
@@ -560,6 +825,8 @@ class CheckHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("X-Request-Id", self.request_id)
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(data)
         return outcome
@@ -568,17 +835,32 @@ class CheckHandler(BaseHTTPRequestHandler):
         pass   # do_POST logs its own line, without the client address http.server would print
 
 
-def make_server(listen: tuple[str, int], inference_url: str, log_dir: Path) -> ThreadingHTTPServer:
+def make_server(listen: tuple[str, int], inference_url: str, log_dir: Path, config: dict | None = None,
+                spool_dir: Path | None = None) -> ThreadingHTTPServer:
+    """The service: its queue's settings from `config` (serving.toml's, SERVING, unless a test gives its own) and its
+    spool in `spool_dir` (/tmp unless given)."""
     url = urlsplit(inference_url)
     if url.scheme != "http" or not url.hostname or url.path not in ("", "/"):
         raise SystemExit(f"--inference wants http://<host>:<port>, got {inference_url!r}")
-    handler = type("Handler", (CheckHandler,), {"inference": (url.hostname, url.port or 80),
-                                                "crossing": threading.Lock(), "log": JsonLines(log_dir / LOG_FILE),
-                                                "examples": timeline_schema.example_names(EXAMPLES_LIST),
-                                                "budget": DailyBudget()})
+    queue = (config or SERVING)["queue"]
+    handler = type("Handler", (CheckHandler,), {
+        "inference": (url.hostname, url.port or 80), "log": JsonLines(log_dir / LOG_FILE),
+        "examples": timeline_schema.example_names(EXAMPLES_LIST), "budget": DailyBudget(),
+        "queue": photo_queue.Queue(places=queue["places"], window=queue["median_window"],
+                                   retry_s=(queue["retry_s_min"], queue["retry_s_max"])),
+        "heartbeat_s": queue["heartbeat_s"], "eof_check_s": queue["eof_check_s"], "spool": spool_dir or SPOOL_DIR})
     server = ThreadingHTTPServer(listen, handler)
     server.daemon_threads = True
     return server
+
+
+def stop(server: ThreadingHTTPServer, drain_s: float = STOP_DRAIN_S) -> None:
+    """OPS-8 D18, on SIGTERM: no photo admitted any more, and each waiting visitor told the classifier is offline (an
+    error line, or a 503 for one whose stream is not open yet), waited for up to `drain_s`. The photo being answered
+    is not waited for: the exit cuts it, as before the queue."""
+    queue = server.RequestHandlerClass.queue
+    queue.close()
+    queue.drain(drain_s)
 
 
 def options(argv: list[str], env: Mapping[str, str]) -> tuple[tuple[str, int], str, Path]:
@@ -607,6 +889,12 @@ def main() -> None:
     read = " ".join(f"{section}.{k}={v}" for section in ("front", "queue") for k, v in SERVING[section].items())
     sys.stderr.write(f"check service on {listen[0]}:{listen[1]}, forwarding to {inference}, "
                      f"logging to {log_dir / LOG_FILE}, limits from webapp/serving.toml: {read}\n")
+
+    def on_sigterm(signum, frame):   # systemd's stop, at a deploy (OPS-8 D18)
+        stop(server)
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, on_sigterm)
     server.serve_forever()
 
 
