@@ -146,11 +146,11 @@
     positives pass17 did not accept; test1 shows all 342 test positives, none carried. Each prepares its encodings first
     (about 1.7 s a photo: about 4 min for pass18, 10 min for test1).</p>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>python -m coffeecv.seg_review label --session pass18 --proposer xl0_v7r_s123 --redraw xl0_v7r_s123 --carry pass17</code></span></li>
-    <li><span class="box"></span><span><code>python -m coffeecv.seg_review label --session test1 --splits test --proposer xl0_v7r_s123 --redraw xl0_v7r_s123</code></span></li>
-    <li><span class="box"></span><span>Stop for the owner: judge every photo of both. Points, fence and brush as on any session.</span></li>
-    <li><span class="box"></span><span><code>seg_review status</code> for both: no pending photo; drops listed with reasons. Report in <code>analysis/ml40/p3_status.txt</code>.</span></li>
-    <li><span class="box"></span><span><code>dvc add data/ml5_labels/pass18 data/ml5_labels/test1</code>; commit the <code>.dvc</code> files and <code>labels/ml5/{pass18,test1}.*</code>; push to the remote and verify by <a href="agents/dvc.md">dvc.md</a>.</span></li>
+    <li><span class="box done"></span><span><code>python -m coffeecv.seg_review label --session pass18 --proposer xl0_v7r_s123 --redraw xl0_v7r_s123 --carry pass17</code></span></li>
+    <li><span class="box done"></span><span><code>python -m coffeecv.seg_review label --session test1 --splits test --proposer xl0_v7r_s123 --redraw xl0_v7r_s123</code></span></li>
+    <li><span class="box done"></span><span>Stop for the owner: judge every photo of both. Points, fence and brush as on any session.</span></li>
+    <li><span class="box done"></span><span><code>seg_review status</code> for both: no pending photo; drops listed with reasons. Report in <code>analysis/ml40/p3_status.txt</code>.</span></li>
+    <li><span class="box done"></span><span><code>dvc add data/ml5_labels/pass18 data/ml5_labels/test1</code>; commit the <code>.dvc</code> files and <code>labels/ml5/{pass18,test1}.*</code>; push to the remote and verify by <a href="agents/dvc.md">dvc.md</a>.</span></li>
   </ol>
 
   <h2>6. P4 &mdash; The training frame's precision</h2>
@@ -166,7 +166,7 @@
     <li><span class="box done"></span><span><code>TrainSet</code> holds frames made by <code>model_io.sam_resize</code> (serving's resize) at the chosen precision: float16 in memory, converted to float32 per sample; or float32 in one <code>np.memmap</code> under <code>outputs/seg_finetune/&lt;name&gt;/frames.f32</code>, written at the start of the run, keyed in <code>run_fingerprint</code>, deleted with the resume slot. <code>frame_resize_8_bit</code> goes. The pipeline takes float32 in [0, 1]; the encoder's input port takes it as it is.</span></li>
     <li><span class="box done"></span><span>The card records the frame precision. <code>TrainSet</code>'s docstring and the module docstring lose ML-37 D18 (a)'s departure.</span></li>
     <li><span class="box done"></span><span>ADR 0042's departure bullet amended (closed by ML-40 D8); if float32 on disk, ADR 0018 amended: unaugmented frames are stored for the run, augmented ones still never.</span></li>
-    <li><span class="box"></span><span>After P3: P1's <code>augmented/</code> re-made from pass18 on the new path, every training photo included; the README says so.</span></li>
+    <li><span class="box"></span><span>After P3: P1's <code>augmented/</code> re-made from pass18 on the new path, every training photo included; the README says so. <b>Not done: dropped at the owner's word, 2026-12-02 (Activity).</b></span></li>
     <li><span class="box done"></span><span>Checks: a test that a training frame equals <code>sam_resize</code>'s for the same photo (exactly for float32, within float16's rounding for float16); a toy-scale run, two epochs on a few photos with a name ending <code>_toy</code> (<code>CODING_STANDARDS.md</code>, "Proving a change"), its peak RSS under the free RAM with 1.5 GB to spare; a resume after a kill continues as an uninterrupted run would.</span></li>
   </ol>
 
@@ -180,10 +180,10 @@
     otherwise unchanged. A run that never beats epoch 0 (the init's own score on the new validation set) writes the
     init's decoder again, which the report says.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>dvc.yaml</code> stage <code>seg_ml40_refine</code>, <code>foreach</code> <code>xl0_v8_s42</code>, <code>xl0_v8_s123</code>, <code>xl0_v8_s7</code>: <code>python -m coffeecv.seg_finetune train --labels pass18 --seed ${item.seed} --name ${key} --init models/seg/xl0_v7r_s123.pt --lr 2e-5 --threads 8</code>; deps as <code>seg_ml16_refine</code>'s with <code>data/ml5_labels/pass18</code>, <code>labels/ml5/seg_dataset.yaml</code> (P2's check) and <code>coffeecv/model_io.py</code>.</span></li>
-    <li><span class="box"></span><span>Commit, then <code>dvc repro -s seg_ml40_refine@xl0_v8_s42</code>, then 123, then 7, one at a time (each deletes the others' resume slots). About 7&ndash;10 h each.</span></li>
-    <li><span class="box"></span><span>After each: the card's chosen epoch, validation mIoU, <code>neg_select</code> empty share and score from <code>history.json</code>; the model and card committed and pushed to DVC.</span></li>
-    <li><span class="box"></span><span>Checks: every card names <code>--init</code>'s sha256, lr, seed, precision, pipeline and pass18's label-set hash; none of the three in <code>NAMED_SEGMENTERS</code>.</span></li>
+    <li><span class="box done"></span><span><code>dvc.yaml</code> stage <code>seg_ml40_refine</code>, <code>foreach</code> <code>xl0_v8_s42</code>, <code>xl0_v8_s123</code>, <code>xl0_v8_s7</code>: <code>python -m coffeecv.seg_finetune train --labels pass18 --seed ${item.seed} --name ${key} --init models/seg/xl0_v7r_s123.pt --lr 2e-5 --threads 8</code>; deps as <code>seg_ml16_refine</code>'s with <code>data/ml5_labels/pass18</code>, <code>labels/ml5/seg_dataset.yaml</code> (P2's check) and <code>coffeecv/model_io.py</code>.</span></li>
+    <li><span class="box done"></span><span>Commit, then <code>dvc repro -s seg_ml40_refine@xl0_v8_s42</code>, then 123, then 7, one at a time (each deletes the others' resume slots). About 7&ndash;10 h each.</span></li>
+    <li><span class="box done"></span><span>After each: the card's chosen epoch, validation mIoU, <code>neg_select</code> empty share and score from <code>history.json</code>; the model and card committed and pushed to DVC.</span></li>
+    <li><span class="box done"></span><span>Checks: every card names <code>--init</code>'s sha256, lr, seed, precision, pipeline and pass18's label-set hash; none of the three in <code>NAMED_SEGMENTERS</code>.</span></li>
   </ol>
 
   <h2>8. P6 &mdash; Measurement: masks, threshold, classifier check</h2>
@@ -209,7 +209,7 @@
   </div>
   <ol class="tasks">
     <li><span class="box done"></span><span>Stop for the owner: the paired pages judged; then adopt one candidate as <code>xl0_v8</code>, or none (D6: the owner's call). Recorded in the ticket as the next D-number with the owner's words.</span></li>
-    <li><span class="box"></span><span>If none: the ticket's Status says so; P8 is not run; the labels stay for the next segmenter.</span></li>
+    <li><span class="box"></span><span>If none: the ticket's Status says so; P8 is not run; the labels stay for the next segmenter. <b>Not applicable: the owner adopted a candidate (D15).</b></span></li>
   </ol>
 
   <h2>10. P8 &mdash; <code>xl0_v8</code> named, converted, released</h2>
@@ -219,7 +219,7 @@
   </div>
   <ol class="tasks">
     <li><span class="box done"></span><span><code>dvc.yaml</code> stage <code>seg_ml40_adopt</code>: copies the adopted candidate to <code>models/seg/xl0_v8.pt</code> and its card to <code>xl0_v8.json</code> (the card naming the candidate and the decision); <code>xl0_v8</code> added to <code>segment_beans.NAMED_SEGMENTERS</code>.</span></li>
-    <li><span class="box"></span><span><code>params.yaml</code>: <code>seg_decoder: models/seg/xl0_v8.pt</code>, its sha256, <code>seg_min_area_frac</code> (D7), each with its comment line as the earlier versions have.</span></li>
+    <li><span class="box"></span><span><code>params.yaml</code>: <code>seg_decoder: models/seg/xl0_v8.pt</code>, its sha256, <code>seg_min_area_frac</code> (D7), each with its comment line as the earlier versions have. <b>Not done: kept on <code>xl0_v7r_s123</code> at the owner's word, 2026-12-03, since every <code>segcrop</code> stage depends on these and the pool is not re-cropped (D3); serving takes <code>xl0_v8</code> from the card (D14).</b></span></li>
     <li><span class="box done"></span><span>By D14: the card's <code>serving</code> block and <code>infer.config_for_checkpoint</code> applying it, with a test that a card without one serves as today and one with it serves its segmenter and threshold; the <code>litert_export</code> entry's note set to <code>{seg: xl0_v8}</code> and the comment above it.</span></li>
     <li><span class="box done"></span><span><code>dvc repro -s litert_export@dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>: converted in <code>convert/.venv</code>, D7's check against PyTorch on the deploy fixtures (ADR 0020); pushed and verified. The v7r pair's conversion stays in <code>dvc.lock</code>'s history and as the inference host's <code>previous</code> release.</span></li>
     <li><span class="box done"></span><span>Release by <a href="agents/deploy.md">deploy.md</a>, at the owner's word (the deploy stops the live service, ADR 0026): <code>--stage-only</code>, then <code>--compare</code>, then the full deploy, then <code>--verify</code>. An example photo that changes country stops it for the owner.</span></li>
@@ -228,11 +228,11 @@
 
   <h2>11. Verification</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>P1: <code>sam_input</code> byte-identical; every dumped file within 1/131,070 of its frame; nothing in <code>tmp/</code> tracked by git or DVC.</span></li>
-    <li><span class="box"></span><span>P2: a test session prepares only test photos; the fine-tune refuses any test photo; pass17 reads unchanged.</span></li>
-    <li><span class="box"></span><span>P3: both sessions with no pending photo, in DVC and on the remote.</span></li>
-    <li><span class="box"></span><span>P4: the measurement and D8's rule recorded; training frames equal serving's; the toy run and a resume pass.</span></li>
-    <li><span class="box"></span><span>P5: three candidates recorded as stages, pushed.</span></li>
+    <li><span class="box done"></span><span>P1: <code>sam_input</code> byte-identical; every dumped file within 1/131,070 of its frame; nothing in <code>tmp/</code> tracked by git or DVC.</span></li>
+    <li><span class="box done"></span><span>P2: a test session prepares only test photos; the fine-tune refuses any test photo; pass17 reads unchanged.</span></li>
+    <li><span class="box done"></span><span>P3: both sessions with no pending photo, in DVC and on the remote.</span></li>
+    <li><span class="box done"></span><span>P4: the measurement and D8's rule recorded; training frames equal serving's; the toy run and a resume pass.</span></li>
+    <li><span class="box done"></span><span>P5: three candidates recorded as stages, pushed.</span></li>
     <li><span class="box done"></span><span>P6: the pool untouched; the reports per class and over seeds.</span></li>
     <li><span class="box done"></span><span>P8: D7's check passes; <code>--verify</code> passes on the live site.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh</code> green at each phase's last commit.</span></li>
@@ -432,6 +432,18 @@
       <code>seg_ml40_predict</code>'s three items): 870 files pushed; every one of the 914 objects the lock names for
       them (directory listings included) checked present on the remote by <a href="agents/dvc.md">dvc.md</a>. Git pushed
       to <code>main</code> and the branch.</div>
+    <div><div class="when">2026-12-03</div>At the owner's ask, every phase checked against the repo, DVC and the remote.
+      P1: <code>model_io.sam_frame</code> in place, <code>tmp/ml40_seg_input/</code> and <code>tmp/ml40_p1_code/</code>
+      deleted, nothing under <code>tmp/</code> tracked by git. P2: the split tests in <code>test_seg_review.py</code> and
+      <code>test_seg_finetune.py</code>. P3: pass18 (<code>63499b97&hellip;</code>) and test1 (<code>42d1a5a8&hellip;</code>)
+      in DVC, 1,034 and 340 accepted with none pending (<code>p3_status.txt</code>). P4: D8's rule's line in
+      <code>p4_precision.txt</code>, <code>frame_resize_8_bit</code> gone. P5: the three cards name the init's sha256
+      (<code>996bddf8&hellip;</code>), lr 2e-5, float16 and pass18's label set; only <code>xl0_v8</code> is in
+      <code>NAMED_SEGMENTERS</code>. Every object of pass18, test1 and the three candidates' weights, 2,289 in all, present
+      on the remote; P6&ndash;P8's 914 likewise (above). Task boxes of P3 and P5 and Verification's P1&ndash;P5 ticked; the
+      three tasks not done are marked so (P4's re-made folder, P7's "if none", P8's <code>params.yaml</code>).
+      Verification's last line, the suite green at each phase's last commit, is not ticked: the fast tier passed at
+      every push and the full suite at <code>d1ec279</code> (P6), but each phase's own last commit was not re-run.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,
