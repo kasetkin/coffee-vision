@@ -1,5 +1,6 @@
 """coffeecv.lock_check (ML-19 D41, OPS-28): a package that two of the uv locks hold must be held at one version, but for
-the conversion lock's named exceptions, and the repo's own locks agree (D35). Plain unittest on small lock files written here, and on the real locks.
+the conversion lock's named exceptions, and the repo's own locks agree (D35). Plain unittest on small lock files
+written here, and on the real locks.
 
     python -m unittest discover -s tests -p 'test_lock_check.py'
 """
@@ -23,6 +24,17 @@ def lock(*packages: tuple[str, str] | tuple[str, str, str]) -> str:
         src = source[0] if source else '{ registry = "https://pypi.org/simple" }'
         out += ["[[package]]", f'name = "{name}"', f'version = "{version}"', f"source = {src}", ""]
     return "\n".join(out)
+
+
+# Each exception at the version the conversion lock holds it, and at the version the other locks do.
+HELD_BACK = (("torch", "2.13.0"), ("torchvision", "0.28.0"), ("ai-edge-litert", "2.2.0"),
+             ("typing-extensions", "4.12.2"))
+HELD_BACK_ELSEWHERE = (("torch", "2.14.0"), ("torchvision", "0.29.1"), ("ai-edge-litert", "2.3.0"),
+                       ("typing-extensions", "4.15.0"))
+
+
+def without(packages: tuple[tuple[str, str], ...], name: str) -> list[tuple[str, str]]:
+    return [p for p in packages if p[0] != name]
 
 
 class LockCheck(unittest.TestCase):
@@ -88,13 +100,22 @@ class LockCheck(unittest.TestCase):
         self.assertEqual(found, [lk.Mismatch("torch", {"training": ("2.14.0",), "web": ("2.13.0",)})])
 
     def test_an_exception_the_conversion_lock_no_longer_needs_is_named(self):
-        locks = self.read(training=lock(("torch", "2.14.0"), ("torchvision", "0.29.1")),
-                          web=lock(("torch", "2.14.0")),
-                          convert=lock(("torch", "2.14.0"), ("torchvision", "0.28.0")))
+        locks = self.read(training=lock(*HELD_BACK_ELSEWHERE), web=lock(("torch", "2.14.0")),
+                          convert=lock(*without(HELD_BACK, "torch"), ("torch", "2.14.0")))
         self.assertEqual(lk.unneeded(locks, "convert"), ["torch"])
 
-    def test_an_exception_for_a_package_no_other_lock_holds_is_not_named(self):
-        locks = self.read(training=lock(("numpy", "2.5.3")), convert=lock(("torch", "2.13.0")))
+    def test_an_exception_for_a_package_no_other_lock_holds_is_named(self):
+        locks = self.read(training=lock(*without(HELD_BACK_ELSEWHERE, "torch")),
+                          convert=lock(*HELD_BACK))
+        self.assertEqual(lk.unneeded(locks, "convert"), ["torch"])
+
+    def test_an_exception_for_a_package_the_conversion_lock_no_longer_holds_is_named(self):
+        locks = self.read(training=lock(*HELD_BACK_ELSEWHERE),
+                          convert=lock(*without(HELD_BACK, "torch")))
+        self.assertEqual(lk.unneeded(locks, "convert"), ["torch"])
+
+    def test_every_exception_held_at_another_version_elsewhere_is_needed(self):
+        locks = self.read(training=lock(*HELD_BACK_ELSEWHERE), convert=lock(*HELD_BACK))
         self.assertEqual(lk.unneeded(locks, "convert"), [])
 
     def test_the_report_names_the_package_and_each_locks_version(self):
@@ -115,13 +136,13 @@ class LockCheck(unittest.TestCase):
         self.assertIn("numpy", out.getvalue())
 
     def test_main_reads_a_lock_at_convert_uv_lock_as_the_conversion_lock(self):
-        main = self.write("uv.lock", lock(("torch", "2.14.0"), ("pillow", "13.0.0")))
+        main = self.write("uv.lock", lock(*HELD_BACK_ELSEWHERE, ("pillow", "13.0.0")))
         (self.dir / "convert").mkdir()
-        held_back = self.write("convert/uv.lock", lock(("torch", "2.13.0"), ("pillow", "13.0.0")))
+        held_back = self.write("convert/uv.lock", lock(*HELD_BACK, ("pillow", "13.0.0")))
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(lk.main([str(main), str(held_back)]), 0)
-        self.assertIn("2 packages shared by 2 locks", out.getvalue())
-        self.write("convert/uv.lock", lock(("torch", "2.14.0"), ("pillow", "13.0.0")))
+        self.assertIn("5 packages shared by 2 locks", out.getvalue())
+        self.write("convert/uv.lock", lock(*without(HELD_BACK, "torch"), ("torch", "2.14.0"), ("pillow", "13.0.0")))
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(lk.main([str(main), str(held_back)]), 1)
         self.assertIn("torch", out.getvalue())
