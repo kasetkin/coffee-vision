@@ -181,7 +181,7 @@
 
   <h2>6. P4 &mdash; The page</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>b81c361</code>, <code>d546d89</code>, <code>733bd6c</code>; the page driven in headless Chromium through the rendered front site and a relay; full suite green but for the tests that need DVC data, absent from the worktree it ran in</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <p>D4, D16, D26, D27, D19. <code>webapp/static/index.html</code> and <code>coffeecv/timeline_schema.py</code>.</p>
@@ -315,6 +315,19 @@
       page wait; any method but GET is nginx's own 405 (the check service has no HEAD), and the check service gone is
       the offline 503, both readable cross-origin; and <code>--verify</code> takes either exposed-headers list, so a
       release from before OPS-8 still verifies until P6.</div>
+    <div><div class="when">2026-12-03</div>Claude implements P4 (<code>b81c361</code>, <code>d546d89</code>,
+      <code>733bd6c</code>): <code>timeline_schema</code> at version 3 (<code>place_wait_ms</code>, the
+      <code>progress</code> lines kept at each change of stage or photos ahead, the outcome <code>cancelled</code>),
+      read with versions 1 and 2 by <code>coffeecv/timelines.py</code> (step 6p, the progress lines in a photo's
+      facts); the page asking <code>GET /queue</code> before each upload and holding the photo with the full line's
+      note and countdown, a 429 waiting <code>retry_s_max</code> and a lost race's 503 going back to waiting after its
+      <code>Retry-After</code>; D27's lines counted down to "any moment now"; Cancel from the pick to the answer.
+      Driven in headless Chromium with <code>places</code> 1, behind the rendered front site: two tabs, a full queue,
+      Cancel while held in the browser, queued and classifying; and behind a relay that stages a lost race and a 429,
+      including Cancel during the wait after a lost race. Every timeline was accepted. Three things beside the plan:
+      the page sends its last 8 attempts, since each lost race is one; a <code>GET /queue</code> that cannot answer
+      lets the upload go, so the upload's own answer says what is wrong; and Cancel while classifying is logged by the
+      check service as <code>cut</code>, not <code>left_queue</code>, the photo having left the queue.</div>
     <div><div class="when">2026-12-03</div>Claude implements P5 (<code>58bfbac</code>, <code>7bac465</code>,
       <code>40195d5</code>, <code>a2fb0e2</code>): <code>openapi.json</code> gains the <code>ProgressPart</code>, the
       busy 503's <code>Retry-After</code> and <code>GET /queue</code> with its 405, 429 and 503; <code>llms.txt</code>
