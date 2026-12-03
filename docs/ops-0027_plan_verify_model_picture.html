@@ -195,7 +195,8 @@
       What the deploy prints, indented as verify's notes: both hosts' size, sha256 and peak MB, then "largest
       difference N, S samples differ in T of 47,000-odd tiles (8-bit levels, bar 1)", a "the hashes differ in T tiles:
       those fetched from both" line before round two, and a <code>FAIL: model picture: ...</code> line on a failure.
-      <strong>An implementation choice for the owner to confirm</strong>, not a decision of the ticket:
+      <strong>An implementation choice for the owner to confirm</strong>, not a decision of the ticket (confirmed
+      2026-12-03: the ticket's <a href="ops-0027_ticket_verify_model_picture.html">D11</a>):
       <code>MAX_TILES = 2000</code> in <code>model_picture.py</code>. More differing tiles than that fail as "too many
       differing tiles", unfetched, in place of a 48 MB line per host over the ~0.3 MB/s link; 2,000 tiles are 1.5 MB of
       samples per host (about 5 s), over four times P8's 431 differing pixels, and a difference that wide is no
@@ -227,6 +228,26 @@ DEPLOY FAILED: the front's and the host's model pictures of the smoke photo diff
       the deploy going on to its smoke). <code>docs/agents/deploy.md</code>'s "Deployed" paragraph names the check,
       its bar and where it runs. <code>docs/inference_path.html</code> names none of the deploy's checks, so it is
       unchanged. Next: P4, the owner's.</div>
+    <div><div class="when">2026-12-03</div>Code review of <code>ops-27-impl</code> (standards and spec), fixed on
+      <code>ops-27-review-fixes</code>. Spec: D6's skip tested <code>coffeecv.canonical.load_canonical</code>, which
+      exists since ML-19 P3, so a release from before ML-37 would have been read back with its old
+      <code>load_canonical</code>, not skipped; now the skip is a release without <code>coffeecv/readback.py</code>
+      (or without <code>coffeecv</code>), found with <code>importlib.util.find_spec</code> before that release's
+      <code>coffeecv.canonical</code> is imported, so one whose canonical cannot be imported is a skip too; a release
+      with <code>readback.py</code> that fails is a failure (D9). A release with no <code>.venv</code> stays a failure
+      (the callout's third finding, above, says why); tests on stubs with <code>load_canonical</code> and no
+      <code>readback</code>, and one for a front release with no venv. Standards: <code>MAX_TILES</code> names what
+      its evidence lacks and takes an override, <code>--max-tiles</code> on <code>differing</code> and
+      <code>compare</code>, from the deploy's <code>DEPLOY_MODEL_PICTURE_MAX_TILES</code> (its header and
+      <code>docs/agents/deploy.md</code>); the owner's answer is the ticket's D11. <code>check_model_picture</code>
+      maps each side to its label, root and runner in one place, and sends files through one <code>send</code>;
+      <code>model_picture.py</code>'s wire format is <code>encode_line</code>/<code>decode_line</code>, its outcome a
+      <code>Verdict</code>, <code>compare</code> takes the front and the host by name, and <code>tiles</code> reads
+      its ids from a file only (the stdin <code>-</code> and <code>--labels</code>, unused, are gone; <code>--tile</code>
+      stays); <code>canonical_fixtures.py</code> writes the front's smoke photo through one helper; the deploy's
+      <code>--help</code> prints its whole header comment, not a line range; "1 tile", not "1 tiles". The
+      descriptions stay dicts, as their JSON line is. What runs on the hosts is unchanged beyond names and
+      structure.</div>
   </div>
 
   <footer>Related: <a href="ops-0027_ticket_verify_model_picture.html">OPS-27 ticket</a>,
