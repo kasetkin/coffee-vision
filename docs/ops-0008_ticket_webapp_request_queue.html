@@ -132,10 +132,22 @@
   </ul>
   <p><b>Owner questions</b>: Q-a and Q-c are answered by D1, Q-b by D3, Q-d by D4, Q-e by D5. Left:</p>
   <ul>
-    <li><b>To check, not to decide:</b> whether the proxy's <code>/tmp</code> is tmpfs, which decides where uploads
-      are spooled. Also how fast a visitor's close reaches the check service through the stream (SNI) hop; a curl
-      that disconnects mid-wait will measure it. The request log's rate of 503s and of overlapping requests, one of
-      §3's questions, has not been read yet.</li>
+    <li><b>To check, not to decide:</b> how fast a visitor's close reaches the check service through the stream
+      (SNI) hop, on which D11 rests; a curl that disconnects once the preview is in will measure it, as the first
+      check after the queue is deployed. The request log's rate of 503s and of overlapping requests, one of §3's
+      questions, has not been read yet.</li>
+    <li><b>Checked 2026-12-03, the front's disk and memory</b> (<code>findmnt</code>, <code>df</code>,
+      <code>systemctl show</code> and <code>/proc/meminfo</code> on the proxy as the deploy user, read-only):
+      <code>/tmp</code> is <b>not tmpfs</b>. It, <code>/var/cache</code> and nginx's <code>/var/lib/nginx</code> are
+      all on the root disk (ext4, 20 G, 3.7 G free, mounted with user quotas). The check service's unit already has
+      <code>PrivateTmp=yes</code>, so uploads waiting for the canonicalizer (D7) are spooled to its own
+      <code>/tmp</code>, on disk and outside its <code>MemoryMax</code>, with no unit change and no root step. At
+      worst 10 &times; 40 MB, about 800 MB at the peak with nginx's own copy of each body, within the free space.
+      Whether a quota applies to the service's user was not checked (it may need root). <b>Memory is tighter than
+      §2 assumes:</b> <code>MemAvailable</code> was 106 MB of 958 MB (OPS-15 measured 158 MB; §2 budgets about
+      200 MB), with 149 MB of shared memory held outside this service. The queue's own photos are at most about
+      50 MB, but the canonicalization's ~470 MB peak under <code>MemoryMax=600M</code> is to be reviewed from the
+      log's <code>peak_mb</code> and <code>swap_mb</code> when the ticket is written.</li>
   </ul>
 
   <h2>5. Decisions</h2>
@@ -312,6 +324,11 @@
       a visitor who left found by their connection's end of file; <code>GET /queue</code> and automatic sending when
       the queue is full; every limit and timeout in <code>webapp/serving.toml</code>; ADRs 0044 and 0045 to come.
       <b>Queue</b> and <b>photos ahead</b> added to <code>GLOSSARY.md</code>. Not written, not planned.</div>
+    <div><div class="when">2026-12-03</div>Checked on the front (§4): <code>/tmp</code> is on the root disk, not
+      tmpfs, and the check service's unit already has <code>PrivateTmp=yes</code>, so waiting uploads are spooled
+      there with no unit change; the proxy's free memory (106 MB) is below §2's budget and is reviewed when the
+      ticket is written. The close's timing through the stream hop stays to be measured. Not written, not
+      planned.</div>
   </div>
 
   <footer>Related: <a href="ops-0015_ticket_front_and_inference_host.html">OPS-15</a> (D4, D10, D11, D15), <a
