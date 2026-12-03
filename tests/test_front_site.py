@@ -229,9 +229,10 @@ http {{
         return resp.status, json.loads(resp.read())
 
     def assert_cross_origin(self, resp):
-        """A cross-origin caller can read this answer and its X-Request-Id (OPS-19 D1, D4), each header sent once."""
+        """A cross-origin caller can read this answer, its X-Request-Id (OPS-19 D1, D4) and a full queue's Retry-After
+        (OPS-8 D12), each header sent once."""
         self.assertEqual(resp.headers.get_all("Access-Control-Allow-Origin"), ["*"])
-        self.assertEqual(resp.headers.get_all("Access-Control-Expose-Headers"), ["X-Request-Id"])
+        self.assertEqual(resp.headers.get_all("Access-Control-Expose-Headers"), ["X-Request-Id, Retry-After"])
 
     @contextlib.contextmanager
     def uploads_in_progress(self):
@@ -355,10 +356,12 @@ class FrontSite(FrontRig):
 
     def test_a_full_queue_is_the_check_services_503_with_retry_after(self):   # OPS-8 D12
         with full_queue(self.check):
-            resp = self.visit("POST", "/analyze", form("beans.jpg", JPEG))
+            retry_s = self.check.RequestHandlerClass.queue.status()["retry_s"]
+            resp = self.visit("POST", "/analyze", form("beans.jpg", JPEG), {"Origin": ELSEWHERE})
             payload = json.loads(resp.read())
         self.assertEqual((resp.status, payload), (503, {"error": check_service.MESSAGES["busy"]}))
-        self.assertTrue((resp.getheader("Retry-After") or "").isdigit())
+        self.assertEqual(resp.headers.get_all("Retry-After"), [str(retry_s)])   # relayed as the check service sent it
+        self.assert_cross_origin(resp)   # and readable by a script on another site
         self.assertEqual(FakeInferenceHost.seen, [])
 
     def test_nginxs_gate_is_a_backstop_at_the_places_and_two(self):   # OPS-8 D12, R2

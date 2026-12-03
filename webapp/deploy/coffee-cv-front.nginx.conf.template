@@ -130,11 +130,12 @@ server {
         proxy_buffer_size 1m;
         proxy_buffers 4 1m;
 
-        # Readable from a page on any origin, X-Request-Id included (ticket OPS-19 D1, D4; ADR 0035): no key, no
+        # Readable from a page on any origin, X-Request-Id included (ticket OPS-19 D1, D4; ADR 0035), and a full queue's
+        # Retry-After, which the check service sends with its 503 and this nginx relays as it is (OPS-8 D12): no key, no
         # cookie, so `*`. `always`, or nginx adds them to 2xx and 3xx answers alone, and a script would see a refusal as
-        # an opaque network error.
+        # an opaque network error. Every location that answers /analyze exposes the same two, so a caller reads one list.
         add_header Access-Control-Allow-Origin "*" always;
-        add_header Access-Control-Expose-Headers "X-Request-Id" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
         # Only these: one the check service or the app ever sent would reach the browser twice, which it rejects (D1).
         proxy_hide_header Access-Control-Allow-Origin;
         proxy_hide_header Access-Control-Allow-Credentials;
@@ -143,7 +144,8 @@ server {
         proxy_hide_header Access-Control-Allow-Headers;
         proxy_hide_header Access-Control-Max-Age;
 
-        # The front's own refusals, as JSON like the app's (the page and llms.txt read the error).
+        # The front's own refusals, as JSON like the app's (the page and llms.txt read the error). @busy is this
+        # nginx's own 503, at the gate above, without Retry-After (OPS-8 R2); the page treats it as a lost race.
         error_page 413 = @too_large;
         error_page 503 = @busy;
         # The check service stopped (a deploy, D14) or gone: the classifier is offline, as the check service says
@@ -175,7 +177,7 @@ server {
     location @too_large {
         default_type application/json;
         add_header Access-Control-Allow-Origin "*" always;
-        add_header Access-Control-Expose-Headers "X-Request-Id" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
         add_header X-Request-Id $request_id always;
         return 413 '{"error": "this photo is over the $FRONT_MAX_UPLOAD_MB MB limit"}';
     }
@@ -183,7 +185,7 @@ server {
     location @busy {
         default_type application/json;
         add_header Access-Control-Allow-Origin "*" always;
-        add_header Access-Control-Expose-Headers "X-Request-Id" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
         add_header X-Request-Id $request_id always;
         return 503 '{"error": "the classifier is busy with another photo"}';
     }
@@ -191,7 +193,7 @@ server {
     location @offline {
         default_type application/json;
         add_header Access-Control-Allow-Origin "*" always;
-        add_header Access-Control-Expose-Headers "X-Request-Id" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
         add_header X-Request-Id $request_id always;
         return 503 '{"error": "the classifier is offline"}';
     }
