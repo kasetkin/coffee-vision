@@ -58,6 +58,7 @@ def _git_show(commit: str, path: str) -> bytes | None:
 
 def _rows(fixtures: Path):
     """(role, path, its bytes) for each fixture, each checked against its sha256."""
+    Image.MAX_IMAGE_PIXELS = DATASET_MAX_PIXELS   # the owner's own photos, as the dataset tools read them
     for line in fixtures.read_text().splitlines():
         if not line.strip() or line.startswith("#"):
             continue
@@ -68,21 +69,24 @@ def _rows(fixtures: Path):
         yield role, path, data
 
 
+def _front_smoke(out: Path, path: str, data: bytes) -> Path:
+    """OUT_DIR/front/<basename>.jxl, the smoke photo as the front sends it; returns its path."""
+    target = out / FRONT_DIR / f"{Path(path).name}.jxl"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(as_the_front_sends(data, Path(path).name))
+    return target
+
+
 def write_front_smoke(fixtures: Path, out: Path) -> Path:
     """OUT_DIR/front/<smoke>.jxl alone (OPS-27 D4); returns its path."""
-    Image.MAX_IMAGE_PIXELS = DATASET_MAX_PIXELS
     for role, path, data in _rows(fixtures):
         if role == "smoke":
-            target = out / FRONT_DIR / f"{Path(path).name}.jxl"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(as_the_front_sends(data, Path(path).name))
-            return target
+            return _front_smoke(out, path, data)
     raise SystemExit(f"canonical_fixtures: no smoke photo in {fixtures}")
 
 
 def write(fixtures: Path, out: Path, examples_from: str | None = None) -> int:
     """Writes OUT_DIR's files (above); returns how many fixtures."""
-    Image.MAX_IMAGE_PIXELS = DATASET_MAX_PIXELS   # the owner's own photos, as the dataset tools read them
     front = out / FRONT_DIR
     front.mkdir(parents=True, exist_ok=True)
     lines = []
@@ -92,7 +96,7 @@ def write(fixtures: Path, out: Path, examples_from: str | None = None) -> int:
         target.write_bytes(canonical.canonicalize(data, Path(path).name))   # every run: never a stale one
         lines.append(f"{role} {hashlib.sha256(target.read_bytes()).hexdigest()} {name}")
         if role == "smoke":
-            (front / name).write_bytes(as_the_front_sends(data, Path(path).name))
+            _front_smoke(out, path, data)
     (out / CANONICAL_LIST).write_text("\n".join(lines) + "\n")
     if examples_from is not None:
         examples = front / EXAMPLES_DIR

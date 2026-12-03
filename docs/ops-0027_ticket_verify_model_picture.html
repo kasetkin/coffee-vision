@@ -12,7 +12,7 @@
     and into a full deploy before anything stops (D3). Decided and planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; D1&ndash;D10 decided and <a href="ops-0027_plan_verify_model_picture.html">planned</a> 2026-12-03; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; D1&ndash;D11 decided and <a href="ops-0027_plan_verify_model_picture.html">planned</a> 2026-12-03; not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Deploy: a release check</span></div>
@@ -163,6 +163,14 @@
           until the check service holds no photo (c) only after the stop or the flip</td>
         <td>(a), 2026-12-03, the owner (as D9). The by-hand run did more (a full canonicalization) without trouble;
           the peak makes R1 measured; (b) would lean on the gate's state.</td></tr>
+      <tr><td class="id">D11</td><td>The most differing tiles round two fetches before it fails unfetched (D5, D7),
+          the plan's P2 <code>MAX_TILES</code>?</td>
+        <td>(a) 2,000 tiles of 16 px: 1.5 MB of samples per host, about 5 s over the ~0.3 MB/s link (OPS-29) (b) more,
+          up to every tile: 48 MB per host at 12 MP</td>
+        <td>(a), 2026-12-03, the owner: "MAX_TILES 2000 is fine, keep it. You can even make it 5000." Kept at 2,000.
+          Its evidence is one release's by-hand numbers (ML-37 P8: front and host 431 pixels apart on the smoke photo,
+          so at most 431 tiles), no other photo, CPU or libjxl; <code>DEPLOY_MODEL_PICTURE_MAX_TILES</code> overrides it
+          for a deploy.</td></tr>
     </tbody>
   </table></div>
 
@@ -196,6 +204,10 @@
       pictures, cross the links (D5). R1 measured at every release (D10). No new term or ADR. Triage
       <code>ready-for-agent</code>; the <a href="ops-0027_plan_verify_model_picture.html">plan</a> written. Not
       implemented.</div>
+    <div><div class="when">2026-12-03</div>The owner confirms P2's <code>MAX_TILES</code> of 2,000 ("MAX_TILES 2000
+      is fine, keep it. You can even make it 5000."): D11. Code review of <code>ops-27-impl</code>: D6's skip now
+      means a release without <code>coffeecv.readback</code> (it tested <code>load_canonical</code>, which predates
+      ML-37); the plan's Activity has the review's findings and fixes.</div>
   </div>
 
   <footer>Plan: <a href="ops-0027_plan_verify_model_picture.html">OPS-27's plan</a>. Related: <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a> (D15, D22, P8),

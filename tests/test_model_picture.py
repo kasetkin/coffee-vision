@@ -5,7 +5,7 @@ unittest.
     python -m unittest tests.test_model_picture -v
 
 The comparison runs on pictures made here (numpy arrays standing for a host's read-back); the script itself runs once
-on a JPEG XL canonicalized here, through its own output format, and once on a coffeecv stub without load_canonical,
+on a JPEG XL canonicalized here, through its own output format, and once on a coffeecv stub without coffeecv.readback,
 a release from before ML-37 (D6).
 """
 from __future__ import annotations
@@ -43,7 +43,7 @@ class Comparison(unittest.TestCase):
         result = mp.compare(a, b)
         self.assertEqual((result.largest, result.samples, result.failures), (0, 0, []))
 
-    def _off_by(self, step: int) -> mp.Result:
+    def _off_by(self, step: int) -> mp.Verdict:
         """The front's picture and the host's with one sample of the bottom-right edge tile (8 x 4 px) off by `step`,
         through both rounds."""
         front, host = picture(), picture()
@@ -72,8 +72,19 @@ class Comparison(unittest.TestCase):
         self.assertEqual(len(result.failures), 1)
         self.assertIn("51 x 40", result.failures[0])
 
+    def test_more_differing_tiles_than_the_limit_fail_unfetched(self):
+        """Every one of the 12 tiles of 40 x 52 differs: over a limit of 11, a failure with the count; at 12, fetched."""
+        front, host = picture(), picture() ^ 1
+        a, b = mp.describe(front), mp.describe(host)
+        result = mp.compare(a, b, max_tiles=11)
+        self.assertEqual(result.failures, ["too many differing tiles: 12, over the 11 fetched at most (MAX_TILES)"])
+        ids = mp.differing_tiles(a, b, max_tiles=12)
+        self.assertEqual(len(ids), 12)
+        result = mp.compare(a, b, mp.tiles(front, ids), mp.tiles(host, ids), max_tiles=12)
+        self.assertEqual((result.largest, result.samples, result.failures), (1, 40 * 52 * 3, []))
+
     def test_one_release_without_the_read_back_is_a_check_that_cannot_run(self):
-        skip = {"skip": "no coffeecv.canonical.load_canonical"}
+        skip = {"skip": "no coffeecv.readback"}
         self.assertIsNotNone(mp.compare(skip, skip).skipped)
         result = mp.compare(mp.describe(picture()), skip)
         self.assertIsNone(result.skipped)
@@ -81,9 +92,9 @@ class Comparison(unittest.TestCase):
         self.assertIn("host", result.failures[0])
 
 
-def run(*args: str, pythonpath: Path = REPO, stdin: str | None = None) -> subprocess.CompletedProcess:
+def run(*args: str, pythonpath: Path = REPO) -> subprocess.CompletedProcess:
     """The script as the deploy runs it on a host: its own file, the release's root on PYTHONPATH (D6)."""
-    return subprocess.run([sys.executable, "-B", str(SCRIPT), *args], input=stdin, capture_output=True, text=True,
+    return subprocess.run([sys.executable, "-B", str(SCRIPT), *args], capture_output=True, text=True,
                           env={**os.environ, "PYTHONPATH": str(pythonpath)})
 
 
@@ -92,21 +103,36 @@ class Script(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp)
 
-    def test_a_release_without_load_canonical_is_skipped_with_a_note(self):
+    def release(self, canonical_py: str) -> Path:
+        """A release's coffeecv without ML-37's read-back (no coffeecv/readback.py), its canonical.py as given."""
         release = self.tmp / "release"
         (release / "coffeecv").mkdir(parents=True)
         (release / "coffeecv" / "__init__.py").write_text("")
-        (release / "coffeecv" / "canonical.py").write_text("def canonicalize(data, name):\n    return data\n")
+        (release / "coffeecv" / "canonical.py").write_text(canonical_py)
+        return release
+
+    def test_a_release_without_the_read_back_is_skipped_with_a_note(self):
+        """Before ML-37 a release has load_canonical (since ML-19) but no coffeecv.readback: skipped, its
+        load_canonical not called (D6)."""
+        release = self.release("def load_canonical(data):\n    raise RuntimeError('called')\n")
         photo = self.tmp / "smoke.jxl"
         photo.write_bytes(b"not read")
         r = run("describe", str(photo), pythonpath=release)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("load_canonical", mp.read_line(r.stdout, "PICTURE")["skip"])
+        self.assertIn("no coffeecv.readback", mp.decode_line(r.stdout, "PICTURE")["skip"])
         for desc in ("front", "host"):
             (self.tmp / f"{desc}.desc").write_text(r.stdout)
         r = run("compare", str(self.tmp / "front.desc"), str(self.tmp / "host.desc"))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("skipped", r.stdout)
+
+    def test_a_release_without_the_read_back_whose_canonical_cannot_be_imported_is_skipped(self):
+        release = self.release("import a_module_this_host_lacks\n")
+        photo = self.tmp / "smoke.jxl"
+        photo.write_bytes(b"not read")
+        r = run("describe", str(photo), pythonpath=release)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("no coffeecv.readback", mp.decode_line(r.stdout, "PICTURE")["skip"])
 
     @real_data   # no real photo, but five runs of the script, ~2 s
     def test_a_description_and_its_tiles_round_trip_through_the_scripts_output(self):
@@ -120,7 +146,7 @@ class Script(unittest.TestCase):
         photo.write_bytes(canonical.canonicalize_with(buf.getvalue(), "smoke.png", canonical.FRONT_SETTINGS).canonical)
         r = run("describe", str(photo))
         self.assertEqual(r.returncode, 0, r.stderr)
-        front = mp.read_line(r.stdout, "PICTURE")
+        front = mp.decode_line(r.stdout, "PICTURE")
         self.assertEqual((front["width"], front["height"], len(front["tiles"])), (52, 40, 12 * 8))
         self.assertGreater(front["peak_mb"], 0)
         (self.tmp / "front.picture").write_text(r.stdout)
@@ -131,15 +157,15 @@ class Script(unittest.TestCase):
 
         host = canonical.load_canonical(photo.read_bytes()).copy()
         host[5, 20, 0] = host[5, 20, 0] + 1 if host[5, 20, 0] < 255 else 254
-        (self.tmp / "host.picture").write_text(mp.line("PICTURE", {**mp.describe(host), "peak_mb": 1}) + "\n")
+        (self.tmp / "host.picture").write_text(mp.encode_line("PICTURE", {**mp.describe(host), "peak_mb": 1}) + "\n")
         r = run("differing", str(self.tmp / "front.picture"), str(self.tmp / "host.picture"))
         self.assertEqual((r.returncode, r.stdout), (0, "1\n"), r.stderr)
-        ids = r.stdout
+        (self.tmp / "ids").write_text(r.stdout)
 
-        r = run("tiles", str(photo), "-", stdin=ids)
+        r = run("tiles", str(photo), str(self.tmp / "ids"))
         self.assertEqual(r.returncode, 0, r.stderr)
         (self.tmp / "front.tiles").write_text(r.stdout)
-        (self.tmp / "host.tiles").write_text(mp.line("TILES", mp.tiles(host, [1])) + "\n")
+        (self.tmp / "host.tiles").write_text(mp.encode_line("TILES", mp.tiles(host, [1])) + "\n")
         r = run("compare", str(self.tmp / "front.picture"), str(self.tmp / "host.picture"),
                 "--tiles", str(self.tmp / "front.tiles"), str(self.tmp / "host.tiles"))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

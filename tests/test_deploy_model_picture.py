@@ -81,24 +81,29 @@ class CheckModelPicture(unittest.TestCase):
         np.save(buf, pic)
         self.photo.write_bytes(buf.getvalue())
 
-    def release(self, root: Path, release_id: str, read_back: str | None = "", current: bool = True) -> None:
+    def release(self, root: Path, release_id: str, read_back: str | None = "", current: bool = True,
+                venv: bool = True) -> None:
         """A release on a host: its venv's python (this interpreter) and a coffeecv whose load_canonical runs `edit`
-        on the picture, or, with read_back None, none (a release from before ML-37, D6)."""
+        on the picture, beside a coffeecv/readback.py; with read_back None, no readback.py and a load_canonical that
+        must not be called (a release from before ML-37, which has ML-19's load_canonical, D6)."""
         r = root / "releases" / release_id
         (r / "coffeecv").mkdir(parents=True)
         (r / "coffeecv" / "__init__.py").write_text("")
         (r / "coffeecv" / "canonical.py").write_text(
-            "def canonicalize(data, name):\n    return data\n" if read_back is None
-            else READ_BACK.format(edit="    " + (read_back or "pass")))
-        (r / ".venv" / "bin").mkdir(parents=True)
-        python = r / ".venv" / "bin" / "python"
-        python.write_text(f'#!/usr/bin/env bash\nexec {sys.executable} "$@"\n')
-        python.chmod(0o755)
+            "def load_canonical(data):\n    raise RuntimeError('a release before ML-37 read back')\n"
+            if read_back is None else READ_BACK.format(edit="    " + (read_back or "pass")))
+        if read_back is not None:
+            (r / "coffeecv" / "readback.py").write_text("")
+        if venv:
+            (r / ".venv" / "bin").mkdir(parents=True)
+            python = r / ".venv" / "bin" / "python"
+            python.write_text(f'#!/usr/bin/env bash\nexec {sys.executable} "$@"\n')
+            python.chmod(0o755)
         if current:
             (root / "current").symlink_to(r)
 
-    def check(self, release: str = "current") -> subprocess.CompletedProcess:
-        env = {**os.environ, "HOST": "local", "FRONT_HOST": "local", "APP_ROOT": str(self.vm_root),
+    def check(self, release: str = "current", **extra_env: str) -> subprocess.CompletedProcess:
+        env = {**os.environ, **extra_env, "HOST": "local", "FRONT_HOST": "local", "APP_ROOT": str(self.vm_root),
                "FRONT_APP_ROOT": str(self.fe_root), "APP_USER": "test", "FRONT_USER": "test",
                "STUB_PATH": str(self.stubs), "LOCAL_PY": sys.executable, "DEPLOY_SCRATCH": str(self.tmp / "scratch")}
         return subprocess.run(["bash", "-c", 'source "$1"; shift; check_model_picture "$@"', "_", str(SCRIPT),
@@ -126,6 +131,7 @@ class CheckModelPicture(unittest.TestCase):
                 self.release(self.fe_root, "staged", current=False)
                 r = self.check("staged")
                 self.assertEqual(r.returncode, rc, r.stdout + r.stderr)
+                self.assertIn("the hashes differ in 1 tile: those fetched from both", r.stdout)
                 self.assertIn(f"largest difference {step}, 1 samples differ in 1 of 12 tiles", r.stdout)
                 self.assertEqual("FAIL" in r.stdout, step == 2, r.stdout)
 
@@ -138,6 +144,17 @@ class CheckModelPicture(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("FAIL: model picture: too many differing tiles: 2009, over the 2000 fetched at most", r.stdout)
         self.assertNotIn("fetched from both", r.stdout)
+
+    def test_the_most_differing_tiles_fetched_is_overridden_by_the_environment(self):
+        """DEPLOY_MODEL_PICTURE_MAX_TILES: every one of the 12 tiles off by 1, over a limit of 11, under one of 12."""
+        self.release(self.vm_root, "r1", "picture += 1")
+        self.release(self.fe_root, "r1")
+        r = self.check(DEPLOY_MODEL_PICTURE_MAX_TILES="11")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("FAIL: model picture: too many differing tiles: 12, over the 11 fetched at most", r.stdout)
+        r = self.check(DEPLOY_MODEL_PICTURE_MAX_TILES="12")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("largest difference 1, 6240 samples differ in 12 of 12 tiles", r.stdout)
 
     def test_a_read_back_that_crashes_on_one_host_is_a_failure(self):
         self.release(self.vm_root, "r1", "raise RuntimeError('libjxl says no')")
@@ -152,7 +169,17 @@ class CheckModelPicture(unittest.TestCase):
         self.release(self.fe_root, "r0", read_back=None)
         r = self.check()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("model picture  skipped: front's release: no coffeecv.canonical.load_canonical", r.stdout)
+        self.assertIn("model picture  skipped: front's release: no coffeecv.readback", r.stdout)
+
+    def test_a_release_without_a_venv_is_a_failure(self):
+        """Every release a rollback can reach has a venv on both hosts (the front's since its first, OPS-15): one
+        without is incomplete, not from before the read-back (D9)."""
+        self.release(self.vm_root, "r1")
+        self.release(self.fe_root, "r1", venv=False)
+        r = self.check()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("FAIL: model picture: the check cannot run: describe on the front failed", r.stdout)
+        self.assertIn("no release venv", r.stdout)
 
     def test_one_release_from_before_the_read_back_is_a_failure(self):
         self.release(self.vm_root, "r1")
@@ -188,7 +215,8 @@ class WhereTheDeployRunsIt(unittest.TestCase):
         r = subprocess.run(["bash", str(SCRIPT), "--help"], capture_output=True, text=True,
                            env={**os.environ, "APP_USER": "test", "FRONT_USER": "test"})
         self.assertIn("model picture", r.stdout)
-        self.assertIn("CHECK_PORT", r.stdout, "the environment's lines still end the help")
+        self.assertIn("DEPLOY_MODEL_PICTURE_MAX_TILES", r.stdout)
+        self.assertTrue(r.stdout.rstrip().endswith("a flip only if it is enabled."), "the whole header comment")
 
 
 if __name__ == "__main__":
