@@ -58,7 +58,7 @@
 
   <h2>3. P1 &mdash; the script and its comparison</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>771243f</code>; 7 tests in <code>tests/test_model_picture.py</code> (the round trip through the script in the full tier, ~2 s); <code>scripts/check.sh</code> green</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p><code>webapp/deploy/model_picture.py</code>, run on a host by the release's <code>.venv/bin/python</code> with
@@ -158,6 +158,21 @@
     <div><div class="when">2026-12-03</div>Claude reads ticket OPS-27 at <code>1659303</code>, grilled with the owner
       to D1&ndash;D10, and writes this plan. Three findings from the code, none needing a decision; no questions
       open. Not implemented.</div>
+    <div><div class="when">2026-12-03</div>P1 done (<code>771243f</code>): <code>webapp/deploy/model_picture.py</code>
+      and its 7 tests. On a host, <code>PYTHONPATH=$REL $REL/.venv/bin/python -B model_picture.py describe X.jxl</code>
+      prints one <code>PICTURE &lt;json&gt;</code> line (size, sha256, an 8-byte BLAKE2b per 16 px tile in base64,
+      <code>peak_mb</code>; or <code>{"skip": ...}</code> and exit 0 on a release without
+      <code>load_canonical</code>); <code>... tiles X.jxl -</code> reads the tile ids on stdin and prints one
+      <code>TILES &lt;json&gt;</code> line. How P2 calls it: round one, <code>describe</code> on both hosts into
+      <code>fe.picture</code> and <code>vm.picture</code>; here, <code>python webapp/deploy/model_picture.py differing
+      fe.picture vm.picture &gt; ids</code> (exit 1 on a size mismatch; empty when the hashes are equal or a side
+      skipped); only if <code>ids</code> is not empty, round two, <code>tiles X.jxl -</code> on both hosts with
+      <code>ids</code> on the SSH's stdin (not argv: a long id list would pass the remote shell's 128 KB argument
+      limit); then <code>model_picture.py compare fe.picture vm.picture [--tiles fe.tiles vm.tiles]</code>, which
+      prints the check's lines (indented two spaces, as <code>release_probe.py</code>'s) and exits 0 on a pass or both
+      sides skipped, 1 on a failure, a check that cannot run included (D9). Measured here on a random 12 MP picture:
+      describe 0.15 s, its line 0.5 MB; the worst case, every tile different, is a 48 MB <code>TILES</code> line per
+      host, which P2 may want to bound.</div>
   </div>
 
   <footer>Related: <a href="ops-0027_ticket_verify_model_picture.html">OPS-27 ticket</a>,
