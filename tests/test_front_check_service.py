@@ -316,12 +316,12 @@ class CheckService(unittest.TestCase):
 
     def test_one_requests_three_lines_through_the_reading_script(self):   # ML-37 D27
         """This service's line, as it writes it, beside the host's and the page's for the same photo (in their own
-        forms: the app's fields, a version-2 timeline the schema takes), read by coffeecv.timelines: an answer, an
+        forms: the app's fields, a timeline at the version the schema takes), read by coffeecv.timelines: an answer, an
         answer with no preview (D23) and a refusal after the preview (D26)."""
         from coffeecv import timelines
 
         def page(rid: str, outcome: str, **times) -> str:
-            t = timeline_schema.check({"v": 2, "request_id": rid, "control": "choose_photo", "outcome": outcome,
+            t = timeline_schema.check({"v": timeline_schema.VERSION, "request_id": rid, "control": "choose_photo", "outcome": outcome,
                                        "total_ms": 30000, "attempts": [{"request_id": rid, "status": 200,
                                                                         "upload_ms": 900}], **times}, set())
             return json.dumps({"ts": "2026-11-26T12:00:30.000+00:00", "kind": "timeline", "request_id": uuid.uuid4().hex,
