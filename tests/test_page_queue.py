@@ -66,7 +66,7 @@ class ThePageShowsTheLine(unittest.TestCase):   # D27
         found = re.search(r"const STAGE_TEXT = \{(.*?)\};", SCRIPT, re.S)
         self.assertIsNotNone(found, "the page has no STAGE_TEXT")
         self.assertEqual(re.findall(r"^\s*([a-z]+):", found[1], re.M),
-                         [photo_queue.QUEUED, photo_queue.CROSSING_STAGE, photo_queue.CLASSIFYING])
+                         [photo_queue.QUEUED, photo_queue.CROSSING, photo_queue.CLASSIFYING])
 
     def test_in_d27s_words(self):
         for words in ("Waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours", "'Sending to the classifier'",

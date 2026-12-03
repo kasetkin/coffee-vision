@@ -136,7 +136,7 @@ class AgentFilesStateTheQueue(unittest.TestCase):
 
     def test_the_progress_part_is_the_queues(self):
         part = OPENAPI["components"]["schemas"]["ProgressPart"]
-        stages = {photo_queue.QUEUED, photo_queue.CROSSING_STAGE, photo_queue.CLASSIFYING}
+        stages = {photo_queue.QUEUED, photo_queue.CROSSING, photo_queue.CLASSIFYING}
         self.assertEqual(set(part["properties"]["stage"]["enum"]), stages)
         self.assertEqual(set(part["required"]), {"part", "stage", "eta_s"})
         self.assertEqual(set(part["properties"]), {"part", "stage", "ahead", "eta_s"})

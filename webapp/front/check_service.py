@@ -88,7 +88,7 @@ from pathlib import Path, PurePath
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # the release's root: coffeecv/
 import photo_queue  # noqa: E402
-from photo_queue import CANONICALIZER, CLOSED, CROSSING, LEFT  # noqa: E402
+from photo_queue import CANONICALIZER_GATE, CLOSED, CROSSING_GATE, LEFT  # noqa: E402
 from upload_check import HEAD_BYTES, refusal  # noqa: E402
 
 from coffeecv import canonical, preview, timeline_schema  # noqa: E402
@@ -514,7 +514,7 @@ class CheckHandler(BaseHTTPRequestHandler):
 
         # The canonicalizer's gate (D7, D13): its wait silent, the stream not open yet, but checked for a visitor gone.
         t = time.monotonic()
-        got = self.queue.wait_for(ticket, CANONICALIZER, lambda view: self.visitor_there(), self.eof_check_s)
+        got = self.queue.wait_for(ticket, CANONICALIZER_GATE, lambda view: self.visitor_there(), self.eof_check_s)
         self.record["canonicalize_wait_ms"] = ms_since(t)
         if got == LEFT:
             return self.left_queue(photo_queue.WAITING_TO_CANONICALIZE)
@@ -555,7 +555,7 @@ class CheckHandler(BaseHTTPRequestHandler):
         try:
             # Queued (D9, D14): progress lines after the preview, on every change and every heartbeat.
             t = time.monotonic()
-            got = self.queue.wait_for(ticket, CROSSING, self.tick_queued, self.eof_check_s)
+            got = self.queue.wait_for(ticket, CROSSING_GATE, self.tick_queued, self.eof_check_s)
             self.record["queue_wait_ms"] = ms_since(t)
             if got == LEFT:
                 return self.left_queue(photo_queue.QUEUED)
@@ -657,7 +657,7 @@ class CheckHandler(BaseHTTPRequestHandler):
             now = time.monotonic()
             if self.relaying or (key == self.progress_key and now - self.progress_at < self.heartbeat_s):
                 return True
-            stages = [photo_queue.CROSSING_STAGE] if self.progress_key is None and stage == photo_queue.CLASSIFYING \
+            stages = [photo_queue.CROSSING] if self.progress_key is None and stage == photo_queue.CLASSIFYING \
                 else []
             lines = [{"part": "progress", "stage": s, **({"ahead": view["ahead"]} if s == photo_queue.QUEUED else {}),
                       "eta_s": view["eta_s"]} for s in [*stages, stage]]
@@ -678,7 +678,7 @@ class CheckHandler(BaseHTTPRequestHandler):
             if self.visitor_there() and self.progress(view):
                 continue
             self.gone_at = view["stage"]
-            if view["stage"] == photo_queue.CROSSING_STAGE and (sock := self.upstream.sock) is not None:
+            if view["stage"] == photo_queue.CROSSING and (sock := self.upstream.sock) is not None:
                 try:
                     sock.shutdown(socket.SHUT_RDWR)
                 except OSError:

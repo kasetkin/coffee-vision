@@ -30,11 +30,11 @@ SEED_TURN_S = 13.6
 # The host's part of a turn, so that a typical photo's seeded turn is the log's 13.6 s: about 12.2 s.
 SEED_HOST_S = SEED_TURN_S - TYPICAL_CANONICAL_BYTES * 8 / SEED_LINK_BITS_S
 
-# The gates, and what wait_for says.
-CANONICALIZER, CROSSING = "canonicalizer", "crossing"
+# The two gates (wait_for's `gate`), and what wait_for says.
+CANONICALIZER_GATE, CROSSING_GATE = "canonicalizer", "crossing"
 TURN, LEFT, CLOSED = "turn", "left", "closed"
 # A ticket's stages, in order; the last three are the progress line's words (D9), the log's left_stage any of them.
-WAITING_TO_CANONICALIZE, CANONICALIZING, QUEUED, CROSSING_STAGE, CLASSIFYING = (
+WAITING_TO_CANONICALIZE, CANONICALIZING, QUEUED, CROSSING, CLASSIFYING = (
     "waiting_to_canonicalize", "canonicalizing", "queued", "crossing", "classifying")
 
 
@@ -85,12 +85,14 @@ class Queue:
         every change, calls tick(view) outside the lock; a tick that returns False means the visitor has left: the
         ticket leaves the queue, LEFT. CLOSED once the queue is stopping (D18), the ticket left in place for close's
         drain."""
+        may_take, take = self._GATES[gate]
         while True:
             with self.cond:
                 if self.closing:
                     return CLOSED
-                if self._may_take(ticket, gate):
-                    self._take(ticket, gate)
+                if may_take(self, ticket):
+                    take(self, ticket)
+                    self._changed()
                     return TURN
                 view, version = self._view(ticket), self.version
             if not tick(view):
@@ -100,19 +102,23 @@ class Queue:
                 if self.version == version and not self.closing:
                     self.cond.wait(every)
 
-    def _may_take(self, ticket: Ticket, gate: str) -> bool:
-        if gate == CANONICALIZER:
-            first = next((t for t in self.line if t.stage == WAITING_TO_CANONICALIZE), None)
-            return self.canonicalizing is None and first is ticket
+    def _may_canonicalize(self, ticket: Ticket) -> bool:
+        first = next((t for t in self.line if t.stage == WAITING_TO_CANONICALIZE), None)
+        return self.canonicalizing is None and first is ticket
+
+    def _start_canonicalizing(self, ticket: Ticket) -> None:
+        self.canonicalizing, ticket.stage = ticket, CANONICALIZING
+
+    def _may_cross(self, ticket: Ticket) -> bool:
         return self.current is None and bool(self.line) and self.line[0] is ticket and ticket.stage == QUEUED
 
-    def _take(self, ticket: Ticket, gate: str) -> None:
-        if gate == CANONICALIZER:
-            self.canonicalizing, ticket.stage = ticket, CANONICALIZING
-        else:
-            self.line.popleft()   # its place freed (D6)
-            self.current, ticket.stage, ticket.turn_started = ticket, CROSSING_STAGE, self.clock()
-        self._changed()
+    def _start_crossing(self, ticket: Ticket) -> None:
+        self.line.popleft()   # its place freed (D6)
+        self.current, ticket.stage, ticket.turn_started = ticket, CROSSING, self.clock()
+
+    # Each gate: whether it is the ticket's turn, and taking it, both under the lock.
+    _GATES = {CANONICALIZER_GATE: (_may_canonicalize, _start_canonicalizing),
+              CROSSING_GATE: (_may_cross, _start_crossing)}
 
     def canonicalized(self, ticket: Ticket, canonical_bytes: int) -> None:
         """Its canonical photo made: it may cross once its turn comes, even while its preview is being made (D13)."""
@@ -221,4 +227,7 @@ class Queue:
     @staticmethod
     def _median(samples: deque, seed: float) -> float:
         return statistics.median(samples) if samples else seed
-__all__ = ["Queue", "Ticket", "CANONICALIZER", "CROSSING", "TURN", "LEFT", "CLOSED", "math"]
+
+
+__all__ = ["Queue", "Ticket", "CANONICALIZER_GATE", "CROSSING_GATE", "TURN", "LEFT", "CLOSED",
+           "WAITING_TO_CANONICALIZE", "CANONICALIZING", "QUEUED", "CROSSING", "CLASSIFYING"]
