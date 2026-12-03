@@ -556,6 +556,21 @@ stages:
         - models/seg/${key}.json:
             cache: false
 
+  # ML-40 P8 (D12, D15): the candidate the owner adopted, under the name it is served by. xl0_v8 is the one name in
+  # NAMED_SEGMENTERS, params.yaml and serving (D5); its card names the candidate and the decision.
+  seg_ml40_adopt:
+    cmd: >-
+      python -m coffeecv.seg_adopt --candidate xl0_v8_s42 --name xl0_v8
+      --decision "ML-40 D15, 2026-12-03, the owner: yes, adopt s42 as xl0_v8"
+    deps:
+      - coffeecv/seg_adopt.py
+      - models/seg/xl0_v8_s42.pt
+      - models/seg/xl0_v8_s42.json
+    outs:
+      - models/seg/xl0_v8.pt
+      - models/seg/xl0_v8.json:
+          cache: false
+
   # ML-13 P5 (R5): XL0-v5's and XL0-v6's masks of every test photo of the grown split (the 44 photos of 2026-10-27 and
   # their pool draw included), for the owner's blind paired review (D4). seg_xl0v5_predict is frozen, the record of
   # ML-12's sessions. XL0-v5's item first, while the owner labels pass8; XL0-v6's joins once it is fine-tuned.
@@ -677,7 +692,9 @@ stages:
   # Each model names the decoder its card was trained with (training_config.seg_decoder), which the export converts:
   # ticket ML-9's candidate is the first on XL0-v4, the XL0-v5 candidate (exp276) the first on XL0-v5, ML-13's
   # (exp279) the first on xl0_v6_s42, ticket ML-16's (exp280, D11) the first on xl0_v7r_s123; ticket ML-27's (exp283,
-  # D6) the same segmenter, its head refitted on ML-25's photos.
+  # D6) the same segmenter, its head refitted on ML-25's photos. Ticket ML-40 (D13, D14): ML-37's (exp293), fitted on
+  # xl0_v7r_s123 (its name's segxl0v7r), serves with xl0_v8 by its card's serving block; its seg is the segmenter
+  # served, so the conversion is xl0_v8's.
   litert_export:
     foreach:
       allrigs_dino3b16_segxl0v3_country_s42: {seg: xl0_v3}
@@ -688,7 +705,7 @@ stages:
       dino3b16_segxl0v7r_country_aug8_s42: {seg: xl0_v7r_s123}
       dino3b16_segxl0v7r_country_aug8_ml27_s42: {seg: xl0_v7r_s123}
       dino3b16_segxl0v7r_country_aug8_ml29gm_s123: {seg: xl0_v7r_s123}
-      dino3b16_segxl0v7r_country_aug8_ml37lin_s123: {seg: xl0_v7r_s123}
+      dino3b16_segxl0v7r_country_aug8_ml37lin_s123: {seg: xl0_v8}
     do:
       cmd: >-
         convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint models/${key}.pt --profile gpu_split

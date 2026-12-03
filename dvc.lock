@@ -6632,3 +6632,28 @@ stages:
       md5: c5a9bafd10dab685070df0a77c0ab1c2.dir
       size: 4513083
       nfiles: 507
+  seg_ml40_adopt:
+    cmd: 'python -m coffeecv.seg_adopt --candidate xl0_v8_s42 --name xl0_v8 --decision
+      "ML-40 D15, 2026-12-03, the owner: yes, adopt s42 as xl0_v8"'
+    deps:
+    - path: coffeecv/seg_adopt.py
+      hash: md5
+      md5: 0a42b56760e9d8471f86d4c940527864
+      size: 2116
+    - path: models/seg/xl0_v8_s42.json
+      hash: md5
+      md5: 0709349f5f5bdc18cdc1c39548232ffd
+      size: 14269
+    - path: models/seg/xl0_v8_s42.pt
+      hash: md5
+      md5: 65125dadd3d493f1972baaf21b2c80ff
+      size: 16272713
+    outs:
+    - path: models/seg/xl0_v8.json
+      hash: md5
+      md5: c00414763f19b898ad3068f9d97cb925
+      size: 14393
+    - path: models/seg/xl0_v8.pt
+      hash: md5
+      md5: 65125dadd3d493f1972baaf21b2c80ff
+      size: 16272713

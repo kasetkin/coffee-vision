@@ -147,6 +147,48 @@ class TestRecordedClassIds(unittest.TestCase):
                     self.assertEqual(Path(cfg.classes_file), card.resolve())
 
 
+class TestServingBlock(unittest.TestCase):
+    """Ticket ML-40 D14: a shipped classifier can serve with another segmenter than the one it was fitted on. The
+    card's `serving` block (segmenter, its sha256, threshold) is applied over `training_config`, which stays the
+    record of how the head was fitted; a card without one serves as before."""
+
+    TRAINED = {"crop_method": "segment", "seg_decoder": "models/seg/old.pt", "seg_decoder_sha256": "a" * 64,
+               "seg_min_area_frac": 0.028521}
+    SERVING = {"seg_decoder": "models/seg/new.pt", "seg_decoder_sha256": "b" * 64, "seg_min_area_frac": 0.01745}
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+
+    def card(self, **extra) -> Path:
+        ckpt = self.tmp / "m.pt"
+        ckpt.with_suffix(".json").write_text(json.dumps({"training_config": self.TRAINED, **extra}))
+        return ckpt
+
+    def test_a_card_without_one_serves_its_training_segmenter(self):
+        cfg, source = config_for_checkpoint(self.card(), None)
+        self.assertEqual((cfg.seg_decoder, cfg.seg_decoder_sha256, cfg.seg_min_area_frac),
+                         ("models/seg/old.pt", "a" * 64, 0.028521))
+        self.assertNotIn("serving", source)
+
+    def test_a_card_with_one_serves_its_segmenter_and_threshold(self):
+        cfg, source = config_for_checkpoint(self.card(serving=self.SERVING), None)
+        self.assertEqual((cfg.seg_decoder, cfg.seg_decoder_sha256, cfg.seg_min_area_frac),
+                         ("models/seg/new.pt", "b" * 64, 0.01745))
+        self.assertIn("serving", source)
+
+    def test_the_block_names_only_the_segmenter(self):
+        for bad in ({"patch_crop_size": 224}, {"seg_decoder": "models/seg/new.pt"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                config_for_checkpoint(self.card(serving=bad), None)
+
+    def test_an_explicit_config_is_not_overridden(self):
+        explicit = self.tmp / "config.json"
+        explicit.write_text(json.dumps(self.TRAINED))
+        cfg, _ = config_for_checkpoint(self.card(serving=self.SERVING), str(explicit))
+        self.assertEqual(cfg.seg_decoder, "models/seg/old.pt")
+
+
 class TestPredictionsProvenance(unittest.TestCase):
     """metrics.write_predictions_csv (ticket ML-3): DVC's confusion template reads true_label, pred_label;
     with meta and probabilities each row also says where the patch came from and what the head gave."""

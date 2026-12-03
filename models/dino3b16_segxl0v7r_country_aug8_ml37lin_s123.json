@@ -403,6 +403,12 @@
   ],
   "classes_sha256": "5d74834537b57b5e854b0a26afba37d70c53f0885277999a701d3ce29b0eda66"
  },
+ "serving": {
+  "seg_decoder": "models/seg/xl0_v8.pt",
+  "seg_decoder_sha256": "c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2",
+  "seg_min_area_frac": 0.01745
+ },
+ "serving_note": "ML-40 D14, D15 (the owner, 2026-12-03): served with xl0_v8 at seg_min_area_frac 0.01745, over training_config, which stays the record of the fit: the head was fitted on xl0_v7r_s123's crops (its name's segxl0v7r). The classifier check on xl0_v8_s42's crops: analysis/ml40/p6_classifier_check.txt.",
  "dino": {
   "experiment": "docs/dinov3_integration_plan.md \u00a79.1: shipping fit of the selected cell; since ticket ML-8 on the one pool, with augmented training patches (ADR 0025)",
   "backbone": "dinov3_vitb16",

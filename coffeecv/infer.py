@@ -218,6 +218,19 @@ def classes_path_for(checkpoint: Path) -> Path:
     return checkpoint.with_suffix(".classes.txt")
 
 
+# Ticket ML-40 D14: what a shipped classifier's card may change about how it serves, over its training_config: the
+# segmenter and its threshold, together. training_config stays the record of how the head was fitted.
+SERVING_KEYS = frozenset({"seg_decoder", "seg_decoder_sha256", "seg_min_area_frac"})
+
+
+def serving_block(block: dict, card: Path) -> dict:
+    """A card's `serving` block, checked: exactly SERVING_KEYS, so a segmenter never serves without its hash and
+    threshold, and nothing else about the fitted model is overridden."""
+    if set(block) != SERVING_KEYS:
+        raise ValueError(f"{card}: the serving block must name exactly {sorted(SERVING_KEYS)}, not {sorted(block)}")
+    return dict(block)
+
+
 def config_for_checkpoint(checkpoint: Path, explicit: str | None) -> tuple[RunConfig, str]:
     """The config that *this checkpoint* was trained with, not whatever params.yaml
     happens to say now.
@@ -244,7 +257,11 @@ def config_for_checkpoint(checkpoint: Path, explicit: str | None) -> tuple[RunCo
         # A shipped model carries its own card, and the card's training_config is
         # the authoritative record of how it was fitted -- the model travels out of
         # this repo, so it cannot depend on a params.yaml it will not have.
-        raw, source = json.load(open(card)).get("training_config", {}), f"{card} (training_config)"
+        # Its `serving` block, if any (ML-40 D14), is the segmenter it serves with now.
+        card_json = json.load(open(card))
+        raw, source = card_json.get("training_config", {}), f"{card} (training_config)"
+        if "serving" in card_json:
+            raw, source = {**raw, **serving_block(card_json["serving"], card)}, f"{source} + serving"
     elif run_cfg.exists():
         raw, source = json.load(open(run_cfg)), str(run_cfg)
     else:
