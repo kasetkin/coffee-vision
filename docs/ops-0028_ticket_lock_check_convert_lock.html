@@ -13,8 +13,10 @@
     planned.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; not planned, not implemented</span></span></div>
-    <div class="field"><span class="k">Triage</span><span class="v mono">bug, needs-triage</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">implemented 2026-12-03 on branch <code>ops-28-convert-lock</code> (<code>f4e5efb</code>,
+      <code>2ce0bee</code>, <code>d727eaf</code>, <code>134985d</code>, <code>9c39e20</code>, <code>5fbc8f2</code>); export
+      rerun byte-identical; waiting for the owner's merge</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">bug, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: a check</span></div>
     <div class="field"><span class="k">Component</span><span class="v"><code>coffeecv/lock_check.py</code>, <code>convert/pyproject.toml</code>, <code>convert/uv.lock</code>, the <code>litert_export</code> stages</span></div>
@@ -54,7 +56,9 @@
       <code>filelock</code>.</li>
     <li>The D7 check (<code>export_litert finish</code>) runs in the training env, not the conversion env, so the
       fixtures it reads are decoded by training's libraries; whether the conversion step decodes any photo, and so
-      whether Pillow's version there reaches a graph, is not known.</li>
+      whether Pillow's version there reaches a graph, was not known. It does not (2026-12-03): the
+      <code>convert</code> step traces each graph on <code>torch.zeros</code> example inputs
+      (<code>litert_forms.prepare</code>) and decodes no photo.</li>
   </ul>
 
   <h2>3. Before and after</h2>
@@ -89,10 +93,14 @@
     <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
     <tbody>
       <tr><td class="id">R1</td><td><strong>Pillow 13 in the conversion env changes a graph.</strong></td>
-        <td>Unknown (§2). Mitigation: rerun the live model's <code>litert_export</code> after the move and compare
-          its files with the committed ones byte for byte; a changed graph stops for the owner.</td></tr>
+        <td>Ruled out by the code (§2): <code>convert</code> decodes no photo. Confirmation, as ML-37 P8 did: rerun the
+          live model's <code>litert_export</code> after the move and compare its files with the committed ones byte for
+          byte; a changed graph stops for the owner.</td></tr>
       <tr><td class="id">R2</td><td><strong>litert-torch refuses a package version the others hold.</strong></td>
-        <td>Its resolver would say so at <code>uv lock</code>; such a package joins D1's exceptions with its reason.</td></tr>
+        <td>Happened (2026-12-03, a trial <code>uv lock</code> on a copy): <code>typing-extensions</code> 4.16.0 is
+          unsatisfiable, since litert-torch 0.9.4 needs <code>ai-edge-litert[model-utils]</code> &lt;2.3.0, which needs
+          <code>xdsl</code> 0.28.0, which needs <code>typing-extensions</code> &lt;4.13. It joins D1's exceptions (D2).
+          pillow 13.0.0, pillow-heif 1.8.0, filelock 4.0.7 and markupsafe 3.0.3 resolve.</td></tr>
     </tbody>
   </table></div>
 
@@ -104,17 +112,35 @@
         <td>(a) every shared package but a named list of exceptions, each with its reason (torch, torchvision,
           ai-edge-litert) (b) only a named list: the photo stack (numpy, imagecodecs, pillow, pillow-heif, rawpy and
           the Pillow plugins)</td>
-        <td>Open. Recommended (a): a package the photo path starts to import is covered without anyone adding it.</td></tr>
+        <td>(a), 2026-12-03: a package the photo path starts to import is covered without anyone adding it, the way
+          imagecodecs and numpy were missed. The exceptions: <code>torch</code>, <code>torchvision</code>,
+          <code>ai-edge-litert</code>, <code>typing-extensions</code>, each held back by litert-torch 0.9.4 (R2).</td></tr>
+      <tr><td class="id">D2</td><td>Where do the exceptions live, and what do they exempt?</td>
+        <td>(a) a <code>{package: reason}</code> dict in <code>coffeecv/lock_check.py</code>, applied only to the
+          conversion lock against the others (b) declared in <code>convert/pyproject.toml</code> and read from there</td>
+        <td>(a), 2026-12-03: one place, standard library only, importable by the test. The three main locks still
+          hold one version of every package they share, the exempt ones included. <code>convert/pyproject.toml</code>'s
+          header points at the dict.</td></tr>
+      <tr><td class="id">D3</td><td>What does <code>lock_check</code> do with an exception the conversion lock no longer
+          needs (the exempt package at the others' version)?</td>
+        <td>(a) fail, naming the exception to drop (b) note and pass (c) ignore</td>
+        <td>(a), 2026-12-03: every exception is a hole in D1's rule, and only a failure closes it.</td></tr>
+      <tr><td class="id">D4</td><td>How does <code>convert/pyproject.toml</code> hold the moved versions?</td>
+        <td>(a) exact pins on the photo-path packages that move (pillow, pillow-heif), the transitive ones (filelock,
+          markupsafe) moved in the lock alone (b) no pins, as training (c) exact pins on all four</td>
+        <td>(a), 2026-12-03: a plain <code>uv lock</code> cannot move what the photo path refuses at import;
+          <code>lock_check</code> holds the transitive ones.</td></tr>
     </tbody>
   </table></div>
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span><code>lock_check</code> reads <code>convert/uv.lock</code> under D1's rule,
-      with a test that a mismatch in it fails.</span></li>
-    <li><span class="box"></span><span><code>convert/pyproject.toml</code> and its lock at the others' versions;
+    <li><span class="box done"></span><span><code>lock_check</code> reads <code>convert/uv.lock</code> under D1's rule,
+      with tests that a mismatch in it fails, that an exempt package passes, and that an exception no longer
+      needed fails (D3).</span></li>
+    <li><span class="box done"></span><span><code>convert/pyproject.toml</code> and its lock at the others' versions;
       <code>convert/.venv</code> synced.</span></li>
-    <li><span class="box"></span><span>The live model's <code>litert_export</code> rerun: graphs and head
+    <li><span class="box done"></span><span>The live model's <code>litert_export</code> rerun: graphs and head
       byte-identical, or the owner told; the other export stages committed on the new lock.</span></li>
   </ul>
 
@@ -128,6 +154,22 @@
   <div class="log">
     <div><div class="when">2026-11-28</div>Ticket written from ML-37 P8's export failure (<code>3861fbd</code>),
       ML-27's (<code>3576b92</code>) and the four locks compared. Decisions open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-03</div>Grilled with the owner: D1-D4 taken; R1 ruled out by the code, R2 met
+      for <code>typing-extensions</code>. Triage <code>ready-for-agent</code>; implemented from the ticket without a
+      plan, on branch <code>ops-28-convert-lock</code>.</div>
+    <div><div class="when">2026-12-03</div>Implemented. <code>lock_check</code> reads four locks, with
+      <code>EXCEPTIONS</code> for torch, torchvision, ai-edge-litert and typing-extensions; an exception that exempts
+      nothing (the conversion lock no longer holds the package, or no other lock holds it at another version) fails
+      (D3, widened at code review). <code>convert/pyproject.toml</code> pins pillow 13.0.0 and pillow-heif 1.8.0; the
+      lock moved those and filelock 4.0.7, markupsafe 3.0.3, nothing else. 45 packages shared by 4 locks, each at one
+      version; 19 tests. Found on the way: the header's sync command, with a relative
+      <code>UV_PROJECT_ENVIRONMENT</code>, synced <code>convert/convert/.venv</code> (uv resolves it against the
+      project) and left <code>convert/.venv</code> as it was; it takes an absolute path now (<code>134985d</code>). The
+      stray <code>convert/convert/.venv</code>, dated 2026-11-12 (ML-27), is left for the owner.
+      <code>convert/.venv</code> synced; <code>litert_export@dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code> rerun:
+      D7 passed on 13 fixtures and every file, <code>check.json</code> included, byte-identical. The other eight
+      stages <code>dvc commit</code>ted: only their <code>convert/uv.lock</code> dependency moved, outputs unchanged,
+      nothing to push.</div>
   </div>
 
   <footer>Related: <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a> (D9, P8),

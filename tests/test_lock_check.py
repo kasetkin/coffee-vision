@@ -1,5 +1,6 @@
-"""coffeecv.lock_check (ML-19 D41): a package that two of the three uv locks hold must be held at one version, and the
-repo's own locks agree (D35). Plain unittest on small lock files written here, and on the real locks.
+"""coffeecv.lock_check (ML-19 D41, OPS-28): a package that two of the uv locks hold must be held at one version, but for
+the conversion lock's named exceptions, and the repo's own locks agree (D35). Plain unittest on small lock files
+written here, and on the real locks.
 
     python -m unittest discover -s tests -p 'test_lock_check.py'
 """
@@ -25,6 +26,17 @@ def lock(*packages: tuple[str, str] | tuple[str, str, str]) -> str:
     return "\n".join(out)
 
 
+# Each exception at the version the conversion lock holds it, and at the version the other locks do.
+HELD_BACK = (("torch", "2.13.0"), ("torchvision", "0.28.0"), ("ai-edge-litert", "2.2.0"),
+             ("typing-extensions", "4.12.2"))
+HELD_BACK_ELSEWHERE = (("torch", "2.14.0"), ("torchvision", "0.29.1"), ("ai-edge-litert", "2.3.0"),
+                       ("typing-extensions", "4.15.0"))
+
+
+def without(packages: tuple[tuple[str, str], ...], name: str) -> list[tuple[str, str]]:
+    return [p for p in packages if p[0] != name]
+
+
 class LockCheck(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
@@ -34,9 +46,11 @@ class LockCheck(unittest.TestCase):
         path.write_text(text)
         return path
 
-    def check(self, **locks: str) -> list[lk.Mismatch]:
-        return lk.mismatches({label: lk.read_versions(self.write(f"{label}.lock", text))
-                              for label, text in locks.items()})
+    def read(self, **locks: str) -> dict[str, dict[str, frozenset[str]]]:
+        return {label: lk.read_versions(self.write(f"{label}.lock", text)) for label, text in locks.items()}
+
+    def check(self, conversion: str | None = None, **locks: str) -> list[lk.Mismatch]:
+        return lk.mismatches(self.read(**locks), conversion)
 
     def test_the_same_versions_pass(self):
         self.assertEqual(self.check(a=lock(("numpy", "2.5.3"), ("pillow", "12.3.0")),
@@ -70,6 +84,40 @@ class LockCheck(unittest.TestCase):
         self.assertEqual(self.check(a=lock(("coffee-cv", "0.1.0", '{ virtual = "." }')),
                                     b=lock(("coffee-cv", "0.2.0", '{ editable = "." }'))), [])
 
+    def test_a_package_the_conversion_lock_holds_at_another_version_fails(self):
+        found = self.check("convert", training=lock(("pillow", "13.0.0")), web=lock(("pillow", "13.0.0")),
+                           convert=lock(("pillow", "12.3.0")))
+        self.assertEqual(found, [lk.Mismatch("pillow", {"training": ("13.0.0",), "web": ("13.0.0",),
+                                                        "convert": ("12.3.0",)})])
+
+    def test_an_exempt_package_may_differ_in_the_conversion_lock(self):
+        self.assertEqual(self.check("convert", training=lock(("torch", "2.14.0")), web=lock(("torch", "2.14.0")),
+                                    convert=lock(("torch", "2.13.0"))), [])
+
+    def test_an_exempt_package_still_holds_one_version_across_the_other_locks(self):
+        found = self.check("convert", training=lock(("torch", "2.14.0")), web=lock(("torch", "2.13.0")),
+                           convert=lock(("torch", "2.13.0")))
+        self.assertEqual(found, [lk.Mismatch("torch", {"training": ("2.14.0",), "web": ("2.13.0",)})])
+
+    def test_an_exception_the_conversion_lock_no_longer_needs_is_named(self):
+        locks = self.read(training=lock(*HELD_BACK_ELSEWHERE), web=lock(("torch", "2.14.0")),
+                          convert=lock(*without(HELD_BACK, "torch"), ("torch", "2.14.0")))
+        self.assertEqual(lk.unneeded(locks, "convert"), ["torch"])
+
+    def test_an_exception_for_a_package_no_other_lock_holds_is_named(self):
+        locks = self.read(training=lock(*without(HELD_BACK_ELSEWHERE, "torch")),
+                          convert=lock(*HELD_BACK))
+        self.assertEqual(lk.unneeded(locks, "convert"), ["torch"])
+
+    def test_an_exception_for_a_package_the_conversion_lock_no_longer_holds_is_named(self):
+        locks = self.read(training=lock(*HELD_BACK_ELSEWHERE),
+                          convert=lock(*without(HELD_BACK, "torch")))
+        self.assertEqual(lk.unneeded(locks, "convert"), ["torch"])
+
+    def test_every_exception_held_at_another_version_elsewhere_is_needed(self):
+        locks = self.read(training=lock(*HELD_BACK_ELSEWHERE), convert=lock(*HELD_BACK))
+        self.assertEqual(lk.unneeded(locks, "convert"), [])
+
     def test_the_report_names_the_package_and_each_locks_version(self):
         text = lk.report([lk.Mismatch("pillow", {"uv.lock": ("12.3.0",), "webapp/uv.lock": ("12.2.0",)})])
         self.assertIn("pillow", text)
@@ -87,16 +135,31 @@ class LockCheck(unittest.TestCase):
             self.assertEqual(lk.main([str(good), str(bad)]), 1)
         self.assertIn("numpy", out.getvalue())
 
+    def test_main_reads_a_lock_at_convert_uv_lock_as_the_conversion_lock(self):
+        main = self.write("uv.lock", lock(*HELD_BACK_ELSEWHERE, ("pillow", "13.0.0")))
+        (self.dir / "convert").mkdir()
+        held_back = self.write("convert/uv.lock", lock(*HELD_BACK, ("pillow", "13.0.0")))
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(lk.main([str(main), str(held_back)]), 0)
+        self.assertIn("5 packages shared by 2 locks", out.getvalue())
+        self.write("convert/uv.lock", lock(*without(HELD_BACK, "torch"), ("torch", "2.14.0"), ("pillow", "13.0.0")))
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(lk.main([str(main), str(held_back)]), 1)
+        self.assertIn("torch", out.getvalue())
+        self.assertIn("EXCEPTIONS", out.getvalue())
+
 
 class RepoLocks(unittest.TestCase):
-    def test_the_three_locks_hold_one_version_of_every_shared_package(self):
-        found = lk.mismatches({p: lk.read_versions(REPO / p) for p in lk.LOCKS})
+    def test_the_four_locks_hold_one_version_of_every_shared_package_but_the_exceptions(self):
+        locks = {p: lk.read_versions(REPO / p) for p in lk.LOCKS}
+        found = lk.mismatches(locks, lk.CONVERSION)
         self.assertEqual(found, [], lk.report(found))
+        self.assertEqual(lk.unneeded(locks, lk.CONVERSION), [])
 
-    def test_the_lists_locks_exist_and_convert_is_not_among_them(self):
+    def test_the_listed_locks_exist_and_the_conversion_lock_is_among_them(self):
         for p in lk.LOCKS:
             self.assertTrue((REPO / p).is_file(), p)
-        self.assertNotIn("convert/uv.lock", lk.LOCKS)
+        self.assertIn(lk.CONVERSION, lk.LOCKS)
 
 
 if __name__ == "__main__":
