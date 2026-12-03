@@ -59,6 +59,10 @@ median_window = 20
 # OPS-15 D11: the inference host's nginx gate, one request at a time for its one gunicorn worker (ADR 0026), behind
 # the front's.
 gate = 1
+# The inference host's nginx refuses a body over this many MiB (its client_max_body_size), and so does
+# webapp/app.py's MAX_UPLOAD_BYTES, a literal there since the app does not read this file (held equal by
+# tests/test_serving_config.py). Only the front's canonical photo crosses, at most about 14 MB (ML-19).
+max_upload_mb = 20
 # OPS-8 D15: the inference host's nginx waits this long between reads from gunicorn ...
 proxy_read_timeout_s = 30
 # ... and gunicorn kills a worker silent for this long (its --timeout); the host never queues.

@@ -22,7 +22,7 @@ SCHEMA: dict[str, dict[str, type]] = {
               "queue_rate_per_s": int, "queue_burst": int},
     "queue": {"places": int, "queued": bool, "heartbeat_s": int, "eof_check_s": int, "retry_s_min": int,
               "retry_s_max": int, "median_window": int},
-    "inference": {"gate": int, "proxy_read_timeout_s": int, "gunicorn_timeout_s": int},
+    "inference": {"gate": int, "max_upload_mb": int, "proxy_read_timeout_s": int, "gunicorn_timeout_s": int},
 }
 
 
@@ -86,6 +86,7 @@ def template_values(config: dict, template: str) -> dict[str, str]:
             "FRONT_QUEUE_RETRY_AFTER": str(config["queue"]["retry_s_max"])},
         "inference-site": {
             "INFERENCE_LIMIT_CONN": str(inference["gate"]),
+            "INFERENCE_CLIENT_MAX_BODY_SIZE": f"{inference['max_upload_mb']}m",
             "INFERENCE_PROXY_READ_TIMEOUT": f"{inference['proxy_read_timeout_s']}s"},
         "inference-unit": {
             "GUNICORN_TIMEOUT": str(inference["gunicorn_timeout_s"])},

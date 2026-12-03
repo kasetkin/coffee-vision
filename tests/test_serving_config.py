@@ -55,7 +55,8 @@ class TheTemplatesRenderFromTheFile(unittest.TestCase):
                            "limit_req_zone $server_name zone=coffee_cv_front_queue:1m rate=10r/s;",
                            "limit_req zone=coffee_cv_front_queue burst=50 nodelay;",
                            'add_header Retry-After "30" always;'],
-            "inference-site": ["limit_conn coffee_cv_inflight 1;", "proxy_read_timeout 30s;"],
+            "inference-site": ["limit_conn coffee_cv_inflight 1;", "client_max_body_size 20m;",
+                               "proxy_read_timeout 30s;"],
             "inference-unit": ["--worker-class sync -b 127.0.0.1:8000 --timeout 30 --no-control-socket"],
         }.items():
             text = rendered(template, DEPLOY_VALUES[template])
@@ -69,7 +70,8 @@ class TheTemplatesRenderFromTheFile(unittest.TestCase):
             "front-site": {("front", "max_upload_mb"), ("front", "form_allowance_kb"),
                            ("front", "proxy_read_timeout_s"), ("front", "send_timeout_s"), ("queue", "places"),
                            ("front", "queue_rate_per_s"), ("front", "queue_burst"), ("queue", "retry_s_max")},
-            "inference-site": {("inference", "gate"), ("inference", "proxy_read_timeout_s")},
+            "inference-site": {("inference", "gate"), ("inference", "max_upload_mb"),
+                               ("inference", "proxy_read_timeout_s")},
             "inference-unit": {("inference", "gunicorn_timeout_s")},
         }
         self.assertEqual(set(DEPLOY_VALUES), set(serving.TEMPLATES))
@@ -99,7 +101,16 @@ class TheFileHoldsTodaysLimits(unittest.TestCase):
 
     def test_the_inference_hosts_site_gets_its_gate_and_read_timeout(self):
         self.assertEqual(serving.template_values(serving.load(), "inference-site"),
-                         {"INFERENCE_LIMIT_CONN": "1", "INFERENCE_PROXY_READ_TIMEOUT": "30s"})
+                         {"INFERENCE_LIMIT_CONN": "1", "INFERENCE_CLIENT_MAX_BODY_SIZE": "20m",
+                          "INFERENCE_PROXY_READ_TIMEOUT": "30s"})
+
+    def test_the_inference_hosts_app_caps_uploads_as_its_nginx_does(self):
+        """webapp/app.py runs on the inference host, whose tree has no serving.toml read at start-up, so its cap is a
+        literal held here to the file's [inference] max_upload_mb, which its nginx's client_max_body_size renders."""
+        app = (REPO / "webapp" / "app.py").read_text()
+        found = re.search(r"^MAX_UPLOAD_BYTES = (\d+) \* 1024 \* 1024\b", app, re.M)
+        self.assertIsNotNone(found, "webapp/app.py has no MAX_UPLOAD_BYTES = <MB> * 1024 * 1024")
+        self.assertEqual(int(found[1]), serving.load()["inference"]["max_upload_mb"])
 
     def test_the_inference_hosts_unit_gets_gunicorns_timeout(self):
         self.assertEqual(serving.template_values(serving.load(), "inference-unit"), {"GUNICORN_TIMEOUT": "30"})
