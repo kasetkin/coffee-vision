@@ -253,7 +253,8 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { #spinner { animation-duration: 2.5s; } }
-  /* What the wait is, under the circle (ticket OPS-15 D16): only while the photo crosses to the classifier. */
+  /* What the wait is, under the circle (ticket OPS-15 D16): while the photo crosses to the classifier, and since OPS-8
+     (D16, D27) while it waits for a place in the browser or in the queue, with a countdown. */
   #progress-note {
     display: none;
     margin-top: 0.5rem;
@@ -261,6 +262,23 @@
     color: var(--muted);
     font-size: 0.9rem;
   }
+  /* Ticket OPS-8 D16, D26: under the note while a photo is in flight, before or after its upload; as light as "Use full
+     photo instead", so it never looks like the main action. */
+  #cancel-btn {
+    display: block;
+    width: fit-content;
+    margin: 0.5rem auto 0;
+    padding: 0.3rem 0.8rem;
+    border-radius: 1rem;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 500;
+    flex: none;
+    min-width: 0;
+  }
+  #cancel-btn[hidden] { display: none; }
   .result-box {
     padding: 0.9rem 1rem;
     border-radius: 0.5rem;
@@ -345,7 +363,9 @@
     <button id="crop-toggle-btn" type="button"></button>
     <div id="crop-note"></div>
     <div id="spinner" role="status" aria-label="Working"></div>
-    <div id="progress-note" aria-live="polite"></div>
+    <!-- Ticket OPS-8 D16, D27: the line's note, and its countdown, which is not read aloud each second. -->
+    <div id="progress-note" aria-live="polite"><span id="progress-text"></span><span id="progress-eta" aria-live="off"></span></div>
+    <button id="cancel-btn" type="button" hidden>Cancel</button>
   </div>
 
   <div id="result"></div>
@@ -379,6 +399,9 @@ const pickInputs = [fileInput, cameraInput, androidPhotoInput, selectFileInput, 
 const pickLabels = [photoLabel, selectFileLabel, cameraLabel];
 const spinner = document.getElementById('spinner');
 const progressNote = document.getElementById('progress-note');
+const progressText = document.getElementById('progress-text');
+const progressEta = document.getElementById('progress-eta');
+const cancelBtn = document.getElementById('cancel-btn');
 const resultEl = document.getElementById('result');
 const examplesEl = document.getElementById('examples');
 const exampleRow = document.getElementById('example-row');
@@ -402,11 +425,25 @@ function truthFor(example) {
 }
 
 const UNREACHABLE = 'Could not reach the server -- check your connection and try again.';
+// The host's busy error line (ML-37 D26): since OPS-8 the page waits for a place instead of showing it for a 503.
 const BUSY = 'The server is busy with another photo -- try again in a few seconds.';
-// Ticket OPS-7 plan Q1 (open; the plan assumes its recommendation): nginx
-// answers 503 at once while another visitor's photo is in flight, so a 503
-// is retried after these waits, the circle spinning, before BUSY shows.
-const BUSY_RETRY_S = [3, 6, 12];
+// The front's queue (ticket OPS-8, ADR 0044). Before each upload the page asks GET /queue (D16); while no place is
+// free it holds the photo, says so with LINE_FULL, and asks again after the answer's retry_s, with some jitter. A 429
+// (D25) waits the upper bound; a 503 on the upload, the check service's full queue or nginx's own gate (R2), is a lost
+// race for the last place and goes back to waiting, after its Retry-After. The bounds are serving.toml's [queue]
+// retry_s_min and retry_s_max (held equal by tests/test_page_queue.py). There is no order among waiting browsers.
+const QUEUE_RETRY_S_MIN = 3, QUEUE_RETRY_S_MAX = 30;
+const QUEUE_JITTER = 0.2;   // each wait is retry_s, 20% either way, so pages that waited together do not ask together
+const LINE_FULL = 'The line is full: your photo will be sent as soon as a place frees up';
+// D27: each progress line's stage in words, then the estimate, counted down between lines (D14), and at 0 ANY_MOMENT.
+// The words are the check service's (webapp/front/photo_queue.py, held equal by the same test). A photo with nothing
+// ahead gets its lines from its turn, crossing or classifying first.
+const STAGE_TEXT = {
+  queued: n => `Waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours`,
+  crossing: () => 'Sending to the classifier',
+  classifying: () => 'Classifying',
+};
+const ANY_MOMENT = 'any moment now';
 // The front's answer while the classifier cannot be reached (ticket OPS-15 D12): a 503 like busy, told apart by its
 // body (webapp/front/check_service.py's OFFLINE, held equal by tests/test_agent_files.py), and not retried: the
 // classifier is down for minutes, not seconds.
@@ -431,14 +468,20 @@ function hide(...elements) {
 // hosts log the rest under the same request ID: the photo's name, format and size and every host's time. The names
 // are coffeecv/timeline_schema.py's (held equal by tests/test_timeline_schema.py), which says what each time measures;
 // all are on performance.now(). A beacon that fails is dropped: the page never waits on it, retries it or shows it.
-const TIMELINE_VERSION = 2;   // ML-37 D25: the preview is the front's, the segmentation the host's
+// OPS-8 D19, D26: version 3 adds the wait for a place, the progress lines and the outcome cancelled.
+const TIMELINE_VERSION = 3;
 const TIMELINE_CONTROLS = ['choose_photo', 'select_file', 'camera', 'example'];
 const TIMELINE_OUTCOMES = ['answered', 'failed', 'refused_on_page', 'refused', 'busy', 'offline', 'unreachable', 'cut',
-                           'abandoned', 'download_failed'];
-const TIMELINE_TIMES = ['pick_ms', 'download_ms', 'size_check_ms', 'to_preview_ms', 'preview_drawn_ms',
+                           'abandoned', 'download_failed', 'cancelled'];
+const TIMELINE_TIMES = ['pick_ms', 'download_ms', 'size_check_ms', 'place_wait_ms', 'to_preview_ms', 'preview_drawn_ms',
                         'to_segmentation_ms', 'segmentation_drawn_ms', 'to_answer_ms', 'answer_shown_ms', 'total_ms'];
 const TIMELINE_ATTEMPT_TIMES = ['connect_ms', 'upload_ms', 'headers_ms', 'wait_ms'];
+const TIMELINE_STAGES = ['queued', 'crossing', 'classifying'];
 const TIMELINE_MAX_MS = 600000;
+const TIMELINE_MAX_ATTEMPTS = 8;
+const TIMELINE_MAX_PROGRESS = 16;
+const TIMELINE_MAX_AHEAD = 100;
+const TIMELINE_MAX_ETA_S = 3600;
 const REQUEST_ID = /^[0-9a-f]{32}$/;   // the front's (OPS-3 D8); anything else is not sent
 // Which control an input is (OPS-17 D7): Choose Photo is one control on every platform, the camera button another.
 const CONTROL_OF_INPUT = new Map([[fileInput, 'choose_photo'], [androidPhotoInput, 'choose_photo'],
@@ -455,8 +498,21 @@ let run = null, lastRun = null;
 function startRun(control, example, t0, rerunOf) {
   endRun('abandoned');
   run = lastRun = {t0, control, example: example ? example.name : null, rerunOf: rerunOf || null, times: {},
-                   attempts: [], sentAt: null, requestId: null, ended: false};
+                   attempts: [], progress: [], placeFrom: null, sentAt: null, requestId: null, ended: false};
   return run;
+}
+
+// A progress line, kept in the timeline (OPS-8 D19) when its stage or photos ahead differ from the last one kept: the
+// heartbeats between change only the estimate. Only the schema's stages and numbers, and at most its count.
+function keepProgress(r, part, arrived) {
+  const last = r.progress[r.progress.length - 1];
+  const queued = part.stage === 'queued';
+  const ahead = queued ? part.ahead : undefined;
+  if (!TIMELINE_STAGES.includes(part.stage) || (queued && !(Number.isInteger(ahead) && ahead >= 1))
+      || !Number.isFinite(part.eta_s) || (last && last.stage === part.stage && last.ahead === ahead)) return;
+  if (r.progress.length < TIMELINE_MAX_PROGRESS) {
+    r.progress.push({stage: part.stage, ahead, eta_s: part.eta_s, at: span(r.sentAt, arrived)});
+  }
 }
 
 function mark(r, name, since) {
@@ -494,6 +550,8 @@ function endRun(outcome, r = run) {
   if (!r || r.ended) return;
   r.ended = true;
   if (run === r) run = null;
+  // A photo that ended while held in the browser (cancelled, or the page left) waited for a place until now (OPS-8).
+  if (r.placeFrom !== null && r.times.place_wait_ms === undefined) mark(r, 'place_wait_ms', r.placeFrom);
   r.times.total_ms = performance.now() - r.t0;
   const last = r.attempts[r.attempts.length - 1];
   r.requestId = last ? last.requestId : null;
@@ -509,7 +567,17 @@ function endRun(outcome, r = run) {
     if (sent) return;
     sent = true;
     unsent.delete(sendNow);
-    body.attempts = r.attempts.map(a => {
+    if (r.progress.length) {
+      body.progress = r.progress.map(p => {
+        const line = {stage: p.stage};
+        if (p.ahead !== undefined) line.ahead = Math.min(TIMELINE_MAX_AHEAD, p.ahead);
+        line.eta_s = Math.min(TIMELINE_MAX_ETA_S, Math.max(1, Math.round(p.eta_s)));
+        line.at_ms = wholeMs(p.at) ?? 0;
+        return line;
+      });
+    }
+    // The last attempts only (OPS-8 D16: each lost race for a place is one); the last names the photo.
+    body.attempts = r.attempts.slice(-TIMELINE_MAX_ATTEMPTS).map(a => {
       const out = {request_id: a.requestId, status: a.status};
       const times = {connect_ms: connectMs(a), upload_ms: span(a.start, a.sentAt), headers_ms: span(a.sentAt, a.headersAt),
                      wait_ms: a.waitMs};
@@ -721,7 +789,7 @@ if (isAndroid()) {
 }
 
 // A photo to classify: the visitor's own (example null), or an example photo, which takes the same path as one the
-// visitor chose (ticket OPS-16 D9): the same size check, upload, busy retries and "Use full photo instead".
+// visitor chose (ticket OPS-16 D9): the same size check, wait for a place, upload and "Use full photo instead".
 function choose(file, example, r) {
   clearPhoto();
   if (!file) return;
@@ -816,20 +884,64 @@ async function chooseExample(example) {
 loadExamples();
 
 // While a photo is in flight (OPS-7 D3, D4): the circle spins and every photo control is disabled
-// (tickets OPS-17, OPS-21), since the single worker keeps running a photo even when
-// the page gives up on it, so a second pick could only meet a 503.
+// (tickets OPS-17, OPS-21): one photo per page at a time, and since OPS-8 (D16) the other pick buttons stay disabled
+// while a photo waits for a place, Cancel being the way to give it up.
 function setBusy(busy) {
   for (const input of pickInputs) input.disabled = busy;
   for (const label of pickLabels) label.classList.toggle('disabled', busy);
   for (const button of exampleRow.querySelectorAll('button')) button.disabled = busy;   // ticket OPS-16, as OPS-7 D4
   spinner.style.display = busy ? 'block' : 'none';
+  cancelBtn.hidden = !busy;   // OPS-8 D16, D26: Cancel, before or after the upload, until the outcome
   if (!busy) showSending(false);
 }
 
 function showSending(on) {
-  progressNote.textContent = on ? SENDING : '';
-  progressNote.style.display = on ? 'block' : 'none';
+  showNote(on ? SENDING : '');
 }
+
+// The note under the circle: `text`, and when etaS is given an estimate counted down each second from now (OPS-8 D14,
+// D27), ANY_MOMENT once it reaches 0. Each call replaces the last; an empty text hides the note.
+let countdown = null;
+function showNote(text, etaS = null) {
+  clearInterval(countdown);
+  countdown = null;
+  if (progressText.textContent !== text) progressText.textContent = text;   // the same words are not read again
+  progressEta.textContent = '';
+  progressNote.style.display = text ? 'block' : 'none';
+  if (!text || etaS === null) return;
+  const until = performance.now() + etaS * 1000;
+  const tick = () => {
+    const left = Math.ceil((until - performance.now()) / 1000);
+    progressEta.textContent = left > 0 ? ` · about ${left} s` : ` · ${ANY_MOMENT}`;
+  };
+  tick();
+  countdown = setInterval(tick, 1000);
+}
+
+// The answer is in (the classification or an error line): nothing is left to wait for or to cancel.
+function showAnswered() {
+  showNote('');
+  cancelBtn.hidden = true;
+}
+
+// A progress line (D9, D27) in words; a stage the page does not know leaves the note as it is.
+function showProgress(part) {
+  const words = STAGE_TEXT[part.stage];
+  if (!words || !Number.isFinite(part.eta_s)) return;
+  showNote(words(part.ahead), Math.max(0, part.eta_s));
+}
+
+// Cancel (OPS-8 D16, D26): the photo's wait, its download, its upload and its answer all end. Aborting the upload
+// closes the connection, so the front drops the photo from the queue (D2, D11) and those behind move up. The page goes
+// back to picking, and the photo's timeline ends as cancelled.
+let inFlight = null;   // the upload's XMLHttpRequest while it is open
+cancelBtn.addEventListener('click', () => {
+  const r = run;
+  clearPhoto();   // every wait and answer for the photo is stale from here
+  if (inFlight) inFlight.abort();
+  setBusy(false);
+  endRun('cancelled', r);
+});
 
 // One upload to POST /analyze (ticket OPS-7, ADR 0023); its answer streams
 // back as one JSON object per line: the front's preview line, then the
@@ -842,7 +954,7 @@ function showSending(on) {
 async function analyze(file, skipCrop, example, r) {
   const upload = ++currentUpload;
   const isStale = () => upload !== currentUpload;
-  let segmentation = null, answered = false;
+  let segmentation = null, answered = false, progressed = false;
   setBusy(true);
   try {
     const res = await postAnalyze(file, skipCrop, isStale, r);
@@ -863,14 +975,21 @@ async function analyze(file, skipCrop, example, r) {
     }
     for await (const part of res.parts()) {
       if (isStale()) return;
-      showSending(false);
       const arrived = performance.now();
-      if (part.part === 'preview') {
+      // OPS-8 D9, D27: progress lines come after the preview and before the segmentation; the note keeps the last
+      // one's words through the segmentation, until the answer.
+      if (part.part === 'progress') {
+        progressed = true;
+        showProgress(part);
+        keepProgress(r, part, arrived);
+      } else if (part.part === 'preview') {
+        if (!progressed) showSending(false);
         mark(r, 'to_preview_ms', r.sentAt);
         await showPreview(part, isStale);
         if (isStale()) return;
         mark(r, 'preview_drawn_ms', arrived);
       } else if (part.part === 'segmentation') {
+        if (!progressed) showSending(false);
         mark(r, 'to_segmentation_ms', r.sentAt);
         segmentation = part;
         await showSegmentation(part, isStale);
@@ -879,6 +998,7 @@ async function analyze(file, skipCrop, example, r) {
       } else if (part.part === 'classification') {
         mark(r, 'to_answer_ms', r.sentAt);
         answered = true;
+        showAnswered();
         render(part);
         if (example) renderTruth(example);
         // D1: only if the whole photo was not already used.
@@ -891,6 +1011,7 @@ async function analyze(file, skipCrop, example, r) {
         // The host's failure, or (ML-37 D26) the front's word for a host that refused or could not be reached after
         // the preview: shown as the same refusal before the stream would be, the preview kept beside it.
         answered = true;
+        showAnswered();
         renderRefused(errorLineMessage(part));
         endRun(errorLineOutcome(part), r);
       }
@@ -939,13 +1060,21 @@ function errorLineOutcome(part) {
   return part.outcome === 'offline' || part.outcome === 'busy' ? part.outcome : 'failed';
 }
 
-// The upload, sent again after each of BUSY_RETRY_S's waits while nginx
-// answers busy (plan Q1); the last answer, whatever it is, goes back. An
-// offline 503 goes back at once (ticket OPS-15 D12).
+// The upload, once a place is free (ticket OPS-8 D16): each attempt waits for one first, and a busy 503, a race for
+// the last place lost (R2), sends the photo back to waiting, after its Retry-After; it goes on until the visitor
+// cancels or leaves. Any other answer goes back, an offline 503 too (ticket OPS-15 D12); null once the photo is stale.
 // Each attempt goes into the photo's timeline `r` (steps 4-6): its start, when its upload left, when its status came
-// with the front's request ID, and the busy wait after it.
+// with the front's request ID, and the wait after it; the wait before the first is the timeline's place_wait_ms.
 async function postAnalyze(file, skipCrop, isStale, r) {
-  for (let attempt = 0; ; attempt++) {
+  let after = null, lost = null;   // a lost race's Retry-After, and its attempt
+  for (;;) {
+    if (!lost) r.placeFrom = performance.now();
+    const waited = performance.now();
+    await waitForPlace(isStale, after);
+    if (isStale()) return null;
+    if (lost) lost.waitMs = performance.now() - waited;
+    else mark(r, 'place_wait_ms', r.placeFrom);
+    showNote('');
     const form = new FormData();
     form.append('photo', file);
     if (skipCrop) form.append('skip_crop', '1');
@@ -960,14 +1089,49 @@ async function postAnalyze(file, skipCrop, isStale, r) {
       a.status = status;
       a.requestId = REQUEST_ID.test(id || '') ? id : null;
     }, () => a.end());
-    if (res.status !== 503 || attempt >= BUSY_RETRY_S.length || isStale()) return res;
+    if (res.status !== 503 || isStale()) return res;
     if ((await res.json().catch(() => ({}))).error === OFFLINE_ERROR) return res;
-    showSending(false);
-    const waited = performance.now();
-    await new Promise(resolve => setTimeout(resolve, BUSY_RETRY_S[attempt] * 1000));
-    a.waitMs = performance.now() - waited;
-    if (isStale()) return res;
+    if (isStale()) return null;
+    after = retryS(Number(res.header('Retry-After')));
+    lost = a;
   }
+}
+
+// D16: the photo stays in the browser until GET /queue says a place is free. `firstS`, after a lost race, is a wait
+// before the first question. While waiting the note says the line is full and counts down to the next question.
+async function waitForPlace(isStale, firstS) {
+  let waitS = firstS;
+  for (;;) {
+    if (waitS !== null) {
+      const ms = waitS * 1000 * (1 - QUEUE_JITTER + 2 * QUEUE_JITTER * Math.random());
+      showNote(LINE_FULL, ms / 1000);
+      await new Promise(resolve => setTimeout(resolve, ms));
+      if (isStale()) return;
+    }
+    const answer = await askQueue();
+    if (isStale() || answer.go) return;
+    waitS = answer.retryS;
+  }
+}
+
+// One GET /queue (D16, D25): go when a place is free, else wait its retry_s; a 429 waits the upper bound. A front
+// that cannot say (no answer, another status, a body without free) lets the upload go: its answer says what is wrong.
+async function askQueue() {
+  let res, q;
+  try {
+    res = await fetch('/queue', {cache: 'no-store'});
+    if (res.status === 429) return {go: false, retryS: QUEUE_RETRY_S_MAX};
+    q = res.ok ? await res.json() : null;
+  } catch (err) {
+    return {go: true};
+  }
+  if (!q || !Number.isFinite(q.free) || q.free > 0) return {go: true};
+  return {go: false, retryS: retryS(q.retry_s)};
+}
+
+// A wait the front named, kept between the file's bounds; the lower one if it named none.
+function retryS(s) {
+  return Number.isFinite(s) && s > 0 ? Math.min(QUEUE_RETRY_S_MAX, Math.max(QUEUE_RETRY_S_MIN, s)) : QUEUE_RETRY_S_MIN;
 }
 
 // One upload by XMLHttpRequest, not fetch (ticket OPS-15 D16): only it says
@@ -992,10 +1156,12 @@ function send(form, onSent, onHeaders, onEnd) {
       if (wake) { const w = wake; wake = null; w(); }
     };
     const done = new Promise(r => xhr.addEventListener('loadend', r));
+    done.then(() => { if (inFlight === xhr) inFlight = null; });
     done.then(onEnd);
     const answer = {
       get status() { return xhr.status; },
       get ok() { return xhr.status >= 200 && xhr.status < 300; },
+      header: name => xhr.getResponseHeader(name),
       json: () => done.then(() => JSON.parse(xhr.responseText)),
       async *parts() {
         let taken = 0;
@@ -1035,6 +1201,7 @@ function send(form, onSent, onHeaders, onEnd) {
       });
     }
     xhr.open('POST', '/analyze');
+    inFlight = xhr;   // Cancel aborts it (OPS-8 D26)
     xhr.send(form);
   });
 }
