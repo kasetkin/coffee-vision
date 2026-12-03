@@ -1,0 +1,168 @@
+<title>Implementation plan: the front's and the host's model picture compared at every release</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · OPS-27 · coffee-vision · implementation</div>
+  <h1>Implementation plan: the front's and the host's model picture compared at every release</h1>
+  <p class="lede">The order of work for <a href="ops-0027_ticket_verify_model_picture.html">ticket OPS-27</a>. Three
+    strands: a script that reads one JPEG XL back to its model picture and describes it by tile hashes; the deploy's
+    step that runs it on both hosts and compares, before the stop and in <code>verify()</code>; and the rehearsal,
+    the runbook and one live <code>--verify</code>. The script comes first, since it can be tested here alone; no
+    phase changes a model's input or answer.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-03; no questions open; not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0027_ticket_verify_model_picture.html"><code>ops-0027_ticket_verify_model_picture.html</code></a> (OPS-27)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-03</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>1659303</code> during the grilling that decided D1&ndash;D10. What
+      it found is folded in below; nothing in it needs a further decision.</p>
+    <ol>
+      <li><b>The first step that stops anything is <code>make_room</code>.</b> A full deploy runs
+        <code>build</code>, <code>stage</code>, <code>stage_front</code>, <code>make_room</code>, <code>smoke</code>;
+        the check before the stop (D3) goes between <code>stage_front</code> and <code>make_room</code>, so
+        <code>--stage-only</code> runs it too. Folded into P2.</li>
+      <li><b>The front's JPEG XL of the smoke photo exists only in a full deploy.</b>
+        <code>canonical_fixtures.py</code> writes <code>$SCRATCH/fixtures/front/&lt;smoke&gt;.jxl</code> in
+        <code>build</code>; a standalone <code>--verify</code> runs no build, so it makes that one file (D4) with
+        <code>as_the_front_sends</code>. Folded into P2.</li>
+      <li><b>A rollback's <code>verify()</code> can meet a release from before ML-37</b>, whose
+        <code>coffeecv</code> has no <code>load_canonical</code> of D15's read-back: the script prints a skip there
+        (D6), and only there (D9). Folded into P1.</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 is pure code with its own tests. P2 wires it into the deploy, where the local rehearsal of P3 is its first
+    run against real release venvs. P4 is the owner's: the one live <code>--verify</code>. Nothing here changes a
+    model picture, a model input or an answer; the only new numbers are the check's own.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The script: picture hash, tile hashes, tiles on request, peak memory; the comparison</td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P2</td><td>The deploy's step, before the stop and in <code>verify()</code></td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P3</td><td>Rehearsal and <code>docs/agents/deploy.md</code></td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P4</td><td>One <code>--verify</code> on the live release <span class="pill sm open">stop</span></td><td>both hosts, owner</td><td>no: the check's numbers recorded</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>None open: the grilling settled every branch as the ticket's D1&ndash;D10.</p>
+
+  <h2>3. P1 &mdash; the script and its comparison</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p><code>webapp/deploy/model_picture.py</code>, run on a host by the release's <code>.venv/bin/python</code> with
+    the release's root on <code>PYTHONPATH</code> (D6), so the read-back is the release's. Standard library, numpy and
+    the release's <code>coffeecv</code> only, since the front's venv has nothing more.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>describe &lt;jxl&gt; [--tile N]</code>: reads the file with
+      <code>coffeecv.canonical.load_canonical</code> and prints the picture's size, its sha256, one hash per tile
+      (16&times;16 by default; edge tiles cut short), and its own peak memory from <code>ru_maxrss</code> (D10). A
+      release without the read-back (no <code>load_canonical</code>) prints a skip line and exits 0; any other
+      error exits non-zero (D9).</span></li>
+    <li><span class="box"></span><span><code>tiles &lt;jxl&gt; &lt;tile ids&gt;</code>: the same read-back, then the
+      raw bytes of the named tiles, for the second round (D5).</span></li>
+    <li><span class="box"></span><span>The comparison, run here: two descriptions in; sizes equal or a failure;
+      equal picture hashes pass at 0 with no second round; otherwise the differing tile ids out, then both hosts'
+      tiles in, and the largest absolute difference over every pixel and channel and the number of differing
+      samples out. Over 1 level fails (D7).</span></li>
+    <li><span class="box"></span><span>Tests here (<code>tests/</code>): a picture against itself; one sample off by
+      1 and by 2 in an edge tile; a size mismatch; the skip on a <code>coffeecv</code> stub without
+      <code>load_canonical</code>; a description and its tiles round-tripped through the script's own output
+      format.</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; the deploy's step</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+  </div>
+  <p>One function in <code>scripts/deploy_webapp.sh</code>, <code>check_model_picture &lt;release id&gt;</code>,
+    used in two places (D3).</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The bytes (D4): the smoke photo made with <code>FRONT_SETTINGS</code>, from
+      <code>$CANON_FIX/front/</code> in a full deploy, made here in a standalone <code>--verify</code>. Sent with
+      the script to a scratch folder on each host (<code>to_vm</code>, <code>to_fe</code>), outside any release;
+      the host's fixtures stay as they are.</span></li>
+    <li><span class="box"></span><span>Round one, <code>describe</code> on both hosts; round two, <code>tiles</code>
+      on both, only if the hashes differ (D5). Its lines: both hashes, the largest difference, the number of
+      differing samples, and each host's peak memory (D7, D10).</span></li>
+    <li><span class="box"></span><span>Before the stop: after <code>stage_front</code>, before
+      <code>make_room</code>, on the staged release <code>$ID</code>. A failure, or a check that cannot run, ends the
+      deploy with nothing stopped (D3, D9).</span></li>
+    <li><span class="box"></span><span>In <code>verify()</code>: on each host's <code>current</code>; a failure adds
+      to <code>fails</code>, which rolls a full deploy back (D1, D9). Both releases without the read-back: one
+      note, no failure (D6).</span></li>
+    <li><span class="box"></span><span>The script's header (<code>--help</code>) and <code>verify</code>'s comments
+      name the check.</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green, its deploy-script tests
+      included.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; rehearsal and the runbook</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>scripts/rehearse_deploy_local.sh</code> passes, the check's lines in
+      both its deploys and its <code>--verify</code> (both "hosts" are this machine, so the difference is 0).</span></li>
+    <li><span class="box"></span><span>A rehearsed failure: the comparison fed a picture off by 2 stops the deploy
+      before <code>make_room</code>, nothing stopped.</span></li>
+    <li><span class="box"></span><span><code>docs/agents/deploy.md</code>'s "Deployed" paragraph names the check,
+      its bar and where it runs; <code>docs/inference_path.html</code> if it names the deploy's checks
+      (<code>CODING_STANDARDS.md</code>).</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; one <code>--verify</code> on the live release <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: the go-ahead to merge the work into <code>main</code>
+      (<code>git merge --no-ff</code>, ADR 0017) and push. <code>--verify</code> runs from this checkout and changes
+      nothing on the hosts but a scratch folder, so no release is needed.</span></li>
+    <li><span class="box"></span><span><code>DOMAIN=... scripts/deploy_webapp.sh --verify</code> against the live
+      release: both hashes, the largest difference (expected at most 1, as P8's 431 pixels by hand), the count and
+      both peaks, recorded in the ticket's Activity.</span></li>
+  </ol>
+
+  <h2>7. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: the script's tests, the off-by-2 case failing and the skip passing.</span></li>
+    <li><span class="box"></span><span>P2&ndash;P3: the rehearsal's lines, and its failure stopping before the stop.</span></li>
+    <li><span class="box"></span><span>P4: the live numbers against P8's by-hand ones.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope". A comparison against this machine (D8), a bar on the count of
+      differing samples or on the peak memory (D7, D10), and a wait on the check service's gate (D10).</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-03</div>Claude reads ticket OPS-27 at <code>1659303</code>, grilled with the owner
+      to D1&ndash;D10, and writes this plan. Three findings from the code, none needing a decision; no questions
+      open. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0027_ticket_verify_model_picture.html">OPS-27 ticket</a>,
+    <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a> (D15, D22),
+    <a href="ops-0029_ticket_photo_crossing_and_upload_timings.html">OPS-29</a> (the link),
+    <code>scripts/deploy_webapp.sh</code>, <code>webapp/deploy/canonical_fixtures.py</code>,
+    <code>docs/agents/deploy.md</code>.</footer>
+</main>

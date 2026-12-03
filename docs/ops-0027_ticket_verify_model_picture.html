@@ -8,12 +8,12 @@
   <h1>Every release's <code>--verify</code> checks that the front and the host make the same model picture</h1>
   <p class="lede">ML-37 D22 decided that the release checks, over SSH, that the front's model picture of a photo is
     the host's: its hash and its largest difference, at most 1 level accepted and recorded. No phase of ML-37 built
-    it; P8's release checked it by hand once. This ticket puts it into <code>scripts/deploy_webapp.sh --verify</code>.
-    Written, not planned.</p>
+    it; P8's release checked it by hand once. This ticket puts it into <code>scripts/deploy_webapp.sh --verify</code>,
+    and into a full deploy before anything stops (D3). Decided and planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; not planned, not implemented</span></span></div>
-    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-11-28; D1&ndash;D10 decided and <a href="ops-0027_plan_verify_model_picture.html">planned</a> 2026-12-03; not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Deploy: a release check</span></div>
     <div class="field"><span class="k">Component</span><span class="v"><code>scripts/deploy_webapp.sh</code> (<code>verify</code>), a new script in <code>webapp/deploy/</code>, <code>docs/agents/deploy.md</code></span></div>
@@ -73,7 +73,10 @@
     <div>
       <h3>After</h3>
       <ul>
-        <li><code>--verify</code> prints both hashes and the largest difference, and fails over 1 level (D1).</li>
+        <li>A full deploy checks both staged releases before anything stops, and stops over 1 level, with nothing
+          touched (D3).</li>
+        <li><code>--verify</code> prints both hashes, the largest difference, the differing samples and each host's
+          peak memory, and fails over 1 level or when the check cannot run (D1, D9, D10).</li>
         <li><code>docs/agents/deploy.md</code> names the check.</li>
       </ul>
     </div>
@@ -91,9 +94,9 @@
     <tbody>
       <tr><td class="id">R1</td><td><strong>The front's memory.</strong></td>
         <td>The front runs under <code>MemoryMax=600M</code> and its photos peak at 537 MB (ML-37 P4). The check runs
-          outside the check service, as the deploy user, on a 12 MP photo (the by-hand run did, without trouble); it
-          must not run while the service holds a photo, or should use the smallest fixture that still has a gain map
-          or wide gamut.</td></tr>
+          outside the check service, as the deploy user, on a 12 MP photo (the by-hand run did, without trouble).
+          D10: the front only decodes and reads back (D4), and the script prints its own peak memory on each host,
+          with no bar, so the risk is measured at every release; a bar can follow from the numbers.</td></tr>
     </tbody>
   </table></div>
 
@@ -104,20 +107,73 @@
       <tr><td class="id">D1</td><td>A difference over 1 level at a full deploy's verify, after the flip?</td>
         <td>(a) a failed check: the deploy rolls both hosts back, as a wrong example answer does (OPS-16 D14)
           (b) a warning: the release stays live, the owner decides</td>
-        <td>Open. Recommended (a): D22's "stops for the owner" read as the deploy's own stop.</td></tr>
+        <td>(a), 2026-12-03, the owner ("Q1&ndash;Q8 as recommended"). One more failure in <code>verify()</code>,
+          no path of its own. After D3 it is reached only by a standalone <code>--verify</code> or a deploy whose
+          check before the stop passed.</td></tr>
       <tr><td class="id">D2</td><td>Which fixture?</td>
         <td>(a) the smoke photo, already on the host (b) a fixture with a gain map or wide gamut, which exercises more
           of the read-back</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-03, the owner (as D1). The read-back runs the same code on every canonical photo (the gain
+          map is applied at canonicalization, ADR 0041); the smoke photo needs no new fixture and has P8's by-hand
+          numbers as its baseline.</td></tr>
+      <tr><td class="id">D3</td><td>When does the check run?</td>
+        <td>(a) in <code>verify()</code> only, after the flip (b) in a full deploy on both staged releases before
+          anything stops, and in <code>verify()</code> too (c) before the stop only</td>
+        <td>(b), 2026-12-03, the owner (as D1). The read-back needs no service, only a release's venv and
+          <code>coffeecv/</code>, and a release is immutable: a failure stops the deploy before the live site goes
+          down (D22's "stops for the owner" read literally), as the examples are answered before the stop (OPS-22
+          D7). In <code>verify()</code> too, so <code>--verify</code> alone checks what is live.</td></tr>
+      <tr><td class="id">D4</td><td>Which bytes do both hosts read?</td>
+        <td>(a) the smoke photo canonicalized here with <code>FRONT_SETTINGS</code>
+          (<code>canonical_fixtures.py</code>'s <code>front/</code> file), sent to both (b) the front canonicalizes the
+          original, its JPEG XL brought here and sent on to the host</td>
+        <td>(a), 2026-12-03, the owner (as D1). D15 promises one JPEG XL reads back alike on both; the front's encoder
+          is already exercised by the public <code>/analyze</code> top-1, and (a) keeps the front's part to a decode
+          (R1). A standalone <code>--verify</code> makes this one file here.</td></tr>
+      <tr><td class="id">D5</td><td>How are two 36 MB pictures compared?</td>
+        <td>(a) both pulled here (b) each host prints the picture's hash and a hash per tile; the tiles that differ are
+          fetched from both and compared here (c) a hash per row, the differing rows fetched</td>
+        <td>(b), 2026-12-03, the owner (as D1). The exact largest difference for kilobytes over links of about
+          0.3 MB/s (OPS-29): P8's 431 pixels are a few hundred tiles. Equal whole hashes skip the second round.</td></tr>
+      <tr><td class="id">D6</td><td>Where does the script live and run?</td>
+        <td>(a) <code>webapp/deploy/</code>, sent to each host at check time, run by the release's
+          <code>.venv/bin/python</code> with the release on <code>PYTHONPATH</code> (b) a module in
+          <code>coffeecv/</code>, in both releases</td>
+        <td>(a), 2026-12-03, the owner (as D1). As <code>release_probe.py</code> is sent; it works on releases staged
+          before this ticket. The read-back is the release's own. A release without ML-37's read-back (before ML-37,
+          which a rollback can reach) is skipped with a note, as timelines before OPS-3 are.</td></tr>
+      <tr><td class="id">D7</td><td>The bar, and the record?</td>
+        <td>The largest absolute difference over every pixel and channel, in 8-bit levels; what is recorded, and
+          where</td>
+        <td>2026-12-03, the owner (as D1): at most 1 level passes; a different size fails. Both hashes, the largest
+          difference and the number of differing samples are printed in the deploy's output (the count with no bar:
+          D22 sets none) and quoted in the release's Activity entry, as verify's other numbers are. No file on the
+          hosts.</td></tr>
+      <tr><td class="id">D8</td><td>Also compare against this machine, which makes the store's model pictures?</td>
+        <td>(a) front against host only, as D22 (b) also against here</td>
+        <td>(a), 2026-12-03, the owner (as D1). Training's picture against serving's is another promise, its own
+          ticket if wanted.</td></tr>
+      <tr><td class="id">D9</td><td>A check that cannot run (SSH, a crash, no output)?</td>
+        <td>(a) a failure: before the stop the deploy stops; in <code>verify()</code> one more failure (b) a
+          warning</td>
+        <td>(a), 2026-12-03, the owner ("Q9&ndash;Q11 as recommended"). A check that silently stops running reads
+          as one that passes. Only a release without the read-back (D6) is a skip.</td></tr>
+      <tr><td class="id">D10</td><td>The front's memory during the check (R1)?</td>
+        <td>(a) run as is, the script's peak memory (<code>ru_maxrss</code>) printed per host, no bar (b) also wait
+          until the check service holds no photo (c) only after the stop or the flip</td>
+        <td>(a), 2026-12-03, the owner (as D9). The by-hand run did more (a full canonicalization) without trouble;
+          the peak makes R1 measured; (b) would lean on the gate's state.</td></tr>
     </tbody>
   </table></div>
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
     <li><span class="box"></span><span>A script in <code>webapp/deploy/</code>, run from each host's release, that
-      prints a fixture's model picture hash (and whatever the comparison needs), with a test here.</span></li>
-    <li><span class="box"></span><span><code>verify</code> runs it on both hosts and checks the largest difference
-      against D1's rule; the hashes and the difference in its output.</span></li>
+      prints a fixture's model picture hash, its tile hashes and asked-for tiles, and its peak memory (D5, D10), with
+      a test here.</span></li>
+    <li><span class="box"></span><span>A full deploy runs it on both staged releases before anything stops (D3), and
+      <code>verify</code> on both current releases; each checks the largest difference against D7's bar, D1's and
+      D9's rules; the hashes, the difference, the count and the peaks in its output.</span></li>
     <li><span class="box"></span><span>Rehearsed with <code>scripts/rehearse_deploy_local.sh</code>, then one
       <code>--verify</code> on the live release.</span></li>
     <li><span class="box"></span><span><code>docs/agents/deploy.md</code>'s "Deployed" paragraph names the
@@ -134,9 +190,15 @@
   <div class="log">
     <div><div class="when">2026-11-28</div>Ticket written from ML-37 D22 and P8's by-hand check at release
       <code>20261128T1411Z-75d5dd9</code> (<code>a92d49d</code>). Decisions open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-03</div>Grilled with the owner (<code>/grill-with-docs</code>), at
+      <code>1659303</code>: D1 and D2 (a), and D3&ndash;D10 as recommended, in two rounds ("Q1&ndash;Q8 as
+      recommended", "Q9&ndash;Q11 as recommended"). The check also runs before the stop (D3); tile hashes, not whole
+      pictures, cross the links (D5). R1 measured at every release (D10). No new term or ADR. Triage
+      <code>ready-for-agent</code>; the <a href="ops-0027_plan_verify_model_picture.html">plan</a> written. Not
+      implemented.</div>
   </div>
 
-  <footer>Related: <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a> (D15, D22, P8),
+  <footer>Plan: <a href="ops-0027_plan_verify_model_picture.html">OPS-27's plan</a>. Related: <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a> (D15, D22, P8),
     <a href="ml-0037_plan_linear_canonical_photo.html">ML-37's plan</a>,
     <a href="adr/0043-the-front-draws-the-preview.md">ADR 0043</a>,
     <a href="ops-0016_ticket_example_photos.html">OPS-16</a> (D14),
