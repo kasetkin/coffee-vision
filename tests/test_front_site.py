@@ -81,9 +81,14 @@ class SiteAgreesWithTheCheckService(unittest.TestCase):
         [size] = re.findall(r"^\s*client_max_body_size (\d+)k;", self.ANALYZE, re.M)
         self.assertEqual(int(size) * 1024, check_service.MAX_UPLOAD_BYTES + check_service.FORM_ALLOWANCE)
 
-    def test_nginx_outwaits_the_check_services_longest_wait_for_an_answer(self):
+    def test_nginx_outwaits_every_silence_once_the_answer_streams(self):   # OPS-8 D15, D21
+        """A waiting photo gets a progress line every heartbeat, and the inference host cuts a silent answer itself
+        (its nginx's read timeout), so the check service hears that and says so before this nginx gives up. The
+        silence before the stream opens, waiting for the canonicalizer, is R1, accepted (D21)."""
         [wait] = re.findall(r"^\s*proxy_read_timeout (\d+)s;", self.ANALYZE, re.M)
-        self.assertGreater(int(wait), check_service.UPLOAD_TIMEOUT_S + check_service.ANSWER_TIMEOUT_S)
+        config = serving.load()
+        self.assertGreater(int(wait), 2 * config["queue"]["heartbeat_s"])
+        self.assertGreater(int(wait), config["inference"]["proxy_read_timeout_s"])
 
     def test_nginxs_own_413_says_what_the_check_services_does(self):
         body = re.search(r"location @too_large \{.*?return 413 '([^']*)';", self.SITE, re.S)[1]

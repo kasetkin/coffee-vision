@@ -18,9 +18,11 @@
 # quote inside a field as \x22, so each quoted field stays one.
 log_format coffee_cv_front_minimal '$time_iso8601 $request_id $upstream_http_x_request_id $status "$request" ${request_time}s $body_bytes_sent "$http_origin" "$http_user_agent" "$http_referer" "$http_x_coffee_cv_probe"';
 
-# One photo at a time for everyone (D11): the inference host has one worker, and over its 2.1 Mbit/s link a second
-# upload must never start crossing. Keyed on the server_name below, a fixed value, not per IP (NAT shares addresses);
-# nginx does not count a request whose key is empty. The inference host keeps its own as a backstop.
+# /analyze's gate (OPS-15 D11, one photo at a time, until OPS-8): a backstop behind the check service, which queues the
+# photos and refuses a full queue itself with a 503 and Retry-After (OPS-8 D12). The gate is the queue's places + 2,
+# so it lets the queue fill; nginx counts an upload still arriving, so with the queue nearly full another upload may
+# meet this gate's own 503, without Retry-After (R2). Keyed on the server_name below, a fixed value, not per IP (NAT
+# shares addresses); nginx does not count a request whose key is empty. The inference host keeps its own gate of one.
 limit_conn_zone $server_name zone=coffee_cv_front_inflight:1m;
 
 # POST /timeline, the page's timeline of each photo (ticket OPS-3 D7, D17's layer 3). The front cannot limit per
@@ -99,6 +101,7 @@ server {
             add_header Access-Control-Max-Age "7200" always;
             return 204;
         }
+        # The backstop above (OPS-8 R2): the check service's own refusal comes first.
         limit_conn coffee_cv_front_inflight $FRONT_LIMIT_CONN;
         # ML-19 D23 (10 MB by OPS-16 D8 before): a 40 MB photo, plus check_service.py's FORM_ALLOWANCE (64 KB) for the
         # form around it; the check service caps the photo itself at 40 MB, as the page measures it. The upload is held
@@ -113,9 +116,10 @@ server {
         proxy_set_header X-Real-IP "";
         proxy_set_header X-Forwarded-For "";
         proxy_set_header Forwarded "";
-        # D16, OPS-16 D8: the check service gives the inference host 120 s for the upload and 60 s for each read of the
-        # answer, so up to about 180 s before its first byte, and answers its own 503 when that runs out; this waits
-        # longer, so the visitor gets that answer, and this nginx never frees its gate while a photo is still crossing.
+        # OPS-8 D15, D21 (OPS-15 D16's longer wait before): from the preview on, the check service sends a progress
+        # line at least every heartbeat while the photo waits and crosses, and the inference host's own nginx cuts a
+        # silent answer sooner than this, which the check service reports as a line; so this only ever ends the silent
+        # wait for the canonicalizer before the stream opens, given a 504 and shown as offline (R1, accepted).
         proxy_read_timeout $FRONT_PROXY_READ_TIMEOUT;
         # OPS-8 D15: a visitor who reads nothing of the answer for this long is let go (nginx's default, stated).
         send_timeout $FRONT_SEND_TIMEOUT;

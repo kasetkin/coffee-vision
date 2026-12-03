@@ -50,7 +50,7 @@ class TheTemplatesRenderFromTheFile(unittest.TestCase):
     def test_each_value_is_where_the_template_held_it(self):
         for template, lines in {
             "front-site": ["limit_conn coffee_cv_front_inflight 12;", "client_max_body_size 41024k;",
-                           "proxy_read_timeout 190s;", "send_timeout 60s;",
+                           "proxy_read_timeout 60s;", "send_timeout 60s;",
                            """return 413 '{"error": "this photo is over the 40 MB limit"}';"""],
             "inference-site": ["limit_conn coffee_cv_inflight 1;", "proxy_read_timeout 30s;"],
             "inference-unit": ["--worker-class sync -b 127.0.0.1:8000 --timeout 30 --no-control-socket"],
@@ -84,12 +84,13 @@ class TheTemplatesRenderFromTheFile(unittest.TestCase):
 
 class TheFileHoldsTodaysLimits(unittest.TestCase):
     """P1 moved numbers without changing them: what each template gets is what it held as a literal at 2c95a16, but
-    for the front's gate, 12 since the check service queues (OPS-8 P2: 10 places, D1, D12)."""
+    for the front's gate, 12 since the check service queues (OPS-8 P2: 10 places, D1, D12), and the front's read
+    timeout, 60 s since progress lines keep a waiting answer talking (OPS-8 P3, D15, D21)."""
 
     def test_the_fronts_site_gets_its_gate_body_cap_and_timeouts(self):
         self.assertEqual(serving.template_values(serving.load(), "front-site"), {
             "FRONT_LIMIT_CONN": "12", "FRONT_CLIENT_MAX_BODY_SIZE": "41024k", "FRONT_MAX_UPLOAD_MB": "40",
-            "FRONT_PROXY_READ_TIMEOUT": "190s", "FRONT_SEND_TIMEOUT": "60s"})
+            "FRONT_PROXY_READ_TIMEOUT": "60s", "FRONT_SEND_TIMEOUT": "60s"})
 
     def test_the_inference_hosts_site_gets_its_gate_and_read_timeout(self):
         self.assertEqual(serving.template_values(serving.load(), "inference-site"),
