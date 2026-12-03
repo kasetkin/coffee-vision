@@ -1,7 +1,8 @@
 # The front's site (ADR 0031, ticket OPS-15 P3), on the proxy that serves the domain. Rendered by the deploy, which
-# substitutes $DOMAIN, $FRONT_PORT, $CHECK_PORT, $APP_ROOT, $TLS_CERT and $TLS_KEY (and nothing else -- every other $
-# here is nginx's own), so the domain and the certificate's paths never enter git. The proxy's nginx serves other
-# sites too: this file defines only its own server, zone and log formats, all named coffee_cv_front*.
+# substitutes $DOMAIN, $FRONT_PORT, $CHECK_PORT, $APP_ROOT, $TLS_CERT and $TLS_KEY, so the domain and the certificate's
+# paths never enter git, and the limits webapp/serving.toml holds, named as webapp/serving.py names them (ticket
+# OPS-8 D17, ADR 0045), so none is typed here (and nothing else -- every other $ here is nginx's own). The proxy's
+# nginx serves other sites too: this file defines only its own server, zone and log formats, all named coffee_cv_front*.
 
 # No client IP here, nor anywhere in this site: it sees every visitor as the stream hop's 127.0.0.1. The visitor's IP is
 # in the stream block's session log (coffee-cv-stream.conf.template, ticket OPS-15 D20), rotated at 30 days; this file
@@ -98,12 +99,12 @@ server {
             add_header Access-Control-Max-Age "7200" always;
             return 204;
         }
-        limit_conn coffee_cv_front_inflight 1;
+        limit_conn coffee_cv_front_inflight $FRONT_LIMIT_CONN;
         # ML-19 D23 (10 MB by OPS-16 D8 before): a 40 MB photo, plus check_service.py's FORM_ALLOWANCE (64 KB) for the
         # form around it; the check service caps the photo itself at 40 MB, as the page measures it. The upload is held
         # on disk here before the check service reads it (client_body_buffer_size is nginx's small default), not in the
         # proxy's memory (R1).
-        client_max_body_size 41024k;
+        client_max_body_size $FRONT_CLIENT_MAX_BODY_SIZE;
         proxy_pass http://127.0.0.1:$CHECK_PORT;
         proxy_set_header Host $host;
         # The request ID every hop keeps (OPS-3 D8), made here; a visitor's own X-Request-Id is replaced, never sent on.
@@ -115,7 +116,9 @@ server {
         # D16, OPS-16 D8: the check service gives the inference host 120 s for the upload and 60 s for each read of the
         # answer, so up to about 180 s before its first byte, and answers its own 503 when that runs out; this waits
         # longer, so the visitor gets that answer, and this nginx never frees its gate while a photo is still crossing.
-        proxy_read_timeout 190s;
+        proxy_read_timeout $FRONT_PROXY_READ_TIMEOUT;
+        # OPS-8 D15: a visitor who reads nothing of the answer for this long is let go (nginx's default, stated).
+        send_timeout $FRONT_SEND_TIMEOUT;
         # The answer streams (ADR 0023): the app's X-Accel-Buffering: no, relayed by the check service, turns off this
         # nginx's buffering. Up to this much of the answer is still read ahead of the visitor, as on the inference host
         # (ticket OPS-7 D18): the whole answer, so the check service is never held by a slow phone. One request at a
@@ -170,7 +173,7 @@ server {
         add_header Access-Control-Allow-Origin "*" always;
         add_header Access-Control-Expose-Headers "X-Request-Id" always;
         add_header X-Request-Id $request_id always;
-        return 413 '{"error": "this photo is over the 40 MB limit"}';
+        return 413 '{"error": "this photo is over the $FRONT_MAX_UPLOAD_MB MB limit"}';
     }
 
     location @busy {

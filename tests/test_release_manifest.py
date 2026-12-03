@@ -188,7 +188,9 @@ class TestTwoReleases(unittest.TestCase):
     def test_the_front_holds_the_check_service_and_nothing_of_the_models(self):
         front = front_manifest()
         self.assertTrue({"webapp/front/check_service.py", "webapp/front/upload_check.py", "webapp/front/pyproject.toml",
-                         "webapp/front/uv.lock"} <= set(front["git"]))
+                         "webapp/front/uv.lock",
+                         # OPS-8 D17: the serving limits, which the check service reads at start-up, and their reader
+                         "webapp/serving.toml", "webapp/serving.py"} <= set(front["git"]))
         # Since ticket ML-19 P9 the front canonicalizes uploads: coffeecv's canonicalization, and since OPS-3 P3 the
         # timeline's schema, and nothing else of it.
         self.assertEqual({p for p in front["git"] if p.startswith("coffeecv/")},

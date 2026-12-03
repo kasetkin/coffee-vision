@@ -287,7 +287,8 @@ class Outcome(unittest.TestCase):
         self.assertNotIn(example_check.OFFLINE.decode(), check_service.MESSAGES[check_service.BUSY])
 
     def test_it_waits_as_long_as_the_fronts_nginx(self):
-        site = (REPO / "webapp/deploy/coffee-cv-front.nginx.conf.template").read_text()
+        from tests.test_serving_config import DEPLOY_VALUES, rendered
+        site = rendered("front-site", DEPLOY_VALUES["front-site"])   # its timeout from webapp/serving.toml (OPS-8)
         [wait] = re.findall(r"proxy_read_timeout (\d+)s;", site.split("location = /analyze", 1)[1])
         self.assertGreaterEqual(example_check.TIMEOUT_S, int(wait))
 

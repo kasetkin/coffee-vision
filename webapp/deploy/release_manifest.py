@@ -46,6 +46,9 @@ FRONT_CODE = [
     "webapp/front/upload_check.py",
     "webapp/front/pyproject.toml",
     "webapp/front/uv.lock",
+    # Ticket OPS-8 D17 (ADR 0045): the serving limits, which the check service reads at start-up, and their reader.
+    "webapp/serving.toml",
+    "webapp/serving.py",
     # Ticket ML-19 P9 (D35, plan finding 4): the front canonicalizes each upload with the module training uses.
     "coffeecv/__init__.py",
     "coffeecv/canonical.py",

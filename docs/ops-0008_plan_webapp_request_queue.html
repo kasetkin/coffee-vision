@@ -62,7 +62,7 @@
 
   <h2>3. P1 &mdash; Serving limits in one file</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>f05d37a</code>, <code>b7ba513</code>; yappy's unit renders byte-identical, both nginx sites identical but for comments and the front's explicit <code>send_timeout 60s</code>; full suite green but for the tests that need DVC data, absent from the worktree it ran in</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>D17, D24, <a href="adr/0045-serving-limits-live-in-one-config-file.md">ADR 0045</a>. The file is read with
@@ -277,6 +277,14 @@
     <div><div class="when">2026-12-03</div>Claude reads ticket OPS-8 at <code>2c95a16</code>, and the front's logs from
       2026-11-09 to 2026-12-03, and writes this plan. Five findings not in the stub, each put to the owner and recorded
       as D21&ndash;D29 in the ticket; no questions open. Not implemented.</div>
+    <div><div class="when">2026-12-03</div>Claude implements P1 (<code>b7ba513</code>):
+      <code>webapp/serving.toml</code> with today's values, <code>webapp/serving.py</code> as its reader, the three
+      templates and <code>scripts/deploy_webapp.sh</code> reading it at the release's commit, the check service taking
+      its six limits from it and logging them, and <code>tests/test_serving_config.py</code>. Three things beside the
+      plan: the front's <code>send_timeout</code>, nginx's default until now, is stated in the site so the file's key
+      has a place (the only rendered change but comments); <code>[inference] gate</code> holds yappy's
+      <code>limit_conn</code>, which ADR 0045 names; yappy's <code>client_max_body_size 20m</code> stays a literal,
+      held equal to <code>webapp/app.py</code>'s cap, which runs on a host without the file.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8 ticket</a>, <a
