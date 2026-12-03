@@ -14,7 +14,7 @@
     day; planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-29; D1&ndash;D14 decided 2026-11-29; D15 (adopt <code>xl0_v8_s42</code> as <code>xl0_v8</code>) 2026-12-03; P1&ndash;P7 done, P8 in progress, on branch <code>ml40-segmenter-v8</code> (<a href="ml-0040_plan_segmenter_v8.html">plan</a>)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-29; D1&ndash;D14 decided 2026-11-29; D15 (adopt <code>xl0_v8_s42</code> as <code>xl0_v8</code>) 2026-12-03; P1&ndash;P8 done, live 2026-12-03 (<code>20261203T0445Z-7afc5f3</code>), <code>params.yaml</code> kept on <code>xl0_v7r_s123</code> at the owner's word; on branch <code>ml40-segmenter-v8</code> (<a href="ml-0040_plan_segmenter_v8.html">plan</a>)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -229,7 +229,7 @@
     <li><span class="box"></span><span>D8's measurement recorded, and the fine-tune training at the precision it chose.</span></li>
     <li><span class="box"></span><span>Three candidates as recorded <code>dvc.yaml</code> stages, with their cards.</span></li>
     <li><span class="box done"></span><span>The comparison by D6, the threshold by D7, and the classifier check by D3, written up; the owner's decision recorded.</span></li>
-    <li><span class="box"></span><span>If adopted: <code>xl0_v8</code> named, set in <code>params.yaml</code>, converted and through D7's bars (ADR 0020), released, and <a href="status.md">status.md</a> updated.</span></li>
+    <li><span class="box done"></span><span>If adopted: <code>xl0_v8</code> named, set in <code>params.yaml</code> (not set: the owner kept it on <code>xl0_v7r_s123</code>, 2026-12-03, since the pool is not re-cropped, D3; serving takes <code>xl0_v8</code> from the card, D14), converted and through D7's bars (ADR 0020), released, and <a href="status.md">status.md</a> updated.</span></li>
   </ul>
 
   <h2>Out of scope</h2>
@@ -259,6 +259,10 @@
     <div><div class="when">2026-12-03</div>P1&ndash;P6 done on <code>ml40-segmenter-v8</code> (the plan's Activity).
       The owner adopts <code>xl0_v8_s42</code> as <code>xl0_v8</code>: D15. P8 (name, conversion, release) follows;
       the release at the owner's word.</div>
+    <div><div class="when">2026-12-03</div>Released and verified: <code>20261203T0445Z-7afc5f3-dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code> serves the live classifier with
+      <code>xl0_v8</code> at <code>seg_min_area_frac</code> 0.01745 (the plan's Activity). <code>params.yaml</code> stays
+      on <code>xl0_v7r_s123</code> at the owner's word. Not closed: the DVC push of <code>xl0_v8.pt</code>, the
+      conversion and the P6 masks waits for the owner.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_plan_segmenter_v8.html">plan</a>,

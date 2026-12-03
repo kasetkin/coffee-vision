@@ -214,16 +214,16 @@
 
   <h2>10. P8 &mdash; <code>xl0_v8</code> named, converted, released</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-03: adopted, named, served by the card, converted and checked; <code>params.yaml</code> and the release wait for the owner (Activity)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-03: released and verified, <code>20261203T0445Z-7afc5f3-dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>; <code>params.yaml</code> kept at <code>xl0_v7r_s123</code> at the owner's word (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P7</span></div>
   </div>
   <ol class="tasks">
     <li><span class="box done"></span><span><code>dvc.yaml</code> stage <code>seg_ml40_adopt</code>: copies the adopted candidate to <code>models/seg/xl0_v8.pt</code> and its card to <code>xl0_v8.json</code> (the card naming the candidate and the decision); <code>xl0_v8</code> added to <code>segment_beans.NAMED_SEGMENTERS</code>.</span></li>
     <li><span class="box"></span><span><code>params.yaml</code>: <code>seg_decoder: models/seg/xl0_v8.pt</code>, its sha256, <code>seg_min_area_frac</code> (D7), each with its comment line as the earlier versions have.</span></li>
     <li><span class="box done"></span><span>By D14: the card's <code>serving</code> block and <code>infer.config_for_checkpoint</code> applying it, with a test that a card without one serves as today and one with it serves its segmenter and threshold; the <code>litert_export</code> entry's note set to <code>{seg: xl0_v8}</code> and the comment above it.</span></li>
-    <li><span class="box"></span><span><code>dvc repro -s litert_export@dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>: converted in <code>convert/.venv</code>, D7's check against PyTorch on the deploy fixtures (ADR 0020); pushed and verified. The v7r pair's conversion stays in <code>dvc.lock</code>'s history and as the inference host's <code>previous</code> release.</span></li>
-    <li><span class="box"></span><span>Release by <a href="agents/deploy.md">deploy.md</a>, at the owner's word (the deploy stops the live service, ADR 0026): <code>--stage-only</code>, then <code>--compare</code>, then the full deploy, then <code>--verify</code>. An example photo that changes country stops it for the owner.</span></li>
-    <li><span class="box"></span><span>The release's change updates <a href="status.md">status.md</a> (the pipeline's segmenter, the threshold, its known weakness re-measured from P6, and that the head's name keeps <code>segxl0v7r</code>, the segmenter it was fitted on) and <code>inference_path.html</code>.</span></li>
+    <li><span class="box done"></span><span><code>dvc repro -s litert_export@dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>: converted in <code>convert/.venv</code>, D7's check against PyTorch on the deploy fixtures (ADR 0020); pushed and verified. The v7r pair's conversion stays in <code>dvc.lock</code>'s history and as the inference host's <code>previous</code> release.</span></li>
+    <li><span class="box done"></span><span>Release by <a href="agents/deploy.md">deploy.md</a>, at the owner's word (the deploy stops the live service, ADR 0026): <code>--stage-only</code>, then <code>--compare</code>, then the full deploy, then <code>--verify</code>. An example photo that changes country stops it for the owner.</span></li>
+    <li><span class="box done"></span><span>The release's change updates <a href="status.md">status.md</a> (the pipeline's segmenter, the threshold, its known weakness re-measured from P6, and that the head's name keeps <code>segxl0v7r</code>, the segmenter it was fitted on) and <code>inference_path.html</code>.</span></li>
   </ol>
 
   <h2>11. Verification</h2>
@@ -234,7 +234,7 @@
     <li><span class="box"></span><span>P4: the measurement and D8's rule recorded; training frames equal serving's; the toy run and a resume pass.</span></li>
     <li><span class="box"></span><span>P5: three candidates recorded as stages, pushed.</span></li>
     <li><span class="box done"></span><span>P6: the pool untouched; the reports per class and over seeds.</span></li>
-    <li><span class="box"></span><span>P8: D7's check passes; <code>--verify</code> passes on the live site.</span></li>
+    <li><span class="box done"></span><span>P8: D7's check passes; <code>--verify</code> passes on the live site.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh</code> green at each phase's last commit.</span></li>
   </ul>
 
@@ -414,6 +414,19 @@
       pool, against D3; <code>test_incremental</code> caught it. <code>params.yaml</code> left at
       <code>xl0_v7r_s123</code> until the owner decides; the edit is in <code>tmp/ml40_p8_params.diff</code>. Not
       pushed; not released.</div>
+    <div><div class="when">2026-12-03</div>The owner: "keep params.yaml on v7r, deploy new segmentation model to the
+      live site". <code>params.yaml</code> stays at <code>xl0_v7r_s123</code> and 0.028521, the pool's segmenter (D3);
+      serving takes <code>xl0_v8</code> from the card alone (D14). <code>status.md</code> and
+      <code>inference_path.html</code> updated; <code>ml40-segmenter-v8</code> fast-forwarded into <code>main</code> and
+      pushed (<code>7afc5f3</code>). Released by <a href="agents/deploy.md">deploy.md</a> as <code>20261203T0445Z-7afc5f3-dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>:
+      <code>--stage-only</code> (the four examples right before anything stopped; smoke on the GPU, top-1 Colombia, mask
+      IoU 0.999997 against local; answers down 34 s), <code>--compare</code> (12 photos within D7's bars against
+      PyTorch, no verdict or top-1 change, p95 largest probability change 0.0067; down 133 s; the host's boot names
+      decoder <code>c1415b61&hellip;</code>), the full deploy, and <code>--verify</code> again on its own: both hosts on
+      <code>7afc5f3</code>, the four examples right through the domain, <code>/analyze</code>'s lines at 13.7, 16.6 and
+      23.0 s from the upload's start from this container. The previous release, ML-37's, is the hosts'
+      <code>previous</code>. <code>xl0_v8.pt</code>, the conversion and <code>data/seg_masks_ml40</code> are in the local
+      DVC cache, not yet on the remote.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40 ticket</a>,
