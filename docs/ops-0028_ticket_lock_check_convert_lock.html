@@ -13,7 +13,9 @@
     planned.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">decisions D1-D4 taken 2026-12-03; implemented from the ticket, no plan, on branch <code>ops-28-convert-lock</code></span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">implemented 2026-12-03 on branch <code>ops-28-convert-lock</code> (<code>f4e5efb</code>,
+      <code>2ce0bee</code>, <code>d727eaf</code>, <code>134985d</code>, <code>9c39e20</code>, <code>5fbc8f2</code>); export
+      rerun byte-identical; waiting for the owner's merge</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">bug, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: a check</span></div>
@@ -133,12 +135,12 @@
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span><code>lock_check</code> reads <code>convert/uv.lock</code> under D1's rule,
+    <li><span class="box done"></span><span><code>lock_check</code> reads <code>convert/uv.lock</code> under D1's rule,
       with tests that a mismatch in it fails, that an exempt package passes, and that an exception no longer
       needed fails (D3).</span></li>
-    <li><span class="box"></span><span><code>convert/pyproject.toml</code> and its lock at the others' versions;
+    <li><span class="box done"></span><span><code>convert/pyproject.toml</code> and its lock at the others' versions;
       <code>convert/.venv</code> synced.</span></li>
-    <li><span class="box"></span><span>The live model's <code>litert_export</code> rerun: graphs and head
+    <li><span class="box done"></span><span>The live model's <code>litert_export</code> rerun: graphs and head
       byte-identical, or the owner told; the other export stages committed on the new lock.</span></li>
   </ul>
 
@@ -155,6 +157,19 @@
     <div><div class="when">2026-12-03</div>Grilled with the owner: D1-D4 taken; R1 ruled out by the code, R2 met
       for <code>typing-extensions</code>. Triage <code>ready-for-agent</code>; implemented from the ticket without a
       plan, on branch <code>ops-28-convert-lock</code>.</div>
+    <div><div class="when">2026-12-03</div>Implemented. <code>lock_check</code> reads four locks, with
+      <code>EXCEPTIONS</code> for torch, torchvision, ai-edge-litert and typing-extensions; an exception that exempts
+      nothing (the conversion lock no longer holds the package, or no other lock holds it at another version) fails
+      (D3, widened at code review). <code>convert/pyproject.toml</code> pins pillow 13.0.0 and pillow-heif 1.8.0; the
+      lock moved those and filelock 4.0.7, markupsafe 3.0.3, nothing else. 45 packages shared by 4 locks, each at one
+      version; 19 tests. Found on the way: the header's sync command, with a relative
+      <code>UV_PROJECT_ENVIRONMENT</code>, synced <code>convert/convert/.venv</code> (uv resolves it against the
+      project) and left <code>convert/.venv</code> as it was; it takes an absolute path now (<code>134985d</code>). The
+      stray <code>convert/convert/.venv</code>, dated 2026-11-12 (ML-27), is left for the owner.
+      <code>convert/.venv</code> synced; <code>litert_export@dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code> rerun:
+      D7 passed on 13 fixtures and every file, <code>check.json</code> included, byte-identical. The other eight
+      stages <code>dvc commit</code>ted: only their <code>convert/uv.lock</code> dependency moved, outputs unchanged,
+      nothing to push.</div>
   </div>
 
   <footer>Related: <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a> (D9, P8),

@@ -1531,8 +1531,8 @@ stages:
       size: 24847
     - path: convert/uv.lock
       hash: md5
-      md5: 02ea78ec7e6a7197481e4a818ec2594c
-      size: 65770
+      md5: 84a83d9132c9770381c488500ea505b7
+      size: 66162
     - path: models/allrigs_dino3b16_segxl0v3_country_s42.json
       hash: md5
       md5: 5ce986bef26db7bde27d67cdbb96d103
@@ -1699,8 +1699,8 @@ stages:
       size: 24847
     - path: convert/uv.lock
       hash: md5
-      md5: 02ea78ec7e6a7197481e4a818ec2594c
-      size: 65770
+      md5: 84a83d9132c9770381c488500ea505b7
+      size: 66162
     - path: models/dino3b16_segxl0v3_country_aug8_s123.json
       hash: md5
       md5: 9c6c4a93727996d0846adb1ad9bb8b6a
@@ -2643,8 +2643,8 @@ stages:
       size: 24847
     - path: convert/uv.lock
       hash: md5
-      md5: 02ea78ec7e6a7197481e4a818ec2594c
-      size: 65770
+      md5: 84a83d9132c9770381c488500ea505b7
+      size: 66162
     - path: models/dino3b16_segxl0v4_country_aug8_s42.json
       hash: md5
       md5: b488a9f47ddbf4af8700e98c427dec40
@@ -3276,8 +3276,8 @@ stages:
       size: 24847
     - path: convert/uv.lock
       hash: md5
-      md5: 02ea78ec7e6a7197481e4a818ec2594c
-      size: 65770
+      md5: 84a83d9132c9770381c488500ea505b7
+      size: 66162
     - path: models/dino3b16_segxl0v5_country_aug8_s42.json
       hash: md5
       md5: 454027f6d72fd092625188c20dcd9e43
@@ -3729,8 +3729,8 @@ stages:
       size: 24847
     - path: convert/uv.lock
       hash: md5
-      md5: 02ea78ec7e6a7197481e4a818ec2594c
-      size: 65770
+      md5: 84a83d9132c9770381c488500ea505b7
+      size: 66162
     - path: models/dino3b16_segxl0v6_country_aug8_s42.json
       hash: md5
       md5: b2635d57bf9aec08fe97c4f3fe2d1107
@@ -5408,8 +5408,8 @@ stages:
       size: 24847
     - path: convert/uv.lock
       hash: md5
-      md5: 02ea78ec7e6a7197481e4a818ec2594c
-      size: 65770
+      md5: 84a83d9132c9770381c488500ea505b7
+      size: 66162
     - path: models/dino3b16_segxl0v7r_country_aug8_s42.json
       hash: md5
       md5: 81e55d8dc3c313fdfda2ac8a4328281e
@@ -5731,8 +5731,8 @@ stages:
       size: 24847
     - path: convert/uv.lock
       hash: md5
-      md5: 02ea78ec7e6a7197481e4a818ec2594c
-      size: 65770
+      md5: 84a83d9132c9770381c488500ea505b7
+      size: 66162
     - path: models/dino3b16_segxl0v7r_country_aug8_ml27_s42.json
       hash: md5
       md5: a12e1d6fbc5a13758247d9b30c7a0edd
@@ -5780,8 +5780,8 @@ stages:
       size: 24847
     - path: convert/uv.lock
       hash: md5
-      md5: 02ea78ec7e6a7197481e4a818ec2594c
-      size: 65770
+      md5: 84a83d9132c9770381c488500ea505b7
+      size: 66162
     - path: models/dino3b16_segxl0v7r_country_aug8_ml29gm_s123.json
       hash: md5
       md5: c61c6c3697f87c912606ebf9ea245de4
@@ -5829,8 +5829,8 @@ stages:
       size: 24847
     - path: convert/uv.lock
       hash: md5
-      md5: 02ea78ec7e6a7197481e4a818ec2594c
-      size: 65770
+      md5: 84a83d9132c9770381c488500ea505b7
+      size: 66162
     - path: models/dino3b16_segxl0v7r_country_aug8_ml37lin_s123.json
       hash: md5
       md5: 8e14251317a43dff72bcbe59f29bdaa7
