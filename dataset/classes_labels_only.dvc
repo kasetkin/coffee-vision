@@ -1,6 +1,6 @@
 outs:
-- md5: df59ee95f131596d140365011ab17a1f.dir
-  size: 118018743
-  nfiles: 42
+- md5: f9c05316f8780f4f2eaa9a884c6d3781.dir
+  size: 119947507
+  nfiles: 43
   hash: md5
   path: classes_labels_only
