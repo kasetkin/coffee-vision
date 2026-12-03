@@ -95,6 +95,22 @@ def limits(config: dict) -> dict[str, int]:
 # photo. The values, and why each is what it is, are in the file; main() logs them.
 SERVING = serving.load()
 _LIMITS = limits(SERVING)
+
+
+def return_large_blocks(threshold: int = 2**20) -> bool:
+    """OPS-8 D22, R3: every block of `threshold` bytes or more is its own mapping, given back to the system when freed.
+    glibc's default threshold rises to the largest block freed (up to 32 MB), after which such blocks come from the
+    thread's arena and stay the process's once freed: with a thread per waiting visitor, each having held its photo
+    for the canonicalizer, that grew the process by about 6 MB a waiting photo (tests/test_front_queue.py, Memory).
+    False where the C library is not glibc."""
+    try:
+        import ctypes
+        return ctypes.CDLL("libc.so.6").mallopt(-3, threshold) == 1   # M_MMAP_THRESHOLD, fixed from here on
+    except (OSError, AttributeError):
+        return False
+
+
+return_large_blocks()   # at start-up, before any photo
 # ML-19 D23: the photo's own size, as the page measures it. Since the front canonicalizes, the photo that crosses the
 # tunnel is the canonical one (at most about 14 MB at 60 MP, analysis/ml19/p4_sizes.md) and memory is held by the
 # pixel ceilings below, so this cap only bounds an upload: room for every photo the ceilings take (a 12 MP DNG is
@@ -227,6 +243,21 @@ def _photo(content_type: str, body: bytes) -> tuple[str, bytes, int] | None:
     """The `photo` form field's filename, its bytes and where they start in the body."""
     span = photo_span(content_type, body)
     return None if span is None else (span.filename, bytes(body[span.start:span.end]), span.start)
+
+
+class SpooledBody:
+    """The spooled upload, read back by byte range (os.pread) rather than mapped: once its checks are done its pages
+    are the page cache's, never the process's, however long it waits (D22)."""
+
+    def __init__(self, file, size: int):
+        self.fd, self.size = file.fileno(), size
+
+    def __len__(self) -> int:
+        return self.size
+
+    def __getitem__(self, span: slice) -> bytes:
+        start, end, _ = span.indices(self.size)
+        return os.pread(self.fd, max(0, end - start), start)
 
 
 def photo_part_header(filename: str) -> bytes:
@@ -452,6 +483,8 @@ class CheckHandler(BaseHTTPRequestHandler):
         self.record["check_ms"] = ms_since(t)
         if reason is not None:
             return self.json(400, {"error": f"could not read this as an image: {reason}"}, "not_an_image")
+        body = SpooledBody(self.upload, len(body))
+        self.mapped.close()   # checked: from here the upload is read back by range, as it is needed
 
         # Admission (D6, D12): a place, or a 503 saying when to ask again. Every refusal is a status, before the stream.
         free = self.queue.status()["free"]
@@ -542,6 +575,7 @@ class CheckHandler(BaseHTTPRequestHandler):
         size = length - left   # less than sent only when the visitor stopped sending
         if size == 0:
             return b""
+        self.upload = upload
         self.mapped = mmap.mmap(upload.fileno(), size, access=mmap.ACCESS_READ)
         return self.mapped
 
@@ -558,14 +592,15 @@ class CheckHandler(BaseHTTPRequestHandler):
         return self.json(500, {"error": MESSAGES[FAILED]}, FAILED)
 
     def end_request(self) -> None:
-        """Its place given back if it still held one, and every file it spooled removed (D22)."""
-        if self.ticket is not None:
-            self.queue.done(self.ticket)
+        """Every file it spooled removed (D22), then its place given back if it still held one: a stop's drain (D18)
+        waits for the latter, so the files are gone before the service exits."""
         if self.mapped is not None:
             self.mapped.close()
         for f, path in self.files:
             f.close()
             Path(path).unlink(missing_ok=True)
+        if self.ticket is not None:
+            self.queue.done(self.ticket)
 
     def visitor_there(self) -> bool:
         """D11: whether the visitor's connection (the front's nginx's, which it closes when the visitor's closes) is

@@ -9,18 +9,25 @@ no place, the photos ahead (D8), the estimate from rolling medians seeded from t
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import http.client
 import json
+import os
 import shutil
+import signal
+import socket
+import subprocess
 import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 import uuid
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "webapp" / "front"))
@@ -28,7 +35,8 @@ import check_service  # noqa: E402
 from photo_queue import CANONICALIZER, CLOSED, CROSSING, LEFT, TURN, Queue  # noqa: E402
 
 from tests.test_front_check_service import (BOUNDARY, JPEG, SEGMENTATION, FakeInferenceHost, form,  # noqa: E402
-                                            forwarded_photo, log_line)
+                                            forwarded_photo, free_port, full_queue, log_line)
+from tests._tiers import real_data  # noqa: E402
 from webapp import serving  # noqa: E402
 
 MB = 1_000_000
@@ -441,6 +449,282 @@ class AQueuedPhoto(QueueRig):
         self.assertIn(progress(got)[0]["stage"], ("crossing", "classifying"))
         self.assertEqual({ln["stage"] for ln in progress(got)} - {"crossing", "classifying"}, set())
         self.assertNotIn("ahead", {k for ln in progress(got) for k in ln})
+
+    def test_the_log_line_of_a_queued_photo(self):   # D19
+        FakeInferenceHost.release.clear()
+        _, first = self.post(form("first.jpg", JPEG))
+        self.next_line(first)
+        self.crossing()
+        _, second = self.post(form("second.jpg", JPEG))
+        self.next_line(second)
+        time.sleep(0.3)
+        FakeInferenceHost.release.set()
+        first.read()
+        second.read()
+        line = self.line(second)
+        self.assertEqual((line["outcome"], line["queue_places_free"], line["ahead_at_entry"]), ("relayed", 3, 1))
+        self.assertIsInstance(line["eta_s_at_entry"], int)
+        self.assertGreaterEqual(line["queue_wait_ms"], 250)
+        self.assertIsInstance(line["canonicalize_wait_ms"], int)
+        self.assertNotIn("left_stage", line)
+
+
+def hang_up(conn, resp) -> None:
+    """The visitor closes the connection, as a browser does when its tab closes."""
+    resp.close()
+    conn.close()
+
+
+class Arrivals(QueueRig):
+    PLACES = 10
+
+    def test_arrival_order_is_kept_and_a_full_queue_is_a_503_with_retry_after(self):   # D1, D6, D12
+        FakeInferenceHost.release.clear()
+        answers = []
+        for i in range(11):   # one crossing, then ten waiting: every place taken
+            _, resp = self.post(form(f"photo{i:02}.jpg", JPEG))
+            self.assertEqual(self.next_line(resp)["part"], "preview")   # through the canonicalizer, in order
+            answers.append(resp)
+        self.crossing()
+        _, refused = self.post(form("photo11.jpg", JPEG))
+        self.assertEqual((refused.status, json.loads(refused.read())),
+                         (503, {"error": check_service.MESSAGES["busy"]}))
+        retry = int(refused.getheader("Retry-After"))
+        self.assertGreaterEqual(retry, 3)
+        self.assertLessEqual(retry, 30)
+        line = self.line(refused)
+        self.assertEqual((line["status"], line["outcome"], line["queue_places_free"]), (503, "queue_full", 0))
+        ahead = [self.next_line(resp) for resp in answers[1:]]
+        self.assertEqual([ln["ahead"] for ln in ahead], list(range(1, 11)))
+        FakeInferenceHost.release.set()
+        for resp in answers:
+            resp.read()
+        self.assertEqual([forwarded_photo(s["body"])[0] for s in FakeInferenceHost.seen],
+                         [f"photo{i:02}.jxl" for i in range(11)])
+
+    def test_get_queue_says_the_places_free_the_photos_ahead_and_when_to_ask_again(self):   # D16
+        def status():
+            conn = http.client.HTTPConnection("127.0.0.1", self.service.server_address[1], timeout=10)
+            self.addCleanup(conn.close)
+            conn.request("GET", "/queue")
+            resp = conn.getresponse()
+            return resp, json.loads(resp.read())
+
+        resp, idle = status()
+        self.assertEqual((resp.status, resp.getheader("Content-Type"), resp.getheader("Cache-Control")),
+                         (200, "application/json", "no-store"))
+        self.assertEqual(set(idle), {"free", "ahead", "eta_s", "retry_s"})
+        self.assertEqual((idle["free"], idle["ahead"], idle["retry_s"]), (10, 0, 3))
+        FakeInferenceHost.release.clear()
+        _, first = self.post(form("first.jpg", JPEG))
+        self.next_line(first)
+        self.crossing()
+        _, second = self.post(form("second.jpg", JPEG))
+        self.next_line(second)
+        _, busy = status()
+        self.assertEqual((busy["free"], busy["ahead"]), (9, 2))
+        self.assertGreater(busy["eta_s"], idle["eta_s"])
+        with full_queue(self.service):   # the places left taken
+            _, full = status()   # never waits on a gate
+        self.assertEqual(full["free"], 0)
+        self.assertGreater(full["retry_s"], 3)
+        FakeInferenceHost.release.set()
+        first.read()
+        second.read()
+
+
+class VisitorsWhoLeave(QueueRig):
+    """D2, D11: a visitor who closes the connection is dropped, at each stage, and those behind move up; logged as
+    left_queue with the stage."""
+
+    def test_while_queued(self):
+        FakeInferenceHost.release.clear()
+        _, first = self.post(form("first.jpg", JPEG))
+        self.next_line(first)
+        self.crossing()
+        conn, leaver = self.post(form("leaver.jpg", JPEG))
+        self.next_line(leaver)
+        _, third = self.post(form("third.jpg", JPEG))
+        self.next_line(third)
+        self.assertEqual(self.next_line(third)["ahead"], 2)
+        rid = leaver.getheader("X-Request-Id")
+        hang_up(conn, leaver)
+        t0 = time.monotonic()
+        while (ln := self.next_line(third))["ahead"] == 2:
+            pass
+        self.assertEqual(ln["ahead"], 1)
+        self.assertLess(time.monotonic() - t0, 1, "the visitor who left was not dropped within a second")
+        line = log_line(self.log_dir, rid)
+        self.assertEqual((line["outcome"], line["left_stage"]), ("left_queue", "queued"))
+        FakeInferenceHost.release.set()
+        first.read()
+        third.read()
+        self.assertEqual([forwarded_photo(s["body"])[0] for s in FakeInferenceHost.seen], ["first.jxl", "third.jxl"])
+
+    def test_while_waiting_for_the_canonicalizer(self):   # D7: no stream yet, but the wait is checked
+        held, release = threading.Event(), threading.Event()
+        real = check_service.canonical.canonicalize_with
+
+        def slow(data, filename, *args):
+            if filename == "first.jpg":
+                held.set()
+                release.wait(10)
+            return real(data, filename, *args)
+
+        self.addCleanup(release.set)
+        with mock.patch.object(check_service.canonical, "canonicalize_with", side_effect=slow):
+            results = {}
+            threading.Thread(target=lambda: results.update(first=self.post(form("first.jpg", JPEG))[1].read()),
+                             daemon=True).start()
+            self.assertTrue(held.wait(10))
+            conn = http.client.HTTPConnection("127.0.0.1", self.service.server_address[1], timeout=30)
+            rid = uuid.uuid4().hex
+            conn.request("POST", "/analyze", body=form("leaver.jpg", JPEG), headers={
+                "Content-Type": f"multipart/form-data; boundary={BOUNDARY}", "X-Request-Id": rid})
+            time.sleep(0.2)   # admitted, waiting
+            self.assertEqual(self.service.RequestHandlerClass.queue.status()["free"], 1)
+            conn.close()
+            line = log_line(self.log_dir, rid)
+            release.set()
+        self.assertEqual((line["outcome"], line["left_stage"]), ("left_queue", "waiting_to_canonicalize"))
+        self.assertGreaterEqual(line["canonicalize_wait_ms"], 150)
+        self.assertNotIn("canonicalize_ms", line)
+        self.assertEqual(self.service.RequestHandlerClass.queue.status()["free"], 2)   # the first still has its own
+
+    def test_while_crossing(self):   # the crossing is stopped (D11)
+        stalled = socket.create_server(("127.0.0.1", 0))   # an inference host that takes the photo and never reads it
+        self.addCleanup(stalled.close)
+        held = []
+        threading.Thread(target=lambda: held.append(stalled.accept()[0]), daemon=True).start()
+        self.addCleanup(lambda: [s.close() for s in held])
+        service = check_service.make_server(("127.0.0.1", 0), f"http://127.0.0.1:{stalled.getsockname()[1]}",
+                                            self.log_dir, queue_config(places=self.PLACES), self.spool)
+        threading.Thread(target=service.serve_forever, daemon=True).start()
+        self.addCleanup(service.server_close)
+        self.addCleanup(service.shutdown)
+        with big_canonical_photos():
+            conn, resp = self.post(form("beans.jpg", JPEG), server=service)
+            self.assertEqual(self.next_line(resp)["part"], "preview")
+            self.assertEqual(self.next_line(resp)["stage"], "crossing")
+            rid = resp.getheader("X-Request-Id")
+            hang_up(conn, resp)
+            line = log_line(self.log_dir, rid)
+        self.assertEqual((line["outcome"], line["left_stage"]), ("left_queue", "crossing"))
+        self.assertLess(line["total_ms"], 5000)
+        self.assertEqual(service.RequestHandlerClass.queue.status(),
+                         {**service.RequestHandlerClass.queue.status(), "free": self.PLACES, "ahead": 0})
+
+
+@contextlib.contextmanager
+def big_canonical_photos(size: int = 8 * MB):
+    """Each upload's canonical photo `size` bytes, made at once, and its preview a few bytes: what the queue does with a
+    large photo, without the seconds a real one takes to canonicalize."""
+    made = types.SimpleNamespace(canonical=bytes(size), width=4000, height=3000, bits=8)
+    # Plain functions, not mocks: a mock keeps every call's arguments, each upload's photo among them.
+    with mock.patch.object(check_service.canonical, "canonicalize_with", new=lambda *args: made), \
+            mock.patch.object(check_service.preview, "from_canonical", new=lambda canon: b"\xff\xd8 a preview"):
+        yield
+
+
+class TheSpool(QueueRig):
+    """D22, R6: the upload and its canonical photo wait on disk; a spool that cannot be written is a 500, failed."""
+
+    def test_a_spool_that_cannot_be_written_is_failed(self):
+        service = check_service.make_server(("127.0.0.1", 0), f"http://127.0.0.1:{self.inference.server_address[1]}",
+                                            self.log_dir, queue_config(), self.tmp / "no-such-directory")
+        threading.Thread(target=service.serve_forever, daemon=True).start()
+        self.addCleanup(service.server_close)
+        self.addCleanup(service.shutdown)
+        _, resp = self.post(form("beans.jpg", JPEG), server=service)
+        self.assertEqual((resp.status, json.loads(resp.read())), (500, {"error": check_service.MESSAGES["failed"]}))
+        line = self.line(resp)
+        self.assertEqual(line["outcome"], "failed")
+        self.assertTrue(line["error"].startswith("spool: FileNotFoundError"), line["error"])
+        self.assertEqual(FakeInferenceHost.seen, [])
+
+    def test_the_waiting_photos_are_files_while_they_wait(self):
+        FakeInferenceHost.release.clear()
+        _, first = self.post(form("first.jpg", JPEG))
+        self.next_line(first)
+        self.crossing()
+        _, second = self.post(form("second.jpg", JPEG))
+        self.next_line(second)
+        names = sorted(p.name.rsplit("-", 1)[0] for p in self.spool.iterdir())
+        self.assertEqual(names, ["coffee-cv-canonical"] * 2 + ["coffee-cv-upload"] * 2)
+        FakeInferenceHost.release.set()
+        first.read()
+        second.read()
+
+
+def resident_mb() -> float:
+    status = dict(ln.split(":", 1) for ln in Path("/proc/self/status").read_text().splitlines() if ":" in ln)
+    return int(status["VmRSS"].split()[0]) / 1024
+
+
+class Memory(QueueRig):
+    PLACES = 10
+
+    @unittest.skipUnless(Path("/proc/self/status").exists(), "reads /proc")
+    def test_ten_waiting_7_mb_photos_do_not_grow_the_process(self):   # D22, R3
+        upload = form("beans.jpg", JPEG + bytes(7 * MB))   # read into the spool, never whole into memory
+        with big_canonical_photos(7 * MB):
+            _, warm = self.post(upload)   # the allocator's first large blocks, before the measure
+            warm.read()
+            FakeInferenceHost.release.clear()
+            _, first = self.post(upload)
+            self.next_line(first)
+            self.crossing()
+            before = resident_mb()
+            waiting = []
+            for _ in range(10):
+                _, resp = self.post(upload)
+                self.next_line(resp)
+                waiting.append(resp)
+            grown = resident_mb() - before
+            FakeInferenceHost.release.set()
+            for resp in [first, *waiting]:
+                resp.read()
+        # Held in memory, the ten would be 140 MB (an upload and a canonical photo each).
+        self.assertLess(grown, 35, f"the process grew {grown:.0f} MB with ten photos waiting")
+
+
+@real_data   # a few seconds: a real check service process, started and stopped
+class AStop(QueueRig):
+    def test_on_sigterm_each_waiter_is_told_the_classifier_is_offline(self):   # D18
+        port = free_port()
+        env = {**os.environ, "TMPDIR": str(self.spool)}   # its spool (tempfile.gettempdir), as PrivateTmp's /tmp
+        proc = subprocess.Popen([sys.executable, str(REPO / "webapp" / "front" / "check_service.py"), "--listen",
+                                 f"127.0.0.1:{port}", "--inference",
+                                 f"http://127.0.0.1:{self.inference.server_address[1]}", "--log-dir",
+                                 str(self.log_dir)], env=env, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: proc.poll() is None and proc.kill())
+        self.addCleanup(proc.stderr.close)
+        proc.stderr.readline()   # its start-up line: listening
+        server = types.SimpleNamespace(server_address=("127.0.0.1", port))
+        FakeInferenceHost.release.clear()
+        _, first = self.post(form("first.jpg", JPEG), server=server)
+        self.next_line(first)
+        self.crossing()
+        waiters = []
+        for name in ("second.jpg", "third.jpg"):
+            _, resp = self.post(form(name, JPEG), server=server)
+            self.assertEqual(self.next_line(resp)["part"], "preview")
+            self.assertEqual(self.next_line(resp)["stage"], "queued")
+            waiters.append(resp)
+        proc.send_signal(signal.SIGTERM)
+        for resp in waiters:
+            got = [json.loads(ln) for ln in resp.read().splitlines()]
+            self.assertEqual(got[-1], {"part": "error", "outcome": "offline",
+                                       "message": check_service.MESSAGES["offline"]})
+            self.assertEqual(self.line(resp)["outcome"], "offline")
+        self.assertEqual(proc.wait(10), 0)
+        self.assertNotIn("classification", first.read().decode())   # the photo answered is cut, as before the queue
+        FakeInferenceHost.release.set()
+        # Only the cut photo's files are left, as on the front, where PrivateTmp empties /tmp at the next start.
+        left = sorted(self.spool.iterdir())
+        self.assertEqual([p.name.rsplit("-", 1)[0] for p in left], ["coffee-cv-canonical", "coffee-cv-upload"])
+        for p in left:
+            p.unlink()
 
 
 if __name__ == "__main__":
