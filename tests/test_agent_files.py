@@ -3,10 +3,10 @@
     python -m unittest tests.test_agent_files
 
 webapp/static/llms.txt, openapi.json and .well-known/ard.json describe POST /analyze and GET /queue for LLM agents
-(webapp/README.md, "For agents"). Nothing in the app reads them, so nothing else fails when they drift: this checks their
-form fields, routes, parts and verdicts against webapp/app.py's and the front's source, the queue's numbers against
-webapp/serving.toml, every URL in them against what the release serves, and
-that every static file ships in the release.
+(webapp/README.md, "For agents"). Nothing in the app reads them, so nothing else fails when they drift: this checks
+their form fields, routes, parts and verdicts against webapp/app.py's and the front's source, the queue's numbers (and
+webapp/README.md's and docs/agents/deploy.md's) against webapp/serving.toml, every URL in them against what the release
+serves, and that every static file ships in the release.
 """
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ class AgentFilesMatchApp(unittest.TestCase):
         parts = {s["properties"]["part"]["const"] for s in schemas.values() if "part" in s.get("properties", {})}
         # The front writes the preview line and its own error lines (ML-37 D15, D26); the host the rest.
         front_src = Path(check_service.__file__).read_text()
-        self.assertEqual(parts,set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)))
+        self.assertEqual(parts, set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)))
         self.assertEqual(set(re.findall(r'"part": "([a-z]+)"', front_src)), {"preview", "progress", "error"})
         outcomes = set(check_service.MESSAGES)   # the error line's words (review S5: one place)
         self.assertEqual(set(schemas["ErrorPart"]["properties"]["outcome"]["enum"]), outcomes)
@@ -194,6 +194,21 @@ class AgentFilesStateTheQueue(unittest.TestCase):
         for name, text in (("llms.txt", " ".join(LLMS.split())), ("openapi.json", json.dumps(OPENAPI))):
             with self.subTest(file=name):
                 self.assertEqual(set(re.findall(r"up to (\d+) photos", text)), {str(places)})
+
+    def test_the_readme_and_the_deploy_runbook_state_the_files_numbers(self):
+        """webapp/README.md and docs/agents/deploy.md state the queue's numbers in prose; serving.toml holds them."""
+        queue, front = SERVING["queue"], SERVING["front"]
+        readme = " ".join((REPO / "webapp" / "README.md").read_text().split())
+        deploy = " ".join((REPO / "docs" / "agents" / "deploy.md").read_text().split())
+        for phrase in (f"the queue's places ({queue['places']})", f"on every change and every {queue['heartbeat_s']} s",
+                       f"the last {queue['median_window']} photos'", f"places + 2 ({queue['places'] + 2})",
+                       f"({front['queue_rate_per_s']} a second, burst {front['queue_burst']})"):
+            with self.subTest(file="README.md", phrase=phrase):
+                self.assertTrue(phrase in readme, f"webapp/README.md does not say {phrase!r} (serving.toml)")
+        for phrase in (f"holds up to {queue['places']} photos", f"places + 2 ({queue['places'] + 2})",
+                       f"up to {check_service.STOP_DRAIN_S} s"):
+            with self.subTest(file="deploy.md", phrase=phrase):
+                self.assertTrue(phrase in deploy, f"docs/agents/deploy.md does not say {phrase!r}")
 
     def test_no_file_still_says_one_photo_at_a_time(self):
         readme = (REPO / "webapp" / "README.md").read_text()
