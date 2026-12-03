@@ -615,6 +615,26 @@ class VisitorsWhoLeave(QueueRig):
         self.assertEqual(service.RequestHandlerClass.queue.status(),
                          {**service.RequestHandlerClass.queue.status(), "free": self.PLACES, "ahead": 0})
 
+    def test_while_classifying(self):   # D19: the page's Cancel once the photo has crossed, before the host's first line
+        FakeInferenceHost.release.clear()
+        conn, resp = self.post(form("beans.jpg", JPEG))
+        self.assertEqual(self.next_line(resp)["part"], "preview")
+        while self.next_line(resp)["stage"] != "classifying":
+            pass
+        rid = resp.getheader("X-Request-Id")
+        hang_up(conn, resp)
+        time.sleep(3 * EOF_CHECK_S)   # the visitor's close seen while the host classifies
+        _, behind = self.post(form("behind.jpg", JPEG))
+        self.next_line(behind)
+        time.sleep(0.3)
+        self.assertEqual(len(FakeInferenceHost.seen), 1, "the next photo crossed while the host was still classifying")
+        FakeInferenceHost.release.set()
+        line = log_line(self.log_dir, rid)
+        self.assertEqual((line["status"], line["outcome"], line["left_stage"]), (200, "left_queue", "classifying"))
+        self.assertEqual(line["relayed_bytes"], 0)
+        behind.read()
+        self.assertEqual(len(FakeInferenceHost.seen), 2)
+
 
 @contextlib.contextmanager
 def big_canonical_photos(size: int = 8 * MB):

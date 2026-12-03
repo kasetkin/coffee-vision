@@ -21,7 +21,8 @@ preview's making go one photo at a time, in arrival order (D7, D13); then the ph
 turn to cross, one at a time in arrival order, the photo being answered holding no place. Between the preview and the
 host's first line, the answer carries {"part": "progress", "stage": "queued" | "crossing" | "classifying", "ahead": N,
 "eta_s": T} lines, on every change and at least every heartbeat_s, ahead only while queued (D8, D9, D10, D14). A
-visitor whose connection closes is dropped at any stage before the photo has crossed (D2, D11). GET /queue says
+visitor whose connection closes is dropped at any stage before the photo has crossed (D2, D11); one gone while the
+host classifies is logged as having left then, the host's answer read out to its end (D19). GET /queue says
 {"free", "ahead", "eta_s", "retry_s"} (D16). On SIGTERM every waiter gets an offline error line (D18).
 
 Once the canonical photo is made, the answer opens: a 200 of NDJSON lines (ADR 0023), unbuffered by the front's nginx
@@ -368,7 +369,8 @@ class CheckHandler(BaseHTTPRequestHandler):
         self.mapped: mmap.mmap | None = None
         self.out_lock = threading.Lock()
         self.previewed = threading.Event()
-        self.relaying = self.left = False
+        self.relaying = False
+        self.gone_at: str | None = None   # the stage at which the visitor was found gone once the photo had its turn
         self.progress_key, self.progress_at = None, 0.0
         self.upstream: http.client.HTTPConnection | None = None
 
@@ -665,22 +667,20 @@ class CheckHandler(BaseHTTPRequestHandler):
             return True
 
     def tick_answered(self, ticket: photo_queue.Ticket, stop: threading.Event) -> None:
-        """Beside the crossing and the host's work, until the answer is relayed: progress lines on change and every
-        heartbeat, and while crossing, the visitor checked every eof_check_s: a crossing whose visitor has gone is
-        stopped (D11). Once crossed, the host's answer is waited out, as before the queue."""
-        while not stop.wait(self.eof_check_s):
+        """Beside the crossing and the host's work, until the host's first line is relayed: progress lines on change and
+        every heartbeat, and the visitor checked every eof_check_s. A crossing whose visitor has gone is stopped (D11);
+        once crossed, the host's answer is waited out, as before the queue, and the visitor's leaving logged (D19)."""
+        while not stop.wait(self.eof_check_s) and not self.relaying:
             view = self.queue.view(ticket)
-            if view["stage"] == photo_queue.CROSSING_STAGE and not (self.visitor_there() and self.progress(view)):
-                self.left = True
-                sock = self.upstream.sock
-                if sock is not None:
-                    try:
-                        sock.shutdown(socket.SHUT_RDWR)
-                    except OSError:
-                        pass
-                return
-            if not self.progress(view):
-                return
+            if self.visitor_there() and self.progress(view):
+                continue
+            self.gone_at = view["stage"]
+            if view["stage"] == photo_queue.CROSSING_STAGE and (sock := self.upstream.sock) is not None:
+                try:
+                    sock.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+            return
 
     def canonicalize(self, data, filename: str, max_pixels: int) -> bytes:
         """The photo decoded and encoded with the front's settings (OPS-22 D1), an already canonical one too (D3: it is
@@ -778,8 +778,8 @@ class CheckHandler(BaseHTTPRequestHandler):
                 self.record["to_headers_ms"] = ms_since(sent)
             except (OSError, http.client.HTTPException) as exc:   # refused, unreachable, timed out, not HTTP
                 conn.close()
-                if self.left:
-                    return self.left_queue(photo_queue.CROSSING_STAGE)
+                if self.gone_at is not None:
+                    return self.left_queue(self.gone_at)
                 self.record["error"] = type(exc).__name__
                 return self.error_line(OFFLINE)
             try:
@@ -810,9 +810,14 @@ class CheckHandler(BaseHTTPRequestHandler):
     def relay(self, resp: http.client.HTTPResponse, sent: float) -> str:
         """The inference host's answer: its lines as they arrive (ADR 0023; read1 returns what is there, so the
         segmentation goes out before the classification exists), or its refusal as an error line (ML-37 D26). Its
-        first line ends the progress lines (D9)."""
+        first line ends the progress lines (D9). A visitor gone before that first line went out left while classifying
+        (D19): the answer is still read to its end, the host's turn held as before the queue, and nothing relayed. One
+        gone later, or a host that stops mid-answer, is cut, as before the queue."""
+        gone = self.gone_at is not None or not self.visitor_there()
         if resp.status != 200:
             self.record["upstream_status"] = resp.status
+            if gone:
+                return self.left_queue(photo_queue.CLASSIFYING)
             if resp.status in APP_DOWN:
                 return self.error_line(OFFLINE)
             if resp.status == 503:
@@ -824,6 +829,9 @@ class CheckHandler(BaseHTTPRequestHandler):
         segmentation_pending = True   # the host's first line (ML-37 D24): when its end has gone out, D27
         try:
             while chunk := resp.read1(65536):
+                if sent_bytes == 0 and (gone or self.gone_at is not None or not self.visitor_there()):
+                    gone = True
+                    continue
                 with self.out_lock:
                     self.relaying = True
                     self.wfile.write(chunk)
@@ -836,7 +844,7 @@ class CheckHandler(BaseHTTPRequestHandler):
             # was cut, as when the app fails mid-answer, and the page says so.
             self.record["error"], outcome = type(exc).__name__, "cut"
         self.record.update(to_end_ms=ms_since(sent), relayed_bytes=sent_bytes)
-        return outcome
+        return self.left_queue(photo_queue.CLASSIFYING) if gone else outcome
 
     @staticmethod
     def refusal_message(resp: http.client.HTTPResponse) -> str:
