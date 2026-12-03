@@ -13,7 +13,7 @@
     batching only if memory allows. To be researched and written later.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">stub written 2026-10-17, re-scoped 2026-11-02, researched 2026-12-03 (§4); D1&ndash;D5 decided 2026-12-03 (§5); not written, not planned</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">stub written 2026-10-17, re-scoped 2026-11-02, researched 2026-12-03 (§4); D1&ndash;D20 decided 2026-12-03 (§5); not written, not planned</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Not set (stub)</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: serving capacity</span></div>
@@ -161,7 +161,7 @@
         <td>(a), 2026-12-03. API callers get their place in line too. The public answer gains the
           <code>queue</code> line between the preview and the segmentation, so <code>openapi.json</code> and
           <code>llms.txt</code> document it, and ADR 0023/0043's line order is amended when the ticket is
-          written.</td></tr>
+          written. <i>The line is the <code>progress</code> part since D9.</i></td></tr>
       <tr><td class="id">D4</td><td>Q-d: what does the page show a waiting visitor?</td>
         <td>(a) The place in line. (b) The estimated time. (c) Both, and more where it is good and relevant.</td>
         <td>(c), 2026-12-03. Both the place in line and the estimated time for the answer. Anything more is shown
@@ -174,7 +174,117 @@
         <td>(b), 2026-12-03. The right wait cap is measured after implementation, from the request log
           (<code>queue_wait_ms</code>, <code>left_queue</code> and when visitors leave). The first release needs a
           provisional cap, because a phone that loses its network without closing would otherwise keep its place
-          for minutes; ~300 s (§4) until the log says otherwise.</td></tr>
+          for minutes; ~300 s (§4) until the log says otherwise. <i>Superseded by D11: no wait cap.</i></td></tr>
+      <tr><td class="id">D6</td><td>When does a photo take a place in the queue?</td>
+        <td>(a) At admission, after the checks and before canonicalization. (b) After canonicalization.</td>
+        <td>(a), 2026-12-03. A photo is canonicalized only if a place is free; the place is taken at admission and
+          freed when the photo starts crossing, when its visitor leaves, or when canonicalization refuses it. The 10
+          places cover photos being canonicalized and photos waiting; the photo being answered holds none. Every
+          refusal stays a status before the stream.</td></tr>
+      <tr><td class="id">D7</td><td>A photo waiting for the canonicalizer, before its stream opens</td>
+        <td>(a) Accept a silent wait. (b) Open the stream earlier and turn canonicalization refusals into error
+          lines.</td>
+        <td>(a), 2026-12-03. Canonicalization stays one at a time; a photo waiting for it gets no lines, since the
+          stream is not open yet. The wait is checked for a visitor who has left and logged
+          (<code>canonicalize_wait_ms</code>). A later ticket fixes it if it becomes a problem.</td></tr>
+      <tr><td class="id">D8</td><td>What number is the visitor told?</td>
+        <td>A position, a rank, or the photos ahead.</td>
+        <td>2026-12-03: <b>photos ahead</b> (<code>ahead</code> on the wire): the photos answered before theirs,
+          counting the one being answered now, so a queued photo never shows 0. <b>Queue</b> and <b>photos ahead</b>
+          are in <code>GLOSSARY.md</code>; "position" and "rank" are avoided.</td></tr>
+      <tr><td class="id">D9</td><td>What lines does the answer gain (D4's "more where good and relevant")?</td>
+        <td>(a) Queue lines only while waiting. (b) One <code>progress</code> part over the whole wait. (c) Queue lines
+          plus a separate stage part.</td>
+        <td>(b), 2026-12-03. <code>{"part": "progress", "stage": "queued" | "crossing" | "classifying", "ahead": N,
+          "eta_s": T}</code>, <code>ahead</code> while queued only, between the preview and the host's segmentation.
+          A visitor who does not wait gets it too, from <code>crossing</code>. This is D3's queue line, renamed.</td></tr>
+      <tr><td class="id">D10</td><td>Where does the estimate's data come from?</td>
+        <td>(a) Rolling medians in the check service's memory, seeded from constants. (b) Read from the request log at
+          start-up, then rolling.</td>
+        <td>(a), 2026-12-03. Medians of the last ~20 completed requests' link rate and host time, seeded from the
+          measured 2.1 Mbit/s and 9.4 s, reset at each start. <code>eta_s</code> is the time left on the photo being
+          answered, plus each photo ahead's crossing (its canonical bytes over the link rate) and inference, plus the
+          visitor's own; a whole number of seconds, at least 1.</td></tr>
+      <tr><td class="id">D11</td><td>How is a visitor who left found, and is there a wait cap? (supersedes D5's cap)</td>
+        <td>(a) No cap, no ping: the connection's end of file. (b) The page pings every 10 s and a waiter without
+          pings is dropped. (c) A turn confirmation: the page answers when its turn comes. (d) A fixed cap.</td>
+        <td>(a), 2026-12-03. There is no wait cap: the queue only moves forward, so a silently dead waiter costs those
+          behind it one turn (~10&ndash;20 s), never a stall; the queue's length bounds every wait. A waiter checks its
+          connection for end of file about once a second, and once more when its turn comes, before crossing. A
+          phone gone silent without closing cannot be told from a waiting one (the check service's connection is to
+          nginx, and its writes are buffered), and no ping saves a visitor whose connection broke, since the answer
+          has nowhere to go (ADR 0023). Case measured from the logs: a request the front logged as relayed with no
+          page timeline under its ID. Pings and a turn confirmation are left to a later ticket if that count
+          matters.</td></tr>
+      <tr><td class="id">D12</td><td>A full queue: what does the 503 say, and how does the page retry?</td>
+        <td>(a) The page's 3, 6 and 12 s retries, as today. (b) <code>Retry-After</code> from the queue's
+          estimate.</td>
+        <td>(b), 2026-12-03. The check service refuses a full queue with a 503, the busy message and
+          <code>Retry-After</code>: the time until a place frees (time left on the photo being answered plus one
+          turn). The front's nginx <code>limit_conn</code> is a backstop. The page's fixed retries are replaced by
+          D16.</td></tr>
+      <tr><td class="id">D13</td><td>Does the canonicalizer's gate cover making the preview?</td>
+        <td>(a) Yes, released after the preview is built. (b) No, released after the encode, overlap allowed.</td>
+        <td>(a), 2026-12-03. ADR 0043's rule stays: a preview is never made beside a canonicalization. The next
+          visitor waits ~0.5 s longer. A photo with nothing ahead still crosses while its preview is made.</td></tr>
+      <tr><td class="id">D14</td><td>When are <code>progress</code> lines sent?</td>
+        <td>(a) On a fixed timer. (b) On every change plus a heartbeat.</td>
+        <td>(b), 2026-12-03. A line on every change (a photo ahead finishes or leaves, the stage changes) and a
+          heartbeat every 5 s, the interval in the config file (D17), not in code. The page counts
+          <code>eta_s</code> down itself between lines.</td></tr>
+      <tr><td class="id">D15</td><td>The timeouts on the photo's path, with the queue</td>
+        <td>Keep each, or rework it around the progress lines.</td>
+        <td>2026-12-03. The front's nginx <code>proxy_read_timeout</code> goes from 190 s to 60 s: lines come at
+          least every heartbeat in every stage after the stream opens, and 60 s covers a silent canonicalizer wait
+          (D7). The front's <code>send_timeout</code> (60 s), the crossing's 120 s, each read of the host's answer's
+          60 s, and <code>yappy</code>'s nginx and gunicorn 30 s stay; the host never queues. No queue wait cap
+          (D11). Every one of them lives in the config file (D17).</td></tr>
+      <tr><td class="id">D16</td><td>What does the page do when the queue is full?</td>
+        <td>(a) Learn it from the upload's 503. (b) <code>GET /queue</code> before uploading. (c) (b) and poll while
+          idle. Then: send automatically when a place frees, in no order, or hold an ordered waiting room on the
+          server.</td>
+        <td>(b), with automatic sending in no order, 2026-12-03. <code>GET /queue</code> answers
+          <code>{"free", "ahead", "eta_s", "retry_s"}</code>, stateless and documented for API callers. The page asks
+          it when the visitor picks a photo, before uploading. If no place is free, the photo stays in the browser,
+          the page says the line is full and that the photo will be sent as soon as a place frees up, in about N s,
+          with a Cancel button, and the other pick buttons are disabled. After <code>retry_s</code> (the server's
+          estimate, kept between bounds in the config file, with some jitter) it asks again and uploads once a
+          place is free; a 503 from losing the race sends it back to waiting. It goes on until the visitor cancels
+          or leaves. Browsers waiting outside the queue have no order among themselves: an ordered waiting room
+          would be state between requests (ADR 0023); the log's <code>queue_full</code> count shows whether that
+          matters.</td></tr>
+      <tr><td class="id">D17</td><td>Where do the limits and timeouts live?</td>
+        <td>(a) In a file in each release. (b) In a file edited on the host. Format: TOML or YAML.</td>
+        <td>(a), TOML, 2026-12-03. <code>webapp/serving.toml</code>, sections <code>[front]</code>,
+          <code>[queue]</code> and <code>[inference]</code>, holds every timeout and limit on the photo's path on
+          both hosts: D15's timeouts, the heartbeat interval, the places (10), the end-of-file check's period, the
+          <code>retry_s</code> bounds, the upload cap and the pixel ceilings. A change is a new release (ADR 0008).
+          The check service reads it at start-up and logs what it read; the deploy renders the nginx, systemd and
+          gunicorn templates from it, so <code>limit_conn</code> = places + 2 is computed, not typed; the page gets
+          its timings from the server's answers. <code>scripts/check.sh</code> checks that the file and the rendered
+          templates agree. The estimate's seeds stay constants beside the measurements they cite. TOML because the
+          front and the deploy script read it with the standard library (<code>tomllib</code>); the front's
+          environment has no YAML parser, and YAML's implicit types (<code>off</code>, <code>1:30</code>) are a trap
+          in a file of limits.</td></tr>
+      <tr><td class="id">D18</td><td>A deploy while visitors are queued</td>
+        <td>(a) An <code>offline</code> error line to each waiter. (b) Their streams are cut.</td>
+        <td>(a), 2026-12-03. On SIGTERM the check service stops admitting and sends each waiter
+          <code>{"part": "error", "outcome": "offline", ...}</code>, which the page shows as "the classifier is
+          offline".</td></tr>
+      <tr><td class="id">D19</td><td>What do the logs record?</td>
+        <td>The fields below.</td>
+        <td>2026-12-03. The check service's request line gains <code>queue_places_free</code> at admission,
+          <code>canonicalize_wait_ms</code>, <code>ahead_at_entry</code>, <code>eta_s_at_entry</code>,
+          <code>queue_wait_ms</code>, the outcome <code>left_queue</code> with the stage it happened in, and
+          <code>queue_full</code> for the 503. The page's timeline records the <code>progress</code> lines it got, at
+          <code>timeline_schema</code> version 3. Comparing <code>eta_s_at_entry</code> with the actual wait tunes the
+          estimate.</td></tr>
+      <tr><td class="id">D20</td><td>Which ADRs does this need?</td>
+        <td>(a) One for the queue and the config file. (b) One each.</td>
+        <td>(b), 2026-12-03, written with the ticket. ADR 0044, "The front queues canonical photos", amends ADR 0023
+          (<code>progress</code> lines, <code>GET /queue</code>), ADR 0031 (the front holds the queue) and ADR 0043
+          (a 503 for a full queue). ADR 0045, "Serving limits live in one config file", binds later tickets on its
+          own.</td></tr>
     </tbody>
   </table></div>
 
@@ -196,6 +306,12 @@
       shows the place in line and the estimated time, and more where the information is good and relevant; the wait
       cap is set from measurements after implementation, ~300 s until then. No owner questions left open. Not
       written, not planned.</div>
+    <div><div class="when">2026-12-03</div>D6&ndash;D20 by the owner (§5), from grilling the request's stages: a
+      place taken at admission; the canonicalizer and the classifier as two one-at-a-time gates with the queue
+      between them; <code>progress</code> lines with the photos ahead and the estimate; no wait cap (D5 superseded),
+      a visitor who left found by their connection's end of file; <code>GET /queue</code> and automatic sending when
+      the queue is full; every limit and timeout in <code>webapp/serving.toml</code>; ADRs 0044 and 0045 to come.
+      <b>Queue</b> and <b>photos ahead</b> added to <code>GLOSSARY.md</code>. Not written, not planned.</div>
   </div>
 
   <footer>Related: <a href="ops-0015_ticket_front_and_inference_host.html">OPS-15</a> (D4, D10, D11, D15), <a

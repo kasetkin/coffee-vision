@@ -98,6 +98,10 @@ _Avoid_: Test photo, example photo
 The record of one photo's way from the visitor's pick to the answer on screen: each step's time and outcome, as the page and both hosts saw it, joined by one request ID. A photo has one timeline even when it waited for the classifier or was refused before it left the page.
 _Avoid_: Report (a results report is an experiment's), analytics event, trace
 
+**Queue**:
+The visitors' photos waiting at the front for the classifier, answered one at a time in the order they arrived. A photo has a place in it from the moment it is accepted until it starts crossing to the classifier, or its visitor leaves. A visitor in the queue is told how many **photos ahead** of theirs will be answered first, counting the one being answered now; a photo with none ahead is no longer in the queue.
+_Avoid_: Position, rank, place in line (each off by one from photos ahead), backlog
+
 **Ticket board**:
 The one page that lists every ticket with its ID, title, status and plan (`docs/tickets.html`). A ticket is on it from the commit that writes the ticket; the ticket itself stays the record of what is done.
 _Avoid_: Dashboard, ticket index, ticket list, backlog
