@@ -8,6 +8,8 @@ The preview (GLOSSARY.md) is made at the front, not on the inference host. Once 
 
 The owner chose this because the picture reached the browser only after the photo had crossed the slow link and been decoded and segmented on the host, about 5 s after the front already held the same picture. Made at the front it is on the page about 0.7 s after the canonical photo, its making overlaps the crossing, and the page still shows it when the host is offline or busy. It is the models' picture to the level, from the same read-back on the same file. Shrinking in linear light before the read-back was rejected: 0.47 s saved off the visitor's wait for a picture that is not the models' (up to 94 levels off at edges). Keeping the picture in the host's line too, so a caller reading the old second-line rule still finds one, was rejected: 150 KB more across the slow link, for no visitor.
 
+Amended 2026-12-03 by [ADR 0044](0044-the-front-queues-canonical-photos.md) ([OPS-8](../ops-0008_ticket_webapp_request_queue.html) D12, D18): a full queue is a refusal before the stream, a 503 with `Retry-After`; a photo waiting in the queue gets `progress` lines after the preview, and an `offline` error line if the front stops for a deploy.
+
 ## Consequences
 
 - **Amends [ADR 0023](0023-webapp-answers-a-photo-in-one-streamed-request.md):** the answer's first line is the front's preview, not the host's thumbnail with the mask and box; those come in the host's segmentation line after it. The public API's line order changes (`openapi.json`, `llms.txt`), and the error line carries an `outcome` when the front writes it.

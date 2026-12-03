@@ -1,0 +1,287 @@
+<title>Implementation plan: a queue at the front</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · OPS-8 · coffee-vision · implementation</div>
+  <h1>Implementation plan: a queue at the front</h1>
+  <p class="lede">The order of work for <a href="ops-0008_ticket_webapp_request_queue.html">ticket OPS-8</a>. Four
+    strands: the limits moved into <code>webapp/serving.toml</code>, the queue in the front's check service, the page
+    that waits on it, and the documents and deploy checks around them. The config file comes first because it changes
+    nothing a visitor sees and every later phase reads its limits from it; the first step that changes what the site
+    answers is P2. All of it is on the branch <code>ops-8-request-queue</code> and ships in one release (D29).</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-03; no questions open; not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0008_ticket_webapp_request_queue.html"><code>ops-0008_ticket_webapp_request_queue.html</code></a> (OPS-8)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-03</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">OPS-15 is Closed</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>2c95a16</code> and the front's logs, not from the ticket alone. Five things
+      the stub did not cover turned up; each was put to the owner and is a D-number in the ticket, or a risk.</p>
+    <ol>
+      <li><b>The upload sits in RAM.</b> <code>analyze</code> reads the whole body (up to 40 MB) and keeps it until it is
+        forwarded. Folded into P2: spooled to the private <code>/tmp</code> (D22).</li>
+      <li><b>The front's unit is the owner's, as root.</b> The deploy refuses a release whose rendered unit differs from
+        the installed one. Folded into P1: the unit takes nothing from <code>serving.toml</code> (D24).</li>
+      <li><b>Canonicalization is ~7.8 s now and swaps</b> (the front's log since 2026-11-25). Its silent wait against
+        the 60 s timeout is R1, accepted (D21); queued photos wait on disk (D22).</li>
+      <li><b>The seeds were stale.</b> The live link is 7.3 Mbit/s and a turn 13.6 s, not 2.1 Mbit/s and 9.4 s (D23).</li>
+      <li><b>Today's page ignores unknown parts</b>, so <code>progress</code> lines need no compatibility shim for pages
+        open at the release.</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 moves numbers without changing them: its check is that every rendered template is byte-identical to today's.
+    P2 is the queue, tested against a fake inference host before any nginx sees it. P3 changes the front's nginx to let
+    the queue fill (<code>limit_conn</code> places + 2), which only makes sense once P2 queues. P4 is the page, which
+    needs P2's lines and <code>GET /queue</code>. P5 and P6 document and verify what P2&ndash;P4 built. P7 is the
+    owner's merge and release, then the measurements the ticket defers to after deployment.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td><code>webapp/serving.toml</code>; the check service and templates read it</td><td>local, branch</td><td>no: rendered templates byte-identical, same constants</td></tr>
+      <tr><td class="id">P2</td><td>The queue in the check service: spool, places, FIFO, progress, <code>GET /queue</code>, SIGTERM, logs</td><td>local, branch</td><td>yes: a second photo waits instead of a 503</td></tr>
+      <tr><td class="id">P3</td><td>The front's nginx: <code>limit_conn</code>, <code>proxy_read_timeout</code>, <code>/queue</code></td><td>local, branch</td><td>yes: the gate's 1 becomes 12, 190 s becomes 60 s</td></tr>
+      <tr><td class="id">P4</td><td>The page: waiting in the browser, progress text, countdown, Cancel, timeline v3</td><td>local, branch</td><td>no number; what the visitor sees</td></tr>
+      <tr><td class="id">P5</td><td>The public documents: <code>openapi.json</code>, <code>llms.txt</code>, README, deploy.md</td><td>local, branch</td><td>no</td></tr>
+      <tr><td class="id">P6</td><td><code>--verify</code> checks the queue and <code>GET /queue</code></td><td>local, branch; rehearsed</td><td>no</td></tr>
+      <tr><td class="id">P7</td><td>Merge, release, measure <span class="pill sm open">stop</span></td><td>owner; both hosts</td><td>the live site's</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>None open. Every question the code and the logs raised was put to the owner while writing the ticket and is
+    recorded there as D21&ndash;D29.</p>
+
+  <h2>3. P1 &mdash; Serving limits in one file</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p>D17, D24, <a href="adr/0045-serving-limits-live-in-one-config-file.md">ADR 0045</a>. The file is read with
+    <code>tomllib</code> by the check service at start-up and by the deploy when it renders templates; nothing else in
+    the release has its own copy of a value it holds. Today's values go in unchanged; the queue's own keys come in
+    P2.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Create the branch <code>ops-8-request-queue</code> from <code>main</code>.</span></li>
+    <li><span class="box"></span><span><code>webapp/serving.toml</code> with <code>[front]</code> (upload cap 40 MB, form
+      allowance, pixel ceilings 60 MP and 16 MP RAW, the crossing's 120 s, each answer read's 60 s, nginx's
+      <code>proxy_read_timeout</code> 190 s and <code>send_timeout</code>), <code>[queue]</code> (places: 1, today's gate)
+      and <code>[inference]</code> (<code>yappy</code>'s nginx <code>proxy_read_timeout</code> 30 s and gunicorn's
+      <code>--timeout</code> 30). Each key with a comment citing its decision.</span></li>
+    <li><span class="box"></span><span>A small reader, <code>webapp/serving.py</code> (stdlib only, so the front and the
+      deploying machine both run it): loads and validates the file (types, positive values, no unknown keys) and
+      prints the values a template needs as <code>NAME=value</code> for <code>render_template.py</code>.</span></li>
+    <li><span class="box"></span><span><code>check_service.py</code> takes <code>MAX_UPLOAD_BYTES</code>,
+      <code>FORM_ALLOWANCE</code>, <code>MAX_PIXELS</code>, <code>RAW_MAX_PIXELS</code>, <code>UPLOAD_TIMEOUT_S</code> and
+      <code>ANSWER_TIMEOUT_S</code> from it, and logs what it read in its start-up line.</span></li>
+    <li><span class="box"></span><span>The front's nginx template, <code>yappy</code>'s nginx template and
+      <code>coffee-cv-web.service.template</code> get <code>$</code>-variables for those values;
+      <code>scripts/deploy_webapp.sh</code> passes them from the reader. <code>limit_conn</code> is
+      <code>places + 2</code> computed by the reader, which in P1 must still render 1: the reader computes
+      <code>places + 2</code> only when <code>[queue] queued = true</code>, which P2 turns on. The front's unit is not
+      touched (D24).</span></li>
+    <li><span class="box"></span><span>A check in <code>scripts/check.sh</code> (a test in
+      <code>tests/test_serving_config.py</code>): every template renders from the file, and each value appears in the
+      rendered output; a literal left in a template for a key the file holds fails.</span></li>
+    <li><span class="box"></span><span>Checks: the three templates rendered with the file are byte-identical to today's
+      renders with today's literals; <code>scripts/check.sh</code> and the full suite green.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; The queue in the check service</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+  </div>
+  <p>D1, D2, D6&ndash;D14, D18, D19, D22, D23, <a href="adr/0044-the-front-queues-canonical-photos.md">ADR 0044</a>. A
+    request's stages: read and checked (as today) &rarr; admitted, taking a place or refused with a 503 &rarr; waiting
+    for the canonicalizer, silent &rarr; canonicalized and previewed under the canonicalizer's gate, the stream opened
+    &rarr; queued, with <code>progress</code> lines &rarr; its turn: the place freed, crossing, then classifying &rarr;
+    the host's lines relayed. The non-blocking <code>crossing</code> lock goes; in its place a <code>Queue</code> object,
+    a <code>deque</code> of waiters under one <code>threading.Condition</code>, owns the places, the order, the photo
+    being answered and the rolling medians, and is tested on its own with a fake clock.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>[queue]</code> keys in <code>serving.toml</code>: <code>places = 10</code>,
+      <code>queued = true</code>, <code>heartbeat_s = 5</code>, <code>eof_check_s = 1</code>, <code>retry_s_min</code> and
+      <code>retry_s_max</code>, the medians' window (20).</span></li>
+    <li><span class="box"></span><span>The spool (D22): the body is streamed from <code>rfile</code> to a file in
+      <code>/tmp</code> (the unit's <code>PrivateTmp</code>) in chunks, never held whole; the checks read the photo's part
+      from the file; the canonical photo is written to its own file and the forwarded form is streamed from it at its
+      turn. Every file is removed when its request ends, whatever the outcome; a write that fails is a 500
+      <code>failed</code>, logged.</span></li>
+    <li><span class="box"></span><span>Admission (D6, D12): after the checks, a place is taken or the request is refused
+      with 503, the busy message and <code>Retry-After</code> (time left on the photo being answered plus one turn), and
+      logged <code>queue_full</code>. The place is freed when the photo starts crossing, when the visitor leaves, or when
+      canonicalization refuses it.</span></li>
+    <li><span class="box"></span><span>The canonicalizer's gate (D7, D13): a FIFO of its own, held through the preview's
+      making; its wait logged as <code>canonicalize_wait_ms</code> and checked for end of file.</span></li>
+    <li><span class="box"></span><span>The classifier's turn: the waiter at the head with no photo being answered goes;
+      the photo being answered holds no place. A photo with nothing ahead crosses while its preview is made, as
+      today.</span></li>
+    <li><span class="box"></span><span>A visitor who leaves (D2, D11): every <code>eof_check_s</code>, and once more at the
+      turn, a non-blocking <code>recv(MSG_PEEK)</code> on the connection; end of file, or a failed line write, takes the
+      waiter out, frees its files and place, wakes the others, and logs <code>left_queue</code> with the stage. A
+      crossing whose visitor has gone is stopped; once crossed, the host's answer is waited out, as today.</span></li>
+    <li><span class="box"></span><span><code>progress</code> lines (D9, D14): <code>{"part": "progress", "stage", "ahead",
+      "eta_s"}</code> after the preview, on every change and every <code>heartbeat_s</code>; <code>ahead</code> only while
+      queued; a visitor with nothing ahead gets them from <code>crossing</code>. The host's first line still waits for
+      the preview's.</span></li>
+    <li><span class="box"></span><span>The estimate (D10, D23): rolling medians of the last 20 completed photos' link rate
+      and host time, seeded with 7.3 Mbit/s and 13.6 s (constants citing the log, 2026-11-09 to 2026-12-03);
+      <code>eta_s</code> as D10 says, at least 1.</span></li>
+    <li><span class="box"></span><span><code>GET /queue</code> (D16): <code>{"free", "ahead", "eta_s", "retry_s"}</code>,
+      <code>retry_s</code> kept between the file's bounds; never takes a gate. <code>do_GET</code>'s other paths answer as
+      today.</span></li>
+    <li><span class="box"></span><span>SIGTERM (D18): stop admitting, send each waiter <code>{"part": "error", "outcome":
+      "offline", ...}</code>, end the streams, then exit; the photo being answered is cut as today.</span></li>
+    <li><span class="box"></span><span>The log line (D19): <code>queue_places_free</code>, <code>canonicalize_wait_ms</code>,
+      <code>ahead_at_entry</code>, <code>eta_s_at_entry</code>, <code>queue_wait_ms</code>, <code>left_queue</code> with
+      its stage, <code>queue_full</code>. <code>peak_mb</code> stays the canonicalization's own (the peak is reset as
+      today, inside the gate).</span></li>
+    <li><span class="box"></span><span><code>coffeecv/timelines.py</code> counts the new outcomes and reports
+      <code>queue_wait_ms</code>, <code>canonicalize_wait_ms</code> and <code>eta_s_at_entry</code> against the actual
+      wait.</span></li>
+    <li><span class="box"></span><span>Tests in <code>tests/test_front_check_service.py</code> and a new
+      <code>tests/test_front_queue.py</code>, against a fake inference host that answers slowly: arrival order kept
+      over 12 concurrent uploads; the 11th refused with <code>Retry-After</code>; a client that disconnects while
+      queued, while waiting for the canonicalizer and while crossing is dropped and those behind move up;
+      <code>ahead</code> never 0 while queued; lines at least every heartbeat; SIGTERM's error lines; no file left in
+      the spool after any outcome; memory of the process does not grow with 10 waiting 7 MB photos.</span></li>
+    <li><span class="box"></span><span>Checks: the full suite green; a local run behind the front's nginx config
+      (<code>scripts/rehearse_deploy_local.sh</code>) with three photos at once shows each getting its lines.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The front's nginx</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <p>D12, D15, D16, D21, D25. All in the release's own site, so no root step.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>limit_conn</code> renders as places + 2 (12); its comment says it is a
+      backstop for the check service's own refusal (R2).</span></li>
+    <li><span class="box"></span><span><code>proxy_read_timeout</code> 60 s in <code>serving.toml</code> (D15, D21); the
+      template's comment explains the heartbeat and the silent canonicalizer wait.</span></li>
+    <li><span class="box"></span><span><code>location = /queue</code>: GET only, proxied to the check service, a global
+      <code>limit_req</code> (about 10 a second, burst 50, 429) from the file, <code>Access-Control-Allow-Origin
+      *</code> and the request ID, no <code>limit_conn</code> (D25).</span></li>
+    <li><span class="box"></span><span><code>@busy</code> stays for nginx's own 503; the check service's 503 with
+      <code>Retry-After</code> is relayed as it is, and <code>Retry-After</code> is exposed to cross-origin
+      callers.</span></li>
+    <li><span class="box"></span><span>Checks: <code>tests/test_front_site.py</code> updated; <code>nginx -t</code> on the
+      render in the local rehearsal; the full suite green.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; The page</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <p>D4, D16, D26, D27, D19. <code>webapp/static/index.html</code> and <code>coffeecv/timeline_schema.py</code>.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Before uploading, <code>GET /queue</code>. With no place free: the photo stays in
+      the browser, the page says the line is full and that the photo will be sent as soon as a place frees up, in about
+      N s, with Cancel; the other pick buttons are disabled; after <code>retry_s</code> with jitter it asks again. A 429
+      waits the upper bound; a 503 on upload goes back to waiting. <code>BUSY_RETRY_S</code> goes.</span></li>
+    <li><span class="box"></span><span><code>progress</code> lines shown as D27 says, the countdown running between lines,
+      "any moment now" at 0.</span></li>
+    <li><span class="box"></span><span>Cancel after the upload aborts the fetch (D26); the page returns to picking.</span></li>
+    <li><span class="box"></span><span>The timeline at <code>timeline_schema</code> version 3: the <code>progress</code>
+      lines received (stage, ahead, eta_s, when), the time spent waiting for a place in the browser, and the outcome
+      <code>cancelled</code>; <code>timelines.py</code> reads versions 1&ndash;3.</span></li>
+    <li><span class="box"></span><span>Checks: <code>tests/test_timeline_schema.py</code> and
+      <code>tests/test_timelines.py</code> for version 3; the page driven by hand against the local rehearsal with two
+      tabs, a full queue (places set to 1 locally) and Cancel at each stage; the full suite green.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; The public documents</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>openapi.json</code>: the <code>progress</code> part in the answer's lines, the
+      503's <code>Retry-After</code>, <code>GET /queue</code> and its 429 (D3).</span></li>
+    <li><span class="box"></span><span><code>llms.txt</code> and <code>webapp/README.md</code>: the same, in prose, with a
+      curl that waits in the queue.</span></li>
+    <li><span class="box"></span><span><code>docs/agents/deploy.md</code>: the queue, <code>serving.toml</code>, and the new
+      log fields.</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> (the agent manifest checks) green.</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; The deploy checks the queue</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
+  </div>
+  <p>D28.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>--verify</code> sends two photos at once through the domain (marked as the
+      deploy's own) and checks the second gets <code>progress</code> with <code>stage: queued, ahead: 1</code>, then its
+      answer with the expected top-1; and that <code>GET /queue</code> answers with its four keys and the CORS
+      header. A release from before OPS-8 is a note, not a failure.</span></li>
+    <li><span class="box"></span><span>The deploy's front stage renders the front's nginx site from
+      <code>serving.toml</code> and the inference stage <code>yappy</code>'s site and unit; the front's unit check is
+      unchanged.</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/rehearse_deploy_local.sh</code> passes with the new
+      checks; the full suite green.</span></li>
+  </ol>
+
+  <h2>9. P7 &mdash; Merge, release, measure <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1&ndash;P6</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: review, then <code>git merge --no-ff ops-8-request-queue</code>
+      with <code>Merge branch 'ops-8-request-queue' (OPS-8: a queue at the front)</code> (ADR 0017), and the release
+      from <code>main</code> (<code>docs/agents/deploy.md</code>).</span></li>
+    <li><span class="box"></span><span><code>--verify</code> passes on the live site, the queue check included.</span></li>
+    <li><span class="box"></span><span>R4: a curl through the domain that disconnects once the preview is in; the check
+      service's line shows <code>left_queue</code> and how long after the disconnect.</span></li>
+    <li><span class="box"></span><span>After a week or so of traffic, the log read for <code>canonicalize_wait_ms</code>
+      (R1, D21), <code>queue_wait_ms</code> against <code>eta_s_at_entry</code> (R5), <code>queue_full</code>,
+      <code>left_queue</code>, <code>peak_mb</code> and <code>swap_mb</code> (R3); a follow-up ticket if the 60 s timeout
+      or the estimate needs it.</span></li>
+  </ol>
+
+  <h2>10. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: rendered templates byte-identical to today's; <code>check.sh</code> fails on a
+      template that disagrees with the file.</span></li>
+    <li><span class="box"></span><span>P2: arrival order, refusal at 11, a leaver dropped at each stage, lines every
+      heartbeat, SIGTERM's lines, no spool left, memory flat with 10 waiting.</span></li>
+    <li><span class="box"></span><span>P3: <code>nginx -t</code> on the render; <code>/queue</code> rate-limited and
+      readable cross-origin.</span></li>
+    <li><span class="box"></span><span>P4: two tabs and a full queue against the local rehearsal; timeline version 3
+      accepted.</span></li>
+    <li><span class="box"></span><span>P6, P7: <code>--verify</code> on the live site with the queue check.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope". The front's systemd unit and <code>MemoryMax</code> (D24); the
+      inference host's code.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-03</div>Claude reads ticket OPS-8 at <code>2c95a16</code>, and the front's logs from
+      2026-11-09 to 2026-12-03, and writes this plan. Five findings not in the stub, each put to the owner and recorded
+      as D21&ndash;D29 in the ticket; no questions open. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8 ticket</a>, <a
+    href="adr/0044-the-front-queues-canonical-photos.md">ADR 0044</a>, <a
+    href="adr/0045-serving-limits-live-in-one-config-file.md">ADR 0045</a>, <code>webapp/front/check_service.py</code>,
+    <code>webapp/deploy/coffee-cv-front.nginx.conf.template</code>, <code>webapp/static/index.html</code>, <a
+    href="agents/deploy.md">deploy.md</a>.</footer>
+</main>

@@ -10,6 +10,8 @@ We chose this over keeping everything on the inference host behind a TLS passthr
 
 Amended 2026-11-26 by [ADR 0043](0043-the-front-draws-the-preview.md) ([ML-37](../ml-0037_ticket_linear_canonical_photo.html) D15, D19): the inference host no longer streams the whole answer and the front no longer only relays it. The front opens the visitor's answer once the canonical photo is made and writes its first line, the preview, then relays the host's lines after it; a host refusal from then on becomes an error line.
 
+Amended 2026-12-03 by [ADR 0044](0044-the-front-queues-canonical-photos.md) ([OPS-8](../ops-0008_ticket_webapp_request_queue.html) D1, D6, D13): the front holds the queue, up to 10 canonical photos on disk between two one-at-a-time gates, the canonicalizer and the crossing; the inference host never queues.
+
 ## Consequences
 
 - **Amends [ADR 0008](0008-webapp-serves-immutable-releases.md):** a release spans two hosts, with `current` and `previous` on each, and its front site rides in the release, so a rollback restores the site too.

@@ -5,23 +5,24 @@
 
 <main>
   <div class="eyebrow">Ticket OPS-8 · coffee-vision · webapp</div>
-  <h1>Stub: a queue at the front tells a waiting visitor how many are ahead and about when their answer comes, instead of turning them away</h1>
-  <p class="lede">A placeholder, not a ticket yet. The service handles one photo at a time and answers a second visitor
-    with an immediate 503. After <a href="ops-0007_ticket_photos_and_answers_optimization.html">OPS-7</a>, every photo holds
-    the worker for a whole classification. Split out of OPS-7's planning (D12). Since 2026-11-02 the owner's direction
-    is a queue at the front (<a href="ops-0015_ticket_front_and_inference_host.html">OPS-15</a>), no parallel workers, and
-    batching only if memory allows. To be researched and written later.</p>
+  <h1>A queue at the front tells a waiting visitor how many photos are ahead and about when their answer comes, instead of turning them away</h1>
+  <p class="lede">Today the front answers a second visitor's photo with an immediate 503, about 5% of November's uploads.
+    After this ticket the front's check service holds up to 10 photos in a queue, in the order they arrived, and tells
+    each waiting visitor, and each API caller, the photos ahead of theirs and an estimate of when the answer comes. The
+    inference host keeps its one worker. Written 2026-12-03 from the stub, its research and D1&ndash;D29; planned in
+    <a href="ops-0008_plan_webapp_request_queue.html">the plan</a>; not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">stub written 2026-10-17, re-scoped 2026-11-02, researched 2026-12-03 (§4); D1&ndash;D20 decided 2026-12-03 (§5); not written, not planned</span></span></div>
-    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
-    <div class="field"><span class="k">Priority</span><span class="v">Not set (stub)</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">stub 2026-10-17, re-scoped 2026-11-02, researched and D1&ndash;D29 decided 2026-12-03; written and planned 2026-12-03; not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: serving capacity</span></div>
-    <div class="field"><span class="k">Component</span><span class="v"><code>webapp/front/</code> (OPS-15), the front's nginx site, <code>webapp/static/index.html</code>, <code>webapp/app.py</code>, <code>coffeecv/litert.py</code></span></div>
+    <div class="field"><span class="k">Component</span><span class="v"><code>webapp/front/check_service.py</code>, <code>webapp/serving.toml</code> (new), <code>webapp/deploy/coffee-cv-front.nginx.conf.template</code>, <code>webapp/deploy/coffee-cv-web.service.template</code>, <code>webapp/deploy/coffee-cv.nginx.conf.template</code>, <code>scripts/deploy_webapp.sh</code>, <code>webapp/static/index.html</code>, <code>webapp/static/openapi.json</code>, <code>webapp/static/llms.txt</code>, <code>coffeecv/timeline_schema.py</code>, <code>coffeecv/timelines.py</code></span></div>
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
-    <div class="field"><span class="k">Assignee</span><span class="v">None yet</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, merge, release)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-10-17</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">OPS-15 <span class="tag">the queue lives at the front</span></span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">At the release that carries the branch (D29): the public answer to <code>POST /analyze</code> gains <code>progress</code> lines, a full queue is a 503 with <code>Retry-After</code>, <code>GET /queue</code> is new, and the page waits for a place instead of retrying on a timer. The front's unit is unchanged (D24).</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">OPS-15, the front, is Closed</span></span></div>
   </div>
 
   <div class="callout info">
@@ -33,124 +34,162 @@
   </div>
 
   <h2>1. Summary</h2>
-  <p>Stub. A second visitor's photo waits in a queue at the front instead of getting a 503, and the page shows their
-    place and an estimated time for their answer. The inference host keeps one worker. Whether photos from several
-    visitors can be batched through the models is researched, not assumed. Nothing is designed yet.</p>
+  <p>Today one photo at a time goes through the front's check service, and every other upload gets a 503 while it is
+    there. After this ticket a photo is admitted while one of the queue's 10 places is free, spooled to the check
+    service's private <code>/tmp</code>, canonicalized one at a time as today, and gets its stream and preview at once;
+    its canonical photo then waits on disk, in arrival order, for the one photo that crosses to the inference host at a
+    time. Every visitor's answer gains <code>progress</code> lines (stage, photos ahead, estimated seconds) between the
+    preview and the host's segmentation. A visitor who leaves is dropped from the queue. A full queue is a 503 with
+    <code>Retry-After</code>, and the page asks <code>GET /queue</code> before it uploads, holding the photo in the
+    browser until a place is free. Every limit and timeout on the photo's path moves into one file,
+    <code>webapp/serving.toml</code> (<a href="adr/0045-serving-limits-live-in-one-config-file.md">ADR 0045</a>). The work
+    splits into the config file, the check service, the front's nginx, the page, the documents, the deploy's checks,
+    and a release (<a href="ops-0008_plan_webapp_request_queue.html">plan</a>).</p>
 
   <h2>2. Background</h2>
-  <p>Read at <code>6c45b78</code>, updated at <code>d9212c6</code>; to be checked when the ticket is written.</p>
+  <p>Read at <code>2c95a16</code>. Live numbers are from the front's logs, 2026-11-09 to 2026-12-03, 368 real photos
+    (the deploy's own checks left out), read 2026-12-03 as the deploy user.</p>
   <ul>
-    <li><b>One worker, one request.</b> gunicorn runs one sync worker with <code>--timeout 30</code>
-      (<code>webapp/deploy/coffee-cv-web.service.template</code>). nginx caps the backend at one request in flight
-      server-wide (<code>limit_conn</code> 1) and gives a second request an immediate 503
-      (<code>webapp/deploy/coffee-cv.nginx.conf.template</code>). After OPS-7 the page shows a busy message for it
-      (OPS-7 D12). After OPS-15 that gate is at the front, with a backstop on the inference host (OPS-15 D11).</li>
-    <li><b>How long the worker is busy.</b> After OPS-7, every pick costs a full classification in one request:
-      about 9.4 s median and 11.4 s max server-side on <code>yappy</code>'s GPU (ML-7 P10, 13 fixtures,
-      <code>/classify</code>, segmenter included). Before OPS-7, a visitor who stopped at the mask held it for
-      about 2 s (OPS-7 R6).</li>
-    <li><b>The crossing.</b> After OPS-15 a photo first crosses from the front to <code>yappy</code> at about
-      2.1 Mbit/s: up to about 20 s for the 5 MB cap (OPS-15 D4, D15). <code>yappy</code>'s nginx buffers the whole
-      upload before the worker sees it (OPS-15 D10), so one visitor's crossing could overlap another's inference. An
-      estimate of the wait has to count both.</li>
-    <li><b>The front's budget.</b> About 200 MB of the proxy's memory available (OPS-15 §2): a queue there holds at most
-      a few 5 MB photos.</li>
-    <li><b>The models are loaded per worker.</b> Each worker loads and warms every graph at boot (<a
-      href="adr/0021-serving-warms-models-at-worker-boot.md">ADR 0021</a>), and on the GPU it must prove the GPU ran
-      the warm-up (<a href="adr/0020-converted-models-pass-d7-before-they-serve.md">ADR 0020</a>). A second worker
-      would not fit beside the first (<a href="adr/0026-a-deploy-stops-the-live-service.md">ADR 0026</a>), and the
-      owner rules it out (2026-11-02).</li>
-    <li><b>Batching.</b> A photo is 40 patches through DINOv3, run at the batch its LiteRT manifest names. The
-      converted graphs are built for that batch (<a href="adr/0022-export-forms-are-exact.md">ADR 0022</a>), so
-      batching patches from several photos means fitting them to that batch or converting again. The segmenter
-      runs one photo at a time.</li>
+    <li><b>One photo at a time.</b> The front's nginx caps <code>/analyze</code> at one request in flight
+      (<code>limit_conn</code> 1) and answers a second with its own 503; the check service backs it with a non-blocking
+      <code>crossing</code> lock held from canonicalization to the host's last line
+      (<code>webapp/front/check_service.py</code>, <code>analyze</code>). The inference host has one gunicorn sync worker,
+      <code>--timeout 30</code>, and its own nginx gate as a backstop (OPS-15 D11).</li>
+    <li><b>How often visitors are turned away.</b> In November the front's nginx answered 32 of about 650 POSTs to
+      <code>/analyze</code> with a 503 (its gate, the check service's 9 busy, and offline); December has none so far.
+      9 photos arrived while another was in flight; the busiest minute had 5 photos and the busiest hour 31.</li>
+    <li><b>How long a photo holds the line.</b> Canonicalization at the front: median 2.2 s overall but
+      <b>7.8 s since 2026-11-25</b> (ML-37's float colour path), p90 10.2 s, max 20.8 s. A photo's turn, its crossing
+      plus the host's whole answer (<code>crossing_ms + to_end_ms</code>): median 13.6 s, p90 22.4 s. The crossing's link
+      rate: median 7.3 Mbit/s, p10 2.6 Mbit/s (OPS-15 measured 2.1 Mbit/s on 2026-11-02). A canonical photo: median
+      1.3 MB, p90 2.2 MB, max 7.6 MB.</li>
+    <li><b>The front's memory.</b> The canonicalization's <code>peak_mb</code>: median 339 MB (406 since 2026-11-25), p90
+      439, max 490, under the unit's <code>MemoryMax=600M</code>; <code>swap_mb</code>: median 33 (53 since 2026-11-25),
+      p90 153, max 287. The proxy's <code>MemAvailable</code> was 131 MB of 958 MB (106 MB earlier the same day), the
+      service's <code>MemoryCurrent</code> 202 MB while idle. The service already swaps on most photos: the queue must not
+      add memory that scales with its places (D22).</li>
+    <li><b>The front's disk.</b> <code>/tmp</code> is not tmpfs: it, <code>/var/cache</code> and nginx's
+      <code>/var/lib/nginx</code> are on the root disk (ext4, 20 G, 3.7 G free, user quotas on). The check service's unit
+      has <code>PrivateTmp=yes</code>, so its <code>/tmp</code> is its own, on disk and outside <code>MemoryMax</code>, with
+      no unit change. At worst 10 uploads of 40 MB plus nginx's own copy of each, about 800 MB. Whether a quota applies
+      to the service's user was not checked (it may need root).</li>
+    <li><b>The check service holds the whole upload in RAM.</b> <code>analyze</code> reads the body with
+      <code>self.rfile.read(length)</code> (up to 40 MB) and keeps it until it is forwarded. With 10 places that would be
+      up to 400 MB beside a canonicalization: uploads must be spooled to disk (D22).</li>
+    <li><b>Who installs what.</b> The front's systemd unit is installed by the owner as root
+      (<code>webapp/deploy/setup_front.sh</code>), and the deploy refuses a release whose rendered unit differs from the
+      installed one. The front's nginx site is the release's own (<code>front.nginx*.conf</code> under
+      <code>current</code>), and <code>yappy</code>'s unit is rendered and installed by the deploy.</li>
+    <li><b>Today's page</b> ignores a line whose <code>part</code> it does not know, so <code>progress</code> lines break no
+      page already open at the release. Its busy retries are fixed at 3, 6 and 12 s (<code>BUSY_RETRY_S</code>).</li>
     <li><b>Constraints.</b> No state between requests (<a
       href="adr/0023-webapp-answers-a-photo-in-one-streamed-request.md">ADR 0023</a>): a queued photo waits inside its
-      own open request; no containers on the server (<code>.out-of-scope/containerised-serving.md</code>); the request
-      log records <code>latency_ms</code> and <code>preview_ms</code>, which show how busy the worker is.</li>
+      own open request. The front draws the preview and every refusal before the stream is an HTTP status (<a
+      href="adr/0043-the-front-draws-the-preview.md">ADR 0043</a>). One worker on the inference host: a second would not
+      fit (<a href="adr/0026-a-deploy-stops-the-live-service.md">ADR 0026</a>), and the owner ruled it out on
+      2026-11-02. No containers (<code>.out-of-scope/containerised-serving.md</code>).</li>
   </ul>
 
-  <h2>3. Questions to research</h2>
+  <h3>Research, 2026-12-03</h3>
+  <p>In <a href="../analysis/ops8/research_request_queue.md">analysis/ops8/research_request_queue.md</a>, read at
+    <code>57b1165</code>, every claim cited to a primary source (Gradio, ComfyUI and AUTOMATIC1111 source at named
+    commits; nginx.org, Python, RFC 9110, Triton and TorchServe docs).</p>
   <ul>
-    <li>How the front holds a queued request open and tells its visitor their place and wait within ADR 0023's one
-      streamed answer (a waiting part before the preview), and how long a visitor may wait before the queue
-      refuses.</li>
-    <li>The queue's length, given the front's memory and the 5 MB cap.</li>
-    <li>The estimate: crossing time from the photo's size and the measured link, plus inference time from the recent
-      request log.</li>
-    <li>Whether the next photo should cross while the current one is classified.</li>
-    <li>Whether DINOv3, and the segmenter, can batch photos from several visitors within <code>yappy</code>'s memory,
-      and what that does to each visitor's wait.</li>
-    <li>How much traffic there is: the request log's rate of 503s and of overlapping requests.</li>
+    <li><b>The common pattern.</b> Gradio, ComfyUI and AUTOMATIC1111 each keep one bounded FIFO inside the app process in
+      front of a single worker slot, refuse a full queue at once, and (Gradio) send each waiter its rank, the queue's
+      size and an ETA on its open response: the average processing time times the places ahead, plus the time left on
+      the job running now.</li>
+    <li><b>nginx cannot be the queue.</b> <code>limit_conn</code> only refuses; <code>limit_req</code>'s burst delays on a
+      timer and tells the client nothing; the upstream <code>queue</code> directive is NGINX Plus only.</li>
+    <li><b>An explicit FIFO.</b> A <code>deque</code> of waiters under one <code>threading.Condition</code>, because Python
+      does not define which waiter gets a <code>Lock</code> next.</li>
+    <li><b>A visitor who leaves.</b> When the browser closes, the front's nginx closes its connection to the check service
+      (<code>proxy_ignore_client_abort</code> off, the default). A waiter checks that connection for end of file, as nginx
+      checks a client; a failed line write is the backstop. How fast a close reaches the check service through the
+      stream (SNI) hop is not measured (R4).</li>
+    <li><b>Not now: pipelining</b> (the next photo crossing while the current one is classified). It would cut each
+      queued photo's share of the wait by about a third and needs the host's gate at 2. The first lever if the log
+      shows long waits.</li>
+    <li><b>Not now: batching.</b> No gain: DINOv3's LiteRT graph has a fixed batch of 8, a photo's 40 patches already
+      fill 5 batches, and the segmenter takes batch 1.</li>
   </ul>
 
-  <h2>4. Research, 2026-12-03</h2>
-  <p>Findings in <a href="../analysis/ops8/research_request_queue.md">analysis/ops8/research_request_queue.md</a>,
-    read at <code>57b1165</code>, every claim cited to a primary source (Gradio, ComfyUI and AUTOMATIC1111 source at named
-    commits; nginx.org, Python, RFC 9110, Triton and TorchServe docs). A proposal, not a decision.</p>
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>A second upload while one photo is in flight gets a 503 "busy" from the front's nginx or the check
+          service.</li>
+        <li>The page retries a busy 503 at 3, 6 and 12 s, then gives up.</li>
+        <li>The upload sits in the check service's memory, up to 40 MB.</li>
+        <li>The answer is the preview, then the host's segmentation and classification, with nothing between them.</li>
+        <li>Limits and timeouts are constants in <code>check_service.py</code> and literals in three templates.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>Up to 10 photos wait in the queue at the front (D1, D6); only an 11th gets a 503, with
+          <code>Retry-After</code> (D12).</li>
+        <li>The page asks <code>GET /queue</code> first and, while the queue is full, holds the photo and sends it when a
+          place frees (D16); Cancel ends the wait, before or after the upload (D26).</li>
+        <li>Uploads and canonical photos wait on disk in the check service's private <code>/tmp</code> (D22).</li>
+        <li>Between the preview and the segmentation, <code>progress</code> lines say the stage, the photos ahead and an
+          estimate; the page shows them and counts down (D9, D14, D27).</li>
+        <li>Every limit and timeout on the photo's path is in <code>webapp/serving.toml</code> (D17, D24).</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
   <ul>
-    <li><b>The common pattern.</b> Gradio (what Hugging Face Spaces run on), ComfyUI and AUTOMATIC1111 all keep one
-      bounded FIFO inside the app process, in front of a single worker slot. A full queue is refused at once (Gradio's
-      <code>max_size</code>). Gradio sends each waiter its rank, the queue's size and an ETA on its open response. The
-      ETA is the average processing time times the places ahead, plus the time left on the job running now.</li>
-    <li><b>nginx cannot be the queue.</b> <code>limit_conn</code> only refuses. <code>limit_req</code>'s burst delays
-      requests on a timer and tells the client nothing. The upstream <code>queue</code> directive is NGINX Plus
-      only.</li>
-    <li><b>Proposed here, after D1 and D2: canonicalize first, then queue the canonical photo.</b> An upload takes one
-      of 10 places before its body is read, or gets a 503 with <code>Retry-After</code>. It is spooled to disk,
-      canonicalized one at a time as today, and gets its 200 stream and preview line at once. Its canonical JPEG XL
-      then waits in RAM in a FIFO in <code>webapp/front/check_service.py</code>, replacing the non-blocking
-      <code>crossing</code> lock. The FIFO is a <code>deque</code> of waiters under one
-      <code>threading.Condition</code>, explicitly ordered because Python does not define which waiter gets a
-      <code>Lock</code> next.</li>
-    <li><b>Within ADR 0023's one streamed answer, ADR 0043 kept.</b> Every refusal comes before the stream opens, as
-      today. A visitor who has to wait gets <code>{"part": "queue", "position": N, "eta_s": T}</code> every ~3 s,
-      after the preview and before the host's segmentation line. These lines also keep nginx's
-      <code>proxy_read_timeout</code> from running out. A visitor who does not wait sees today's answer. The page's
-      busy retries (3, 6 and 12 s, <code>webapp/static/index.html</code>) stay for a full queue.</li>
-    <li><b>Memory.</b> At the front's settings a canonical photo is 1&ndash;3 MB (OPS-22 §2), so 10 waiting are about
-      10&ndash;30 MB, 50 MB at most. That sits beside the one canonicalization's ~470 MB peak, under the unit's
-      <code>MemoryMax=600M</code>; <code>peak_mb</code> is read after release.</li>
-    <li><b>The estimate.</b> Each waiting photo's canonical size is known, so its crossing is its bytes over the median
-      link rate of recent crossings. Inference is the median of recent host times. The estimate is the time left on
-      the current photo, plus crossing and inference for each photo ahead, plus the visitor's own. With 10 ahead it
-      is about 2.5&ndash;3.5 minutes.</li>
-    <li><b>A visitor who leaves (D2).</b> When the browser closes, the front's nginx closes its connection to the check
-      service (<code>proxy_ignore_client_abort</code> off, the default). About once a second, a waiter checks that
-      connection for end-of-file, as nginx itself checks a client. A failed queue-line write is the backstop. A
-      visitor who has left is taken out of the queue, their photo is freed, the next one moves up, and the request is
-      logged as <code>left_queue</code>. The same check runs before canonicalization and during the crossing: a
-      crossing whose visitor has gone is stopped. Once the photo has crossed, the host's answer is waited out, as
-      today. A phone that loses its network without closing is bounded by a ~300 s wait cap.</li>
-    <li><b>nginx.</b> The front's <code>limit_conn</code> goes from 1 to 12: 10 places, the photo being answered and
-      one spare. The inference host is unchanged.</li>
-    <li><b>Not now: pipelining.</b> Letting the next photo cross while the current one is classified would cut each
-      queued photo's share of the wait by roughly a third. It needs the host's gate at 2. It is the first lever if the
-      log shows long waits.</li>
-    <li><b>Not now: batching.</b> There is no gain. DINOv3's LiteRT graph has a fixed batch of 8 (the manifests), and
-      a photo's 40 patches already fill 5 full batches. The segmenter takes batch 1.</li>
-  </ul>
-  <p><b>Owner questions</b>: Q-a and Q-c are answered by D1, Q-b by D3, Q-d by D4, Q-e by D5. Left:</p>
-  <ul>
-    <li><b>To check, not to decide:</b> how fast a visitor's close reaches the check service through the stream
-      (SNI) hop, on which D11 rests; a curl that disconnects once the preview is in will measure it, as the first
-      check after the queue is deployed. The request log's rate of 503s and of overlapping requests, one of §3's
-      questions, has not been read yet.</li>
-    <li><b>Checked 2026-12-03, the front's disk and memory</b> (<code>findmnt</code>, <code>df</code>,
-      <code>systemctl show</code> and <code>/proc/meminfo</code> on the proxy as the deploy user, read-only):
-      <code>/tmp</code> is <b>not tmpfs</b>. It, <code>/var/cache</code> and nginx's <code>/var/lib/nginx</code> are
-      all on the root disk (ext4, 20 G, 3.7 G free, mounted with user quotas). The check service's unit already has
-      <code>PrivateTmp=yes</code>, so uploads waiting for the canonicalizer (D7) are spooled to its own
-      <code>/tmp</code>, on disk and outside its <code>MemoryMax</code>, with no unit change and no root step. At
-      worst 10 &times; 40 MB, about 800 MB at the peak with nginx's own copy of each body, within the free space.
-      Whether a quota applies to the service's user was not checked (it may need root). <b>Memory is tighter than
-      §2 assumes:</b> <code>MemAvailable</code> was 106 MB of 958 MB (OPS-15 measured 158 MB; §2 budgets about
-      200 MB), with 149 MB of shared memory held outside this service. The queue's own photos are at most about
-      50 MB, but the canonicalization's ~470 MB peak under <code>MemoryMax=600M</code> is to be reviewed from the
-      log's <code>peak_mb</code> and <code>swap_mb</code> when the ticket is written.</li>
+    <li><strong>The inference host.</strong> One worker, one photo at a time, its gate and timeouts as they are; it never
+      queues (D15).</li>
+    <li><strong>One streamed request, nothing held between requests</strong> (ADR 0023). A queued photo waits in its own
+      open request; <code>GET /queue</code> is stateless.</li>
+    <li><strong>Refusals before the stream are HTTP statuses</strong> (ADR 0043), a full queue included.</li>
+    <li><strong>Canonicalization and preview, one at a time</strong> under one gate (D13), with the front's settings
+      (ADR 0036).</li>
+    <li><strong>The front's systemd unit</strong>, installed by the owner as root: nothing in it comes from
+      <code>serving.toml</code> (D24), so this ticket needs no root step.</li>
+    <li><strong>No batching, no pipelining, no second worker</strong> (§2, Research).</li>
   </ul>
 
-  <h2>5. Decisions</h2>
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>A burst of uploads outwaits the front's 60 s silence.</strong></td>
+        <td>A photo waiting for the canonicalizer gets no lines (D7), and the front's <code>proxy_read_timeout</code>
+          becomes 60 s (D15). At 7.8 s a canonicalization, the 8th of a burst is silent for over 60 s and gets nginx's
+          504, shown as "offline". Accepted by the owner (D21): measured from <code>canonicalize_wait_ms</code> after the
+          release, a separate ticket if it happens.</td></tr>
+      <tr><td class="id">R2</td><td><strong>nginx refuses an upload still in progress when the queue is nearly full.</strong></td>
+        <td>nginx counts a connection against <code>limit_conn</code> (places + 2) while its body is still arriving. With
+          10 places taken and one photo answered, only one more upload can be in flight; another gets nginx's own 503,
+          without <code>Retry-After</code>. The page asks <code>GET /queue</code> first (D16) and treats any 503 as a lost
+          race, back to waiting. Counted in the front's access log.</td></tr>
+      <tr><td class="id">R3</td><td><strong>The front's memory.</strong></td>
+        <td>The canonicalization peaks at up to 490 MB and swaps up to 287 MB (§2). The queue keeps photos on disk
+          (D22), so it adds only its bookkeeping and the one photo being sent; <code>peak_mb</code> and
+          <code>swap_mb</code> are read after the release.</td></tr>
+      <tr><td class="id">R4</td><td><strong>A visitor's close may reach the check service late, or not at all, through
+          the stream hop.</strong></td>
+        <td>D11 rests on the close arriving. Not measured; the plan's last phase measures it with a curl that disconnects
+          once the preview is in. If it does not arrive, a gone visitor costs those behind one turn, never a stall
+          (D11).</td></tr>
+      <tr><td class="id">R5</td><td><strong>The estimate is wrong.</strong></td>
+        <td>Rolling medians of the last ~20 photos (D10), seeded from the log (D23). <code>eta_s_at_entry</code> beside the
+          actual wait (D19) shows the error after the release.</td></tr>
+      <tr><td class="id">R6</td><td><strong>The private <code>/tmp</code> fills, or a quota refuses the spool.</strong></td>
+        <td>At most about 800 MB of 3.7 G free (§2). Quotas on the root disk not checked for the service's user. A spool
+          that cannot be written is refused as <code>failed</code> and logged; files are removed when their request
+          ends, whatever the outcome, and <code>PrivateTmp</code> empties at each restart.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
     <tbody>
@@ -158,35 +197,29 @@
         <td>(a) The raw upload, before canonicalization, at most 3, spooled to disk (the research's first version).
           (b) The canonical photo, after canonicalization and the preview, held in RAM as JPEG XL, at least 10.</td>
         <td>(b), 2026-12-03. The front holds at least 10 visitors' photos. A photo is accepted while the queue has a
-          free place, canonicalized, its preview sent to the visitor, and its canonical JPEG XL kept in RAM until its
-          turn. A canonical photo is 1&ndash;3 MB, so the queue needs little memory. Every refusal stays an HTTP
-          status before the stream, so ADR 0043 is unchanged (answers Q-a and Q-c).</td></tr>
+          free place, canonicalized, its preview sent to the visitor, and its canonical JPEG XL kept until its turn.
+          Every refusal stays an HTTP status before the stream, so ADR 0043's rule holds (answers Q-a and Q-c).
+          <i>Where it is kept: on disk, by D22.</i></td></tr>
       <tr><td class="id">D2</td><td>What happens to a visitor who leaves while waiting?</td>
         <td>(a) Their photo keeps its place and is classified anyway. (b) The queue checks the visitor still wants
           the answer and drops them when they have gone.</td>
         <td>(b), 2026-12-03. For example, the 8th visitor who uploads, waits 40 s and closes the connection is
-          dropped from the queue, and everyone behind moves up. Proposed mechanism: §4, "A visitor who
-          leaves".</td></tr>
+          dropped from the queue, and everyone behind moves up. Mechanism: D11.</td></tr>
       <tr><td class="id">D3</td><td>Q-b: do API callers get queue lines?</td>
         <td>(a) Yes, the same answer as the page's. (b) No, API callers keep today's immediate 503 unless they ask
           to wait.</td>
-        <td>(a), 2026-12-03. API callers get their place in line too. The public answer gains the
-          <code>queue</code> line between the preview and the segmentation, so <code>openapi.json</code> and
-          <code>llms.txt</code> document it, and ADR 0023/0043's line order is amended when the ticket is
-          written. <i>The line is the <code>progress</code> part since D9.</i></td></tr>
+        <td>(a), 2026-12-03. API callers get their place in line too. The public answer gains the line between the
+          preview and the segmentation, so <code>openapi.json</code> and <code>llms.txt</code> document it, and ADR
+          0023/0043's line order is amended (<a href="adr/0044-the-front-queues-canonical-photos.md">ADR 0044</a>).
+          <i>The line is the <code>progress</code> part since D9.</i></td></tr>
       <tr><td class="id">D4</td><td>Q-d: what does the page show a waiting visitor?</td>
         <td>(a) The place in line. (b) The estimated time. (c) Both, and more where it is good and relevant.</td>
-        <td>(c), 2026-12-03. Both the place in line and the estimated time for the answer. Anything more is shown
-          only if the service has good, relevant information for it. What qualifies is settled when the ticket is
-          written; candidates are the stage the photo is at (waiting, crossing to the classifier, being
-          classified) and a crossing estimate from the photo's own size.</td></tr>
+        <td>(c), 2026-12-03. Both the photos ahead and the estimated time for the answer, and the stage the photo is at
+          (D9, D27).</td></tr>
       <tr><td class="id">D5</td><td>Q-e: how long may a visitor wait before the queue gives up on them?</td>
         <td>(a) Fix a value now. (b) Start with a provisional value and set it from measurements after
           implementation.</td>
-        <td>(b), 2026-12-03. The right wait cap is measured after implementation, from the request log
-          (<code>queue_wait_ms</code>, <code>left_queue</code> and when visitors leave). The first release needs a
-          provisional cap, because a phone that loses its network without closing would otherwise keep its place
-          for minutes; ~300 s (§4) until the log says otherwise. <i>Superseded by D11: no wait cap.</i></td></tr>
+        <td>(b), 2026-12-03, ~300 s until the log says otherwise. <i>Superseded by D11: no wait cap.</i></td></tr>
       <tr><td class="id">D6</td><td>When does a photo take a place in the queue?</td>
         <td>(a) At admission, after the checks and before canonicalization. (b) After canonicalization.</td>
         <td>(a), 2026-12-03. A photo is canonicalized only if a place is free; the place is taken at admission and
@@ -198,36 +231,35 @@
           lines.</td>
         <td>(a), 2026-12-03. Canonicalization stays one at a time; a photo waiting for it gets no lines, since the
           stream is not open yet. The wait is checked for a visitor who has left and logged
-          (<code>canonicalize_wait_ms</code>). A later ticket fixes it if it becomes a problem.</td></tr>
+          (<code>canonicalize_wait_ms</code>). A later ticket fixes it if it becomes a problem (D21).</td></tr>
       <tr><td class="id">D8</td><td>What number is the visitor told?</td>
         <td>A position, a rank, or the photos ahead.</td>
         <td>2026-12-03: <b>photos ahead</b> (<code>ahead</code> on the wire): the photos answered before theirs,
           counting the one being answered now, so a queued photo never shows 0. <b>Queue</b> and <b>photos ahead</b>
           are in <code>GLOSSARY.md</code>; "position" and "rank" are avoided.</td></tr>
-      <tr><td class="id">D9</td><td>What lines does the answer gain (D4's "more where good and relevant")?</td>
+      <tr><td class="id">D9</td><td>What lines does the answer gain?</td>
         <td>(a) Queue lines only while waiting. (b) One <code>progress</code> part over the whole wait. (c) Queue lines
           plus a separate stage part.</td>
         <td>(b), 2026-12-03. <code>{"part": "progress", "stage": "queued" | "crossing" | "classifying", "ahead": N,
           "eta_s": T}</code>, <code>ahead</code> while queued only, between the preview and the host's segmentation.
-          A visitor who does not wait gets it too, from <code>crossing</code>. This is D3's queue line, renamed.</td></tr>
+          A visitor who does not wait gets it too, from <code>crossing</code>.</td></tr>
       <tr><td class="id">D10</td><td>Where does the estimate's data come from?</td>
         <td>(a) Rolling medians in the check service's memory, seeded from constants. (b) Read from the request log at
           start-up, then rolling.</td>
-        <td>(a), 2026-12-03. Medians of the last ~20 completed requests' link rate and host time, seeded from the
-          measured 2.1 Mbit/s and 9.4 s, reset at each start. <code>eta_s</code> is the time left on the photo being
-          answered, plus each photo ahead's crossing (its canonical bytes over the link rate) and inference, plus the
-          visitor's own; a whole number of seconds, at least 1.</td></tr>
+        <td>(a), 2026-12-03. Medians of the last ~20 completed requests' link rate and host time, seeded from
+          constants (D23), reset at each start. <code>eta_s</code> is the time left on the photo being answered, plus
+          each photo ahead's crossing (its canonical bytes over the link rate) and inference, plus the visitor's own; a
+          whole number of seconds, at least 1.</td></tr>
       <tr><td class="id">D11</td><td>How is a visitor who left found, and is there a wait cap? (supersedes D5's cap)</td>
         <td>(a) No cap, no ping: the connection's end of file. (b) The page pings every 10 s and a waiter without
           pings is dropped. (c) A turn confirmation: the page answers when its turn comes. (d) A fixed cap.</td>
         <td>(a), 2026-12-03. There is no wait cap: the queue only moves forward, so a silently dead waiter costs those
           behind it one turn (~10&ndash;20 s), never a stall; the queue's length bounds every wait. A waiter checks its
           connection for end of file about once a second, and once more when its turn comes, before crossing. A
-          phone gone silent without closing cannot be told from a waiting one (the check service's connection is to
-          nginx, and its writes are buffered), and no ping saves a visitor whose connection broke, since the answer
-          has nowhere to go (ADR 0023). Case measured from the logs: a request the front logged as relayed with no
-          page timeline under its ID. Pings and a turn confirmation are left to a later ticket if that count
-          matters.</td></tr>
+          phone gone silent without closing cannot be told from a waiting one, and no ping saves a visitor whose
+          connection broke, since the answer has nowhere to go (ADR 0023). Measured from the logs: a request the front
+          logged as relayed with no page timeline under its ID. Pings and a turn confirmation are left to a later
+          ticket if that count matters.</td></tr>
       <tr><td class="id">D12</td><td>A full queue: what does the 503 say, and how does the page retry?</td>
         <td>(a) The page's 3, 6 and 12 s retries, as today. (b) <code>Retry-After</code> from the queue's
           estimate.</td>
@@ -242,14 +274,14 @@
       <tr><td class="id">D14</td><td>When are <code>progress</code> lines sent?</td>
         <td>(a) On a fixed timer. (b) On every change plus a heartbeat.</td>
         <td>(b), 2026-12-03. A line on every change (a photo ahead finishes or leaves, the stage changes) and a
-          heartbeat every 5 s, the interval in the config file (D17), not in code. The page counts
-          <code>eta_s</code> down itself between lines.</td></tr>
+          heartbeat every 5 s, the interval in the config file (D17). The page counts <code>eta_s</code> down itself
+          between lines.</td></tr>
       <tr><td class="id">D15</td><td>The timeouts on the photo's path, with the queue</td>
         <td>Keep each, or rework it around the progress lines.</td>
         <td>2026-12-03. The front's nginx <code>proxy_read_timeout</code> goes from 190 s to 60 s: lines come at
           least every heartbeat in every stage after the stream opens, and 60 s covers a silent canonicalizer wait
-          (D7). The front's <code>send_timeout</code> (60 s), the crossing's 120 s, each read of the host's answer's
-          60 s, and <code>yappy</code>'s nginx and gunicorn 30 s stay; the host never queues. No queue wait cap
+          (D7; see D21). The front's <code>send_timeout</code> (60 s), the crossing's 120 s, each read of the host's
+          answer's 60 s, and <code>yappy</code>'s nginx and gunicorn 30 s stay; the host never queues. No queue wait cap
           (D11). Every one of them lives in the config file (D17).</td></tr>
       <tr><td class="id">D16</td><td>What does the page do when the queue is full?</td>
         <td>(a) Learn it from the upload's 503. (b) <code>GET /queue</code> before uploading. (c) (b) and poll while
@@ -267,17 +299,17 @@
           matters.</td></tr>
       <tr><td class="id">D17</td><td>Where do the limits and timeouts live?</td>
         <td>(a) In a file in each release. (b) In a file edited on the host. Format: TOML or YAML.</td>
-        <td>(a), TOML, 2026-12-03. <code>webapp/serving.toml</code>, sections <code>[front]</code>,
-          <code>[queue]</code> and <code>[inference]</code>, holds every timeout and limit on the photo's path on
-          both hosts: D15's timeouts, the heartbeat interval, the places (10), the end-of-file check's period, the
-          <code>retry_s</code> bounds, the upload cap and the pixel ceilings. A change is a new release (ADR 0008).
-          The check service reads it at start-up and logs what it read; the deploy renders the nginx, systemd and
-          gunicorn templates from it, so <code>limit_conn</code> = places + 2 is computed, not typed; the page gets
-          its timings from the server's answers. <code>scripts/check.sh</code> checks that the file and the rendered
-          templates agree. The estimate's seeds stay constants beside the measurements they cite. TOML because the
-          front and the deploy script read it with the standard library (<code>tomllib</code>); the front's
-          environment has no YAML parser, and YAML's implicit types (<code>off</code>, <code>1:30</code>) are a trap
-          in a file of limits.</td></tr>
+        <td>(a), TOML, 2026-12-03 (<a href="adr/0045-serving-limits-live-in-one-config-file.md">ADR 0045</a>).
+          <code>webapp/serving.toml</code>, sections <code>[front]</code>, <code>[queue]</code> and
+          <code>[inference]</code>, holds every timeout and limit on the photo's path on both hosts: D15's timeouts, the
+          heartbeat interval, the places (10), the end-of-file check's period, the <code>retry_s</code> bounds, the
+          upload cap and the pixel ceilings. A change is a new release (ADR 0008). The check service reads it at
+          start-up and logs what it read; the deploy renders the nginx and gunicorn templates from it, so
+          <code>limit_conn</code> = places + 2 is computed, not typed; the page gets its timings from the server's
+          answers. <code>scripts/check.sh</code> checks that the file and the rendered templates agree. The estimate's
+          seeds stay constants beside the measurements they cite. TOML because the front and the deploy script read it
+          with the standard library (<code>tomllib</code>), and YAML's implicit types (<code>off</code>,
+          <code>1:30</code>) are a trap in a file of limits.</td></tr>
       <tr><td class="id">D18</td><td>A deploy while visitors are queued</td>
         <td>(a) An <code>offline</code> error line to each waiter. (b) Their streams are cut.</td>
         <td>(a), 2026-12-03. On SIGTERM the check service stops admitting and sends each waiter
@@ -293,12 +325,97 @@
           estimate.</td></tr>
       <tr><td class="id">D20</td><td>Which ADRs does this need?</td>
         <td>(a) One for the queue and the config file. (b) One each.</td>
-        <td>(b), 2026-12-03, written with the ticket. ADR 0044, "The front queues canonical photos", amends ADR 0023
-          (<code>progress</code> lines, <code>GET /queue</code>), ADR 0031 (the front holds the queue) and ADR 0043
-          (a 503 for a full queue). ADR 0045, "Serving limits live in one config file", binds later tickets on its
-          own.</td></tr>
+        <td>(b), 2026-12-03, written with the ticket: <a href="adr/0044-the-front-queues-canonical-photos.md">ADR
+          0044</a>, "The front queues canonical photos", amends ADR 0023 (<code>progress</code> lines, <code>GET
+          /queue</code>), ADR 0031 (the front holds the queue) and ADR 0043 (a 503 for a full queue); <a
+          href="adr/0045-serving-limits-live-in-one-config-file.md">ADR 0045</a>, "Serving limits live in one config
+          file", binds later tickets on its own.</td></tr>
+      <tr><td class="id">D21</td><td>The front's 60 s <code>proxy_read_timeout</code> (D15) against a silent canonicalizer
+          wait (D7), now that canonicalization takes ~7.8 s</td>
+        <td>(a) Keep 60 s. (b) About 150 s, from places &times; a canonicalization bound. (c) Revisit D7 and open the
+          stream before canonicalization.</td>
+        <td>(a), 2026-12-03. Keep 60 s for now; the timings are measured after the queued release is deployed, and a
+          separate ticket changes it if needed (R1).</td></tr>
+      <tr><td class="id">D22</td><td>Where do uploads and queued photos wait? (amends D1's "in RAM")</td>
+        <td>(a) Canonical photos in RAM, as D1. (b) Uploads and canonical photos on disk in the check service's private
+          <code>/tmp</code>, read back at their turn.</td>
+        <td>(b), 2026-12-03. The service already swaps up to 287 MB under its 600M (§2); on disk, its memory does not
+          depend on the queue's places. D1's 10 places and canonicalize-first stand.</td></tr>
+      <tr><td class="id">D23</td><td>The estimate's seeds (D10)</td>
+        <td>(a) The stub's 2.1 Mbit/s and 9.4 s. (b) The live log's medians.</td>
+        <td>(b), 2026-12-03. 7.3 Mbit/s for the crossing and 13.6 s for a photo's turn, the front's log from 2026-11-09
+          to 2026-12-03 (§2), cited beside the constants.</td></tr>
+      <tr><td class="id">D24</td><td>Does the front's root-installed unit take values from <code>serving.toml</code>?</td>
+        <td>(a) Yes. (b) No.</td>
+        <td>(b), 2026-12-03. <code>MemoryMax</code> and the rest of the unit stay written by hand, so a change of limits
+          never needs the owner's root step. <code>check.sh</code> checks the front's nginx site, <code>yappy</code>'s
+          nginx site and its unit's gunicorn flags against the file.</td></tr>
+      <tr><td class="id">D25</td><td>Is <code>GET /queue</code> limited?</td>
+        <td>(a) No limit. (b) A global <code>limit_req</code>.</td>
+        <td>(b), 2026-12-03. A global rate, generous (about 10 a second, burst 50), with a 429 that the page treats as
+          "ask again at the upper <code>retry_s</code> bound". Readable from any origin (ADR 0035); never takes the
+          photo's gate.</td></tr>
+      <tr><td class="id">D26</td><td>Can a visitor whose photo is already in the queue cancel?</td>
+        <td>(a) No, only while waiting in the browser (D16). (b) Yes.</td>
+        <td>(b), 2026-12-03. The same Cancel button aborts the fetch, which closes the connection, so D2 and D11 drop
+          the photo. The page's timeline records the outcome <code>cancelled</code>.</td></tr>
+      <tr><td class="id">D27</td><td>What does the page say while waiting?</td>
+        <td>The wording proposed.</td>
+        <td>2026-12-03: "Waiting in line: N photos ahead of yours · about T s", then "Sending to the classifier · about T
+          s", then "Classifying · about T s". The page counts down between lines (D14); a countdown that reaches 0
+          before the answer shows "any moment now".</td></tr>
+      <tr><td class="id">D28</td><td>Does the deploy's <code>--verify</code> check the queue?</td>
+        <td>(a) No. (b) Yes.</td>
+        <td>(b), 2026-12-03. It sends two photos at once through the domain and checks that the second gets
+          <code>progress</code> with <code>stage: queued, ahead: 1</code>, then its answer; and that <code>GET
+          /queue</code> answers. About 15&ndash;20 s more per verify.</td></tr>
+      <tr><td class="id">D29</td><td>Branch and release</td>
+        <td>(a) On <code>main</code>. (b) On a branch.</td>
+        <td>(b), 2026-12-03. The ticket, its plan and ADRs 0044 and 0045 go to <code>main</code> now. The implementation
+          is on <code>ops-8-request-queue</code>, which joins <code>main</code> by <code>git merge --no-ff</code> (ADR
+          0017) before one release that carries the check service and the page together (ADR 0008).</td></tr>
     </tbody>
   </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span><code>webapp/serving.toml</code> holds every limit and timeout D17 names; the
+      check service, the front's nginx site and <code>yappy</code>'s nginx site and unit take them from it, and
+      <code>scripts/check.sh</code> fails when they disagree (D17, D24).</span></li>
+    <li><span class="box"></span><span>The check service admits up to 10 photos (D1, D6), spools them to its private
+      <code>/tmp</code> (D22), canonicalizes and previews one at a time (D13), and sends one at a time to the inference
+      host in arrival order.</span></li>
+    <li><span class="box"></span><span>Every answer carries <code>progress</code> lines between the preview and the
+      segmentation, on change and every heartbeat (D9, D14), with the estimate of D10 and D23.</span></li>
+    <li><span class="box"></span><span>A visitor who closes the connection, before or after canonicalization, is dropped
+      and those behind move up (D2, D11); the line says <code>left_queue</code> and the stage.</span></li>
+    <li><span class="box"></span><span>A full queue is a 503 with the busy message and <code>Retry-After</code> (D12);
+      <code>GET /queue</code> answers <code>{"free", "ahead", "eta_s", "retry_s"}</code>, rate-limited and readable from
+      any origin (D16, D25).</span></li>
+    <li><span class="box"></span><span>On SIGTERM every waiter gets an <code>offline</code> error line (D18).</span></li>
+    <li><span class="box"></span><span>The log line has D19's fields; the page's timeline is at version 3 and the reading
+      script reads versions 1&ndash;3.</span></li>
+    <li><span class="box"></span><span>The page asks <code>GET /queue</code> before uploading, waits in the browser while
+      the queue is full (D16), shows D27's text with a countdown, and offers Cancel before and after the upload
+      (D26).</span></li>
+    <li><span class="box"></span><span><code>openapi.json</code>, <code>llms.txt</code> and <code>webapp/README.md</code>
+      document the <code>progress</code> line, the 503's <code>Retry-After</code> and <code>GET /queue</code> (D3).</span></li>
+    <li><span class="box"></span><span><code>--verify</code> checks a second photo sent at once is queued with one ahead,
+      and that <code>GET /queue</code> answers (D28).</span></li>
+    <li><span class="box"></span><span>Released from <code>main</code> after a <code>--no-ff</code> merge (D29), verified
+      on the live site; how fast a close reaches the check service is measured (R4).</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>A second worker on the inference host, and batching photos through the models (§2, Research).</li>
+    <li>Pipelining, the next photo crossing while one is classified: the first lever if the log shows long waits.</li>
+    <li>An ordered waiting room for browsers outside a full queue (D16).</li>
+    <li>Pings or a turn confirmation from the page (D11).</li>
+    <li>Changing the 60 s timeout or opening the stream before canonicalization (D7, D21): a separate ticket if the
+      queued release's timings call for it.</li>
+    <li>Any change to the front's systemd unit (D24).</li>
+  </ul>
 
   <h2>Activity</h2>
   <div class="log">
@@ -307,33 +424,43 @@
     <div><div class="when">2026-11-02</div>Re-scoped at the owner's direction while grilling OPS-15 (D11, D17): a queue
       at the front with each visitor's place and estimated wait; no parallel workers; batching if memory allows.
       Blocked by OPS-15. Not researched, not written.</div>
-    <div><div class="when">2026-12-03</div>Researched (§4, <a href="../analysis/ops8/research_request_queue.md">the
+    <div><div class="when">2026-12-03</div>Researched (<a href="../analysis/ops8/research_request_queue.md">the
       research note</a>): the proposal is an in-process FIFO gate in the check service, with queue lines on the open
       stream, at most 3 waiting, and no pipelining or batching for now. Questions Q-a to Q-d are open for the owner.
       Not written, not planned.</div>
-    <div><div class="when">2026-12-03</div>D1 and D2 by the owner (§5): queue the canonical photo in RAM after its
-      preview, with at least 10 places, and drop a visitor who has left. §4 and the research note are revised to
-      match. Q-a and Q-c are answered; Q-b, Q-d and Q-e are open. Not written, not planned.</div>
-    <div><div class="when">2026-12-03</div>D3&ndash;D5 by the owner (§5): API callers get queue lines too; the page
+    <div><div class="when">2026-12-03</div>D1 and D2 by the owner: queue the canonical photo in RAM after its
+      preview, with at least 10 places, and drop a visitor who has left. Q-a and Q-c are answered; Q-b, Q-d and Q-e
+      are open. Not written, not planned.</div>
+    <div><div class="when">2026-12-03</div>D3&ndash;D5 by the owner: API callers get queue lines too; the page
       shows the place in line and the estimated time, and more where the information is good and relevant; the wait
-      cap is set from measurements after implementation, ~300 s until then. No owner questions left open. Not
-      written, not planned.</div>
-    <div><div class="when">2026-12-03</div>D6&ndash;D20 by the owner (§5), from grilling the request's stages: a
+      cap is set from measurements after implementation, ~300 s until then. Not written, not planned.</div>
+    <div><div class="when">2026-12-03</div>D6&ndash;D20 by the owner, from grilling the request's stages: a
       place taken at admission; the canonicalizer and the classifier as two one-at-a-time gates with the queue
       between them; <code>progress</code> lines with the photos ahead and the estimate; no wait cap (D5 superseded),
       a visitor who left found by their connection's end of file; <code>GET /queue</code> and automatic sending when
       the queue is full; every limit and timeout in <code>webapp/serving.toml</code>; ADRs 0044 and 0045 to come.
       <b>Queue</b> and <b>photos ahead</b> added to <code>GLOSSARY.md</code>. Not written, not planned.</div>
-    <div><div class="when">2026-12-03</div>Checked on the front (§4): <code>/tmp</code> is on the root disk, not
+    <div><div class="when">2026-12-03</div>Checked on the front: <code>/tmp</code> is on the root disk, not
       tmpfs, and the check service's unit already has <code>PrivateTmp=yes</code>, so waiting uploads are spooled
-      there with no unit change; the proxy's free memory (106 MB) is below §2's budget and is reviewed when the
-      ticket is written. The close's timing through the stream hop stays to be measured. Not written, not
+      there with no unit change; the proxy's free memory (106 MB) is below the stub's budget. Not written, not
       planned.</div>
+    <div><div class="when">2026-12-03</div>The front's logs read (2026-11-09 to 2026-12-03, §2): canonicalization now
+      ~7.8 s and swapping, a photo's turn 13.6 s, the link 7.3 Mbit/s, about 5% of November's uploads busy. D21&ndash;D29
+      by the owner: the 60 s timeout kept and measured after release; uploads and queued photos on disk; the seeds
+      from the log; the front's unit outside <code>serving.toml</code>; <code>GET /queue</code> rate-limited; Cancel in
+      the queue; the page's wording; <code>--verify</code> checks the queue; a branch and one release. Ticket written
+      from the template, <a href="ops-0008_plan_webapp_request_queue.html">plan</a> written, ADRs 0044 and 0045
+      accepted. Not implemented.</div>
   </div>
 
-  <footer>Related: <a href="ops-0015_ticket_front_and_inference_host.html">OPS-15</a> (D4, D10, D11, D15), <a
+  <footer>Related: <a href="ops-0008_plan_webapp_request_queue.html">OPS-8 plan</a>, <a
+    href="ops-0015_ticket_front_and_inference_host.html">OPS-15</a> (D4, D10, D11, D15), <a
     href="ops-0007_ticket_photos_and_answers_optimization.html">OPS-7</a> (R6, D12),
-    <a href="ml-0007_ticket_inference_runtime.html">ML-7</a> (live times), <a href="agents/deploy.md">deploy.md</a>,
-    <a href="adr/0021-serving-warms-models-at-worker-boot.md">ADR 0021</a>,
-    <a href="adr/0023-webapp-answers-a-photo-in-one-streamed-request.md">ADR 0023</a>.</footer>
+    <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a>, <a href="agents/deploy.md">deploy.md</a>,
+    <a href="adr/0023-webapp-answers-a-photo-in-one-streamed-request.md">ADR 0023</a>,
+    <a href="adr/0031-the-front-and-the-inference-host.md">ADR 0031</a>,
+    <a href="adr/0043-the-front-draws-the-preview.md">ADR 0043</a>,
+    <a href="adr/0044-the-front-queues-canonical-photos.md">ADR 0044</a>,
+    <a href="adr/0045-serving-limits-live-in-one-config-file.md">ADR 0045</a>,
+    <a href="../analysis/ops8/research_request_queue.md">research note</a>.</footer>
 </main>

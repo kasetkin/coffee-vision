@@ -4,6 +4,8 @@ A photo is uploaded once, to one endpoint, and the answer streams back in parts:
 
 Amended 2026-11-26 by [ADR 0043](0043-the-front-draws-the-preview.md) ([ML-37](../ml-0037_ticket_linear_canonical_photo.html) D15, D16, D24): the first line is the front's preview, the photo's model picture as a JPEG, sent before the photo crosses to the inference host; the mask and the box follow in the host's segmentation line, then the classification. A host refusal after the preview is an error line with an `outcome`, not a status.
 
+Amended 2026-12-03 by [ADR 0044](0044-the-front-queues-canonical-photos.md) ([OPS-8](../ops-0008_ticket_webapp_request_queue.html) D3, D9, D16): between the preview and the segmentation the answer carries `progress` lines (stage, photos ahead, estimated seconds) while the photo waits in the front's queue; `GET /queue` says statelessly whether a place is free, and the photo still waits inside its own request.
+
 ## Consequences
 
 - Every pick costs a full classification in one request (about 9–11 s on `yappy`'s GPU), even when the visitor would have stopped at the mask. The single worker is busy for that whole time.
