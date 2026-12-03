@@ -94,7 +94,7 @@ class Accepts(unittest.TestCase):
              "place_wait_ms": 41000, "total_ms": 46000, "attempts": []}
         self.assertEqual(ts.check(t, EXAMPLES), t)
 
-    def test_a_photo_with_nothing_ahead_has_its_progress_from_its_turn(self):   # P2: crossing or classifying first
+    def test_a_photo_with_nothing_ahead_has_its_progress_from_its_turn(self):   # D9: crossing first
         for first in ("crossing", "classifying"):
             with self.subTest(first=first):
                 t = timeline(place_wait_ms=None, progress=[{"stage": first, "eta_s": 9, "at_ms": 900}])

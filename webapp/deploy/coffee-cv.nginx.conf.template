@@ -46,7 +46,7 @@ server {
 
     location = /analyze {
         limit_conn coffee_cv_inflight $INFERENCE_LIMIT_CONN;
-        client_max_body_size 20m;
+        client_max_body_size $INFERENCE_CLIENT_MAX_BODY_SIZE;
         # The whole upload is read here before the app sees a byte (nginx's default, stated because it matters, OPS-15
         # D10): over a 2.1 Mbit/s tunnel, a sync worker reading the body itself would be held for the whole crossing.
         proxy_request_buffering on;

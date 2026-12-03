@@ -4,22 +4,21 @@
 
 webapp/static/index.html asks GET /queue before each upload and holds the photo in the browser while no place is
 free, shows each progress line in D27's words with a countdown between them, and offers Cancel before and after the
-upload. Its numbers and words come from elsewhere, so these tests hold them, as text, to where they come from:
-serving.toml's retry bounds, the check service's stage words and busy answer. What runs is checked in a browser (the
+upload. Its words come from elsewhere, so these tests hold them, as text, to where they come from: the check
+service's stage words and busy answer; its waits are the server's answers' (D17), with no copy of serving.toml's
+retry bounds. What runs is checked in a browser (the
 plan's P4 checks); the timeline it sends is held to the schema by tests/test_timeline_schema.py.
 """
 from __future__ import annotations
 
 import re
 import sys
-import tomllib
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 INDEX = (REPO / "webapp" / "static" / "index.html").read_text()
 SCRIPT = INDEX.split("<script>")[1].split("</script>")[0]
-SERVING = tomllib.loads((REPO / "webapp" / "serving.toml").read_text())
 sys.path.insert(0, str(REPO / "webapp" / "front"))
 import photo_queue  # noqa: E402
 
@@ -31,19 +30,27 @@ def js_function(name: str) -> str:
 
 
 class ThePageAsksBeforeItUploads(unittest.TestCase):   # D16
-    def test_its_retry_bounds_are_the_files(self):   # D12, D25: a 429 waits the upper one
-        found = re.search(r"const QUEUE_RETRY_S_MIN = (\d+), QUEUE_RETRY_S_MAX = (\d+);", SCRIPT)
-        self.assertIsNotNone(found, "the page has no QUEUE_RETRY_S_MIN, QUEUE_RETRY_S_MAX")
-        self.assertEqual((int(found[1]), int(found[2])),
-                         (SERVING["queue"]["retry_s_min"], SERVING["queue"]["retry_s_max"]))
+    def test_its_waits_are_the_servers(self):   # D17: the page gets its timings from the server's answers
+        """No copy of serving.toml's retry bounds: GET /queue's retry_s and a 503's or a 429's Retry-After are already
+        kept between them by the check service and the front's nginx."""
+        self.assertNotIn("QUEUE_RETRY_S_MIN", SCRIPT)
+        self.assertNotIn("QUEUE_RETRY_S_MAX", SCRIPT)
+        self.assertIn("retryS(q.retry_s, ", js_function("askQueue"))
+        self.assertIn("retryS(Number(res.header('Retry-After')), ", js_function("postAnalyze"))
 
     def test_each_upload_waits_for_a_place_first(self):
         post = js_function("postAnalyze")
         self.assertLess(post.index("await waitForPlace("), post.index("await send("))
         self.assertIn("fetch('/queue', {cache: 'no-store'})", js_function("askQueue"))
 
-    def test_a_429_waits_the_upper_bound(self):   # D25
-        self.assertRegex(js_function("askQueue"), r"status === 429\) return \{go: false, retryS: QUEUE_RETRY_S_MAX\}")
+    def test_a_429_waits_its_retry_after(self):   # D25: the front's nginx names retry_s_max
+        self.assertRegex(js_function("askQueue"), r"(?s)status === 429\) \{\s*return \{go: false, retryS: retryS\("
+                                                  r"Number\(res\.headers\.get\('Retry-After'\)\), ")
+
+    def test_a_wait_the_server_names_is_taken_as_it_is(self):   # its fallback only when it names none
+        retry = js_function("retryS")
+        self.assertNotIn("Math.min", retry)
+        self.assertNotIn("Math.max", retry)
 
     def test_a_lost_race_goes_back_to_waiting_and_offline_does_not(self):   # R2: any 503 but offline
         post = js_function("postAnalyze")
@@ -59,7 +66,7 @@ class ThePageShowsTheLine(unittest.TestCase):   # D27
         found = re.search(r"const STAGE_TEXT = \{(.*?)\};", SCRIPT, re.S)
         self.assertIsNotNone(found, "the page has no STAGE_TEXT")
         self.assertEqual(re.findall(r"^\s*([a-z]+):", found[1], re.M),
-                         [photo_queue.QUEUED, photo_queue.CROSSING_STAGE, photo_queue.CLASSIFYING])
+                         [photo_queue.QUEUED, photo_queue.CROSSING, photo_queue.CLASSIFYING])
 
     def test_in_d27s_words(self):
         for words in ("Waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours", "'Sending to the classifier'",

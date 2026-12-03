@@ -41,7 +41,7 @@ error; an agent can skip every line before it.
    segmentation: where the photo is. `stage` is `"queued"` (waiting for its turn; `ahead` is the photos to be answered
    before it, the one being answered now included, never 0), then `"crossing"` (being sent to the classifier), then
    `"classifying"`; `ahead` is present only while queued. `eta_s` is the estimated seconds until the result. A photo
-   with nothing ahead gets these from `"crossing"`, or from `"classifying"`.
+   with nothing ahead gets these from `"crossing"`.
 3. `{"part": "segmentation", ...}`: the bean region (`mask`, a base64 PNG or null) and the crop (`box`, fractions of
    the photo as `[x0, y0, x1, y1]`, or null), to draw over the preview.
 4. The result, about 20 s in all with no photo ahead, plus about 14 s for each photo ahead.

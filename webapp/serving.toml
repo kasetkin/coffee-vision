@@ -49,16 +49,24 @@ heartbeat_s = 5
 # visitor who closed is dropped. There is no wait cap.
 eof_check_s = 1
 # OPS-8 D12, D16: GET /queue's retry_s and a full queue's Retry-After, kept between these: the lower one while a place
-# is free, else the time left on the photo being answered plus one turn. The page waits the upper one after a 429.
+# is free, else the time left on the photo being answered plus one turn. A 429 names the upper one.
 retry_s_min = 3
 retry_s_max = 30
 # OPS-8 D10: the estimate's rolling medians (link rate, host time) are over the last this many answered photos.
 median_window = 20
+# OPS-8 D18: on SIGTERM (a deploy's stop) the check service admits nothing more and tells every waiting visitor the
+# classifier is offline, then waits up to this long for each to have been told before it exits; one still being
+# canonicalized is told once its canonicalization ends (up to about 21 s at 60 MP).
+stop_drain_s = 30
 
 [inference]
 # OPS-15 D11: the inference host's nginx gate, one request at a time for its one gunicorn worker (ADR 0026), behind
 # the front's.
 gate = 1
+# The inference host's nginx refuses a body over this many MiB (its client_max_body_size), and so does
+# webapp/app.py's MAX_UPLOAD_BYTES, a literal there since the app does not read this file (held equal by
+# tests/test_serving_config.py). Only the front's canonical photo crosses, at most about 14 MB (ML-19).
+max_upload_mb = 20
 # OPS-8 D15: the inference host's nginx waits this long between reads from gunicorn ...
 proxy_read_timeout_s = 30
 # ... and gunicorn kills a worker silent for this long (its --timeout); the host never queues.

@@ -32,7 +32,7 @@ from unittest import mock
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "webapp" / "front"))
 import check_service  # noqa: E402
-from photo_queue import CANONICALIZER, CLOSED, CROSSING, LEFT, TURN, Queue  # noqa: E402
+from photo_queue import CANONICALIZER_GATE, CLOSED, CROSSING_GATE, LEFT, TURN, Queue  # noqa: E402
 
 from tests.test_front_check_service import (BOUNDARY, JPEG, SEGMENTATION, FakeInferenceHost, form,  # noqa: E402
                                             forwarded_photo, free_port, full_queue, log_line)
@@ -62,10 +62,10 @@ def there(view) -> bool:
 
 def to_cross(q: Queue, ticket, canonical_bytes: int = MB) -> None:
     """A ticket through the canonicalizer and to its turn, without waiting: the caller made sure it is next."""
-    assert q.wait_for(ticket, CANONICALIZER, there, 0.01) == TURN
+    assert q.wait_for(ticket, CANONICALIZER_GATE, there, 0.01) == TURN
     q.canonicalized(ticket, canonical_bytes)
     q.release_canonicalizer(ticket)
-    assert q.wait_for(ticket, CROSSING, there, 0.01) == TURN
+    assert q.wait_for(ticket, CROSSING_GATE, there, 0.01) == TURN
 
 
 class Places(unittest.TestCase):
@@ -139,7 +139,7 @@ class TheEstimate(unittest.TestCase):
         first, second = q.admit(), q.admit()
         to_cross(q, first, 730_000)   # 0.8 s at 7.3 Mbit/s, then 12.18 s at the host: a turn of 12.98 s
         clock.now += 5
-        assert q.wait_for(second, CANONICALIZER, there, 0.01) == TURN
+        assert q.wait_for(second, CANONICALIZER_GATE, there, 0.01) == TURN
         q.canonicalized(second, 1_460_000)   # 1.6 s, then 12.18 s
         self.assertEqual(q.view(second)["eta_s"], 22)   # 7.98 + 13.78 = 21.75
         self.assertEqual(q.view(first)["eta_s"], 8)
@@ -160,7 +160,7 @@ class TheEstimate(unittest.TestCase):
             q.crossed(ticket)
             q.answered(ticket, crossing_s, host_s)
         ticket = q.admit()
-        assert q.wait_for(ticket, CANONICALIZER, there, 0.01) == TURN
+        assert q.wait_for(ticket, CANONICALIZER_GATE, there, 0.01) == TURN
         q.canonicalized(ticket, 730_000)
         # Link rates 5.84 and 2.92 Mbit/s, median 4.38: 1.33 s; host times 10 and 10.
         self.assertEqual(q.view(ticket)["eta_s"], 12)
@@ -216,7 +216,7 @@ class Waiting(unittest.TestCase):
         lock = threading.Lock()
 
         def through(name, ticket):
-            self.assertEqual(q.wait_for(ticket, CANONICALIZER, there, 0.02), TURN)
+            self.assertEqual(q.wait_for(ticket, CANONICALIZER_GATE, there, 0.02), TURN)
             with lock:
                 order.append(name)
             time.sleep(0.05)
@@ -236,10 +236,10 @@ class Waiting(unittest.TestCase):
     def test_a_photo_with_nothing_ahead_crosses_while_its_preview_is_made(self):   # D13
         q, _ = a_queue()
         first, second = q.admit(), q.admit()
-        self.assertEqual(q.wait_for(first, CANONICALIZER, there, 0.02), TURN)
+        self.assertEqual(q.wait_for(first, CANONICALIZER_GATE, there, 0.02), TURN)
         q.canonicalized(first, MB)
-        self.assertEqual(q.wait_for(first, CROSSING, there, 0.02), TURN)   # the canonicalizer still held
-        waiter = self.run_waiter(q, second, CANONICALIZER)
+        self.assertEqual(q.wait_for(first, CROSSING_GATE, there, 0.02), TURN)   # the canonicalizer still held
+        waiter = self.run_waiter(q, second, CANONICALIZER_GATE)
         time.sleep(0.1)
         self.assertEqual(waiter[1:], [], "the next photo was canonicalized beside a preview")
         q.release_canonicalizer(first)
@@ -250,10 +250,10 @@ class Waiting(unittest.TestCase):
         q, _ = a_queue()
         first, second = q.admit(), q.admit()
         to_cross(q, first)
-        self.assertEqual(q.wait_for(second, CANONICALIZER, there, 0.02), TURN)
+        self.assertEqual(q.wait_for(second, CANONICALIZER_GATE, there, 0.02), TURN)
         q.canonicalized(second, MB)
         q.release_canonicalizer(second)
-        waiter = self.run_waiter(q, second, CROSSING)
+        waiter = self.run_waiter(q, second, CROSSING_GATE)
         time.sleep(0.1)
         self.assertEqual(waiter[1:], [])
         q.answered(first, 1.0, 10.0)
@@ -265,7 +265,7 @@ class Waiting(unittest.TestCase):
         first, second, third = q.admit(), q.admit(), q.admit()
         to_cross(q, first)
         for ticket in (second, third):
-            assert q.wait_for(ticket, CANONICALIZER, there, 0.01) == TURN
+            assert q.wait_for(ticket, CANONICALIZER_GATE, there, 0.01) == TURN
             q.canonicalized(ticket, MB)
             q.release_canonicalizer(ticket)
         seen: list[int] = []
@@ -275,7 +275,7 @@ class Waiting(unittest.TestCase):
             seen.append(view["ahead"])
             return not gone.is_set()
 
-        waiter = self.run_waiter(q, third, CROSSING, tick, every=10)   # only changes wake it
+        waiter = self.run_waiter(q, third, CROSSING_GATE, tick, every=10)   # only changes wake it
         time.sleep(0.05)
         q.leave(second)
         time.sleep(0.05)
@@ -289,9 +289,9 @@ class Waiting(unittest.TestCase):
     def test_a_silent_wait_still_ticks_every_period(self):   # D11: the end-of-file check about once a second
         q, _ = a_queue()
         first, second = q.admit(), q.admit()
-        self.assertEqual(q.wait_for(first, CANONICALIZER, there, 0.01), TURN)   # held: nothing changes
+        self.assertEqual(q.wait_for(first, CANONICALIZER_GATE, there, 0.01), TURN)   # held: nothing changes
         ticks: list[float] = []
-        waiter = self.run_waiter(q, second, CANONICALIZER, lambda view: ticks.append(time.monotonic()) or True,
+        waiter = self.run_waiter(q, second, CANONICALIZER_GATE, lambda view: ticks.append(time.monotonic()) or True,
                                  every=0.05)
         time.sleep(0.3)
         self.assertGreaterEqual(len(ticks), 4)
@@ -302,8 +302,8 @@ class Waiting(unittest.TestCase):
     def test_a_stop_ends_every_wait(self):   # D18
         q, _ = a_queue()
         first, second = q.admit(), q.admit()
-        self.assertEqual(q.wait_for(first, CANONICALIZER, there, 0.01), TURN)
-        waiter = self.run_waiter(q, second, CANONICALIZER, every=10)
+        self.assertEqual(q.wait_for(first, CANONICALIZER_GATE, there, 0.01), TURN)
+        waiter = self.run_waiter(q, second, CANONICALIZER_GATE, every=10)
         time.sleep(0.05)
         q.close()
         waiter[0].join(5)
@@ -446,10 +446,23 @@ class AQueuedPhoto(QueueRig):
         self.assertEqual(got[0]["part"], "preview")
         self.assertEqual([ln["part"] for ln in got if ln["part"] != "progress"],
                          ["preview", "segmentation", "classification"])
-        # Its stage once the preview is out: crossing, or already classifying when the crossing beat the preview.
-        self.assertIn(progress(got)[0]["stage"], ("crossing", "classifying"))
+        self.assertEqual(progress(got)[0]["stage"], "crossing")
         self.assertEqual({ln["stage"] for ln in progress(got)} - {"crossing", "classifying"}, set())
         self.assertNotIn("ahead", {k for ln in progress(got) for k in ln})
+
+    def test_its_first_line_is_crossing_even_when_the_crossing_beat_the_preview(self):   # D9
+        real = check_service.preview.from_canonical
+
+        def slow(canon):
+            self.crossing()   # the photo has crossed before its preview is made
+            time.sleep(0.2)
+            return real(canon)
+
+        with mock.patch.object(check_service.preview, "from_canonical", new=slow):
+            _, resp = self.post(form("beans.jpg", JPEG))
+            got = [json.loads(ln) for ln in resp.read().splitlines()]
+        self.assertEqual([(ln["part"], ln.get("stage")) for ln in got][:3],
+                         [("preview", None), ("progress", "crossing"), ("progress", "classifying")])
 
     def test_the_log_line_of_a_queued_photo(self):   # D19
         FakeInferenceHost.release.clear()
@@ -614,6 +627,26 @@ class VisitorsWhoLeave(QueueRig):
         self.assertLess(line["total_ms"], 5000)
         self.assertEqual(service.RequestHandlerClass.queue.status(),
                          {**service.RequestHandlerClass.queue.status(), "free": self.PLACES, "ahead": 0})
+
+    def test_while_classifying(self):   # D19: the page's Cancel once the photo has crossed, before the host's first line
+        FakeInferenceHost.release.clear()
+        conn, resp = self.post(form("beans.jpg", JPEG))
+        self.assertEqual(self.next_line(resp)["part"], "preview")
+        while self.next_line(resp)["stage"] != "classifying":
+            pass
+        rid = resp.getheader("X-Request-Id")
+        hang_up(conn, resp)
+        time.sleep(3 * EOF_CHECK_S)   # the visitor's close seen while the host classifies
+        _, behind = self.post(form("behind.jpg", JPEG))
+        self.next_line(behind)
+        time.sleep(0.3)
+        self.assertEqual(len(FakeInferenceHost.seen), 1, "the next photo crossed while the host was still classifying")
+        FakeInferenceHost.release.set()
+        line = log_line(self.log_dir, rid)
+        self.assertEqual((line["status"], line["outcome"], line["left_stage"]), (200, "left_queue", "classifying"))
+        self.assertEqual(line["relayed_bytes"], 0)
+        behind.read()
+        self.assertEqual(len(FakeInferenceHost.seen), 2)
 
 
 @contextlib.contextmanager

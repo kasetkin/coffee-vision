@@ -67,7 +67,7 @@ LITERT_DIR = REPO_ROOT / os.environ["COFFEE_CV_LITERT_DIR"] if "COFFEE_CV_LITERT
 LITERT_RUNTIME = REPO_ROOT / os.environ["COFFEE_CV_LITERT_RUNTIME"] if os.environ.get("COFFEE_CV_LITERT_RUNTIME") \
     else None
 N_PATCHES = 40
-MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # matches nginx's client_max_body_size
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # webapp/serving.toml's [inference] max_upload_mb, its nginx's client_max_body_size
 
 # static_folder=None: this app serves exactly one route. nginx serves the static
 # page and only proxies /analyze here -- disabling Flask's own default

@@ -429,15 +429,18 @@ const UNREACHABLE = 'Could not reach the server -- check your connection and try
 const BUSY = 'The server is busy with another photo -- try again in a few seconds.';
 // The front's queue (ticket OPS-8, ADR 0044). Before each upload the page asks GET /queue (D16); while no place is
 // free it holds the photo, says so with LINE_FULL, and asks again after the answer's retry_s, with some jitter. A 429
-// (D25) waits the upper bound; a 503 on the upload, the check service's full queue or nginx's own gate (R2), is a lost
-// race for the last place and goes back to waiting, after its Retry-After. The bounds are serving.toml's [queue]
-// retry_s_min and retry_s_max (held equal by tests/test_page_queue.py). There is no order among waiting browsers.
-const QUEUE_RETRY_S_MIN = 3, QUEUE_RETRY_S_MAX = 30;
+// (D25) waits its Retry-After; a 503 on the upload, the check service's full queue or nginx's own gate (R2), is a lost
+// race for the last place and goes back to waiting, after its Retry-After. Every wait is the server's (D17), already
+// kept between serving.toml's [queue] retry_s_min and retry_s_max there. There is no order among waiting browsers.
+// Only when the front names no wait: nginx's own gate's 503 has no Retry-After (R2), and the GET /queue asked after
+// NO_WAIT_NAMED_S names the real one; a 429 without one (this front's nginx always sends it) waits NO_WAIT_NAMED_429_S,
+// so that a page told it asks too often does not ask again at once.
+const NO_WAIT_NAMED_S = 3, NO_WAIT_NAMED_429_S = 30;
 const QUEUE_JITTER = 0.2;   // each wait is retry_s, 20% either way, so pages that waited together do not ask together
 const LINE_FULL = 'The line is full: your photo will be sent as soon as a place frees up';
 // D27: each progress line's stage in words, then the estimate, counted down between lines (D14), and at 0 ANY_MOMENT.
 // The words are the check service's (webapp/front/photo_queue.py, held equal by the same test). A photo with nothing
-// ahead gets its lines from its turn, crossing or classifying first.
+// ahead gets its lines from its turn, crossing first, even when its crossing ended before its preview went out (D9).
 const STAGE_TEXT = {
   queued: n => `Waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours`,
   crossing: () => 'Sending to the classifier',
@@ -1099,7 +1102,7 @@ async function postAnalyze(file, skipCrop, isStale, r) {
     if (res.status !== 503 || isStale()) return res;
     if ((await res.json().catch(() => ({}))).error === OFFLINE_ERROR) return res;
     if (isStale()) return null;
-    after = retryS(Number(res.header('Retry-After')));
+    after = retryS(Number(res.header('Retry-After')), NO_WAIT_NAMED_S);
     lost = a;
   }
 }
@@ -1121,24 +1124,26 @@ async function waitForPlace(isStale, firstS) {
   }
 }
 
-// One GET /queue (D16, D25): go when a place is free, else wait its retry_s; a 429 waits the upper bound. A front
+// One GET /queue (D16, D25): go when a place is free, else wait its retry_s; a 429 waits its Retry-After. A front
 // that cannot say (no answer, another status, a body without free) lets the upload go: its answer says what is wrong.
 async function askQueue() {
   let res, q;
   try {
     res = await fetch('/queue', {cache: 'no-store'});
-    if (res.status === 429) return {go: false, retryS: QUEUE_RETRY_S_MAX};
+    if (res.status === 429) {
+      return {go: false, retryS: retryS(Number(res.headers.get('Retry-After')), NO_WAIT_NAMED_429_S)};
+    }
     q = res.ok ? await res.json() : null;
   } catch (err) {
     return {go: true};
   }
   if (!q || !Number.isFinite(q.free) || q.free > 0) return {go: true};
-  return {go: false, retryS: retryS(q.retry_s)};
+  return {go: false, retryS: retryS(q.retry_s, NO_WAIT_NAMED_S)};
 }
 
-// A wait the front named, kept between the file's bounds; the lower one if it named none.
-function retryS(s) {
-  return Number.isFinite(s) && s > 0 ? Math.min(QUEUE_RETRY_S_MAX, Math.max(QUEUE_RETRY_S_MIN, s)) : QUEUE_RETRY_S_MIN;
+// A wait the front named, in seconds, as it named it; `fallback` if it named none.
+function retryS(s, fallback) {
+  return Number.isFinite(s) && s > 0 ? s : fallback;
 }
 
 // One upload by XMLHttpRequest, not fetch (ticket OPS-15 D16): only it says

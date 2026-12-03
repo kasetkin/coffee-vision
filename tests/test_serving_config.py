@@ -55,7 +55,8 @@ class TheTemplatesRenderFromTheFile(unittest.TestCase):
                            "limit_req_zone $server_name zone=coffee_cv_front_queue:1m rate=10r/s;",
                            "limit_req zone=coffee_cv_front_queue burst=50 nodelay;",
                            'add_header Retry-After "30" always;'],
-            "inference-site": ["limit_conn coffee_cv_inflight 1;", "proxy_read_timeout 30s;"],
+            "inference-site": ["limit_conn coffee_cv_inflight 1;", "client_max_body_size 20m;",
+                               "proxy_read_timeout 30s;"],
             "inference-unit": ["--worker-class sync -b 127.0.0.1:8000 --timeout 30 --no-control-socket"],
         }.items():
             text = rendered(template, DEPLOY_VALUES[template])
@@ -69,7 +70,8 @@ class TheTemplatesRenderFromTheFile(unittest.TestCase):
             "front-site": {("front", "max_upload_mb"), ("front", "form_allowance_kb"),
                            ("front", "proxy_read_timeout_s"), ("front", "send_timeout_s"), ("queue", "places"),
                            ("front", "queue_rate_per_s"), ("front", "queue_burst"), ("queue", "retry_s_max")},
-            "inference-site": {("inference", "gate"), ("inference", "proxy_read_timeout_s")},
+            "inference-site": {("inference", "gate"), ("inference", "max_upload_mb"),
+                               ("inference", "proxy_read_timeout_s")},
             "inference-unit": {("inference", "gunicorn_timeout_s")},
         }
         self.assertEqual(set(DEPLOY_VALUES), set(serving.TEMPLATES))
@@ -99,7 +101,16 @@ class TheFileHoldsTodaysLimits(unittest.TestCase):
 
     def test_the_inference_hosts_site_gets_its_gate_and_read_timeout(self):
         self.assertEqual(serving.template_values(serving.load(), "inference-site"),
-                         {"INFERENCE_LIMIT_CONN": "1", "INFERENCE_PROXY_READ_TIMEOUT": "30s"})
+                         {"INFERENCE_LIMIT_CONN": "1", "INFERENCE_CLIENT_MAX_BODY_SIZE": "20m",
+                          "INFERENCE_PROXY_READ_TIMEOUT": "30s"})
+
+    def test_the_inference_hosts_app_caps_uploads_as_its_nginx_does(self):
+        """webapp/app.py runs on the inference host, whose tree has no serving.toml read at start-up, so its cap is a
+        literal held here to the file's [inference] max_upload_mb, which its nginx's client_max_body_size renders."""
+        app = (REPO / "webapp" / "app.py").read_text()
+        found = re.search(r"^MAX_UPLOAD_BYTES = (\d+) \* 1024 \* 1024\b", app, re.M)
+        self.assertIsNotNone(found, "webapp/app.py has no MAX_UPLOAD_BYTES = <MB> * 1024 * 1024")
+        self.assertEqual(int(found[1]), serving.load()["inference"]["max_upload_mb"])
 
     def test_the_inference_hosts_unit_gets_gunicorns_timeout(self):
         self.assertEqual(serving.template_values(serving.load(), "inference-unit"), {"GUNICORN_TIMEOUT": "30"})
@@ -141,19 +152,34 @@ class TheCheckServiceTakesItsLimitsFromTheFile(unittest.TestCase):
 
         got = handler()
         self.assertEqual((got.queue.places, got.queue.retry_bounds, got.queue.link_bits_s.maxlen, got.heartbeat_s,
-                          got.eof_check_s), (10, (3, 30), 20, 5, 1))
+                          got.eof_check_s, got.stop_drain_s), (10, (3, 30), 20, 5, 1, 30))
         got = handler(serving.loads(FILE_TEXT.replace("places = 10", "places = 4")
-                                    .replace("heartbeat_s = 5", "heartbeat_s = 7")))
-        self.assertEqual((got.queue.places, got.heartbeat_s), (4, 7))
+                                    .replace("heartbeat_s = 5", "heartbeat_s = 7")
+                                    .replace("stop_drain_s = 30", "stop_drain_s = 12")))
+        self.assertEqual((got.queue.places, got.heartbeat_s, got.stop_drain_s), (4, 7, 12))
 
     def test_a_limit_changed_in_the_file_is_the_check_services(self):
-        import check_service
-        config = serving.loads(FILE_TEXT.replace("max_upload_mb = 40", "max_upload_mb = 30")
-                               .replace("raw_max_pixels = 16_000_000", "raw_max_pixels = 12_000_000")
-                               .replace("answer_timeout_s = 60", "answer_timeout_s = 45"))
-        limits = check_service.limits(config)
-        self.assertEqual((limits["MAX_UPLOAD_BYTES"], limits["RAW_MAX_PIXELS"], limits["ANSWER_TIMEOUT_S"]),
-                         (30 * 2**20, 12_000_000, 45))
+        """The service as it starts with another file: its module constants are that file's (in a process of its own,
+        since they are read at import)."""
+        text = (FILE_TEXT.replace("max_upload_mb = 40", "max_upload_mb = 30")
+                .replace("form_allowance_kb = 64", "form_allowance_kb = 32")
+                .replace("max_pixels = 60_000_000", "max_pixels = 50_000_000")
+                .replace("raw_max_pixels = 16_000_000", "raw_max_pixels = 12_000_000")
+                .replace("upload_timeout_s = 120", "upload_timeout_s = 90")
+                .replace("answer_timeout_s = 60", "answer_timeout_s = 45"))
+        code = ("import sys\n"
+                f"sys.path[:0] = [{str(REPO)!r}, {str(REPO / 'webapp' / 'front')!r}]\n"
+                "from webapp import serving\n"
+                "text = sys.stdin.read()\n"
+                "serving.load = lambda path=serving.FILE: serving.loads(text)\n"
+                "import check_service as c\n"
+                "print(c.MAX_UPLOAD_BYTES, c.FORM_ALLOWANCE, c.MAX_PIXELS, c.RAW_MAX_PIXELS, c.UPLOAD_TIMEOUT_S,"
+                " c.ANSWER_TIMEOUT_S, c.TOO_LARGE)\n")
+        run = subprocess.run([sys.executable, "-c", code], input=text, capture_output=True, text=True, cwd=REPO)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(run.stdout.split(" ", 6),
+                         [str(30 * 2**20), str(32 * 1024), "50000000", "12000000", "90", "45",
+                          "this photo is over the 30 MB limit\n"])
 
     def test_its_start_up_line_says_what_it_read(self):
         with tempfile.TemporaryDirectory() as logs, socket.socket() as s:
