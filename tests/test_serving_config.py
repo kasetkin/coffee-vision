@@ -159,13 +159,27 @@ class TheCheckServiceTakesItsLimitsFromTheFile(unittest.TestCase):
         self.assertEqual((got.queue.places, got.heartbeat_s, got.stop_drain_s), (4, 7, 12))
 
     def test_a_limit_changed_in_the_file_is_the_check_services(self):
-        import check_service
-        config = serving.loads(FILE_TEXT.replace("max_upload_mb = 40", "max_upload_mb = 30")
-                               .replace("raw_max_pixels = 16_000_000", "raw_max_pixels = 12_000_000")
-                               .replace("answer_timeout_s = 60", "answer_timeout_s = 45"))
-        limits = check_service.limits(config)
-        self.assertEqual((limits["MAX_UPLOAD_BYTES"], limits["RAW_MAX_PIXELS"], limits["ANSWER_TIMEOUT_S"]),
-                         (30 * 2**20, 12_000_000, 45))
+        """The service as it starts with another file: its module constants are that file's (in a process of its own,
+        since they are read at import)."""
+        text = (FILE_TEXT.replace("max_upload_mb = 40", "max_upload_mb = 30")
+                .replace("form_allowance_kb = 64", "form_allowance_kb = 32")
+                .replace("max_pixels = 60_000_000", "max_pixels = 50_000_000")
+                .replace("raw_max_pixels = 16_000_000", "raw_max_pixels = 12_000_000")
+                .replace("upload_timeout_s = 120", "upload_timeout_s = 90")
+                .replace("answer_timeout_s = 60", "answer_timeout_s = 45"))
+        code = ("import sys\n"
+                f"sys.path[:0] = [{str(REPO)!r}, {str(REPO / 'webapp' / 'front')!r}]\n"
+                "from webapp import serving\n"
+                "text = sys.stdin.read()\n"
+                "serving.load = lambda path=serving.FILE: serving.loads(text)\n"
+                "import check_service as c\n"
+                "print(c.MAX_UPLOAD_BYTES, c.FORM_ALLOWANCE, c.MAX_PIXELS, c.RAW_MAX_PIXELS, c.UPLOAD_TIMEOUT_S,"
+                " c.ANSWER_TIMEOUT_S, c.TOO_LARGE)\n")
+        run = subprocess.run([sys.executable, "-c", code], input=text, capture_output=True, text=True, cwd=REPO)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(run.stdout.split(" ", 6),
+                         [str(30 * 2**20), str(32 * 1024), "50000000", "12000000", "90", "45",
+                          "this photo is over the 30 MB limit\n"])
 
     def test_its_start_up_line_says_what_it_read(self):
         with tempfile.TemporaryDirectory() as logs, socket.socket() as s:
