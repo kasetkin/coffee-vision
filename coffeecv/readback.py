@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 # D9: the version the read-back was tested at; tests/test_readback.py holds it to uv.lock's, and coffeecv.lock_check
-# holds the three locks to one version. A new numpy is a re-test of every model input, as a new imagecodecs is.
+# holds the four locks to one version. A new numpy is a re-test of every model input, as a new imagecodecs is.
 NUMPY = "2.5.3"
 if np.__version__ != NUMPY:
     raise ImportError(f"coffeecv.readback is written for numpy {NUMPY}, found {np.__version__}")
