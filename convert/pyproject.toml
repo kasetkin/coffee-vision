@@ -3,6 +3,8 @@
 # 2.14 and training is on 2.14, so the converter gets its own torch (ticket 2.3). The converted files are checked
 # against training's torch 2.14 under D7 (export_litert's `finish` step, in the training environment).
 # Moved from analysis/ml7_gpu/convert_litert/ in P9, unchanged; P1-P7 converted with this lock.
+# coffeecv.lock_check holds this lock to the training, webapp and front locks on every package they share but those
+# litert-torch holds back, named with their reasons in its EXCEPTIONS (ticket OPS-28).
 #     uv lock --project convert
 #     UV_PROJECT_ENVIRONMENT=convert/.venv uv sync --locked --project convert
 # Set UV_PROJECT_ENVIRONMENT every time: the devcontainer points it at the training venv, so a plain
@@ -19,14 +21,16 @@ dependencies = [
   # training, webapp and front locks pin the same. Missing here until ML-37 P8, when the lock had moved to 2.5.4.
   "numpy==2.5.3",
   "pyyaml",
-  "pillow",
+  # Pillow and pillow-heif pinned at the three other locks' versions (OPS-28 D4; OPS-26 moved Pillow there), which
+  # lock_check holds this lock to; a plain `uv lock` would not move them.
+  "pillow==13.0.0",
   # coffeecv.infer, which builds the models as serving does, imports the photo decoders: webapp/pyproject.toml's
-  "pillow-heif",
+  "pillow-heif==1.8.0",
   "pillow-avif-plugin==1.6.0",
   "pillow-jxl-plugin==1.3.8",
   "rawpy",
   # coffeecv.canonical (imported through coffeecv.photo_io since ML-19 P6) refuses any other version; the training,
-  # webapp and front locks pin the same (lock_check, which does not read this lock). Missing here until ML-27:
+  # webapp and front locks pin the same (lock_check reads this lock since OPS-28). Missing here until ML-27:
   # convert/.venv had it installed by hand.
   "imagecodecs==2026.10.10",
   "opencv-python-headless",

@@ -34,7 +34,7 @@ Everything else, the format the
 inference host checks included, is the same, and canonicalize() and its pass-through stay the store's.
 
 No torch: the front imports this module (D35). Every library that decodes, converts or encodes a photo is held at one
-version across the three locks (coffeecv.lock_check), and a version change is a re-canonicalization. libjxl's
+version across the four locks (coffeecv.lock_check), and a version change is a re-canonicalization. libjxl's
 output depends on the CPU (D51): canonical photos are made only on the store's machine and on the front.
 """
 from __future__ import annotations
@@ -58,7 +58,7 @@ from coffeecv.jxl_header import Header, HeaderError, read_header
 
 # D44: the one library behind both colour conversions and the JPEG XL coding. A new version moves LittleCMS and libjxl:
 # it is a new canonical store and a retrain (ADR 0033), so this module refuses any other. tests/test_canonical.py holds
-# it to uv.lock's; coffeecv.lock_check holds the three locks to one version.
+# it to uv.lock's; coffeecv.lock_check holds the four locks to one version.
 IMAGECODECS = "2026.10.10"
 if ic.__version__ != IMAGECODECS:
     raise ImportError(f"coffeecv.canonical is written for imagecodecs {IMAGECODECS}, found {ic.__version__}")
