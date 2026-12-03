@@ -95,7 +95,8 @@ front's systemd unit takes nothing from it (OPS-8 D24).
   description, and the Agentic Resource Discovery manifest pointing at both. See
   "For agents" below.
 - `serving.toml`, `serving.py` -- every limit and timeout on the photo's path, and its reader (ADR 0045, above).
-- `front/` -- the front's check service (`check_service.py`, `upload_check.py`, `photo_queue.py`, the queue):
+- `front/` -- the front's check service (`check_service.py`, `upload_check.py`, `photo_queue.py`, the queue,
+  `spooled_form.py`, the upload on disk and the form forwarded from it):
   its own `pyproject.toml` + `uv.lock`, with the photo stack canonicalization needs at training's versions
   (`coffeecv.lock_check`); its release carries `coffeecv/canonical.py` and what it imports.
 - `deploy/` -- the templates (systemd units, both nginx sites, the stream block's

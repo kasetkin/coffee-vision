@@ -39,6 +39,7 @@ from PIL import Image
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "webapp" / "front"))
 import check_service  # noqa: E402
+import spooled_form  # noqa: E402
 
 from coffeecv import canonical, timeline_schema  # noqa: E402
 from tests._tiers import real_data  # noqa: E402
@@ -67,8 +68,8 @@ OFFLINE_LINE = {"outcome": "offline", "message": "the classifier is offline"}   
 
 def forwarded_photo(body: bytes) -> tuple[str, bytes]:
     """The filename and bytes of the photo part of a form the service forwarded."""
-    filename, data, _ = check_service._photo(f"multipart/form-data; boundary={BOUNDARY}", body)
-    return filename, data
+    span = spooled_form.photo_span(f"multipart/form-data; boundary={BOUNDARY}", body)
+    return span.filename, body[span.start:span.end]
 
 
 def form(filename: str | None, data: bytes, skip_crop: bool = False) -> bytes:

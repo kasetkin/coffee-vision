@@ -45,6 +45,7 @@ FRONT_CODE = [
     "webapp/front/check_service.py",
     "webapp/front/upload_check.py",
     "webapp/front/photo_queue.py",   # ticket OPS-8 P2: the queue the check service holds (ADR 0044)
+    "webapp/front/spooled_form.py",   # ticket OPS-8 D22: the upload's form on disk, and the form forwarded from it
     "webapp/front/pyproject.toml",
     "webapp/front/uv.lock",
     # Ticket OPS-8 D17 (ADR 0045): the serving limits, which the check service reads at start-up, and their reader.
