@@ -6,9 +6,11 @@
 # coffeecv.lock_check holds this lock to the training, webapp and front locks on every package they share but those
 # litert-torch holds back, named with their reasons in its EXCEPTIONS (ticket OPS-28).
 #     uv lock --project convert
-#     UV_PROJECT_ENVIRONMENT=convert/.venv uv sync --locked --project convert
+#     UV_PROJECT_ENVIRONMENT="$PWD/convert/.venv" uv sync --locked --project convert
 # Set UV_PROJECT_ENVIRONMENT every time: the devcontainer points it at the training venv, so a plain
 # `uv sync --project` here would rewrite the training environment to this lock (it did once, in P1).
+# Give it as an absolute path: uv resolves a relative one against this directory, so `convert/.venv` synced
+# convert/convert/.venv instead and left convert/.venv as it was (found in OPS-28).
 [project]
 name = "coffee-cv-convert"
 version = "0"
