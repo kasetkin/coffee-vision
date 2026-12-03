@@ -14,7 +14,7 @@
     day; planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-29; D1&ndash;D14 decided 2026-11-29; P1, P2, P4 started 2026-11-29 on branch <code>ml40-segmenter-v8</code> (<a href="ml-0040_plan_segmenter_v8.html">plan</a>)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-11-29; D1&ndash;D14 decided 2026-11-29; D15 (adopt <code>xl0_v8_s42</code> as <code>xl0_v8</code>) 2026-12-03; P1&ndash;P7 done, P8 in progress, on branch <code>ml40-segmenter-v8</code> (<a href="ml-0040_plan_segmenter_v8.html">plan</a>)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -210,6 +210,14 @@
           <code>training_config</code>. (b) Rewrite <code>training_config</code>'s segmenter fields.</td>
         <td>(a), 2026-11-29, as recommended. The card's <code>training_config</code> stays the record of how the head was
           fitted.</td></tr>
+      <tr><td class="id">D15</td><td>Adopt a candidate as <code>xl0_v8</code>? (plan P7)</td>
+        <td>(a) <code>xl0_v8_s42</code>, the best by D6's validation score. (b) Another candidate. (c) None; serving
+          keeps <code>xl0_v7r_s123</code>.</td>
+        <td>(a), 2026-12-03: "yes, adopt s42 as xl0_v8. No need for a paired page with photos." From P6's evidence
+          (plan, Activity): validation score 0.9964 against 0.9868, test mIoU 0.9881 against 0.9849, 8 of ML-23's 12
+          photos masked against 0, the owner's blind verdicts 5 of 5 against 1 of 5, and the classifier's macro-F1 the
+          same or slightly higher on every seed. The two test negatives whose masks differ were not paged, at the
+          owner's word.</td></tr>
     </tbody>
   </table></div>
 
@@ -220,7 +228,7 @@
     <li><span class="box"></span><span>pass18: all 1,034 training and validation positives, and test1: all 342 test positives, accepted by the owner; in DVC and on the remote. The fine-tune refuses test photos, proven by a test.</span></li>
     <li><span class="box"></span><span>D8's measurement recorded, and the fine-tune training at the precision it chose.</span></li>
     <li><span class="box"></span><span>Three candidates as recorded <code>dvc.yaml</code> stages, with their cards.</span></li>
-    <li><span class="box"></span><span>The comparison by D6, the threshold by D7, and the classifier check by D3, written up; the owner's decision recorded.</span></li>
+    <li><span class="box done"></span><span>The comparison by D6, the threshold by D7, and the classifier check by D3, written up; the owner's decision recorded.</span></li>
     <li><span class="box"></span><span>If adopted: <code>xl0_v8</code> named, set in <code>params.yaml</code>, converted and through D7's bars (ADR 0020), released, and <a href="status.md">status.md</a> updated.</span></li>
   </ul>
 
@@ -248,6 +256,9 @@
       "validation float32" holds today, with no 2.3 GB to hold. Not implemented.</div>
     <div><div class="when">2026-11-29</div>The owner answers the plan's Q4: D14 (a <code>serving</code> block in the
       classifier's card). Nothing started, at the owner's word.</div>
+    <div><div class="when">2026-12-03</div>P1&ndash;P6 done on <code>ml40-segmenter-v8</code> (the plan's Activity).
+      The owner adopts <code>xl0_v8_s42</code> as <code>xl0_v8</code>: D15. P8 (name, conversion, release) follows;
+      the release at the owner's word.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_plan_segmenter_v8.html">plan</a>,
