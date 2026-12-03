@@ -38,7 +38,9 @@ Since OPS-8 (D19) the check service queues: its line adds the wait for the canon
 before the canonicalization) and the wait in the queue (queue_wait_ms, from the stream's opening to the crossing),
 which the steps after them count in, and the estimate given at admission (eta_s_at_entry), reported against the
 answer's actual end; a full queue (queue_full) and a visitor who left (left_queue, by its left_stage) are among the
-front's failures. A line from before has no waits.
+front's failures. A line from before has no waits. The page's timeline is at version 3 since then (OPS-8 D19, D26):
+its wait for a place in the browser before the upload (6p), the progress lines it got (in the photo's facts) and the
+outcome cancelled; versions 1 and 2 are read beside it.
 """
 from __future__ import annotations
 
@@ -349,6 +351,7 @@ STEPS: tuple[tuple[str, str, object], ...] = (
     ("3", "size check (page)", lambda p: p.timeline and p.timeline.get("size_check_ms")),
     ("4", "connection setup (page)", lambda p: _last_attempt(p.timeline).get("connect_ms")),
     ("5", "upload, received at the front", _upload_at_front),
+    ("6p", "waiting for a place, before the upload (page)", lambda p: p.timeline and p.timeline.get("place_wait_ms")),
     ("6", "busy waits (page)", lambda p: sum(a.get("wait_ms", 0) for a in p.timeline["attempts"]) or None
         if p.timeline else None),
     ("7", "front's checks (check service)", lambda p: p.service.get("check_ms")),
@@ -415,6 +418,8 @@ def waterfall(p: Photo) -> list[dict]:
         cursor = max(t.get("pick_ms") or 0, t.get("download_ms") or 0)
         bar("3", "page", cursor, t.get("size_check_ms"))
         cursor += t.get("size_check_ms") or 0
+        bar("6p", "page", cursor, t.get("place_wait_ms"))   # OPS-8 D16: held in the browser while the queue was full
+        cursor += t.get("place_wait_ms") or 0
         attempts = t.get("attempts") or [{}]
         n = len(attempts)
         for i, att in enumerate(attempts[:-1], 1):
@@ -676,6 +681,18 @@ def build(logs: dict[str, list[str]], domain: str, since: str | None = None, unt
 
 # ------------------------------------------------------------------------------------------------- output
 
+def _progress_text(lines: list | None) -> str | None:
+    """A version-3 timeline's progress lines (OPS-8 D19) in a line of text, each when the page got it from the upload
+    sent; None before version 3. The schema has held each to its stages and whole numbers."""
+    if lines is None:
+        return None
+    said = []
+    for line in lines:
+        ahead = f", {line['ahead']} ahead" if "ahead" in line else ""
+        said.append(f"{line['stage']}{ahead}, about {line['eta_s']} s, at {line['at_ms'] / 1000:.1f} s")
+    return "; ".join(said)
+
+
 def photo_view(p: Photo) -> dict:
     """One photo for the page: its fields as text and numbers, its steps in order."""
     t, s = p.timeline or {}, p.service
@@ -687,6 +704,7 @@ def photo_view(p: Photo) -> dict:
             "status": s.get("status"), "front_outcome": clean(s.get("outcome", ""), 40),
             "preview_error": clean(s.get("preview_error") or "", 300),
             "timeline": p.timeline is not None, "attempts": len(t.get("attempts", [])) or None, "verdict": clean(p.app.get("verdict") or "", 40),
+            "progress": _progress_text(t.get("progress")),
             "steps": [{"step": key, "label": label, "ms": v if isinstance(v := measure(p), int) else None}
                       for key, label, measure in STEPS],
             "waterfall": waterfall(p)}
@@ -872,13 +890,13 @@ const shortLabel = label => label.replace(/ [(](page|app|check service)[)]$/, ''
 const LANE = {};
 // Coloured by what the time is spent on, not by who measured it: the wire is grey, solid where one side measured it,
 // striped where it is one host's time less another's (~).
-for (const k of ['1', '3', '6', '14', '14s', '16', '16s', '17s', '17']) LANE[k] = 'page';
+for (const k of ['1', '3', '6p', '6', '14', '14s', '16', '16s', '17s', '17']) LANE[k] = 'page';
 for (const k of ['7', '8w', '8', '8q', '8e', '8p', '16f', '17f']) LANE[k] = 'front';
 for (const k of ['10', '11', '12', '12s', '15', '17n', '17a']) LANE[k] = 'yappy';
 for (const k of ['2', '4', '5', '9']) LANE[k] = 'network';
 for (const k of ['9y', '13a', '13b', '13p', '13s', '13t']) LANE[k] = 'network-approx';
 const GROUPS = [['Totals', ['17s', '17', '17f', '17n', '17a']],
-                ['On the phone, before the upload', ['1', '2', '3', '4', '5', '6']],
+                ['On the phone, before the upload', ['1', '2', '3', '6p', '4', '5', '6']],
                 ['At the front', ['7', '8w', '8', '8q', '8e', '8p', '9']],
                 ['To yappy, and in the app', ['9y', '10', '11', '12', '12s', '15']],
                 ['Back to the phone', ['13p', '14', '13a', '13b', '13s', '13t', '14s', '16f', '16', '16s']]];
@@ -1234,7 +1252,7 @@ function showPhoto(p, where) {
   const fact = (k, v) => v !== null && v !== undefined && v !== '' && facts.append(put(el('span'), el('b', k + ' '), String(v)));
   fact('time', p.ts ? `${clock(p.ts, true)} ${zoneName()}` : p.day); fact('ID', p.request_id); fact('file', p.filename); fact('verdict', p.verdict);
   fact('canonical', p.canonical); fact("browser's upload event", p.upload_event_ms == null ? null : fmt(p.upload_event_ms)); fact('attempts', p.attempts); fact('re-run of', p.rerun_of);
-  fact('front', p.front_outcome);
+  fact('front', p.front_outcome); fact('progress', p.progress);
   where.append(facts);
   const bars = p.waterfall;
   if (!bars.length) { where.append(el('p', 'Nothing measured.', {class: 'muted'})); return; }

@@ -5,8 +5,9 @@
 coffeecv/timeline_schema.py is what the check service accepts on POST /timeline and what the reading script
 (coffeecv/timelines.py) reads: known keys only, fixed sets of values, whole milliseconds in a range, IDs in nginx's
 form, an example named in examples.json. These tests hold each refusal, and the page's sets to the schema's. Since
-ML-37 (D25) the page sends version 2, with the segmentation's times beside the preview's; the reading script reads
-version 1 too.
+ML-37 (D25) the page sends version 2, with the segmentation's times beside the preview's; since OPS-8 (D19, D26)
+version 3, with the progress lines it got, its wait for a place in the queue and the outcome cancelled. The reading
+script reads versions 1 and 2 too.
 """
 from __future__ import annotations
 
@@ -24,15 +25,20 @@ RID2 = "fedcba9876543210fedcba9876543210"
 
 
 def timeline(**changes) -> dict:
-    """A real-looking timeline: an own photo from Choose Photo, retried once while busy, then answered; its preview
-    from the front before the photo crossed, then the segmentation from the host (ML-37 D25)."""
-    base = {"v": 2, "request_id": RID, "control": "choose_photo", "outcome": "answered",
-            "pick_ms": 5200, "size_check_ms": 0, "to_preview_ms": 1100, "preview_drawn_ms": 40,
+    """A real-looking timeline: an own photo from Choose Photo, held in the browser 9 s while the queue was full, its
+    first upload refused by a lost race, then sent again and answered; its preview from the front before the photo
+    crossed, two photos ahead of it, then the segmentation from the host (ML-37 D25, OPS-8 D16, D19)."""
+    base = {"v": 3, "request_id": RID, "control": "choose_photo", "outcome": "answered",
+            "pick_ms": 5200, "size_check_ms": 0, "place_wait_ms": 9000, "to_preview_ms": 1100, "preview_drawn_ms": 40,
             "to_segmentation_ms": 9100, "segmentation_drawn_ms": 25,
             "to_answer_ms": 11800, "answer_shown_ms": 12, "total_ms": 30400,
             "attempts": [{"request_id": RID2, "status": 503, "connect_ms": 80, "upload_ms": 900, "headers_ms": 20,
                           "wait_ms": 3000},
-                         {"request_id": RID, "status": 200, "connect_ms": 0, "upload_ms": 950, "headers_ms": 8800}]}
+                         {"request_id": RID, "status": 200, "connect_ms": 0, "upload_ms": 950, "headers_ms": 8800}],
+            "progress": [{"stage": "queued", "ahead": 2, "eta_s": 30, "at_ms": 1200},
+                         {"stage": "queued", "ahead": 1, "eta_s": 16, "at_ms": 14500},
+                         {"stage": "crossing", "eta_s": 5, "at_ms": 27900},
+                         {"stage": "classifying", "eta_s": 4, "at_ms": 29000}]}
     base.update(changes)
     return {k: v for k, v in base.items() if v is not None}
 
@@ -46,7 +52,7 @@ class Accepts(unittest.TestCase):
         self.assertEqual(ts.check(t, EXAMPLES), t)
 
     def test_a_photo_refused_on_the_page_has_no_id(self):
-        t = {"v": 2, "request_id": None, "control": "camera", "outcome": "refused_on_page", "size_check_ms": 1,
+        t = {"v": 3, "request_id": None, "control": "camera", "outcome": "refused_on_page", "size_check_ms": 1,
              "total_ms": 3000, "attempts": []}
         self.assertEqual(ts.check(t, EXAMPLES), t)
 
@@ -65,13 +71,35 @@ class Accepts(unittest.TestCase):
 
 
     def test_version_1_only_where_the_reader_asks_for_it(self):   # ML-37 D25: the logs keep the lines before it
-        old = timeline(v=1, to_segmentation_ms=None, segmentation_drawn_ms=None)
+        old = timeline(v=1, to_segmentation_ms=None, segmentation_drawn_ms=None, place_wait_ms=None, progress=None)
         self.assertEqual(ts.check(old, None, versions=ts.READ_VERSIONS), old)
         with self.assertRaises(ts.Invalid):
             ts.check(old, EXAMPLES)
         with self.assertRaises(ts.Invalid) as caught:   # the segmentation's times are version 2's only
-            ts.check(timeline(v=1), None, versions=ts.READ_VERSIONS)
+            ts.check(timeline(v=1, place_wait_ms=None, progress=None), None, versions=ts.READ_VERSIONS)
         self.assertIn("unknown key", str(caught.exception))
+
+    def test_version_2_only_where_the_reader_asks_for_it(self):   # OPS-8 D19: the lines from before the queue
+        old = timeline(v=2, place_wait_ms=None, progress=None)
+        self.assertEqual(ts.check(old, None, versions=ts.READ_VERSIONS), old)
+        with self.assertRaises(ts.Invalid):
+            ts.check(old, EXAMPLES)
+        for key, value in (("place_wait_ms", 9000), ("progress", [])):   # version 3's only
+            with self.subTest(key=key), self.assertRaises(ts.Invalid) as caught:
+                ts.check({**old, key: value}, None, versions=ts.READ_VERSIONS)
+            self.assertIn("unknown key", str(caught.exception))
+
+    def test_a_photo_cancelled_while_it_waited_for_a_place(self):   # OPS-8 D16, D26: never uploaded
+        t = {"v": 3, "request_id": None, "control": "camera", "outcome": "cancelled", "size_check_ms": 1,
+             "place_wait_ms": 41000, "total_ms": 46000, "attempts": []}
+        self.assertEqual(ts.check(t, EXAMPLES), t)
+
+    def test_a_photo_with_nothing_ahead_has_its_progress_from_its_turn(self):   # P2: crossing or classifying first
+        for first in ("crossing", "classifying"):
+            with self.subTest(first=first):
+                t = timeline(place_wait_ms=None, progress=[{"stage": first, "eta_s": 9, "at_ms": 900}])
+                self.assertEqual(ts.check(t, EXAMPLES), t)
+        self.assertEqual(ts.check(timeline(progress=[]), EXAMPLES)["progress"], [])
 
 
 class Refuses(unittest.TestCase):
@@ -100,8 +128,8 @@ class Refuses(unittest.TestCase):
                 self.refused(data, key)
 
     def test_a_value_outside_its_set(self):
-        self.refused(timeline(v=1), "v")
-        self.refused(timeline(v=3), "v")
+        self.refused(timeline(v=2), "v")
+        self.refused(timeline(v=4), "v")
         self.refused(timeline(control="Choose Photo"), "control")
         self.refused(timeline(outcome="answered\n"), "outcome")
         self.refused(timeline(probe="yes"), "probe")
@@ -127,6 +155,30 @@ class Refuses(unittest.TestCase):
                 self.refused(timeline(rerun_of=bad), "rerun_of")
                 self.refused(timeline(attempts=[{"request_id": bad, "status": 200}]), "request_id")
 
+    def test_progress(self):   # OPS-8 D8, D9: ahead while queued only, and never 0 there
+        line = {"stage": "queued", "ahead": 1, "eta_s": 5, "at_ms": 100}
+        self.refused(timeline(progress={}), "progress")
+        self.refused(timeline(progress=[line] * (ts.MAX_PROGRESS + 1)), "progress")
+        self.refused(timeline(progress=[3]), "progress")
+        for bad, why in (({**line, "stage": "waiting"}, "stage"),
+                         ({**line, "stage": 1}, "stage"),
+                         ({**line, "ahead": 0}, "ahead"),
+                         ({**line, "ahead": ts.MAX_AHEAD + 1}, "ahead"),
+                         ({**line, "ahead": True}, "ahead"),
+                         ({k: v for k, v in line.items() if k != "ahead"}, "ahead"),
+                         ({**line, "stage": "crossing"}, "ahead"),
+                         ({**line, "eta_s": 0}, "eta_s"),
+                         ({**line, "eta_s": ts.MAX_ETA_S + 1}, "eta_s"),
+                         ({**line, "eta_s": 2.5}, "eta_s"),
+                         ({k: v for k, v in line.items() if k != "eta_s"}, "eta_s"),
+                         ({**line, "at_ms": -1}, "at_ms"),
+                         ({k: v for k, v in line.items() if k != "at_ms"}, "at_ms"),
+                         ({**line, "message": "x"}, "unknown key")):
+            with self.subTest(bad=bad):
+                self.refused(timeline(progress=[bad]), why)
+        ts.check(timeline(progress=[{**line, "ahead": ts.MAX_AHEAD, "eta_s": ts.MAX_ETA_S}] * ts.MAX_PROGRESS),
+                 EXAMPLES)
+
     def test_attempts(self):
         self.refused(timeline(attempts={}), "attempts")
         self.refused(timeline(attempts=[{"status": 200}] * (ts.MAX_ATTEMPTS + 1)), "attempts")
@@ -147,6 +199,8 @@ class Parse(unittest.TestCase):
     def test_a_real_timeline_is_well_under_the_body_cap(self):
         fat = timeline(attempts=[{"request_id": RID, "status": 503, **{k: ts.MAX_MS for k in ts.ATTEMPT_TIMES}}]
                        * ts.MAX_ATTEMPTS, rerun_of=RID2, probe="verify",
+                       progress=[{"stage": "queued", "ahead": ts.MAX_AHEAD, "eta_s": ts.MAX_ETA_S,
+                                  "at_ms": ts.MAX_MS}] * ts.MAX_PROGRESS,
                        **{k: ts.MAX_MS for k in ts.TIMES})
         ts.check(fat, EXAMPLES)
         self.assertLess(len(json.dumps(fat)), ts.MAX_BODY)
@@ -169,7 +223,8 @@ class ThePage(unittest.TestCase):
 
     def test_the_pages_sets_are_the_schemas(self):
         for name, values in (("TIMELINE_CONTROLS", ts.CONTROLS), ("TIMELINE_OUTCOMES", ts.OUTCOMES),
-                             ("TIMELINE_TIMES", ts.TIMES), ("TIMELINE_ATTEMPT_TIMES", ts.ATTEMPT_TIMES)):
+                             ("TIMELINE_TIMES", ts.TIMES), ("TIMELINE_ATTEMPT_TIMES", ts.ATTEMPT_TIMES),
+                             ("TIMELINE_STAGES", ts.STAGES)):
             with self.subTest(name):
                 found = re.search(rf"const {name} = \[([^\]]*)\]", self.SCRIPT)
                 self.assertIsNotNone(found, f"the page has no {name}")
@@ -190,6 +245,14 @@ class ThePage(unittest.TestCase):
     def test_the_limits_are_the_schemas(self):
         self.assertIn(f"const TIMELINE_MAX_MS = {ts.MAX_MS};", self.SCRIPT)
         self.assertIn(f"const TIMELINE_VERSION = {ts.VERSION};", self.SCRIPT)
+        for name, value in (("TIMELINE_MAX_ATTEMPTS", ts.MAX_ATTEMPTS), ("TIMELINE_MAX_PROGRESS", ts.MAX_PROGRESS),
+                            ("TIMELINE_MAX_AHEAD", ts.MAX_AHEAD), ("TIMELINE_MAX_ETA_S", ts.MAX_ETA_S)):
+            with self.subTest(name):
+                self.assertIn(f"const {name} = {value};", self.SCRIPT)
+
+    def test_it_sends_its_last_attempts_and_progress_lines_within_the_schemas_limits(self):   # OPS-8 D16, D19
+        self.assertIn("r.attempts.slice(-TIMELINE_MAX_ATTEMPTS)", self.SCRIPT)
+        self.assertIn("r.progress.length < TIMELINE_MAX_PROGRESS", self.SCRIPT)
 
     def test_it_is_sent_by_beacon_and_on_pagehide(self):
         self.assertIn("navigator.sendBeacon('/timeline'", self.SCRIPT)

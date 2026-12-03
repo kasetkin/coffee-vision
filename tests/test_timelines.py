@@ -449,6 +449,63 @@ class TheLinesSinceTheQueue(unittest.TestCase):
         self.assertIn("left_queue (queued) 1", tl.summary(report))
 
 
+def timeline_v3(request_id: str | None, **fields) -> dict:
+    """The page's timeline at version 3 (OPS-8 D16, D19): held 9 s in the browser while the queue was full, then one
+    photo ahead in the queue, then its turn."""
+    return timeline_v2(request_id, **{"v": 3, "place_wait_ms": 9000, "to_segmentation_ms": 35500,
+                                      "progress": [{"stage": "queued", "ahead": 1, "eta_s": 30, "at_ms": 2200},
+                                                   {"stage": "crossing", "eta_s": 11, "at_ms": 22400},
+                                                   {"stage": "classifying", "eta_s": 4, "at_ms": 31400}],
+                                      **fields})
+
+
+class TheTimelineSinceTheQueue(unittest.TestCase):
+    """OPS-8 D19, D26: the page's timeline at version 3, read beside versions 1 and 2: its wait for a place in the
+    browser, the progress lines it got, and a photo its visitor cancelled."""
+
+    report = TheLinesSinceML37.report
+    steps = staticmethod(TheLinesSinceML37.steps)
+
+    def test_read_beside_versions_1_and_2(self):
+        v1, v2, v3 = rid(), rid(), rid()
+        report = tl.build(logs(front_access=[access(r, "POST /analyze HTTP/1.1") for r in (v1, v2, v3)],
+                               service=[service(v1), timeline_line(timeline(v1)), service_v2(v2),
+                                        timeline_line(timeline_v2(v2)), service_v2(v3), timeline_line(timeline_v3(v3))],
+                               app=[app(v1), app_v2(v2), app_v2(v3)]), DOMAIN)
+        self.assertEqual(sorted(p.timeline["v"] for p in report.photos), [1, 2, 3])
+        by = {p.request_id: {key: measure(p) for key, _, measure in tl.STEPS} for p in report.photos}
+        self.assertEqual((by[v1]["6p"], by[v2]["6p"], by[v3]["6p"]), (None, None, 9000))
+        self.assertEqual(report.flagged["malformed"], 0)
+
+    def test_its_wait_for_a_place_comes_before_the_upload(self):
+        r = rid()
+        [photo] = self.report(service_v2(r), app_v2(r), timeline_v3(r, total_ms=None, to_answer_ms=None)).photos
+        bars = {b["step"]: b for b in tl.waterfall(photo)}
+        self.assertEqual((bars["6p"]["start"], bars["6p"]["ms"], bars["6p"]["lane"]), (4000 + 0, 9000, "page"))
+        # No total: the upload follows the wait, the front's 2 s after the connection's 120 ms.
+        self.assertEqual(bars["5"]["start"], 4000 + 9000 + 120)
+
+    def test_its_progress_lines_in_the_photos_view(self):
+        r = rid()
+        [view] = tl.as_json(self.report(service_v2(r), app_v2(r), timeline_v3(r)))["photos"]
+        self.assertEqual(view["progress"], "queued, 1 ahead, about 30 s, at 2.2 s; crossing, about 11 s, at 22.4 s; "
+                                           "classifying, about 4 s, at 31.4 s")
+        [view] = tl.as_json(self.report(service_v2(r), app_v2(r), timeline_v2(r)))["photos"]
+        self.assertIsNone(view["progress"])
+
+    def test_a_cancelled_photo_is_the_pages_failure(self):   # D26: in the queue, or before the upload
+        queued = rid()
+        report = tl.build(logs(front_access=[access(queued, "POST /analyze HTTP/1.1")],
+                               service=[service_v2(queued, outcome="left_queue", left_stage="queued", crossing_ms=None,
+                                                   to_end_ms=None),
+                                        timeline_line(timeline_v3(queued, outcome="cancelled", progress=[
+                                            {"stage": "queued", "ahead": 3, "eta_s": 50, "at_ms": 2200}])),
+                                        timeline_line(timeline_v3(None, outcome="cancelled", attempts=[],
+                                                                  progress=None))]), DOMAIN)
+        self.assertEqual(report.failures["page"], {"cancelled": 2})
+        self.assertEqual(report.failures["front"], {"left_queue (queued)": 1})
+
+
 class ThePageFiltersInTheBrowser(unittest.TestCase):
     """P11 (D25): the page gets everything since the release, each count with its day, and recounts in the browser."""
 
