@@ -1045,16 +1045,21 @@ verify() {   # returns non-zero on a failed check
       if [[ "$(kv TIMELINES "$front")" == 1 ]]; then
         local posted posted_rc=0 tid timeline_v
         timeline_v=$(kv TIMELINE_VERSION "$front")
-        posted=$("$LOCAL_PY" "$DEPLOY_DIR/timeline_check.py" post --url "$PUBLIC_URL" --request-id "$rid" \
-                   --version "$timeline_v") || posted_rc=$?
-        while IFS= read -r line; do [[ -n "$line" && "$line" != TIMELINE_ID=* ]] && note "$line"; done <<<"$posted"
-        tid=$(kv TIMELINE_ID "$posted")
-        if (( posted_rc == 0 )) && [[ -n "$tid" ]]; then
-          posted=$(fe 'grep -hF "$TID" "$FRONT_LOG_DIR/requests.jsonl" "$FRONT_LOG_DIR/requests.jsonl.1" 2>/dev/null || true' \
-                     TID="$tid" FRONT_LOG_DIR="$FRONT_LOG_DIR" \
-                   | "$LOCAL_PY" "$DEPLOY_DIR/timeline_check.py" found --timeline-id "$tid" --request-id "$rid") \
-            || posted_rc=$?
-          while IFS= read -r line; do [[ -n "$line" ]] && note "$line"; done <<<"$posted"
+        if [[ -z "$timeline_v" ]]; then   # never sent as --version "": the schema's VERSION line is not as read
+          note "FAIL  the front's release takes timelines, but no VERSION was read from its coffeecv/timeline_schema.py"
+          posted_rc=1
+        else
+          posted=$("$LOCAL_PY" "$DEPLOY_DIR/timeline_check.py" post --url "$PUBLIC_URL" --request-id "$rid" \
+                     --version "$timeline_v") || posted_rc=$?
+          while IFS= read -r line; do [[ -n "$line" && "$line" != TIMELINE_ID=* ]] && note "$line"; done <<<"$posted"
+          tid=$(kv TIMELINE_ID "$posted")
+          if (( posted_rc == 0 )) && [[ -n "$tid" ]]; then
+            posted=$(fe 'grep -hF "$TID" "$FRONT_LOG_DIR/requests.jsonl" "$FRONT_LOG_DIR/requests.jsonl.1" 2>/dev/null || true' \
+                       TID="$tid" FRONT_LOG_DIR="$FRONT_LOG_DIR" \
+                     | "$LOCAL_PY" "$DEPLOY_DIR/timeline_check.py" found --timeline-id "$tid" --request-id "$rid") \
+              || posted_rc=$?
+            while IFS= read -r line; do [[ -n "$line" ]] && note "$line"; done <<<"$posted"
+          fi
         fi
         (( posted_rc == 0 )) || fails=$((fails + 1))
       else
