@@ -36,6 +36,10 @@ ahead, in order, at most MAX_PROGRESS, each with its stage, ahead (while queued 
 seconds, at least 1) and at_ms (the last attempt's upload sent until the line arrived). The heartbeat lines between
 are not kept: they change only eta_s.
 
+Version 4 (ticket OPS-30 D3, D7, D11): the answer opens at admission, so its progress lines start there: first
+waiting_to_canonicalize, with its photos ahead (from 0, MIN_AHEAD), then canonicalizing, then as at version 3. A
+version-3 line keeps version 3's stages. The upload's percentage on the page (D4) is not kept.
+
 and per upload attempt, in order (steps 4-6): its request ID from the answer's X-Request-Id (none if it never got
 an answer), its status (0 if none), connect_ms (DNS, TCP and TLS, from Resource Timing, when the browser gives one),
 upload_ms (the attempt's start until the upload had left the browser), headers_ms (from then until the status
