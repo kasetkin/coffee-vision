@@ -1,0 +1,164 @@
+<title>Implementation plan: the progress note's stage and estimate apart, and the refusal of a photo that is not beans</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · OPS-31 · coffee-vision · implementation</div>
+  <h1>Implementation plan: the progress note's stage and estimate apart, and the refusal of a photo that is not beans</h1>
+  <p class="lede">The order of work for <a href="ops-0031_ticket_progress_note_words.html">ticket OPS-31</a>. Two
+    strands start at once: the OOD guard's refusal in the server's words (P1), and the page's note numbered by stage
+    with the result's ETA (P2). The release is the owner's (P3). P1 is the only one to change what an API caller reads:
+    one refusal's <code>message</code>.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04; Q1&ndash;Q3 answered (ticket D9&ndash;D11); not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0031_ticket_progress_note_words.html"><code>ops-0031_ticket_progress_note_words.html</code></a> (OPS-31)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-04</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1&ndash;Q3 answered</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>1aac422</code>, not from the ticket alone. Three things the ticket does
+      not cover turned up. They are folded in below, and the ones that needed a decision are Q1&ndash;Q3 (§2).</p>
+    <ol>
+      <li><b>D2 undoes OPS-30 D7 on the page.</b> Today <code>waiting_to_canonicalize</code> and <code>queued</code>
+        share the words "Waiting in line: N photos ahead of yours", and <code>tests/test_page_queue.py</code>
+        (<code>test_in_d7s_words</code>) holds them equal. D2 numbers them 2 and 4, with words of their own (Q1,
+        P2).</li>
+      <li><b>The canonicalizer's wait carries a count, but not of what it waits for.</b> Its line's
+        <code>ahead</code> is every photo ahead in the line, the ones already prepared too, not the ones waiting to
+        be prepared (<code>photo_queue.py</code>, the line's <code>ahead</code>) (Q2).</li>
+      <li><b>D2's words for stage 4 are a sketch.</b> "waiting in line (N ahead)": the words themselves are open, and
+        they make the longest note (R2) (Q3).</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 is the server's one message and its tests; P2 is the page's script and its tests. They share no file, so
+    both start at once and either can be reviewed alone. P3 releases both.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The OOD guard's refusal reads "Likely not coffee beans"</td><td>local</td><td>no: one <code>message</code>'s words; the verdict as it is</td></tr>
+      <tr><td class="id">P2</td><td>The note numbers the stage and gives the ETA as the result's</td><td>local</td><td>no: the page's words only; <code>eta_s</code> and its countdown as they are</td></tr>
+      <tr><td class="id">P3</td><td>Release and verify <span class="pill sm open">stop</span></td><td>owner, live</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>Each comes from the code, not from the ticket's decisions. Each has a recommendation, which this plan assumes
+    until it is answered.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">Q1</td><td>D2 gives the canonicalizer's wait and the queue's wait numbers and words of their
+        own, where OPS-30 D7 read the first as the second, a test holding them equal. Is OPS-30 D7 superseded on the
+        page?</td>
+        <td><span class="pill sm ok">Answered</span> Yes: P2 replaces the test with D2's, and names D2 as superseding
+          OPS-30 D7 for the page's words; the stage names on the wire as they are. The owner, 2026-12-04: "all
+          recommendadions looks good" (ticket D9).</td><td>P2</td></tr>
+      <tr><td class="id">Q2</td><td>Does stage 2 show a count of photos ahead? Its line has one, but it counts every
+        photo ahead in the line, not the ones waiting to be prepared.</td>
+        <td><span class="pill sm ok">Answered</span> No count, as D2's words: "Stage 2 of 6: waiting to be prepared ·
+          Result ETA: 47 s". The owner, 2026-12-04 (ticket D10).</td><td>P2</td></tr>
+      <tr><td class="id">Q3</td><td>Stage 4's words: D2 has "waiting in line (N ahead)".</td>
+        <td><span class="pill sm ok">Answered</span> Today's words, lower case: "Stage 4 of 6: waiting in line: 3
+          photos ahead of yours · Result ETA: 47 s" (OPS-8 D27's, with its singular "1 photo"). The owner, 2026-12-04
+          (ticket D11).</td><td>P2</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; The OOD guard's refusal reads "Likely not coffee beans"</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p>A photo the OOD guard refuses is answered <code>{"verdict": "refused_ood", "message": "Likely not coffee
+    beans"}</code>, the server's words, so the page and every API caller read the same (D6, D7). The page shows the
+    message as it comes and is not changed. <code>openapi.json</code> and <code>llms.txt</code> describe the verdict,
+    not the words, and need no edit.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The app's OOD refusal says "Likely not coffee beans", no full stop, no hint
+      (D6); the verdict stays <code>refused_ood</code>.</span></li>
+    <li><span class="box"></span><span>A test holds the refusal's message; the example check's fixture that holds
+      "Unrecognized" says the new words; no "Unrecognized" left in the code or tests.</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; The note numbers the stage and gives the ETA as the result's</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1&ndash;Q3 answered (D9&ndash;D11)</span></span></div>
+  </div>
+  <p>The note reads "Stage N of M: &lt;stage&gt; · Result ETA: T s" (D1). The page holds the six stages as one ordered
+    list, the upload first, then the check service's five in their order; a stage's number is its place in the list
+    and M the list's length, not written in the words (D2), so a skipped stage keeps its number (D5). The words, D2's
+    with D10 and D11:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>N</th><th>Stage</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td class="id">1</td><td>the upload</td><td>Stage 1 of 6: uploading · 37%</td></tr>
+      <tr><td class="id">2</td><td><code>waiting_to_canonicalize</code></td><td>Stage 2 of 6: waiting to be prepared · Result ETA: 47 s</td></tr>
+      <tr><td class="id">3</td><td><code>canonicalizing</code></td><td>Stage 3 of 6: preparing photo · Result ETA: 19 s</td></tr>
+      <tr><td class="id">4</td><td><code>queued</code></td><td>Stage 4 of 6: waiting in line: 3 photos ahead of yours · Result ETA: 47 s</td></tr>
+      <tr><td class="id">5</td><td><code>crossing</code></td><td>Stage 5 of 6: sending to the classifier · Result ETA: 9 s</td></tr>
+      <tr><td class="id">6</td><td><code>classifying</code></td><td>Stage 6 of 6: classifying · Result ETA: 4 s</td></tr>
+    </tbody>
+  </table></div>
+  <p>The upload has no ETA, its percentage as OPS-30 D4 left it, and "Stage 1 of 6: uploading" while there is none;
+    at 0 s the time reads "Result ETA: any moment now" (D3). The full line's note and its countdown are not a stage and
+    stay as they are (D4). The stage's words stay in the <code>aria-live</code> text and the time in its own span
+    outside it, so nothing new is read aloud each second.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The page's stages as one ordered list, numbered from it; every progress line
+      and the upload in D1's form, with D3's 0 s words; the full line's note unchanged.</span></li>
+    <li><span class="box"></span><span>Tests of the page's text: the list holds the upload, then the check service's
+      stages in their order; M is computed, not written; each stage's words as the table above; the ETA's words;
+      the time outside the <code>aria-live</code> text; the full line's note as it was. The OPS-30 D7 test replaced by
+      D9's.</span></li>
+    <li><span class="box"></span><span>The longest note (stage 4, 2-digit count and ETA) seen in a browser at 360 px:
+      it may take two lines, and nothing is cut or overlaps (R2).</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; Release and verify <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1, P2</span></div>
+  </div>
+  <p>A branch joins <code>main</code> by <code>git merge --no-ff</code> when the owner says so (ADR 0017), and is
+    released by <a href="agents/deploy.md">deploy.md</a>.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: the merge and the release.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: on the live site, a photo's notes in D1's form on a phone,
+      and a photo that is not beans refused as "Likely not coffee beans".</span></li>
+  </ol>
+
+  <h2>6. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: the refusal's message held by a test; no "Unrecognized" left.</span></li>
+    <li><span class="box"></span><span>P2: the page's words held by tests, as text (no JavaScript runs in the suite);
+      the note at 360 px.</span></li>
+    <li><span class="box"></span><span>P3: both seen live by the owner.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope". The stage names, <code>ahead</code> and <code>eta_s</code> on the
+      wire; the timeline, which records stages, not words.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-04</div>Claude reads ticket OPS-31 at <code>1aac422</code> and writes this plan,
+      its phases approved by the owner. Three findings not in the ticket; Q1&ndash;Q3 answered by the owner as
+      recommended, recorded as the ticket's D9&ndash;D11. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0031_ticket_progress_note_words.html">OPS-31 ticket</a>,
+    <a href="ops-0030_plan_progress_from_upload.html">OPS-30 plan</a>, webapp/static/index.html, webapp/app.py.</footer>
+</main>
