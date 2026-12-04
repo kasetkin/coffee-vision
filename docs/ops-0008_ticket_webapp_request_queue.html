@@ -13,7 +13,7 @@
     <a href="ops-0008_plan_webapp_request_queue.html">the plan</a>; not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">stub 2026-10-17, re-scoped 2026-11-02, researched and D1&ndash;D29 decided 2026-12-03; written and planned 2026-12-03; P1&ndash;P6 implemented on branch <code>ops-8-request-queue</code> 2026-12-03, D30&ndash;D34 2026-12-04; merged to <code>main</code> 2026-12-04 (13f1bcd); live 2026-12-04, release <code>20261204T0733Z-6ba85cc</code>, <code>--verify</code> passed with the queue check; R4 measured; the week&rsquo;s log read (R1, R3, R5) remains</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">stub 2026-10-17, re-scoped 2026-11-02, researched and D1&ndash;D29 decided 2026-12-03; written and planned 2026-12-03; P1&ndash;P6 implemented on branch <code>ops-8-request-queue</code> 2026-12-03, D30&ndash;D36 2026-12-04; merged to <code>main</code> 2026-12-04 (13f1bcd); live 2026-12-04, release <code>20261204T0733Z-6ba85cc</code>, <code>--verify</code> passed with the queue check; R4 measured; the week&rsquo;s log read (R1, R3, R5) remains</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: serving capacity</span></div>
@@ -183,8 +183,8 @@
           costs those behind one turn, never a stall (D11).</td></tr>
       <tr><td class="id">R5</td><td><strong>The estimate is wrong.</strong></td>
         <td>Rolling medians of the last ~20 photos (D10), seeded from the log (D23). <code>eta_s_at_entry</code> beside the
-          actual wait (D19) shows the error after the release, counting only what the estimate covers (D31).
-          <code>GET /queue</code>'s <code>eta_s</code> leaves out a caller's own canonicalization, about 8 s (D32).</td></tr>
+          actual wait (D19) is logged; the error is measured from the visitor's side, the page's first progress line's
+          estimate against the answer's arrival, by that line's stage (D36). <code>GET /queue</code>'s <code>eta_s</code> leaves out a caller's own canonicalization, about 8 s (D32).</td></tr>
       <tr><td class="id">R6</td><td><strong>The private <code>/tmp</code> fills, or a quota refuses the spool.</strong></td>
         <td>At most about 800 MB of 3.7 G free (§2). Quotas on the root disk not checked for the service's user. A spool
           that cannot be written is refused as <code>failed</code> and logged; files are removed when their request
@@ -389,7 +389,7 @@
         <td>(a), 2026-12-04. A visitor's first estimate comes after their canonicalization, so D10 is right for them.
           <code>timelines.py</code>'s step 8e is the queue's wait, the crossing and the answer less
           <code>eta_s_at_entry</code>; the canonicalizer's wait and the canonicalization are steps 8w and 8 beside
-          it.</td></tr>
+          it. <i>Superseded by D36: R5's error is measured on the page.</i></td></tr>
       <tr><td class="id">D32</td><td><code>GET /queue</code>'s <code>eta_s</code> for a caller who has not sent</td>
         <td>(a) Widened now. (b) A known gap, decided after the log is read.</td>
         <td>(b), 2026-12-04. It leaves out the caller's own canonicalization, about 8 s. Noted under R5; a follow-up
@@ -404,6 +404,21 @@
         <td>(a) Left repeated. (b) Gathered in an <code>include</code> snippet.</td>
         <td>(a), 2026-12-04. A second rendered file in the front's nginx directory is more deploy than four short
           blocks; a test holds every location to the same headers.</td></tr>
+      <tr><td class="id">D35</td><td>A photo abandoned while in flight (another photo picked, or the page left)</td>
+        <td>(a) Its upload left open, answered to nobody. (b) Its upload aborted as Cancel's is (D26).</td>
+        <td>(b), 2026-12-04. The check service then drops it (D2, D11) and those behind, the visitor's next photo among
+          them, move up. The timeline's outcome stays <code>abandoned</code>. Evidence: the live load test's photo
+          29766785, abandoned on the page about 2.5 s before its answer ended, was logged <code>relayed</code> with the
+          full answer while the visitor's next photo waited behind it.</td></tr>
+      <tr><td class="id">D36</td><td>What R5's error is measured as</td>
+        <td>(a) D31's: the queue, the crossing and the answer less <code>eta_s_at_entry</code>. (b) From admission.
+          (c) The visitor's: the page's first progress line against the answer's arrival.</td>
+        <td>(c), 2026-12-04; supersedes D31's step 8e. A photo's own canonicalization overlaps the turns of those ahead,
+          so neither (a) nor (b) is honest (load test: ahead&nbsp;&gt;&nbsp;0, (a) a median of &minus;6.2 s, (b)
+          +3.5 s). <code>timelines.py</code>'s step 8e is <code>to_answer_ms</code> &minus;
+          <code>progress[0].at_ms</code> &minus; <code>progress[0].eta_s</code> from the photo's version 3 timeline,
+          none without a progress line or an answer, given by the first line's stage. <code>eta_s_at_entry</code>
+          stays in the check service's line and is no longer reported as R5's error.</td></tr>
     </tbody>
   </table></div>
 
@@ -499,6 +514,9 @@
       <code>20261204T0733Z-6ba85cc</code> deployed and verified, the queue check included; photo answers down 50 s.
       R4 measured: a disconnect after the preview logged <code>left_queue</code> (<code>classifying</code>). Left: the
       log read after about a week of traffic (R1, R3, R5).</div>
+    <div><div class="when">2026-12-04</div>D35&ndash;D36 by the owner, from the live load test (plan, P7): a photo
+      abandoned on the page aborts its upload as Cancel does, so the front drops it; R5's error is the visitor's, the
+      first progress line's estimate against the answer's arrival (step 8e), superseding D31's measure.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_plan_webapp_request_queue.html">OPS-8 plan</a>, <a

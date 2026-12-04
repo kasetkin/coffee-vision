@@ -499,10 +499,19 @@ for (const label of pickLabels) label.addEventListener('click', () => { tapAt = 
 let run = null, lastRun = null;
 
 function startRun(control, example, t0, rerunOf) {
-  endRun('abandoned');
+  abandonRun();
   run = lastRun = {t0, control, example: example ? example.name : null, rerunOf: rerunOf || null, times: {},
                    attempts: [], progress: [], waiting: null, sentAt: null, requestId: null, ended: false};
   return run;
+}
+
+// Another photo picked, or the page left (OPS-8 D35): the photo in flight ends as abandoned, and its open upload is
+// aborted as Cancel's is (D26), so the front drops it from the queue (D2, D11) instead of answering it to nobody while
+// the visitor's next photo waits behind it.
+function abandonRun() {
+  if (!run) return;
+  if (inFlight) inFlight.abort();
+  endRun('abandoned');
 }
 
 // A progress line, kept in the timeline (OPS-8 D19) when its stage or photos ahead differ from the last one kept: the
@@ -610,7 +619,7 @@ function endRun(outcome, r = run) {
                 new Promise(resolve => setTimeout(resolve, TIMELINE_HOLD_MS))]).then(sendNow);
 }
 window.addEventListener('pagehide', () => {
-  endRun('abandoned');
+  abandonRun();
   for (const sendNow of [...unsent]) sendNow();
 });
 
@@ -1213,7 +1222,7 @@ function send(form, onSent, onHeaders, onEnd) {
       });
     }
     xhr.open('POST', '/analyze');
-    inFlight = xhr;   // Cancel aborts it (OPS-8 D26)
+    inFlight = xhr;   // Cancel aborts it (OPS-8 D26), as does abandoning the photo (D35)
     xhr.send(form);
   });
 }

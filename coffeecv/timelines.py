@@ -36,11 +36,12 @@ last byte. Each step reads the form it was measured in; the other form's steps a
 
 Since OPS-8 (D19) the check service queues: its line adds the wait for the canonicalizer (canonicalize_wait_ms,
 before the canonicalization) and the wait in the queue (queue_wait_ms, from the stream's opening to the crossing),
-which the steps after them count in, and the estimate given at admission (eta_s_at_entry), reported against the
-answer's actual end; a full queue (queue_full) and a visitor who left (left_queue, by its left_stage) are among the
-front's failures. A line from before has no waits. The page's timeline is at version 3 since then (OPS-8 D19, D26):
-its wait for a place in the browser before the upload (6p), the progress lines it got (in the photo's facts) and the
-outcome cancelled; versions 1 and 2 are read beside it.
+which the steps after them count in, and the estimate given at admission (eta_s_at_entry, logged, not reported); a
+full queue (queue_full) and a visitor who left (left_queue, by its left_stage) are among the front's failures. A line
+from before has no waits. The page's timeline is at version 3 since then (OPS-8 D19, D26): its wait for a place in the
+browser before the upload (6p), the progress lines it got (in the photo's facts) and the outcome cancelled; versions 1
+and 2 are read beside it. R5's error (D36) is the visitor's: the answer's arrival against the first progress line's
+estimate (8e), by that line's stage in the summary.
 """
 from __future__ import annotations
 
@@ -244,14 +245,18 @@ def _page_first_host_line(p: "Photo") -> int | None:
     return t.get("to_segmentation_ms") if t.get("v") == 2 else t.get("to_preview_ms")
 
 
-def _estimate_short_by(s: dict) -> int | None:
-    """OPS-8 D19, R5: how much later the answer ended than the estimate the photo was given at admission
-    (eta_s_at_entry), negative when it came sooner. Only what D10's estimate covers (D31): the wait in the queue, the
-    crossing and the host's answer. The canonicalizer's wait and the canonicalization, which the estimate leaves out,
-    are steps 8w and 8 beside it."""
-    parts = [s.get(k) for k in ("queue_wait_ms", "crossing_ms", "to_end_ms")]
-    eta = s.get("eta_s_at_entry")
-    return None if None in parts or not isinstance(eta, int) else sum(parts) - eta * 1000
+def _estimate_error(p: "Photo") -> tuple[str, int] | None:
+    """OPS-8 R5, D36: how much later the answer reached the page than its first progress line said, negative when it
+    came sooner, with that line's stage: the answer's arrival (to_answer_ms) less the line's arrival (its at_ms, on the
+    same clock) and its estimate (eta_s). From the visitor's side, since a photo's own canonicalization overlaps the
+    turns of those ahead of it (supersedes D31's measure; eta_s_at_entry stays in the check service's line). None
+    without a progress line or an answer."""
+    t = p.timeline or {}
+    progress, answer = t.get("progress"), t.get("to_answer_ms")
+    if not progress or not isinstance(answer, int):
+        return None
+    first = progress[0]
+    return first["stage"], answer - first["at_ms"] - first["eta_s"] * 1000
 
 
 def _diff(a, b):
@@ -359,7 +364,8 @@ STEPS: tuple[tuple[str, str, object], ...] = (
     ("8w", "waiting for the canonicalizer (check service)", lambda p: p.service.get("canonicalize_wait_ms")),
     ("8", "canonicalization (check service)", lambda p: p.service.get("canonicalize_ms")),
     ("8q", "waiting in the queue (check service)", lambda p: p.service.get("queue_wait_ms")),
-    ("8e", "queue, crossing and answer less the estimate at admission (check service)", lambda p: _estimate_short_by(p.service)),
+    ("8e", "answer's arrival less the first progress line's estimate (page)",
+        lambda p: (e := _estimate_error(p)) and e[1]),
     ("8p", "preview built (check service)", lambda p: p.service.get("preview_build_ms")),
     ("13p", "preview, proxy to browser (~)", lambda p: _preview_to_browser(p) if front_made_preview(p.service)
         else None),
@@ -746,6 +752,12 @@ def summary(report: Report) -> str:
     for row in report.steps:
         w(f"  {row['step'] + ' ' + row['label']:45}" + "".join(f"{_cell(row[c]):>20}" for c in columns))
     w("")
+    w("R5 (D36): the answer's arrival less the first progress line's estimate, ms: median/p90 (photos), by that line's "
+      "stage")
+    errors = [e for p in report.photos if (e := _estimate_error(p))]
+    w("  first line " + (", ".join(f"{stage} {_cell(_stat([ms for st, ms in errors if st == stage]))}"
+                                   for stage in dict.fromkeys(st for st, _ in errors)) or "none"))
+    w("")
     w("Failures by kind")
     for side, counts in report.failures.items():
         w(f"  {side:6} " + (", ".join(f"{clean(k, 40)} {n}" for k, n in sorted(counts.items())) or "none"))
@@ -891,16 +903,16 @@ const shortLabel = label => label.replace(/ [(](page|app|check service)[)]$/, ''
 const LANE = {};
 // Coloured by what the time is spent on, not by who measured it: the wire is grey, solid where one side measured it,
 // striped where it is one host's time less another's (~).
-for (const k of ['1', '3', '6p', '6', '14', '14s', '16', '16s', '17s', '17']) LANE[k] = 'page';
-for (const k of ['7', '8w', '8', '8q', '8e', '8p', '16f', '17f']) LANE[k] = 'front';
+for (const k of ['1', '3', '6p', '6', '14', '14s', '16', '16s', '8e', '17s', '17']) LANE[k] = 'page';
+for (const k of ['7', '8w', '8', '8q', '8p', '16f', '17f']) LANE[k] = 'front';
 for (const k of ['10', '11', '12', '12s', '15', '17n', '17a']) LANE[k] = 'yappy';
 for (const k of ['2', '4', '5', '9']) LANE[k] = 'network';
 for (const k of ['9y', '13a', '13b', '13p', '13s', '13t']) LANE[k] = 'network-approx';
 const GROUPS = [['Totals', ['17s', '17', '17f', '17n', '17a']],
                 ['On the phone, before the upload', ['1', '2', '3', '6p', '4', '5', '6']],
-                ['At the front', ['7', '8w', '8', '8q', '8e', '8p', '9']],
+                ['At the front', ['7', '8w', '8', '8q', '8p', '9']],
                 ['To yappy, and in the app', ['9y', '10', '11', '12', '12s', '15']],
-                ['Back to the phone', ['13p', '14', '13a', '13b', '13s', '13t', '14s', '16f', '16', '16s']]];
+                ['Back to the phone', ['13p', '14', '13a', '13b', '13s', '13t', '14s', '16f', '16', '16s', '8e']]];
 
 let rep, sizeBuckets, open = null, days = [];
 // Clock times in the browser's zone or in UTC; days, the period and the per-day counts stay UTC (the logs' days).

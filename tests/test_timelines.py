@@ -414,9 +414,9 @@ class TheLinesSinceTheQueue(unittest.TestCase):
         r = rid()
         s = self.steps(self.report(self.queued(r), app_v2(r), timeline_v2(r, to_segmentation_ms=35500)))
         self.assertEqual((s["8w"], s["8q"]), (500, 20000))
-        # D31: what D10's estimate covers, the queue, the crossing and the host's answer, against 30 s; the waits for
-        # and in the canonicalizer are 8w and 8, beside it, not in it.
-        self.assertEqual(s["8e"], (20000 + 9000 + 8000) - 30000)
+        # D36: the estimate at admission stays in the line but is no longer R5's error; that is the page's (8e), and a
+        # version 2 timeline has no progress line to measure it from.
+        self.assertIsNone(s["8e"])
         front_start = 120 + (21000 - 19000)
         # The segmentation reaches the front after both waits, not before them.
         self.assertEqual(s["13t"], (3000 + 35500) - (front_start + 20 + 1 + 500 + 2000 + 20000 + 9000 + 2600))
@@ -493,6 +493,32 @@ class TheTimelineSinceTheQueue(unittest.TestCase):
                                            "classifying, about 4 s, at 31.4 s")
         [view] = tl.as_json(self.report(service_v2(r), app_v2(r), timeline_v2(r)))["photos"]
         self.assertIsNone(view["progress"])
+
+    def test_r5s_error_is_the_answers_arrival_against_the_first_lines_estimate(self):   # D36
+        """The visitor's own measure: the answer came 40 s after the upload was sent, the first progress line at 2.2 s
+        said about 30 s, so it came 7.8 s later than that line said."""
+        r = rid()
+        s = self.steps(self.report(service_v2(r, eta_s_at_entry=10), app_v2(r), timeline_v3(r, to_answer_ms=40000)))
+        self.assertEqual(s["8e"], 7800)
+
+    def test_no_error_without_a_progress_line_or_an_answer(self):   # D36
+        r = rid()
+        for fields in ({"progress": None}, {"outcome": "cancelled", "to_answer_ms": None}):
+            with self.subTest(**fields):
+                s = self.steps(self.report(service_v2(r), app_v2(r), timeline_v3(r, **fields)))
+                self.assertIsNone(s["8e"])
+
+    def test_r5s_error_by_the_first_lines_stage(self):   # D36: a queued first line and a crossing one, apart
+        queued, crossing = rid(), rid()
+        report = tl.build(logs(front_access=[access(r, "POST /analyze HTTP/1.1") for r in (queued, crossing)],
+                               service=[service_v2(queued), timeline_line(timeline_v3(queued, to_answer_ms=40000)),
+                                        service_v2(crossing), timeline_line(timeline_v3(crossing, to_answer_ms=9000,
+                                            progress=[{"stage": "crossing", "eta_s": 8, "at_ms": 300}]))],
+                               app=[app_v2(queued), app_v2(crossing)]), DOMAIN)
+        text = tl.summary(report)
+        self.assertIn("R5 (D36): the answer's arrival less the first progress line's estimate, ms: median/p90 (photos),"
+                      " by that line's stage", text)
+        self.assertIn("first line queued 7800/7800 (1), crossing 700/700 (1)", text)
 
     def test_a_cancelled_photo_is_the_pages_failure(self):   # D26: in the queue, or before the upload
         queued = rid()

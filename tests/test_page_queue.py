@@ -79,7 +79,7 @@ class ThePageShowsTheLine(unittest.TestCase):   # D27
                       SCRIPT)
 
 
-class ThePageCancels(unittest.TestCase):   # D26
+class ThePageCancels(unittest.TestCase):   # D26, D35
     def test_a_cancel_button_beside_the_note(self):
         self.assertRegex(INDEX, r'<div id="progress-note"[^>]*>.*?</div>\s*<button id="cancel-btn" type="button" '
                                 r'hidden>Cancel</button>')
@@ -101,6 +101,17 @@ class ThePageCancels(unittest.TestCase):   # D26
         end_wait = js_function("endWait")
         self.assertIn("w.after.waitMs = performance.now() - w.from;", end_wait)
         self.assertIn("mark(r, 'place_wait_ms', w.from);", end_wait)
+
+    def test_an_abandoned_photo_aborts_its_upload_as_cancel_does(self):   # D35: the front drops it (D2, D11)
+        """Another photo picked, or the page left: the photo in flight ends as abandoned and its open upload is
+        aborted, so the check service does not answer it to nobody while the visitor's next photo waits behind it."""
+        abandon = js_function("abandonRun")
+        self.assertLess(abandon.index("inFlight.abort();"), abandon.index("endRun('abandoned');"))
+        self.assertIn("abandonRun();", js_function("startRun"))
+        pagehide = re.search(r"addEventListener\('pagehide', \(\) => \{.*?\n\}\);", SCRIPT, re.S)
+        self.assertIsNotNone(pagehide, "the page has no pagehide handler")
+        self.assertIn("abandonRun();", pagehide[0])
+        self.assertNotIn("endRun('abandoned')", js_function("startRun") + pagehide[0])
 
     def test_cancel_shows_while_a_photo_is_in_flight(self):
         self.assertIn("cancelBtn.hidden = !busy;", js_function("setBusy"))
