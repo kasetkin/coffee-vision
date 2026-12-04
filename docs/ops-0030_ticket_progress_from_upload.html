@@ -10,11 +10,11 @@
     long enough for the front's 60 s read timeout to cut it (R1), and the estimate falls short (R5). The owner adds
     that a visitor sees nothing useful during the upload and the canonicalizer's wait. After this ticket the page says
     "uploading" with the share uploaded while the photo uploads, and from admission the answer's progress lines give the
-    photos ahead and the estimate, so no wait is silent. D1&ndash;D13 decided 2026-12-04, ADRs 0023, 0043 and 0044 amended. Planned,
-    not implemented.</p>
+    photos ahead and the estimate, so no wait is silent. D1&ndash;D14 decided 2026-12-04, ADRs 0023, 0043 and 0044 amended. P1&ndash;P4
+    implemented on <code>ops-30-progress-from-upload</code>; not released.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04, D1&ndash;D13 decided; planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: P1&ndash;P4 implemented and reviewed on <code>ops-30-progress-from-upload</code> (<code>059bac6</code>), not merged to <code>main</code>; P5, the release and the live burst, is the owner&rsquo;s</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: what a waiting visitor is told</span></div>
@@ -238,6 +238,14 @@
           (b) Other thresholds.</td>
         <td>(a), 2026-12-04, as recommended: "they will drift during real use", so the thresholds need no
           tuning.</td></tr>
+      <tr><td class="id">D14</td><td>D6's outcome word for canonicalization's refusals once the 200 has gone out?
+        (raised while building P2)</td>
+        <td>(a) <code>refused</code>, one outcome for too many pixels and not decodable, the message saying which.
+          (b) One outcome per refusal, e.g. <code>too_many_pixels</code> and <code>undecodable</code>. (c)
+          <code>refused</code> and a machine-readable <code>reason</code> field.</td>
+        <td>(a), 2026-12-04, as built in P2: a caller's one decision is not to send the photo again, which
+          <code>refused</code> tells apart from <code>failed</code>; (b) would sit beside the answer's
+          <code>refused_unreadable</code> verdict, which means something else.</td></tr>
     </tbody>
   </table></div>
 
@@ -284,6 +292,13 @@
     <div><div class="when">2026-12-04</div>The plan's Q1 and Q2 answered by the owner as recommended: D12 (the
       canonicalization's seed, 5 s) and D13 (the turn's seeds kept under 5 photos answered or a size span under
       1 MB). Every decision made. Not implemented.</div>
+    <div><div class="when">2026-12-04</div>D14 by the owner: canonicalization's refusals inside the 200 keep the
+      outcome <code>refused</code>, as P2 built them.</div>
+    <div><div class="when">2026-12-04</div>P1&ndash;P4 implemented one phase at a time on
+      <code>ops-30-progress-from-upload</code>, then code-reviewed: the deploy's verify made to read the answer's new
+      order, ADR 0044's stale bullet superseded, the old and new estimates compared on the day's log (see the
+      <a href="ops-0030_plan_progress_from_upload.html">plan</a>). Branch at <code>059bac6</code>, not merged to
+      <code>main</code>. P5 waits for the owner.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8</a> (R1, R5, D7, D10, D21, D36),

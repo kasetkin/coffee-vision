@@ -32,16 +32,21 @@ curl -sS -N -F photo=@beans.jpg https://coffee.kasetkin.com/analyze
   tone-mapped into standard range; a JPEG XL with an embedded ICC profile is refused.
 - `skip_crop` (optional): send `1` to classify the whole photo instead of the beans the server finds in it.
 
-The answer is `application/x-ndjson`: JSON objects, one per line, streamed. The last line is always the result or an
-error; an agent can skip every line before it.
+The answer is `application/x-ndjson`: JSON objects, one per line, streamed. Its `200` comes as soon as the photo is
+uploaded and takes a place in the queue, before the photo is converted, so a `200` does not yet mean the photo could
+be read. The last line is always the result or an error; an agent can skip every line before it.
 
-1. `{"part": "preview", "jpeg": ...}` after about 2-10 s, longer while other photos are converted before it: the
-   photo as the model reads it, a base64 JPEG, long side at most 1024 px. Left out if the server could not make it.
-2. `{"part": "progress", "stage": ..., "ahead": N, "eta_s": T}`, on every change and at least every 5 s until the
-   segmentation: where the photo is. `stage` is `"queued"` (waiting for its turn; `ahead` is the photos to be answered
-   before it, the one being answered now included, never 0), then `"crossing"` (being sent to the classifier), then
-   `"classifying"`; `ahead` is present only while queued. `eta_s` is the estimated seconds until the result. A photo
-   with nothing ahead gets these from `"crossing"`.
+1. `{"part": "progress", "stage": ..., "ahead": N, "eta_s": T}`, from the `200`, on every change and at least every
+   5 s until the segmentation: where the photo is. `stage` goes in this order, a stage skipped when there is nothing
+   to wait for: `"waiting_to_canonicalize"` (in the queue, waiting while photos before it are converted, one at a
+   time), `"canonicalizing"` (being converted), `"queued"` (waiting for its turn), `"crossing"` (being sent to the
+   classifier), then `"classifying"`. `ahead` is the photos to be answered before it, the one being answered now
+   included, never 0 while queued; it is present only while `"waiting_to_canonicalize"` or `"queued"`. `eta_s` is the
+   estimated seconds until the result: the conversions before the photo's and its own, then the turns of the photos
+   ahead and its own, a larger converted photo taking longer to send.
+2. `{"part": "preview", "jpeg": ...}`, among the progress lines, as soon as the photo is converted, after about
+   2-10 s, longer while other photos are converted before it: the photo as the model reads it, a base64 JPEG, long
+   side at most 1024 px. Left out if the server could not make it.
 3. `{"part": "segmentation", ...}`: the bean region (`mask`, a base64 PNG or null) and the crop (`box`, fractions of
    the photo as `[x0, y0, x1, y1]`, or null), to draw over the preview.
 4. The result, about 20 s in all with no photo ahead, plus about 14 s for each photo ahead.
@@ -51,15 +56,17 @@ error; an agent can skip every line before it.
    - `refused_ood`: the photo does not look like coffee beans the model knows. There is no country to report.
    - `refused_unreadable`: the photo could not be read as beans.
 
-   Or `{"part": "error", "message": ...}` in place of the lines still to come. With `"outcome": "busy"` or
-   `"offline"`, the classifier could not take the photo after the preview went out: as the `503`s below (offline too
-   when the server is updated while the photo waits). With `"failed"`, or none, the server failed.
+   Or `{"part": "error", "message": ...}` in place of the lines still to come. With `"outcome": "refused"`, the photo
+   could not be converted: over its megapixel limit, or not decodable; `message` says which, and sending it again
+   will not help. With `"busy"` or `"offline"`, the classifier could not take the photo after the `200`: as the
+   `503`s below (offline too when the server is updated while the photo waits). With `"failed"`, or none, the server
+   failed.
 
 Keep the connection open until the last line: a caller that closes it is taken out of the queue, and its photo is
 not classified.
 
-Errors before the stream starts, each with `{"error": ...}`: `400` (no photo, or a file that is not an image), `413`
-(a photo over 40 MB, or over its megapixel limit), and `503`, which is one of two:
+Errors before the photo takes a place, each with `{"error": ...}`: `400` (no photo, or a file in no accepted
+format), `413` (a photo over 40 MB), and `503`, which is one of two:
 
 - `{"error": "the classifier is busy with another photo"}`, or a `503` without a JSON body: the queue is full. Wait
   the seconds its `Retry-After` header says, then send again. Without `Retry-After` (the server refused the upload
@@ -81,7 +88,8 @@ curl -sS https://coffee.kasetkin.com/queue
 - `free`: places free now. Above 0, send the photo. At 0, a photo sent now gets the busy `503`: wait `retry_s`
   seconds and ask again. A free place is not held for you; another caller may take it first.
 - `ahead`: the photos that would be answered before a photo sent now, the one being answered included.
-- `eta_s`: the estimated seconds until a photo sent now gets its result.
+- `eta_s`: the estimated seconds until a photo sent now gets its result, once uploaded: its conversion after the
+  photos waiting to be converted, then its turn after the photos ahead.
 - `retry_s`: when to ask again, between 3 and 30 s; the same number is a full queue's `Retry-After`.
 
 It answers every origin. All callers share one rate, about 10 a second; past it, a `429`
@@ -109,7 +117,7 @@ let text = "";
 for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
   text += chunk.value;
   for (let end; (end = text.indexOf("\n")) >= 0; text = text.slice(end + 1)) {
-    const part = JSON.parse(text.slice(0, end));   // "preview", "progress"..., "segmentation", then the result
+    const part = JSON.parse(text.slice(0, end));   // "progress"... with "preview" among them, "segmentation", then the result
     console.log(part.part, part.verdict);
   }
 }

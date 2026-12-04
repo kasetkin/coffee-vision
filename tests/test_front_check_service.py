@@ -3,9 +3,10 @@
     python -m unittest tests.test_front_check_service
 
 webapp/front/check_service.py takes POST /analyze from the front's nginx, refuses what must not cross the tunnel
-(over 40 MB, ML-19 D23; not an image, D2), canonicalizes the photo (ticket ML-19 P9: a canonical one goes on as
-it is, one over the pixel ceiling is a 413, one that cannot be read a 400; since OPS-22, with the front's own settings
-and every upload, a canonical one included), opens its own answer's stream, sends the preview made
+(over 40 MB, ML-19 D23; not an image, D2), opens its own answer's stream once the photo is admitted (OPS-30 D3),
+canonicalizes the photo (ticket ML-19 P9; since OPS-22, with the front's own settings and every upload, a canonical one
+included; since OPS-30 D6, one over the pixel ceiling or that cannot be read is an error line, refused), sends the
+preview made
 from that canonical photo while it forwards the form with the canonical photo in place of the visitor's to the
 inference host, and relays the host's lines after it (ADR 0023, ADR 0043; ML-37 D15, D16, D23, D24, D26); an inference
 host it cannot reach, or one that refuses, is an error line after the preview: offline, busy or failed (D12, ML-37
@@ -298,7 +299,7 @@ class CheckService(unittest.TestCase):
         self.assertEqual(resp.status, 200)
         self.assertEqual(resp.getheader("Content-Type"), "application/x-ndjson")
         self.assertEqual(resp.getheader("X-Accel-Buffering"), "no", "the front's nginx would buffer the answer")
-        self.assertEqual(json.loads(resp.readline())["part"], "preview")
+        self.assertEqual(json.loads(next_line(resp))["part"], "preview")
         self.assertEqual(len(FakeInferenceHost.seen), 1, "the host has the photo and has not answered")
         FakeInferenceHost.release.set()
         self.assertEqual([ln["part"] for ln in lines(resp)], ["segmentation", "classification"])
@@ -416,22 +417,31 @@ class CheckService(unittest.TestCase):
                 line = self.line(resp)
                 self.assertEqual((line["width"], line["height"]), got)
 
-    def test_a_photo_over_the_pixel_ceiling_never_crosses(self):   # ML-19 D38, D24
+    def test_a_photo_over_the_pixel_ceiling_never_crosses(self):   # ML-19 D38, D24; OPS-30 D6: an error line
         for name, attr in (("beans.jpg", "MAX_PIXELS"), ("beans.dng", "RAW_MAX_PIXELS")):
             with self.subTest(name=name), mock.patch.object(check_service, attr, 48 * 64 - 1):
                 photo = JPEG if name.endswith(".jpg") else b"II*\x00" + JPEG   # a TIFF signature for the .dng
-                status, payload = self.answer(form(name, photo))
-                if name.endswith(".dng"):   # not a real DNG: rawpy cannot read it, so the 400 comes first
-                    self.assertEqual(status, 400)
+                status, error = self.refused(form(name, photo))
+                self.assertEqual((status, error["part"], error["outcome"]), (200, "error", "refused"))
+                if name.endswith(".dng"):   # not a real DNG: rawpy cannot read it, so that refusal comes first
+                    self.assertTrue(error["message"].startswith("could not read this as an image: "), error)
                     continue
-                self.assertEqual(status, 413)
-                self.assertIn("too many pixels", payload["error"])
+                self.assertEqual(error["message"], "this photo has too many pixels; the limit is 0 MP")
         self.assertEqual(FakeInferenceHost.seen, [])
 
-    def test_a_failure_while_canonicalizing_is_an_answer_not_a_dropped_connection(self):
+    def test_a_failure_while_canonicalizing_is_an_answer_not_a_dropped_connection(self):   # OPS-30 D6
         with mock.patch.object(check_service.canonical, "encode", side_effect=MemoryError("no room")):
-            self.assertEqual(self.answer(form("beans.jpg", JPEG)), (500, {"error": "could not process this photo"}))
+            self.assertEqual(self.refused(form("beans.jpg", JPEG)),
+                             (200, {"part": "error", "outcome": "failed", "message": "could not process this photo"}))
         self.assertEqual(FakeInferenceHost.seen, [])
+
+    def refused(self, body: bytes, **kw) -> tuple[int, dict]:
+        """A photo refused once admitted (OPS-30 D6): its status, and its answer's last line, after the progress lines
+        and nothing else."""
+        _, resp = self.post(body, **kw)
+        got = lines(resp)
+        self.assertEqual(len(got), 1, f"more than the error line: {got}")
+        return resp.status, got[0]
 
     def test_a_heic_crosses_canonicalized(self):   # ML-19 P9: the iPhone's format
         import pillow_heif
@@ -451,15 +461,15 @@ class CheckService(unittest.TestCase):
         data = (REPO / RAW_DNG).read_bytes()
         with mock.patch.object(check_service, "MAX_UPLOAD_BYTES", 32 * 2**20), \
                 mock.patch.object(check_service, "RAW_MAX_PIXELS", 9_000_000):
-            status, payload = self.answer(form("photo.dng", data))
-        self.assertEqual(status, 413)
-        self.assertIn("camera RAW", payload["error"])
+            status, error = self.refused(form("photo.dng", data))
+        self.assertEqual((status, error["outcome"]), (200, "refused"))
+        self.assertIn("camera RAW", error["message"])
         self.assertEqual(FakeInferenceHost.seen, [])
 
-    def test_a_photo_that_cannot_be_decoded_never_crosses(self):
-        status, payload = self.answer(form("beans.jpg", JPEG[:200]))     # a JPEG's signature, cut short
-        self.assertEqual(status, 400)
-        self.assertTrue(payload["error"].startswith("could not read this as an image: "), payload)
+    def test_a_photo_that_cannot_be_decoded_never_crosses(self):   # OPS-30 D6: an error line
+        status, error = self.refused(form("beans.jpg", JPEG[:200]))     # a JPEG's signature, cut short
+        self.assertEqual((status, error["outcome"]), (200, "refused"))
+        self.assertTrue(error["message"].startswith("could not read this as an image: "), error)
         self.assertEqual(FakeInferenceHost.seen, [])
 
     def answer(self, body: bytes, **kw) -> tuple[int, dict]:
@@ -572,7 +582,8 @@ class CheckService(unittest.TestCase):
             "height": 48, "bits": 8, "canonical_bytes": len(front(JPEG, "beans.jpg")),
             "queue_places_free": 10, "ahead_at_entry": 0,
             # the host's lines, not the preview nor the progress lines
-            "relayed_bytes": sum(len(ln) + 1 for ln in answer.split(b"\n")[1:-1] if b'"progress"' not in ln)})
+            "relayed_bytes": sum(len(ln) + 1 for ln in answer.split(b"\n")[:-1]
+                                 if b'"progress"' not in ln and b'"preview"' not in ln)})
         for k, v in timings.items():
             self.assertIsInstance(v, int, k)
             self.assertGreaterEqual(v, 0, k)
@@ -595,13 +606,13 @@ class CheckService(unittest.TestCase):
     def test_each_refusal_is_logged_by_kind(self):   # OPS-3 P2, D13's failures by kind
         def cases():
             yield "not_an_image", form("notes.txt", b"some text"), 400
-            yield "unreadable", form("beans.jpg", JPEG[:200]), 400
+            yield "unreadable", form("beans.jpg", JPEG[:200]), 200   # OPS-30 D6: once admitted, an error line
             yield "no_photo", form(None, b""), 400
             yield "too_large", form("beans.jpg", JPEG + b"\x00" * check_service.MAX_UPLOAD_BYTES), 413
             with mock.patch.object(check_service, "MAX_PIXELS", 48 * 64 - 1):
-                yield "too_many_pixels", form("beans.jpg", JPEG), 413
+                yield "too_many_pixels", form("beans.jpg", JPEG), 200
             with mock.patch.object(check_service.canonical, "encode", side_effect=MemoryError("no room")):
-                yield "failed", form("beans.jpg", JPEG), 500
+                yield "failed", form("beans.jpg", JPEG), 200
             FakeInferenceHost.reply = 502   # ML-37 D26: past the preview, a 200 whose outcome is the host's
             yield "offline", form("beans.jpg", JPEG), 200
             FakeInferenceHost.reply = 400
@@ -780,7 +791,7 @@ class CheckService(unittest.TestCase):
             yield "no photo", form(None, b""), 400
             yield "over the cap", form("beans.jpg", JPEG + b"\x00" * check_service.MAX_UPLOAD_BYTES), 413
             with mock.patch.object(check_service.canonical, "encode", side_effect=MemoryError("no room")):
-                yield "failed", form("beans.jpg", JPEG), 500
+                yield "failed, once admitted", form("beans.jpg", JPEG), 200   # OPS-30 D6
             FakeInferenceHost.reply = 502
             yield "offline, past the preview", form("beans.jpg", JPEG), 200
             FakeInferenceHost.reply, FakeInferenceHost.echo_id = 503, False

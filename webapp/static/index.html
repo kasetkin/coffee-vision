@@ -439,10 +439,14 @@ const NO_WAIT_NAMED_S = 3, NO_WAIT_NAMED_429_S = 30;
 const QUEUE_JITTER = 0.2;   // each wait is retry_s, 20% either way, so pages that waited together do not ask together
 const LINE_FULL = 'The line is full: your photo will be sent as soon as a place frees up';
 // D27: each progress line's stage in words, then the estimate, counted down between lines (D14), and at 0 ANY_MOMENT.
-// The words are the check service's (webapp/front/photo_queue.py, held equal by the same test). A photo with nothing
-// ahead gets its lines from its turn, crossing first, even when its crossing ended before its preview went out (D9).
+// The words are the check service's (webapp/front/photo_queue.py, held equal by the same test). Since OPS-30 the lines
+// come from admission (D3, D7): a photo waiting for the canonicalizer is in the queue, so it reads as queued; then its
+// canonicalization; a photo's turn is told from crossing (D9).
+const inLine = n => `Waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours`;
 const STAGE_TEXT = {
-  queued: n => `Waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours`,
+  waiting_to_canonicalize: inLine,
+  canonicalizing: () => 'Preparing your photo',
+  queued: inLine,
   crossing: () => 'Sending to the classifier',
   classifying: () => 'Classifying',
 };
@@ -455,9 +459,12 @@ const OFFLINE = 'The classifier is offline -- try again in a few minutes.';
 // The front's cap (ticket ML-19 D23; check_service.py's MAX_UPLOAD_BYTES, held equal by the same test): a larger
 // photo is refused here, before it is uploaded, since the front would refuse it after.
 const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
-// Once the upload has left the browser (D16): the front converts the photo, which then crosses to the classifier
-// (about 40 s for 10 MB).
-const SENDING = 'Sending to the classifier...';
+// While the photo uploads (ticket OPS-30 D4): "Uploading" and the whole percentage sent, from the upload's own progress
+// events; no time left, and no photos ahead, the photo holding no place before it is admitted (D1). A browser that
+// sends no progress event, or no total, leaves it at UPLOADING (R3).
+const UPLOADING = 'Uploading';
+// Once the upload has left the browser the note keeps the upload's words until the answer's first progress line,
+// which the front sends once it admits the photo (OPS-30 D3, D5): no note of the page's own in between.
 // How the front and the app start a 400 for a file they cannot read (held to both by tests/test_agent_files.py). Ticket
 // OPS-20 D6: it opens the format list, whether the format is not accepted or the photo would not decode.
 const UNREADABLE_ERROR = 'could not read this as an image';
@@ -471,18 +478,22 @@ function hide(...elements) {
 // hosts log the rest under the same request ID: the photo's name, format and size and every host's time. The names
 // are coffeecv/timeline_schema.py's (held equal by tests/test_timeline_schema.py), which says what each time measures;
 // all are on performance.now(). A beacon that fails is dropped: the page never waits on it, retries it or shows it.
-// OPS-8 D19, D26: version 3 adds the wait for a place, the progress lines and the outcome cancelled.
-const TIMELINE_VERSION = 3;
+// OPS-8 D19, D26: version 3 adds the wait for a place, the progress lines and the outcome cancelled. OPS-30 D7, D11:
+// version 4's progress lines start at admission, waiting for the canonicalizer and being canonicalized; the upload's
+// percentage is not kept.
+const TIMELINE_VERSION = 4;
 const TIMELINE_CONTROLS = ['choose_photo', 'select_file', 'camera', 'example'];
 const TIMELINE_OUTCOMES = ['answered', 'failed', 'refused_on_page', 'refused', 'busy', 'offline', 'unreachable', 'cut',
                            'abandoned', 'download_failed', 'cancelled'];
 const TIMELINE_TIMES = ['pick_ms', 'download_ms', 'size_check_ms', 'place_wait_ms', 'to_preview_ms', 'preview_drawn_ms',
                         'to_segmentation_ms', 'segmentation_drawn_ms', 'to_answer_ms', 'answer_shown_ms', 'total_ms'];
 const TIMELINE_ATTEMPT_TIMES = ['connect_ms', 'upload_ms', 'headers_ms', 'wait_ms'];
-const TIMELINE_STAGES = ['queued', 'crossing', 'classifying'];
+const TIMELINE_STAGES = ['waiting_to_canonicalize', 'canonicalizing', 'queued', 'crossing', 'classifying'];
+// The stages whose lines carry the photos ahead, each with its fewest (the schema's MIN_AHEAD says why).
+const TIMELINE_MIN_AHEAD = {waiting_to_canonicalize: 0, queued: 1};
 const TIMELINE_MAX_MS = 600000;
 const TIMELINE_MAX_ATTEMPTS = 8;
-const TIMELINE_MAX_PROGRESS = 16;
+const TIMELINE_MAX_PROGRESS = 18;
 const TIMELINE_MAX_AHEAD = 100;
 const TIMELINE_MAX_ETA_S = 3600;
 const REQUEST_ID = /^[0-9a-f]{32}$/;   // the front's (OPS-3 D8); anything else is not sent
@@ -518,9 +529,10 @@ function abandonRun() {
 // heartbeats between change only the estimate. Only the schema's stages and numbers, and at most its count.
 function keepProgress(r, part, arrived) {
   const last = r.progress[r.progress.length - 1];
-  const queued = part.stage === 'queued';
-  const ahead = queued ? part.ahead : undefined;
-  if (!TIMELINE_STAGES.includes(part.stage) || (queued && !(Number.isInteger(ahead) && ahead >= 1))
+  if (!TIMELINE_STAGES.includes(part.stage)) return;
+  const fewest = TIMELINE_MIN_AHEAD[part.stage];   // undefined from the photo's turn on: no photos ahead then
+  const ahead = fewest !== undefined ? part.ahead : undefined;
+  if ((fewest !== undefined && !(Number.isInteger(ahead) && ahead >= fewest))
       || !Number.isFinite(part.eta_s) || (last && last.stage === part.stage && last.ahead === ahead)) return;
   if (r.progress.length < TIMELINE_MAX_PROGRESS) {
     r.progress.push({stage: part.stage, ahead, eta_s: part.eta_s, at: span(r.sentAt, arrived)});
@@ -913,11 +925,14 @@ function setBusy(busy) {
   for (const button of exampleRow.querySelectorAll('button')) button.disabled = busy;   // ticket OPS-16, as OPS-7 D4
   spinner.style.display = busy ? 'block' : 'none';
   cancelBtn.hidden = !busy;   // OPS-8 D16, D26: Cancel, before or after the upload, until the outcome
-  if (!busy) showSending(false);
+  if (!busy) showNote('');
 }
 
-function showSending(on) {
-  showNote(on ? SENDING : '');
+// The upload's note (OPS-30 D4) for `sent` bytes of `total`, null when the browser cannot say the total: the share
+// rounded down, so that 100% means all of it.
+function uploadNote(sent, total) {
+  if (!(total > 0)) return UPLOADING;
+  return `${UPLOADING} · ${Math.floor(100 * Math.min(sent, total) / total)}%`;
 }
 
 // The note under the circle: `text`, and when etaS is given an estimate counted down each second from now (OPS-8 D14,
@@ -965,9 +980,9 @@ cancelBtn.addEventListener('click', () => {
 });
 
 // One upload to POST /analyze (ticket OPS-7, ADR 0023); its answer streams
-// back as one JSON object per line: the front's preview line, then the
-// host's segmentation line (mask and box), then the classification line, or
-// an error line (D8; ML-37 D15, D16, D24). The preview may be missing (the
+// back as one JSON object per line from the photo's admission (OPS-30 D3): progress lines, the front's preview line
+// once made, then the host's segmentation line (mask and box), then the classification line, or
+// an error line (D8; ML-37 D15, D16, D24; OPS-30 D6, D8). The preview may be missing (the
 // front could not make it, D23): the answer is shown without it. For an example photo, the classification is
 // followed by its truth (OPS-16 D10).
 // `r` is the photo's timeline (OPS-3), marked as the photo goes and ended with its outcome; an answer that has gone
@@ -987,30 +1002,28 @@ async function analyze(file, skipCrop, example, r) {
       const data = await res.json().catch(() => ({}));
       if (isStale()) return;
       renderRefused(refusalFor(res.status, data));
-      // Ticket OPS-20 D6: the chips open in their place, right above this refusal, the preview being hidden.
-      if (res.status === 400 && String(data.error || '').startsWith(UNREADABLE_ERROR)) {
-        setOpen(formatsToggle, true);
-      }
+      if (res.status === 400 && opensFormats(data.error)) setOpen(formatsToggle, true);
       endRun(refusalOutcome(res.status, data), r);
       return;
     }
     for await (const part of res.parts()) {
       if (isStale()) return;
       const arrived = performance.now();
-      // OPS-8 D9, D27: progress lines come after the preview and before the segmentation; the note keeps the last
-      // one's words through the segmentation, until the answer.
+      // OPS-8 D9, D27, OPS-30 D3: progress lines come from the photo's admission until the segmentation, before the
+      // preview as well as after it (D8); the note keeps the last one's words through the segmentation, until the
+      // answer. Without any, the upload's note goes once the preview or the segmentation is in.
       if (part.part === 'progress') {
         progressed = true;
         showProgress(part);
         keepProgress(r, part, arrived);
       } else if (part.part === 'preview') {
-        if (!progressed) showSending(false);
+        if (!progressed) showNote('');
         mark(r, 'to_preview_ms', r.sentAt);
         await showPreview(part, isStale);
         if (isStale()) return;
         mark(r, 'preview_drawn_ms', arrived);
       } else if (part.part === 'segmentation') {
-        if (!progressed) showSending(false);
+        if (!progressed) showNote('');
         mark(r, 'to_segmentation_ms', r.sentAt);
         segmentation = part;
         await showSegmentation(part, isStale);
@@ -1029,12 +1042,8 @@ async function analyze(file, skipCrop, example, r) {
         mark(r, 'answer_shown_ms', arrived);
         endRun('answered', r);
       } else if (part.part === 'error') {
-        // The host's failure, or (ML-37 D26) the front's word for a host that refused or could not be reached after
-        // the preview: shown as the same refusal before the stream would be, the preview kept beside it.
         answered = true;
-        showAnswered();
-        renderRefused(errorLineMessage(part));
-        endRun(errorLineOutcome(part), r);
+        showErrorLine(part, r);
       }
     }
     // R4: a stream cut before its classification (a dropped connection, the
@@ -1068,17 +1077,33 @@ function refusalOutcome(status, data) {
   return 'refused';
 }
 
-// An error line (ML-37 D26): busy and offline as their refusals say them; anything else, the host's failure or the
-// front's "failed", in its own words.
+// Ticket OPS-20 D6: an unreadable photo's refusal opens the format list, its chips in their place right above the
+// refusal, the preview being hidden.
+function opensFormats(error) {
+  return String(error || '').startsWith(UNREADABLE_ERROR);
+}
+
+// An error line: the host's failure, or (ML-37 D26) the front's word for a host that refused or could not be reached
+// after the preview, or (OPS-30 D6) for a photo canonicalization refused once the answer had opened at admission.
+// Shown as the same refusal before the stream would be, a preview kept beside it.
+function showErrorLine(part, r) {
+  showAnswered();
+  renderRefused(errorLineMessage(part));
+  if (part.outcome === 'refused' && opensFormats(part.message)) setOpen(formatsToggle, true);
+  endRun(errorLineOutcome(part), r);
+}
+
+// An error line's words (ML-37 D26): busy and offline as their refusals say them; anything else, the host's failure,
+// the front's "failed" or a refusal (OPS-30 D6), in its own words.
 function errorLineMessage(part) {
   if (part.outcome === 'offline') return OFFLINE;
   if (part.outcome === 'busy') return BUSY;
   return part.message || 'Something went wrong -- try a different photo.';
 }
 
-// The same, as the timeline's outcome: the schema's words, none new (D26).
+// The same, as the timeline's outcome: the schema's words, none new (D26); refused as a refusal before the stream.
 function errorLineOutcome(part) {
-  return part.outcome === 'offline' || part.outcome === 'busy' ? part.outcome : 'failed';
+  return ['offline', 'busy', 'refused'].includes(part.outcome) ? part.outcome : 'failed';
 }
 
 // The upload, once a place is free (ticket OPS-8 D16): each attempt waits for one first, and a busy 503, a race for
@@ -1093,7 +1118,7 @@ async function postAnalyze(file, skipCrop, isStale, r) {
     await waitForPlace(isStale, after);
     if (isStale()) return null;   // the photo's end measured the wait
     endWait(r);
-    showNote('');
+    showNote(UPLOADING);
     const form = new FormData();
     form.append('photo', file);
     if (skipCrop) form.append('skip_crop', '1');
@@ -1102,7 +1127,8 @@ async function postAnalyze(file, skipCrop, isStale, r) {
     r.attempts.push(a);
     const res = await send(form, () => {
       a.sentAt = r.sentAt = performance.now();
-      if (!isStale()) showSending(true);
+    }, (sent, total) => {
+      if (!isStale()) showNote(uploadNote(sent, total));
     }, (status, id) => {
       a.headersAt = performance.now();
       a.status = status;
@@ -1156,15 +1182,16 @@ function retryS(s, fallback) {
 }
 
 // One upload by XMLHttpRequest, not fetch (ticket OPS-15 D16): only it says
-// when the upload has left the browser (onSent), and from then on the wait is
-// the photo crossing to the classifier, then the model. Resolves once the
+// when the upload has left the browser (onSent), which the timeline's times count
+// from. Resolves once the
 // status is in, like fetch, with the answer still arriving: json() waits for
 // the whole body; parts() yields the answer's lines as they complete
 // (ADR 0023), from responseText, which grows as each line arrives. A network
 // failure rejects before the status, and makes parts() throw after it, as
-// fetch and its body's stream did. onHeaders(status, X-Request-Id) runs once, when the status is in, and onEnd when
-// the request has ended, however it ended.
-function send(form, onSent, onHeaders, onEnd) {
+// fetch and its body's stream did. onUploading(sent, total) runs at each of the upload's progress events, total null
+// when the browser cannot say it (OPS-30 D4); onHeaders(status, X-Request-Id) runs once, when the status is in, and
+// onEnd when the request has ended, however it ended.
+function send(form, onSent, onUploading, onHeaders, onEnd) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     let ended = false, failed = false, wake = null, headed = false;
@@ -1205,6 +1232,7 @@ function send(form, onSent, onHeaders, onEnd) {
         }
       },
     };
+    xhr.upload.addEventListener('progress', e => onUploading(e.loaded, e.lengthComputable ? e.total : null));
     xhr.upload.addEventListener('load', onSent);
     xhr.addEventListener('readystatechange', () => {
       if (xhr.readyState >= XMLHttpRequest.HEADERS_RECEIVED && xhr.status) {

@@ -6,8 +6,9 @@ coffeecv/timeline_schema.py is what the check service accepts on POST /timeline 
 (coffeecv/timelines.py) reads: known keys only, fixed sets of values, whole milliseconds in a range, IDs in nginx's
 form, an example named in examples.json. These tests hold each refusal, and the page's sets to the schema's. Since
 ML-37 (D25) the page sends version 2, with the segmentation's times beside the preview's; since OPS-8 (D19, D26)
-version 3, with the progress lines it got, its wait for a place in the queue and the outcome cancelled. The reading
-script reads versions 1 and 2 too.
+version 3, with the progress lines it got, its wait for a place in the queue and the outcome cancelled; since OPS-30
+(D7, D11) version 4, whose progress lines start at admission: waiting for the canonicalizer, then being canonicalized.
+The reading script reads versions 1 to 3 too.
 """
 from __future__ import annotations
 
@@ -26,16 +27,19 @@ RID2 = "fedcba9876543210fedcba9876543210"
 
 def timeline(**changes) -> dict:
     """A real-looking timeline: an own photo from Choose Photo, held in the browser 9 s while the queue was full, its
-    first upload refused by a lost race, then sent again and answered; its preview from the front before the photo
-    crossed, two photos ahead of it, then the segmentation from the host (ML-37 D25, OPS-8 D16, D19)."""
-    base = {"v": 3, "request_id": RID, "control": "choose_photo", "outcome": "answered",
+    first upload refused by a lost race, then sent again and answered; from its admission three photos ahead of it at
+    the canonicalizer, then its canonicalization, its preview from the front before the photo crossed, two photos ahead
+    of it in the queue, then the segmentation from the host (ML-37 D25, OPS-8 D16, D19, OPS-30 D7, D11)."""
+    base = {"v": 4, "request_id": RID, "control": "choose_photo", "outcome": "answered",
             "pick_ms": 5200, "size_check_ms": 0, "place_wait_ms": 9000, "to_preview_ms": 1100, "preview_drawn_ms": 40,
             "to_segmentation_ms": 9100, "segmentation_drawn_ms": 25,
             "to_answer_ms": 11800, "answer_shown_ms": 12, "total_ms": 30400,
             "attempts": [{"request_id": RID2, "status": 503, "connect_ms": 80, "upload_ms": 900, "headers_ms": 20,
                           "wait_ms": 3000},
                          {"request_id": RID, "status": 200, "connect_ms": 0, "upload_ms": 950, "headers_ms": 8800}],
-            "progress": [{"stage": "queued", "ahead": 2, "eta_s": 30, "at_ms": 1200},
+            "progress": [{"stage": "waiting_to_canonicalize", "ahead": 3, "eta_s": 41, "at_ms": 950},
+                         {"stage": "canonicalizing", "eta_s": 36, "at_ms": 6100},
+                         {"stage": "queued", "ahead": 2, "eta_s": 30, "at_ms": 11200},
                          {"stage": "queued", "ahead": 1, "eta_s": 16, "at_ms": 14500},
                          {"stage": "crossing", "eta_s": 5, "at_ms": 27900},
                          {"stage": "classifying", "eta_s": 4, "at_ms": 29000}]}
@@ -52,7 +56,7 @@ class Accepts(unittest.TestCase):
         self.assertEqual(ts.check(t, EXAMPLES), t)
 
     def test_a_photo_refused_on_the_page_has_no_id(self):
-        t = {"v": 3, "request_id": None, "control": "camera", "outcome": "refused_on_page", "size_check_ms": 1,
+        t = {"v": 4, "request_id": None, "control": "camera", "outcome": "refused_on_page", "size_check_ms": 1,
              "total_ms": 3000, "attempts": []}
         self.assertEqual(ts.check(t, EXAMPLES), t)
 
@@ -89,8 +93,31 @@ class Accepts(unittest.TestCase):
                 ts.check({**old, key: value}, None, versions=ts.READ_VERSIONS)
             self.assertIn("unknown key", str(caught.exception))
 
+    def test_version_3_only_where_the_reader_asks_for_it(self):   # OPS-30 D11: the lines from before OPS-30
+        old = timeline(v=3, progress=[{"stage": "queued", "ahead": 2, "eta_s": 30, "at_ms": 1200},
+                                      {"stage": "crossing", "eta_s": 5, "at_ms": 27900}])
+        self.assertEqual(ts.check(old, None, versions=ts.READ_VERSIONS), old)
+        with self.assertRaises(ts.Invalid):
+            ts.check(old, EXAMPLES)
+        for line in ({"stage": "waiting_to_canonicalize", "ahead": 1, "eta_s": 9, "at_ms": 900},
+                     {"stage": "canonicalizing", "eta_s": 9, "at_ms": 900}):   # version 4's stages only
+            with self.subTest(stage=line["stage"]), self.assertRaises(ts.Invalid) as caught:
+                ts.check({**old, "progress": [line]}, None, versions=ts.READ_VERSIONS)
+            self.assertIn("stage", str(caught.exception))
+
+    def test_a_photo_admitted_with_the_canonicalizer_free_has_its_progress_from_its_canonicalization(self):
+        t = timeline(place_wait_ms=None, progress=[{"stage": "canonicalizing", "eta_s": 14, "at_ms": 900},
+                                                   {"stage": "crossing", "eta_s": 9, "at_ms": 5900}])
+        self.assertEqual(ts.check(t, EXAMPLES), t)
+
+    def test_a_photo_waiting_for_the_canonicalizer_may_have_nothing_ahead(self):
+        """OPS-30 D7: the canonicalizer is held until its holder's preview is made, and the holder may have left the
+        queue by then (answered, or its visitor gone), so a photo can wait for it with no photo ahead. Queued, never."""
+        t = timeline(progress=[{"stage": "waiting_to_canonicalize", "ahead": 0, "eta_s": 12, "at_ms": 900}])
+        self.assertEqual(ts.check(t, EXAMPLES), t)
+
     def test_a_photo_cancelled_while_it_waited_for_a_place(self):   # OPS-8 D16, D26: never uploaded
-        t = {"v": 3, "request_id": None, "control": "camera", "outcome": "cancelled", "size_check_ms": 1,
+        t = {"v": 4, "request_id": None, "control": "camera", "outcome": "cancelled", "size_check_ms": 1,
              "place_wait_ms": 41000, "total_ms": 46000, "attempts": []}
         self.assertEqual(ts.check(t, EXAMPLES), t)
 
@@ -128,8 +155,8 @@ class Refuses(unittest.TestCase):
                 self.refused(data, key)
 
     def test_a_value_outside_its_set(self):
-        self.refused(timeline(v=2), "v")
-        self.refused(timeline(v=4), "v")
+        self.refused(timeline(v=3), "v")
+        self.refused(timeline(v=5), "v")
         self.refused(timeline(control="Choose Photo"), "control")
         self.refused(timeline(outcome="answered\n"), "outcome")
         self.refused(timeline(probe="yes"), "probe")
@@ -157,6 +184,7 @@ class Refuses(unittest.TestCase):
 
     def test_progress(self):   # OPS-8 D8, D9: ahead while queued only, and never 0 there
         line = {"stage": "queued", "ahead": 1, "eta_s": 5, "at_ms": 100}
+        waiting = {**line, "stage": "waiting_to_canonicalize"}   # OPS-30 D7: with its photos ahead too
         self.refused(timeline(progress={}), "progress")
         self.refused(timeline(progress=[line] * (ts.MAX_PROGRESS + 1)), "progress")
         self.refused(timeline(progress=[3]), "progress")
@@ -167,6 +195,11 @@ class Refuses(unittest.TestCase):
                          ({**line, "ahead": True}, "ahead"),
                          ({k: v for k, v in line.items() if k != "ahead"}, "ahead"),
                          ({**line, "stage": "crossing"}, "ahead"),
+                         ({**line, "stage": "canonicalizing"}, "ahead"),
+                         ({k: v for k, v in waiting.items() if k != "ahead"}, "ahead"),
+                         ({**waiting, "ahead": -1}, "ahead"),
+                         ({**waiting, "ahead": ts.MAX_AHEAD + 1}, "ahead"),
+                         ({**waiting, "ahead": False}, "ahead"),
                          ({**line, "eta_s": 0}, "eta_s"),
                          ({**line, "eta_s": ts.MAX_ETA_S + 1}, "eta_s"),
                          ({**line, "eta_s": 2.5}, "eta_s"),
@@ -178,6 +211,18 @@ class Refuses(unittest.TestCase):
                 self.refused(timeline(progress=[bad]), why)
         ts.check(timeline(progress=[{**line, "ahead": ts.MAX_AHEAD, "eta_s": ts.MAX_ETA_S}] * ts.MAX_PROGRESS),
                  EXAMPLES)
+
+    def test_room_for_every_line_a_photo_keeps(self):   # OPS-30 D11: the count grown for the two stages
+        """The page keeps a line at each change of stage or of photos ahead. A photo admitted behind all 10 places'
+        photos (9 in line and the one answered) is told 10 to 0 ahead at the canonicalizer, then canonicalizing, then
+        queued behind the last of them, then crossing and classifying: 15 lines."""
+        lines = ([{"stage": "waiting_to_canonicalize", "ahead": n, "eta_s": 60, "at_ms": 100} for n in range(10, -1, -1)]
+                 + [{"stage": "canonicalizing", "eta_s": 20, "at_ms": 100},
+                    {"stage": "queued", "ahead": 1, "eta_s": 15, "at_ms": 100}]
+                 + [{"stage": s, "eta_s": 9, "at_ms": 100} for s in ("crossing", "classifying")])
+        self.assertEqual(len(lines), 15)
+        self.assertGreaterEqual(ts.MAX_PROGRESS, 15)
+        ts.check(timeline(progress=lines), EXAMPLES)
 
     def test_attempts(self):
         self.refused(timeline(attempts={}), "attempts")
@@ -199,7 +244,7 @@ class Parse(unittest.TestCase):
     def test_a_real_timeline_is_well_under_the_body_cap(self):
         fat = timeline(attempts=[{"request_id": RID, "status": 503, **{k: ts.MAX_MS for k in ts.ATTEMPT_TIMES}}]
                        * ts.MAX_ATTEMPTS, rerun_of=RID2, probe="verify",
-                       progress=[{"stage": "queued", "ahead": ts.MAX_AHEAD, "eta_s": ts.MAX_ETA_S,
+                       progress=[{"stage": "waiting_to_canonicalize", "ahead": ts.MAX_AHEAD, "eta_s": ts.MAX_ETA_S,
                                   "at_ms": ts.MAX_MS}] * ts.MAX_PROGRESS,
                        **{k: ts.MAX_MS for k in ts.TIMES})
         ts.check(fat, EXAMPLES)
@@ -232,7 +277,7 @@ class ThePage(unittest.TestCase):
 
     def test_every_outcome_the_page_ends_a_photo_with_is_the_schemas(self):
         """Each endRun('...') of the page, and each outcome its refusalOutcome() and errorLineOutcome() return (the
-        second, ML-37 D26, an error line's word or failed)."""
+        second, ML-37 D26, an error line's word or failed; refused too since OPS-30 D6)."""
         ended = set(re.findall(r"endRun\('([a-z_]+)'", self.SCRIPT))
         for function in ("refusalOutcome", "errorLineOutcome"):
             found = re.search(rf"function {function}\(.*?\n\}}", self.SCRIPT, re.S)
@@ -240,7 +285,7 @@ class ThePage(unittest.TestCase):
             ended |= set(re.findall(r"'([a-z_]+)'", found[0]))
         self.assertEqual(ended, set(ts.OUTCOMES))
         line_outcome = re.search(r"function errorLineOutcome\(.*?\n\}", self.SCRIPT, re.S)[0]
-        self.assertEqual(set(re.findall(r"'([a-z_]+)'", line_outcome)), {"offline", "busy", "failed"})
+        self.assertEqual(set(re.findall(r"'([a-z_]+)'", line_outcome)), {ts.OFFLINE, ts.BUSY, ts.FAILED, ts.REFUSED})
 
     def test_the_limits_are_the_schemas(self):
         self.assertIn(f"const TIMELINE_MAX_MS = {ts.MAX_MS};", self.SCRIPT)
@@ -249,6 +294,13 @@ class ThePage(unittest.TestCase):
                             ("TIMELINE_MAX_AHEAD", ts.MAX_AHEAD), ("TIMELINE_MAX_ETA_S", ts.MAX_ETA_S)):
             with self.subTest(name):
                 self.assertIn(f"const {name} = {value};", self.SCRIPT)
+
+    def test_the_stages_with_photos_ahead_are_the_schemas(self):   # OPS-30 D7: waiting for the canonicalizer too
+        found = re.search(r"const TIMELINE_MIN_AHEAD = \{([^}]*)\}", self.SCRIPT)
+        self.assertIsNotNone(found, "the page has no TIMELINE_MIN_AHEAD")
+        self.assertEqual(dict((k, int(v)) for k, v in re.findall(r"([a-z_]+): (\d+)", found[1])), ts.MIN_AHEAD)
+        keep = re.search(r"function keepProgress\(.*?\n\}", self.SCRIPT, re.S)[0]
+        self.assertNotIn("'queued'", keep)   # the stages with photos ahead come from TIMELINE_MIN_AHEAD only
 
     def test_it_sends_its_last_attempts_and_progress_lines_within_the_schemas_limits(self):   # OPS-8 D16, D19
         self.assertIn("r.attempts.slice(-TIMELINE_MAX_ATTEMPTS)", self.SCRIPT)

@@ -62,12 +62,6 @@ class ThePageAsksBeforeItUploads(unittest.TestCase):   # D16
 
 
 class ThePageShowsTheLine(unittest.TestCase):   # D27
-    def test_its_stages_are_the_check_services(self):
-        found = re.search(r"const STAGE_TEXT = \{(.*?)\};", SCRIPT, re.S)
-        self.assertIsNotNone(found, "the page has no STAGE_TEXT")
-        self.assertEqual(re.findall(r"^\s*([a-z]+):", found[1], re.M),
-                         [photo_queue.QUEUED, photo_queue.CROSSING, photo_queue.CLASSIFYING])
-
     def test_in_d27s_words(self):
         for words in ("Waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours", "'Sending to the classifier'",
                       "'Classifying'", "const ANY_MOMENT = 'any moment now';", "` · about ${left} s`"):
@@ -77,6 +71,44 @@ class ThePageShowsTheLine(unittest.TestCase):   # D27
     def test_the_full_line_in_d16s_words(self):
         self.assertIn("const LINE_FULL = 'The line is full: your photo will be sent as soon as a place frees up';",
                       SCRIPT)
+
+
+class ThePageShowsTheWaitFromAdmission(unittest.TestCase):   # OPS-30 P2, D5, D6, D7
+    """The answer opens at admission: the page shows its first progress line in place of a note of its own between
+    the upload and the answer, a photo waiting for the canonicalizer in the queued words, and a refusal that comes as
+    an error line as it shows the same refusal as a status."""
+
+    def stage_text(self) -> str:
+        found = re.search(r"const STAGE_TEXT = \{(.*?)\};", SCRIPT, re.S)
+        self.assertIsNotNone(found, "the page has no STAGE_TEXT")
+        return found[1]
+
+    def test_every_stage_of_the_check_services_in_order(self):
+        self.assertEqual(re.findall(r"^\s*([a-z_]+):", self.stage_text(), re.M),
+                         [photo_queue.WAITING_TO_CANONICALIZE, photo_queue.CANONICALIZING, photo_queue.QUEUED,
+                          photo_queue.CROSSING, photo_queue.CLASSIFYING])
+
+    def test_in_d7s_words(self):
+        """A photo waiting for the canonicalizer is in the queue, so it reads as queued; canonicalizing, "Preparing
+        your photo"."""
+        words = dict(re.findall(r"^\s*([a-z_]+): (.*?),?$", self.stage_text(), re.M))
+        self.assertEqual(words[photo_queue.WAITING_TO_CANONICALIZE], words[photo_queue.QUEUED])
+        self.assertEqual(words[photo_queue.CANONICALIZING], "() => 'Preparing your photo'")
+
+    def test_no_note_of_its_own_between_the_upload_and_the_first_line(self):   # D5
+        self.assertNotIn("Sending to the classifier...", SCRIPT)
+        self.assertNotIn("SENDING", SCRIPT)
+        self.assertNotIn("showSending", SCRIPT)
+
+    def test_a_refusal_error_line_is_shown_as_the_same_refusal_as_a_status(self):   # D6
+        """Its words, the format list opened for an unreadable photo, and the timeline's outcome refused, as a 400 or
+        413 before the stream gave them."""
+        line = js_function("showErrorLine")
+        self.assertIn("renderRefused(errorLineMessage(part));", line)
+        self.assertIn("opensFormats(part.message)", line)
+        self.assertIn("opensFormats(data.error)", js_function("analyze"))
+        self.assertRegex(js_function("errorLineOutcome"), r"\['offline', 'busy', 'refused'\]\.includes\(part\.outcome\)")
+        self.assertIn("showErrorLine(part, r);", js_function("analyze"))
 
 
 class ThePageCancels(unittest.TestCase):   # D26, D35
@@ -115,6 +147,46 @@ class ThePageCancels(unittest.TestCase):   # D26, D35
 
     def test_cancel_shows_while_a_photo_is_in_flight(self):
         self.assertIn("cancelBtn.hidden = !busy;", js_function("setBusy"))
+
+
+class ThePageShowsTheUpload(unittest.TestCase):   # OPS-30 P1, D4, R3
+    """While the photo uploads the note says "Uploading" and the whole percentage uploaded, from the upload's own
+    progress events: bytes sent over the total, no rate and no time left (D4), no photos ahead (D1)."""
+
+    def test_in_d4s_words(self):
+        self.assertIn("const UPLOADING = 'Uploading';", SCRIPT)
+        self.assertIn("`${UPLOADING} · ${", js_function("uploadNote"))
+
+    def test_no_events_leave_it_at_uploading(self):   # R3: a browser that sends none
+        """Each attempt's note says "Uploading" before its upload starts, so a browser that sends no progress event
+        leaves it there until the upload has left."""
+        post = js_function("postAnalyze")
+        self.assertNotIn("showNote('');", post)
+        self.assertLess(post.index("showNote(UPLOADING);"), post.index("await send("))
+
+    def test_several_events_show_the_whole_percentage(self):
+        """Each progress event of the upload, not the answer's, gives the note its share sent, rounded down so that
+        100% means all of it; the note is only rewritten when the words change (showNote)."""
+        send = js_function("send")
+        self.assertIn("xhr.upload.addEventListener('progress', ", send)
+        note = js_function("uploadNote")
+        self.assertIn("Math.floor(100 * ", note)
+        self.assertNotIn("Math.round", note)
+        self.assertIn("showNote(uploadNote(", js_function("postAnalyze"))
+
+    def test_a_total_not_computable_leaves_it_at_uploading(self):
+        self.assertRegex(SCRIPT, r"(?s)function uploadNote\(sent, total\) \{\s*if \(!\(total > 0\)\) return UPLOADING;")
+        self.assertIn("e.lengthComputable ? e.total : null", js_function("send"))
+
+    def test_a_stale_photo_leaves_the_note_alone(self):
+        post = js_function("postAnalyze")
+        self.assertRegex(post, r"if \(!isStale\(\)\) showNote\(uploadNote\(")
+
+    def test_no_photos_ahead_and_no_time_left(self):   # D1, D4: the photo holds no place while it uploads
+        note = js_function("uploadNote")
+        for word in ("ahead", "eta", "about"):
+            with self.subTest(word=word):
+                self.assertNotIn(word, note)
 
 
 if __name__ == "__main__":

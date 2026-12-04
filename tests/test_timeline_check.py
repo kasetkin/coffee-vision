@@ -142,8 +142,9 @@ class VerifyMarksItsRequests(unittest.TestCase):
 
 class VerifySendsTheFrontsVersion(unittest.TestCase):
     """verify's own lines for the timeline, run in bash with timeline_check.py stood in for: the timeline goes at the
-    schema version the front's release takes, 3 with the queue (OPS-8 D19), 2 before it. The rollback of c38f9de's
-    release to 7afc5f3 failed verify with a 400 for a version-3 timeline (plan P7)."""
+    schema version the front's release takes, which the release's own schema says (4 since OPS-30 D11, 3 with the
+    queue, OPS-8 D19, 2 before it). The rollback of c38f9de's release to 7afc5f3 failed verify with a 400 for a
+    version-3 timeline (OPS-8 plan P7)."""
 
     SCRIPT = VerifyMarksItsRequests.SCRIPT
     KV = re.search(r"^kv\(\) \{.*\}$", SCRIPT, re.M)[0]
@@ -152,6 +153,10 @@ class VerifySendsTheFrontsVersion(unittest.TestCase):
 
     def sent(self, front: str) -> str:
         """What verify gave timeline_check.py post, the front saying `front`."""
+        return re.search(r"^   ran (.*)$", self.verify(front), re.M)[1]
+
+    def verify(self, front: str) -> str:
+        """verify's lines for the timeline, the front saying `front`, ending with its count of failures."""
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "timeline_check.py").write_text(
                 "import sys\nif sys.argv[1] == 'post':\n    print('ran', *sys.argv[1:])\n    sys.exit(1)\n")
@@ -160,15 +165,33 @@ class VerifySendsTheFrontsVersion(unittest.TestCase):
             run = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True, env={
                 "PATH": "/usr/bin:/bin", "front": front, "LOCAL_PY": sys.executable, "DEPLOY_DIR": tmp,
                 "PUBLIC_URL": "https://example.invalid", "rid": RID})
-        return re.search(r"^   ran (.*)$", run.stdout, re.M)[1]
+        return run.stdout
 
-    def test_a_front_with_the_queue_takes_version_3(self):
-        self.assertEqual(self.sent("TIMELINES=1\nQUEUE=1"),
-                         f"post --url https://example.invalid --request-id {RID} --version 3")
+    def test_a_front_whose_version_cannot_be_read_fails_unsent(self):   # review: never `--version ""`
+        said = self.verify("TIMELINES=1\nQUEUE=1\nTIMELINE_VERSION=")
+        self.assertNotIn("ran ", said)
+        self.assertIn("FAIL  the front's release takes timelines, but no VERSION was read from its "
+                      "coffeecv/timeline_schema.py", said)
+        self.assertIn("fails=1", said)
 
-    def test_a_front_from_before_ops8_takes_version_2(self):
-        self.assertEqual(self.sent("TIMELINES=1\nQUEUE="),
-                         f"post --url https://example.invalid --request-id {RID} --version 2")
+    def test_each_front_takes_the_version_its_release_says(self):   # OPS-30 D11: 4 since OPS-30, 3 with OPS-8
+        for version in timeline_schema.READ_VERSIONS:
+            with self.subTest(version=version):
+                self.assertEqual(self.sent(f"TIMELINES=1\nQUEUE=1\nTIMELINE_VERSION={version}"),
+                                 f"post --url https://example.invalid --request-id {RID} --version {version}")
+
+    def test_the_front_says_the_version_its_release_takes(self):
+        """The front's state reads the release's own schema (every release with timelines has its VERSION line), so a
+        rollback to a release before OPS-30 is sent the version it takes, not the deploying tree's."""
+        line = next(ln for ln in self.SCRIPT.splitlines() if 'echo "TIMELINE_VERSION=' in ln)
+        for schema, want in (("VERSION = 3\nREAD_VERSIONS = (1, 2, 3)\n", "3"),
+                             ((REPO / "coffeecv" / "timeline_schema.py").read_text(), str(timeline_schema.VERSION))):
+            with self.subTest(want=want), tempfile.TemporaryDirectory() as cur:
+                (Path(cur) / "coffeecv").mkdir()
+                (Path(cur) / "coffeecv" / "timeline_schema.py").write_text(schema)
+                run = subprocess.run(["bash", "-c", line], capture_output=True, text=True, check=True,
+                                     env={"PATH": "/usr/bin:/bin", "cur": cur})
+                self.assertEqual(run.stdout, f"TIMELINE_VERSION={want}\n")
 
 
 if __name__ == "__main__":

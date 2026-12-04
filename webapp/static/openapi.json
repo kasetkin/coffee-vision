@@ -16,7 +16,7 @@
       "post": {
         "operationId": "analyzeCoffeePhoto",
         "summary": "Classify the country of origin of the coffee beans in one photo",
-        "description": "The answer is JSON objects, one per line (NDJSON), streamed: the preview, the photo as the model reads it, once the photo is converted (about 2-10 s, longer while other photos are being converted before it); then progress lines while the photo waits in the queue, crosses to the classifier and is classified; then the segmentation, where the beans are; then the classification (about 20 s in all with no photo ahead, plus each photo ahead's turn). Read to the end of the stream: the classification, or an error part, is always the last line. Keep the connection open while the photo waits: closing it takes the photo out of the queue. A refusal before the stream (too large, not an image, unreadable, a full queue, offline) is an HTTP status; once the preview has gone out, the classifier offline or busy, or a failure, is an error part.",
+        "description": "The answer is JSON objects, one per line (NDJSON), streamed. Its 200 comes as soon as the photo is uploaded and takes a place in the queue, before the photo is converted: a 200 does not mean the photo could be read. Then progress lines while the photo waits to be converted, is converted, waits in the queue, crosses to the classifier and is classified; the preview, the photo as the model reads it, as soon as the photo is converted (about 2-10 s, longer while other photos are being converted before it), among those lines; then the segmentation, where the beans are; then the classification (about 20 s in all with no photo ahead, plus each photo ahead's turn). Read to the end of the stream: the classification, or an error part, is always the last line. Keep the connection open while the photo waits: closing it takes the photo out of the queue. A refusal before the photo takes a place (too large, not an image, a full queue, offline) is an HTTP status; once the 200 has gone out, a photo the server cannot convert (too many pixels, unreadable), the classifier offline or busy, or a failure, is an error part.",
         "requestBody": {
           "required": true,
           "content": {
@@ -59,15 +59,15 @@
             }
           },
           "400": {
-            "description": "No photo was uploaded, or the file could not be read as an image.",
+            "description": "No photo was uploaded, or the file is in no accepted format. A photo in an accepted format that cannot be decoded is an ErrorPart with outcome refused, inside the 200.",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
           },
           "413": {
-            "description": "The photo is larger than 40 MB, or has more pixels than its limit.",
+            "description": "The photo is larger than 40 MB. A photo with more pixels than its limit is an ErrorPart with outcome refused, inside the 200.",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
           },
           "503": {
-            "description": "Not analyzed now, for one of two reasons told apart by the body. Busy: the queue is full, with {\"error\": \"the classifier is busy with another photo\"} or a body that is not JSON; wait Retry-After seconds and send again, or, when it is absent (the server refused the upload before its queue could), ask GET /queue and wait its retry_s. Offline: {\"error\": \"the classifier is offline\"}, the classifier is down or being updated; try again in a few minutes, not in a loop. Once the preview has gone out, either comes as an ErrorPart with outcome busy or offline instead.",
+            "description": "Not analyzed now, for one of two reasons told apart by the body. Busy: the queue is full, with {\"error\": \"the classifier is busy with another photo\"} or a body that is not JSON; wait Retry-After seconds and send again, or, when it is absent (the server refused the upload before its queue could), ask GET /queue and wait its retry_s. Offline: {\"error\": \"the classifier is offline\"}, the classifier is down or being updated; try again in a few minutes, not in a loop. Once the 200 has gone out, either comes as an ErrorPart with outcome busy or offline instead.",
             "headers": {
               "Retry-After": {
                 "description": "On a full queue's busy 503: the seconds until a place should be free, about the time left on the photo being answered plus one photo's turn.",
@@ -115,7 +115,7 @@
     "schemas": {
       "PreviewPart": {
         "type": "object",
-        "description": "The photo as the model reads it, sent before the photo is analyzed. Display only; an agent can skip it.",
+        "description": "The photo as the model reads it, sent as soon as the photo is converted, among the progress lines and before the photo is analyzed. Display only; an agent can skip it.",
         "required": ["part", "jpeg"],
         "properties": {
           "part": {"const": "preview"},
@@ -124,16 +124,16 @@
       },
       "ProgressPart": {
         "type": "object",
-        "description": "Where the photo is, between the preview and the segmentation: sent on every change, and at least every 5 s, so a quiet connection means a problem. A photo with nothing ahead gets them from crossing. Display only; an agent can skip it.",
+        "description": "Where the photo is, from the 200 until the segmentation, before the preview as well as after it: sent on every change, and at least every 5 s, so a quiet connection means a problem. Display only; an agent can skip it.",
         "required": ["part", "stage", "eta_s"],
         "properties": {
           "part": {"const": "progress"},
           "stage": {
-            "enum": ["queued", "crossing", "classifying"],
-            "description": "queued: waiting in the queue for its turn. crossing: being sent to the classifier. classifying: being segmented and classified."
+            "enum": ["waiting_to_canonicalize", "canonicalizing", "queued", "crossing", "classifying"],
+            "description": "In this order, each skipped when there is nothing to wait for. waiting_to_canonicalize: in the queue, waiting while photos before it are converted, one at a time. canonicalizing: being converted. queued: waiting in the queue for its turn. crossing: being sent to the classifier. classifying: being segmented and classified."
           },
-          "ahead": {"type": "integer", "minimum": 1, "description": "The photos to be answered before this one, the one being answered now included. Present only while queued."},
-          "eta_s": {"type": "integer", "minimum": 1, "description": "The estimated seconds until the classification, from this line."}
+          "ahead": {"type": "integer", "minimum": 0, "description": "The photos to be answered before this one, the one being answered now included. Present only while waiting_to_canonicalize or queued; at least 1 while queued."},
+          "eta_s": {"type": "integer", "minimum": 1, "description": "The estimated seconds until the classification, from this line: the conversions before this photo's and its own, then the turns of the photos ahead and its own, each counted at its converted photo's size."}
         }
       },
       "SegmentationPart": {
@@ -188,8 +188,8 @@
           "part": {"const": "error"},
           "message": {"type": "string", "description": "A short reason."},
           "outcome": {
-            "enum": ["busy", "offline", "failed"],
-            "description": "Present when the classifier did not answer after the preview went out: busy (send the photo again, asking GET /queue first), offline (the classifier is down, or the server is being updated while the photo waited; try again in a few minutes) or failed. Absent: the classification itself failed."
+            "enum": ["busy", "offline", "failed", "refused"],
+            "description": "Present when the server did not answer after the 200 went out: refused (the photo could not be converted: more pixels than its limit, or not decodable; the message says which, do not send it again), busy (send the photo again, asking GET /queue first), offline (the classifier is down, or the server is being updated while the photo waited; try again in a few minutes) or failed. Absent: the classification itself failed."
           }
         }
       },
@@ -200,7 +200,7 @@
         "properties": {
           "free": {"type": "integer", "minimum": 0, "description": "Places free in the queue now; 0 means a photo sent now gets the busy 503."},
           "ahead": {"type": "integer", "minimum": 0, "description": "The photos that would be answered before a photo sent now, the one being answered included."},
-          "eta_s": {"type": "integer", "minimum": 1, "description": "The estimated seconds until a photo sent now gets its classification, once it has a place."},
+          "eta_s": {"type": "integer", "minimum": 1, "description": "The estimated seconds until a photo sent now gets its classification, once it has a place: its conversion after the photos waiting to be converted, then its turn after the photos ahead."},
           "retry_s": {"type": "integer", "description": "When to ask again, in seconds, between 3 and 30 s: the lower bound while a place is free, else about when a place should free. The same number is a full queue's Retry-After."}
         }
       },

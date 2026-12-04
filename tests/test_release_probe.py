@@ -328,7 +328,7 @@ class TestCompareD7(unittest.TestCase):
 
 class TestCheckPreview(unittest.TestCase):
     """check-preview (ML-37 D15, D24): --verify's check of the front's preview line in an answer through the domain:
-    the first line, a JPEG at most 1024 px on its long side, the size of the segmentation's mask, which the host scaled
+    the first line after the front's progress lines (OPS-30 D8; the first line before it), a JPEG at most 1024 px on its long side, the size of the segmentation's mask, which the host scaled
     from the same photo by the same rule."""
 
     def run_check(self, parts: list) -> tuple[bool, str]:
@@ -361,7 +361,17 @@ class TestCheckPreview(unittest.TestCase):
             with self.subTest(first=parts[0]["part"]):
                 passed, out = self.run_check(parts)
                 self.assertFalse(passed, out)
-                self.assertIn("FAIL: the answer's first line is not the preview", out)
+                self.assertIn("FAIL: the answer's first line after its progress lines is not the preview", out)
+
+    def test_the_preview_after_the_progress_lines_before_it(self):   # OPS-30 D8: the answer opens at admission
+        lines = [{"part": "progress", "stage": "canonicalizing", "eta_s": 9},
+                 {"part": "progress", "stage": "queued", "ahead": 1, "eta_s": 7}]
+        passed, out = self.run_check([*lines, self.preview(), _segmentation(_ellipse()), CLASSIFICATION])
+        self.assertTrue(passed, out)
+        self.assertRegex(out, r"^preview: 300 x 400 JPEG, \d+ bytes, the mask's size\n$")
+        passed, out = self.run_check([*lines, _segmentation(_ellipse()), self.preview(), CLASSIFICATION])
+        self.assertFalse(passed, out)
+        self.assertIn("FAIL: the answer's first line after its progress lines is not the preview", out)
 
     def test_a_preview_of_another_size_or_kind_fails(self):
         for preview, failure in ((self.preview((301, 402)), "FAIL: the preview is 301 x 402, the mask 300 x 400"),

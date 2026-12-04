@@ -533,6 +533,67 @@ class TheTimelineSinceTheQueue(unittest.TestCase):
         self.assertEqual(report.failures["front"], {"left_queue (queued)": 1})
 
 
+def timeline_v4(request_id: str | None, **fields) -> dict:
+    """The page's timeline at version 4 (OPS-30 D7, D11): from admission two photos ahead at the canonicalizer, then its
+    canonicalization, one photo ahead in the queue, then its turn."""
+    return timeline_v3(request_id, **{"v": 4, "progress": [
+        {"stage": "waiting_to_canonicalize", "ahead": 2, "eta_s": 45, "at_ms": 1500},
+        {"stage": "canonicalizing", "eta_s": 38, "at_ms": 9800},
+        {"stage": "queued", "ahead": 1, "eta_s": 30, "at_ms": 14200},
+        {"stage": "crossing", "eta_s": 11, "at_ms": 22400},
+        {"stage": "classifying", "eta_s": 4, "at_ms": 31400}], **fields})
+
+
+class TheTimelineFromAdmission(unittest.TestCase):
+    """OPS-30 D11: the page's timeline at version 4, its progress lines from admission, read beside versions 1 to 3."""
+
+    report = TheLinesSinceML37.report
+    steps = staticmethod(TheLinesSinceML37.steps)
+
+    def test_read_beside_versions_1_to_3(self):
+        v1, v2, v3, v4 = rid(), rid(), rid(), rid()
+        report = tl.build(logs(front_access=[access(r, "POST /analyze HTTP/1.1") for r in (v1, v2, v3, v4)],
+                               service=[service(v1), timeline_line(timeline(v1)), service_v2(v2),
+                                        timeline_line(timeline_v2(v2)), service_v2(v3), timeline_line(timeline_v3(v3)),
+                                        service_v2(v4), timeline_line(timeline_v4(v4))],
+                               app=[app(v1), app_v2(v2), app_v2(v3), app_v2(v4)]), DOMAIN)
+        self.assertEqual(sorted(p.timeline["v"] for p in report.photos), [1, 2, 3, 4])
+        self.assertEqual(report.flagged["malformed"], 0)
+
+    def test_its_progress_lines_in_the_photos_view(self):
+        r = rid()
+        [view] = tl.as_json(self.report(service_v2(r), app_v2(r), timeline_v4(r)))["photos"]
+        self.assertEqual(view["progress"], "waiting_to_canonicalize, 2 ahead, about 45 s, at 1.5 s; canonicalizing, "
+                                           "about 38 s, at 9.8 s; queued, 1 ahead, about 30 s, at 14.2 s; crossing, "
+                                           "about 11 s, at 22.4 s; classifying, about 4 s, at 31.4 s")
+
+    def test_a_wait_for_the_canonicalizer_with_none_ahead(self):   # its holder gone from the queue
+        r = rid()
+        [view] = tl.as_json(self.report(service_v2(r), app_v2(r), timeline_v4(r, progress=[
+            {"stage": "waiting_to_canonicalize", "ahead": 0, "eta_s": 12, "at_ms": 900}])))["photos"]
+        self.assertEqual(view["progress"], "waiting_to_canonicalize, 0 ahead, about 12 s, at 0.9 s")
+
+    def test_r5s_error_by_the_first_lines_stage(self):   # OPS-8 D36: the first line is now admission's
+        waiting, canonicalizing = rid(), rid()
+        report = tl.build(logs(
+            front_access=[access(r, "POST /analyze HTTP/1.1") for r in (waiting, canonicalizing)],
+            service=[service_v2(waiting), timeline_line(timeline_v4(waiting, to_answer_ms=50000)),
+                     service_v2(canonicalizing), timeline_line(timeline_v4(canonicalizing, to_answer_ms=14000, progress=[
+                         {"stage": "canonicalizing", "eta_s": 15, "at_ms": 400}]))],
+            app=[app_v2(waiting), app_v2(canonicalizing)]), DOMAIN)
+        self.assertIn("first line waiting_to_canonicalize 3500/3500 (1), canonicalizing -1400/-1400 (1)",
+                      tl.summary(report))
+
+    def test_the_answer_after_the_hosts_first_line_counts_from_the_segmentation(self):
+        """Step 16: since version 2 the host's first line on the page is the segmentation, the preview being the
+        front's, at versions 3 and 4 too: the answer at 38 s, the segmentation at 35.5 s, the preview at 2.1 s."""
+        for version in (3, 4):
+            with self.subTest(v=version):
+                r = rid()
+                page = (timeline_v3 if version == 3 else timeline_v4)(r, to_answer_ms=38000)
+                self.assertEqual(self.steps(self.report(service_v2(r), app_v2(r), page))["16"], 2500)
+
+
 class ThePageFiltersInTheBrowser(unittest.TestCase):
     """P11 (D25): the page gets everything since the release, each count with its day, and recounts in the browser."""
 
