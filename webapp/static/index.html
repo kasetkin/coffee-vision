@@ -445,18 +445,18 @@ const LINE_FULL = 'The line is full: your photo will be sent as soon as a place 
 // page); the canonicalizer's wait shows no count, its line's ahead counting the whole line (D10).
 const inLine = n => `waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours`;
 const STAGES = [
-  ['uploading', () => 'uploading'],
-  ['waiting_to_canonicalize', () => 'waiting to be prepared'],
-  ['canonicalizing', () => 'preparing photo'],
-  ['queued', inLine],
-  ['crossing', () => 'sending to the classifier'],
-  ['classifying', () => 'classifying'],
+  {name: 'uploading', words: () => 'uploading'},
+  {name: 'waiting_to_canonicalize', words: () => 'waiting to be prepared'},
+  {name: 'canonicalizing', words: () => 'preparing photo'},
+  {name: 'queued', words: inLine},
+  {name: 'crossing', words: () => 'sending to the classifier'},
+  {name: 'classifying', words: () => 'classifying'},
 ];
 // The note's words for `stage` with `ahead` photos ahead, null for a stage the page does not know.
 function stageNote(stage, ahead) {
-  const i = STAGES.findIndex(([name]) => name === stage);
+  const i = STAGES.findIndex(s => s.name === stage);
   if (i < 0) return null;
-  return `Stage ${i + 1} of ${STAGES.length}: ${STAGES[i][1](ahead)}`;
+  return `Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].words(ahead)}`;
 }
 const ANY_MOMENT = 'any moment now';
 // The time after a note, `left` seconds counted down: a stage's is the result's (OPS-31 D1, D3); the full line's, the
@@ -947,21 +947,22 @@ function uploadNote(sent, total) {
   return `${UPLOADING} · ${Math.floor(100 * Math.min(sent, total) / total)}%`;
 }
 
-// The note under the circle: `text`, and when etaS is given an estimate counted down each second from now (OPS-8 D14,
-// D27) in timeWords' words (RESULT_ETA or ABOUT), in its own span outside the aria-live text so that it is not read
-// each second. Each call replaces the last; an empty text hides the note.
+// The note under the circle: `text`, and when `time` ({etaS, words}) is given an estimate of etaS seconds counted down
+// each second from now (OPS-8 D14, D27) in its words (RESULT_ETA or ABOUT), in its own span outside the aria-live text
+// so that it is not read each second. The time and its words are one argument, so neither comes without the other.
+// Each call replaces the last; an empty text hides the note.
 let countdown = null;
-function showNote(text, etaS = null, timeWords = null) {
+function showNote(text, time = null) {
   clearInterval(countdown);
   countdown = null;
   if (progressText.textContent !== text) progressText.textContent = text;   // the same words are not read again
   progressEta.textContent = '';
   progressNote.style.display = text ? 'block' : 'none';
-  if (!text || etaS === null) return;
-  const until = performance.now() + etaS * 1000;
+  if (!text || time === null) return;
+  const until = performance.now() + time.etaS * 1000;
   const tick = () => {
     const left = Math.ceil((until - performance.now()) / 1000);
-    progressEta.textContent = timeWords(left);
+    progressEta.textContent = time.words(left);
   };
   tick();
   countdown = setInterval(tick, 1000);
@@ -977,7 +978,7 @@ function showAnswered() {
 function showProgress(part) {
   const words = stageNote(part.stage, part.ahead);
   if (!words || !Number.isFinite(part.eta_s)) return;
-  showNote(words, Math.max(0, part.eta_s), RESULT_ETA);
+  showNote(words, {etaS: Math.max(0, part.eta_s), words: RESULT_ETA});
 }
 
 // Cancel (OPS-8 D16, D26): the photo's wait, its download, its upload and its answer all end. Aborting the upload
@@ -1162,7 +1163,7 @@ async function waitForPlace(isStale, firstS) {
   for (;;) {
     if (waitS !== null) {
       const ms = waitS * 1000 * (1 - QUEUE_JITTER + 2 * QUEUE_JITTER * Math.random());
-      showNote(LINE_FULL, ms / 1000, ABOUT);
+      showNote(LINE_FULL, {etaS: ms / 1000, words: ABOUT});
       await new Promise(resolve => setTimeout(resolve, ms));
       if (isStale()) return;
     }

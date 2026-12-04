@@ -3,11 +3,11 @@
     python -m unittest tests.test_page_queue
 
 webapp/static/index.html asks GET /queue before each upload and holds the photo in the browser while no place is
-free, shows each progress line numbered by stage (OPS-31 D1, D2) with the result's countdown between them, and offers Cancel before and after the
-upload. Its words come from elsewhere, so these tests hold them, as text, to where they come from: the check
-service's stage words and busy answer; its waits are the server's answers' (D17), with no copy of serving.toml's
-retry bounds. What runs is checked in a browser (the
-plan's P4 checks); the timeline it sends is held to the schema by tests/test_timeline_schema.py.
+free, shows each progress line numbered by stage (OPS-31 D1, D2) with the result's countdown between them, and
+offers Cancel before and after the upload. Its words come from elsewhere, so these tests hold them, as text, to where
+they come from: the check service's stage words and busy answer; its waits are the server's answers' (D17), with no
+copy of serving.toml's retry bounds. What runs is checked in a browser (the plan's P4 checks); the timeline it sends
+is held to the schema by tests/test_timeline_schema.py.
 """
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ class ThePageNumbersTheStages(unittest.TestCase):   # OPS-31 P2, D1-D5, D9-D11
     def stages(self) -> list[tuple[str, str]]:
         found = re.search(r"const STAGES = \[(.*?)\n\];", SCRIPT, re.S)
         self.assertIsNotNone(found, "the page has no STAGES")
-        return re.findall(r"^\s*\['([a-z_]+)', (.*?)\],?$", found[1], re.M)
+        return re.findall(r"^\s*\{name: '([a-z_]+)', words: (.*?)\},?$", found[1], re.M)
 
     def test_the_upload_then_the_check_services_stages_in_order(self):
         self.assertEqual([stage for stage, _ in self.stages()],
@@ -112,8 +112,8 @@ class ThePageNumbersTheStages(unittest.TestCase):   # OPS-31 P2, D1-D5, D9-D11
 
     def test_numbered_from_the_list_m_its_length(self):   # D2: M computed, not written in the words
         note = js_function("stageNote")
-        self.assertIn("STAGES.findIndex(([name]) => name === stage)", note)
-        self.assertIn("`Stage ${i + 1} of ${STAGES.length}: ${", note)
+        self.assertIn("STAGES.findIndex(s => s.name === stage)", note)
+        self.assertIn("`Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].words(ahead)}`", note)
         self.assertNotRegex(re.sub(r"^\s*//.*$", "", SCRIPT, flags=re.M), r"Stage \d|of \d+:")   # code, not comments
 
     def test_each_stage_in_d2s_words(self):   # D2, D10, D11; the plan's table
@@ -129,24 +129,33 @@ class ThePageNumbersTheStages(unittest.TestCase):   # OPS-31 P2, D1-D5, D9-D11
 
     def test_the_time_is_the_results(self):   # D1, D3: "· Result ETA: 19 s", at 0 "· Result ETA: any moment now"
         self.assertIn("const RESULT_ETA = left => ` · Result ETA: ${left > 0 ? `${left} s` : ANY_MOMENT}`;", SCRIPT)
-        self.assertIn("showNote(words, Math.max(0, part.eta_s), RESULT_ETA);", js_function("showProgress"))
+        self.assertIn("showNote(words, {etaS: Math.max(0, part.eta_s), words: RESULT_ETA});",
+                      js_function("showProgress"))
 
     def test_the_full_lines_note_as_it_was(self):   # D4: not a stage; its time the wait before asking again
         self.assertIn("const ABOUT = left => left > 0 ? ` · about ${left} s` : ` · ${ANY_MOMENT}`;", SCRIPT)
-        self.assertIn("showNote(LINE_FULL, ms / 1000, ABOUT);", js_function("waitForPlace"))
+        self.assertIn("showNote(LINE_FULL, {etaS: ms / 1000, words: ABOUT});", js_function("waitForPlace"))
+
+    def test_a_time_comes_with_its_words(self):   # one argument, so no estimate can be passed without its words
+        note = js_function("showNote")
+        self.assertEqual(note.splitlines()[0], "function showNote(text, time = null) {")
+        self.assertIn("time.words(left)", note)
+        for call in re.findall(r"showNote\((.*)\);", SCRIPT):
+            with self.subTest(call=call):
+                self.assertRegex(call, r"^(?:[^,()]|\([^()]*\))*(?:, \{etaS: [^{}]+, words: [A-Z_]+\})?$")
 
     def test_the_time_is_not_read_aloud(self):   # only the stage's words are in the aria-live text
         self.assertIn('<div id="progress-note" aria-live="polite"><span id="progress-text"></span>'
                       '<span id="progress-eta" aria-live="off"></span></div>', INDEX)
         note = js_function("showNote")
-        self.assertIn("progressEta.textContent = timeWords(left);", note)
+        self.assertIn("progressEta.textContent = time.words(left);", note)
         self.assertEqual(note.count("progressText.textContent = "), 1)
         self.assertIn("progressText.textContent = text;", note)
 
     def test_the_two_waits_apart(self):   # D9, superseding OPS-30 D7 on the page; D10: no count in stage 2
         words = dict(self.stages())
         self.assertNotEqual(words[photo_queue.WAITING_TO_CANONICALIZE], words[photo_queue.QUEUED])
-        self.assertNotIn("n", words[photo_queue.WAITING_TO_CANONICALIZE].split("=>")[0])
+        self.assertEqual(words[photo_queue.WAITING_TO_CANONICALIZE], "() => 'waiting to be prepared'")   # no count
 
 
 class ThePageCancels(unittest.TestCase):   # D26, D35
