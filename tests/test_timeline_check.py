@@ -69,10 +69,26 @@ class TimelineCheck(unittest.TestCase):
         self.assertFalse(timeline_check.found(["not json", "[]", json.dumps({"kind": "timeline"})], written, RID))
 
     def test_a_refused_timeline_fails(self):
-        with mock.patch.object(timeline_check, "timeline", lambda rid: {"v": 1}):
+        with mock.patch.object(timeline_check, "timeline", lambda rid, version: {"v": 1}):
             written, said = self.run_post()
         self.assertIsNone(written)
         self.assertEqual(said, ["FAIL  public POST /timeline: got '400', want '204'"])
+
+    def test_a_front_from_before_ops8_takes_version_2(self):   # the rollback to 7afc5f3 failed on this (plan P7)
+        version_2_only = lambda body, examples: timeline_schema.check(json.loads(body), examples, (2,))  # noqa: E731
+        with mock.patch.object(timeline_schema, "parse", version_2_only):
+            self.assertEqual(self.run_post()[1], ["FAIL  public POST /timeline: got '400', want '204'"])
+            said = []
+            written = timeline_check.post(self.url, RID, said.append, version=2)
+        self.assertEqual(said, ["ok    public POST /timeline: 204"])
+        self.assertTrue(timeline_check.found(self.log(), written, RID))
+
+    def test_each_version_the_schema_reads_is_one_it_accepts(self):
+        self.assertEqual(timeline_check.VERSIONS, timeline_schema.READ_VERSIONS)
+        for version in timeline_schema.READ_VERSIONS:
+            with self.subTest(version=version):
+                sent = timeline_schema.check(timeline_check.timeline(RID, version), set(), (version,))
+                self.assertEqual(sent["v"], version)
 
     def test_a_front_without_timelines_or_unreachable_fails(self):
         with mock.patch.object(timeline_schema, "parse", side_effect=timeline_schema.Invalid("x")):
@@ -122,6 +138,37 @@ class VerifyMarksItsRequests(unittest.TestCase):
         self.assertIn('timeline_check.py" found', self.VERIFY)
         self.assertIn("$FRONT_LOG_DIR/requests.jsonl", self.VERIFY)
         self.assertIn("FRONT_LOG_DIR=${FRONT_LOG_DIR:-" + check_service.DEFAULT_LOG_DIR + "}", self.SCRIPT)
+
+
+class VerifySendsTheFrontsVersion(unittest.TestCase):
+    """verify's own lines for the timeline, run in bash with timeline_check.py stood in for: the timeline goes at the
+    schema version the front's release takes, 3 with the queue (OPS-8 D19), 2 before it. The rollback of c38f9de's
+    release to 7afc5f3 failed verify with a 400 for a version-3 timeline (plan P7)."""
+
+    SCRIPT = VerifyMarksItsRequests.SCRIPT
+    KV = re.search(r"^kv\(\) \{.*\}$", SCRIPT, re.M)[0]
+    TIMELINE = SCRIPT[SCRIPT.index("      # Its timeline (ticket OPS-3 D14)"):
+                      SCRIPT.index("      # The queue (ticket OPS-8 D28)")]
+
+    def sent(self, front: str) -> str:
+        """What verify gave timeline_check.py post, the front saying `front`."""
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "timeline_check.py").write_text(
+                "import sys\nif sys.argv[1] == 'post':\n    print('ran', *sys.argv[1:])\n    sys.exit(1)\n")
+            script = "\n".join(["note() { printf '   %s\\n' \"$*\"; }", self.KV, "verify() {", "  local fails=0",
+                                self.TIMELINE, '  echo "fails=$fails"', "}", "verify"])
+            run = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True, env={
+                "PATH": "/usr/bin:/bin", "front": front, "LOCAL_PY": sys.executable, "DEPLOY_DIR": tmp,
+                "PUBLIC_URL": "https://example.invalid", "rid": RID})
+        return re.search(r"^   ran (.*)$", run.stdout, re.M)[1]
+
+    def test_a_front_with_the_queue_takes_version_3(self):
+        self.assertEqual(self.sent("TIMELINES=1\nQUEUE=1"),
+                         f"post --url https://example.invalid --request-id {RID} --version 3")
+
+    def test_a_front_from_before_ops8_takes_version_2(self):
+        self.assertEqual(self.sent("TIMELINES=1\nQUEUE="),
+                         f"post --url https://example.invalid --request-id {RID} --version 2")
 
 
 if __name__ == "__main__":

@@ -1037,10 +1037,13 @@ verify() {   # returns non-zero on a failed check
       fi
       note "      public /analyze: its lines arrived at ${times:-?} s from the upload's start, the preview's first (reported, not checked: D11)"
       # Its timeline (ticket OPS-3 D14): sent through the domain as the page sends one, then found in the check
-      # service's log on the front, read as the deploy user. A release from before OPS-3 takes none.
+      # service's log on the front, read as the deploy user. A release from before OPS-3 takes none. It goes at the
+      # schema version the front's release takes: 3 with the queue (OPS-8 D19), 2 from a front before it.
       if [[ "$(kv TIMELINES "$front")" == 1 ]]; then
-        local posted posted_rc=0 tid
-        posted=$("$LOCAL_PY" "$DEPLOY_DIR/timeline_check.py" post --url "$PUBLIC_URL" --request-id "$rid") || posted_rc=$?
+        local posted posted_rc=0 tid timeline_v=2
+        [[ "$(kv QUEUE "$front")" == 1 ]] && timeline_v=3
+        posted=$("$LOCAL_PY" "$DEPLOY_DIR/timeline_check.py" post --url "$PUBLIC_URL" --request-id "$rid" \
+                   --version "$timeline_v") || posted_rc=$?
         while IFS= read -r line; do [[ -n "$line" && "$line" != TIMELINE_ID=* ]] && note "$line"; done <<<"$posted"
         tid=$(kv TIMELINE_ID "$posted")
         if (( posted_rc == 0 )) && [[ -n "$tid" ]]; then

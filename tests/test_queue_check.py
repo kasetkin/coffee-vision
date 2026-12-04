@@ -299,6 +299,12 @@ class VerifyReadsTheProgressLines(unittest.TestCase):
                 fails, said = self.verify("1", PREVIEW, line, progress("classifying"), SEGMENTATION, CLASSIFIED)
                 self.assertGreaterEqual(fails, 1, said)
 
+    def test_the_stages_are_the_schemas(self):
+        import release_probe
+
+        from coffeecv import timeline_schema
+        self.assertEqual(release_probe.STAGES, timeline_schema.STAGES)
+
     def test_stages_out_of_order_fail(self):
         fails, said = self.verify("1", PREVIEW, progress("classifying"), progress("crossing"), SEGMENTATION,
                                   CLASSIFIED)
