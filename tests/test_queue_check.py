@@ -227,5 +227,83 @@ class VerifyOnEachRelease(unittest.TestCase):
         self.assertIn("ok        its Access-Control-Expose-Headers: X-Request-Id", said)
 
 
+class VerifyReadsTheProgressLines(unittest.TestCase):
+    """verify's own lines for /analyze's parts through the domain, run in bash with the real release_probe.py: since
+    OPS-8 (D9) the front sends progress lines between its preview and the host's lines, to a photo with nothing ahead
+    too (crossing, then classifying), each with its stage and eta_s and, while queued only, ahead; a front from before
+    OPS-8 sends none. The release of c38f9de failed on these (plan P7)."""
+
+    SCRIPT = VerifyChecksTheQueue.SCRIPT
+    PARTS = SCRIPT[SCRIPT.index("      # The lines the staged app gave"):SCRIPT.index("      local top1")]
+    HOSTS = json.dumps({"analyze": {"parts": [SEGMENTATION, CLASSIFIED]}})
+
+    def verify(self, queue: str, *parts: dict) -> tuple[int, str]:
+        """verify's failures and lines, the front saying QUEUE=`queue` and answering `parts`."""
+        with tempfile.TemporaryDirectory() as tmp:
+            body = Path(tmp) / "body"
+            body.write_text(answer(*parts))
+            script = "\n".join([
+                "note() { printf '   %s\\n' \"$*\"; }", VerifyOnEachRelease.KV,
+                "verify() {", "  local fails=0 want", "  " + VerifyOnEachRelease.CHECK, self.PARTS,
+                '  echo "fails=$fails"', "}", "verify"])
+            run = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True, env={
+                "PATH": "/usr/bin:/bin", "front": f"CURRENT=r\nQUEUE={queue}", "body": str(body),
+                "public_expected": self.HOSTS, "LOCAL_PY": sys.executable, "DEPLOY_DIR": str(REPO / "webapp/deploy")})
+        return int(re.search(r"^fails=(\d+)$", run.stdout, re.M)[1]), run.stdout
+
+    def test_a_photo_with_nothing_ahead_told_crossing_then_classifying(self):   # the live log's answer
+        fails, said = self.verify("1", PREVIEW, progress("crossing"), progress("classifying"), SEGMENTATION, CLASSIFIED)
+        self.assertEqual(fails, 0, said)
+        self.assertNotIn("FAIL", said)
+
+    def test_a_photo_that_waited(self):
+        fails, said = self.verify("1", PREVIEW, progress("queued", 2), progress("queued", 1), progress("crossing"),
+                                  progress("crossing"), progress("classifying"), SEGMENTATION, CLASSIFIED)
+        self.assertEqual(fails, 0, said)
+
+    def test_a_front_from_before_ops8_sends_none(self):
+        fails, said = self.verify("", PREVIEW, SEGMENTATION, CLASSIFIED)
+        self.assertEqual(fails, 0, said)
+        self.assertIn("ok    public /analyze parts: preview, segmentation, classification", said)
+
+    def test_progress_from_a_front_from_before_ops8_fails(self):
+        fails, said = self.verify("", PREVIEW, progress("crossing"), SEGMENTATION, CLASSIFIED)
+        self.assertGreaterEqual(fails, 1, said)
+
+    def test_the_hosts_lines_still_required_in_order_after_the_preview(self):
+        for parts in ((PREVIEW, progress("crossing"), CLASSIFIED, SEGMENTATION),
+                      (PREVIEW, progress("crossing"), SEGMENTATION),
+                      (progress("crossing"), PREVIEW, SEGMENTATION, CLASSIFIED),
+                      (PREVIEW, SEGMENTATION, progress("classifying"), CLASSIFIED)):
+            with self.subTest(parts=[p.get("stage", p["part"]) for p in parts]):
+                fails, said = self.verify("1", *parts)
+                self.assertGreaterEqual(fails, 1, said)
+                self.assertIn("FAIL  public /analyze parts", said)
+
+    def test_a_front_with_the_queue_that_sends_no_progress_fails(self):   # D9: from crossing, to every photo
+        fails, said = self.verify("1", PREVIEW, SEGMENTATION, CLASSIFIED)
+        self.assertGreaterEqual(fails, 1, said)
+
+    def test_a_malformed_progress_line_fails(self):
+        bad = {"no eta_s": {"part": "progress", "stage": "crossing"},
+               "eta_s 0": {**progress("crossing"), "eta_s": 0},
+               "eta_s not whole": {**progress("crossing"), "eta_s": 2.5},
+               "eta_s true": {**progress("crossing"), "eta_s": True},
+               "an unknown stage": {**progress("crossing"), "stage": "waiting"},
+               "ahead while crossing": progress("crossing", 1),
+               "queued without ahead": progress("queued"),
+               "ahead 0": progress("queued", 0),
+               "an unknown key": {**progress("crossing"), "note": "x"}}
+        for why, line in bad.items():
+            with self.subTest(why):
+                fails, said = self.verify("1", PREVIEW, line, progress("classifying"), SEGMENTATION, CLASSIFIED)
+                self.assertGreaterEqual(fails, 1, said)
+
+    def test_stages_out_of_order_fail(self):
+        fails, said = self.verify("1", PREVIEW, progress("classifying"), progress("crossing"), SEGMENTATION,
+                                  CLASSIFIED)
+        self.assertGreaterEqual(fails, 1, said)
+
+
 if __name__ == "__main__":
     unittest.main()

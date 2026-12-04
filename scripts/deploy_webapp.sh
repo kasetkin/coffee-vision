@@ -1013,12 +1013,18 @@ verify() {   # returns non-zero on a failed check
       if [[ "$(kv QUEUE "$front")" == 1 ]]; then want="X-Request-Id, Retry-After"; else want=X-Request-Id; fi
       check "    its Access-Control-Expose-Headers" "$expose" "$want"
       # The lines the staged app gave the same photo, after the front's own preview line (ML-37 D15, D24): a release
-      # from before ML-37 has a host whose first line is the preview itself, and a front that adds none.
-      local host_lines fronts_preview=0
+      # from before ML-37 has a host whose first line is the preview itself, and a front that adds none. Since OPS-8
+      # (D9) a front with the queue sends progress lines between its preview and the host's, to a photo with nothing
+      # ahead too (crossing, then classifying), each held to its stage, eta_s and, while queued only, ahead (D14).
+      local host_lines fronts_preview=0 parts parts_rc=0
       host_lines=$(jq -r '.analyze.parts | map(.part) | join(", ")' <<<"$public_expected" 2>/dev/null)
+      host_lines=${host_lines:-segmentation, classification}
       [[ "$host_lines" == segmentation* ]] && fronts_preview=1
-      if (( fronts_preview )); then want="preview, $host_lines"; else want=$host_lines; fi
-      check "public /analyze parts" "$(jq -rs 'map(.part) | join(", ")' < "$body" 2>/dev/null)" "${want:-preview, segmentation, classification}"
+      parts=$("$LOCAL_PY" "$DEPLOY_DIR/release_probe.py" check-parts "$body" --host "$host_lines" \
+              $( (( fronts_preview )) && echo --preview) $([[ "$(kv QUEUE "$front")" == 1 ]] && echo --progress)) \
+        || parts_rc=$?
+      while IFS= read -r line; do [[ -n "$line" ]] && note "$line"; done <<<"$parts"
+      (( parts_rc == 0 )) || fails=$((fails + 1))
       local top1
       top1=$(jq -r '.analyze.parts | map(select(.part == "classification"))[0].ranked[0].id // "-"' <<<"$public_expected" 2>/dev/null)
       check "public /analyze top-1" "$(jq -rs 'map(select(.part == "classification"))[0].ranked[0].id // "-"' < "$body" 2>/dev/null)" "${top1:-?}"
