@@ -82,7 +82,7 @@ class AgentFilesMatchApp(unittest.TestCase):
         front_src = Path(check_service.__file__).read_text()
         self.assertEqual(parts, set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)))
         self.assertEqual(set(re.findall(r'"part": "([a-z]+)"', front_src)), {"preview", "progress", "error"})
-        outcomes = set(check_service.MESSAGES)   # the error line's words (review S5: one place)
+        outcomes = set(check_service.ERROR_LINE_OUTCOMES)   # the error line's words (review S5: one place; OPS-30 D6)
         self.assertEqual(set(schemas["ErrorPart"]["properties"]["outcome"]["enum"]), outcomes)
         for outcome in outcomes:
             self.assertIn(f'"{outcome}"', LLMS, f"llms.txt does not describe the error line's outcome {outcome}")
@@ -136,7 +136,8 @@ class AgentFilesStateTheQueue(unittest.TestCase):
 
     def test_the_progress_part_is_the_queues(self):
         part = OPENAPI["components"]["schemas"]["ProgressPart"]
-        stages = {photo_queue.QUEUED, photo_queue.CROSSING, photo_queue.CLASSIFYING}
+        stages = {photo_queue.WAITING_TO_CANONICALIZE, photo_queue.CANONICALIZING, photo_queue.QUEUED,   # OPS-30 D7
+                  photo_queue.CROSSING, photo_queue.CLASSIFYING}
         self.assertEqual(set(part["properties"]["stage"]["enum"]), stages)
         self.assertEqual(set(part["required"]), {"part", "stage", "eta_s"})
         self.assertEqual(set(part["properties"]), {"part", "stage", "ahead", "eta_s"})

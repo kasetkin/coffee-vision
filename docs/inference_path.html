@@ -289,7 +289,7 @@
     <span>segmenter: EfficientViT-SAM XL0 + xl0_v8 decoder</span>
     <span>classifier: DINOv3 ViT-B/16, frozen, + linear head</span>
     <span>runtime: LiteRT on the host's GPU, no torch</span>
-    <span>as of 2026-11-28 (ML-16: xl0_v7r_s123; ML-19: canonical photos; ML-21: the decode threaded; OPS-22: the front's own canonical photo; ML-29: colour declarations, HDR tone-mapped, JPEG XL extra channels, gain maps, its model trained on them; ML-31: JPEG XL LinearRaw DNGs; 2026-11-26, ML-37 P1&ndash;P4: the preview made at the front, the host's segmentation line, OPS-25's trial ended; the models' two resizes give float; ML-37 P8: its model, the head refitted on the linear store's crops; live with ML-37's release; 2026-12-03, ML-40: the XL0-v8 segmenter and its threshold, by the card's serving block; 2026-12-03, OPS-8: the front's queue, its progress lines and GET /queue, the limits in serving.toml, live with OPS-8's release)</span>
+    <span>as of 2026-11-28 (ML-16: xl0_v7r_s123; ML-19: canonical photos; ML-21: the decode threaded; OPS-22: the front's own canonical photo; ML-29: colour declarations, HDR tone-mapped, JPEG XL extra channels, gain maps, its model trained on them; ML-31: JPEG XL LinearRaw DNGs; 2026-11-26, ML-37 P1&ndash;P4: the preview made at the front, the host's segmentation line, OPS-25's trial ended; the models' two resizes give float; ML-37 P8: its model, the head refitted on the linear store's crops; live with ML-37's release; 2026-12-03, ML-40: the XL0-v8 segmenter and its threshold, by the card's serving block; 2026-12-03, OPS-8: the front's queue, its progress lines and GET /queue, the limits in serving.toml, live with OPS-8's release; 2026-12-04, OPS-30 P2: the answer opened at admission, progress lines through the canonicalization, its refusals error lines, not yet live)</span>
   </div>
 
   <div class="callout">
@@ -307,7 +307,7 @@
     plain TIFF is refused there, though Pillow would open it), then canonicalizes the photo, opening it with its
     format's decoder and no other (ticket ML-19, ADR 0033:
     <code>coffeecv/canonical.py</code>, the code that built training's canonical store; a photo over its pixel ceiling,
-    60 MP or 16 MP for RAW, is a 413, read from its header). Since OPS-22 (ADR 0036) it canonicalizes with the front's
+    60 MP or 16 MP for RAW, is refused, read from its header). Since OPS-22 (ADR 0036) it canonicalizes with the front's
     own settings, <code>canonical.FRONT_SETTINGS</code>, not the store's: LittleCMS's optimized integer transform,
     effort 3, quality 90, and a photo over 18 MP area-averaged to at most 15 MP; and every upload, an already canonical
     one (a picked example) included, where until then a canonical upload went on as it was (ML-19 D17). Since ML-29
@@ -323,25 +323,30 @@
     steps (ticket ML-31 D1); every other RAW stays LibRaw's. A photo's gain map is applied to its main image and
     tone-mapped back, as the store does (ML-29 P11, ADR 0041), by <code>coffeecv/gain_map.py</code>: strip by strip, in
     linear Rec.2020, and left unapplied when it does not scale the channels alike (D38) or has more than 16 million
-    samples (R6). With a map the front takes 12&ndash;15 s and at most about 490 MB for a 50 MP photo on 2 CPUs. Then
-    the visitor's answer opens at the front (ticket ML-37 D15, D16, ADR 0043): a 200 of NDJSON lines whose first is
-    <b>the preview</b>, <code>{"part": "preview", "jpeg": ...}</code>, the canonical photo read back as the host reads it
-    and shrunk to 1024 px (<code>coffeecv/preview.py</code>), made on a thread while the photo crosses; the host's lines
-    are relayed after it. A host refusal from then on is an error line, <code>outcome</code> busy, offline or failed
-    (D26), and a preview the front cannot make is left out (D23).
+    samples (R6). With a map the front takes 12&ndash;15 s and at most about 490 MB for a 50 MP photo on 2 CPUs. The
+    visitor's answer opens at the front (ticket ML-37 D15, D16, ADR 0043), since OPS-30 (D3) as soon as the photo is
+    admitted to the queue, before it is canonicalized: a 200 of NDJSON lines, among them, once the canonical photo is
+    made, <b>the preview</b>, <code>{"part": "preview", "jpeg": ...}</code>, the canonical photo read back as the host
+    reads it and shrunk to 1024 px (<code>coffeecv/preview.py</code>), made on a thread while the photo waits or
+    crosses, after the progress lines before it (OPS-30 D8); the host's lines are relayed after it. A canonicalization
+    refusal is then an error line, <code>outcome</code> refused (too many pixels, unreadable) or failed (OPS-30 D6), a
+    host refusal one with <code>outcome</code> busy, offline or failed (D26), and a preview the front cannot make is
+    left out (D23).
     Since OPS-8 (<a href="adr/0044-the-front-queues-canonical-photos.md">ADR 0044</a>) photos wait in <b>the front's
     queue</b> (<code>webapp/front/photo_queue.py</code>): a photo that passes the checks takes one of its 10 places
     (<code>[queue] places</code>), or is refused with a <code>503</code>, busy, and <code>Retry-After</code> (D12). Its
     upload, then its canonical photo, wait on disk in the check service's private <code>/tmp</code> (systemd's
     <code>PrivateTmp</code>, outside its <code>MemoryMax</code>; <code>webapp/front/spooled_form.py</code>, D22).
     Canonicalization and the preview stay one photo at a time, in arrival order; then the photo waits its turn, its
-    stream open, and crosses alone: the inference host never queues. Between the preview and the host's first line the
-    answer carries progress lines, <code>{"part": "progress", "stage": "queued" | "crossing" | "classifying", "ahead":
-    N, "eta_s": T}</code>, on every change and every 5 s (D9, D14); a visitor whose connection closes is dropped, those
+    stream open, and crosses alone: the inference host never queues. From admission to the host's first line the
+    answer carries progress lines, <code>{"part": "progress", "stage": "waiting_to_canonicalize" | "canonicalizing" |
+    "queued" | "crossing" | "classifying", "ahead": N, "eta_s": T}</code>, on every change and every 5 s (D9, D14;
+    OPS-30 D7: the first two since OPS-30, sent by a thread of its own while the photo is canonicalized); a visitor whose connection closes is dropped, those
     behind moving up (D11). <code>GET /queue</code> answers <code>{"free", "ahead", "eta_s", "retry_s"}</code> for a
     photo sent now, behind one rate for everyone at the front's nginx (D16, D25); the page asks it before each upload.
     The front's nginx waits 60 s between reads from the check service (its <code>proxy_read_timeout</code>, 190 s
-    before D15), which the progress lines keep from ending a waiting answer. On SIGTERM each waiting photo gets an
+    before D15), which the progress lines keep from ending a waiting answer, since OPS-30 the wait for the
+    canonicalizer and the canonicalization too. On SIGTERM each waiting photo gets an
     offline error line (D18). It forwards the
     form with the canonical photo in place of the visitor's over the
     tailnet, in plain HTTP, to <b>the inference host</b>'s nginx, which hands it to gunicorn and
