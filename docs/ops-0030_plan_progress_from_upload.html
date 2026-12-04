@@ -266,6 +266,18 @@
       progress, progress, preview, segmentation, classification; the queue's two-at-once check, the examples, CORS
       and the timeline ok; the model pictures 1 level apart in 423 of 47,000 tiles (bar 1). Left for the owner: the
       live burst of ten or more photos and the upload percentage in Firefox, Chromium and a phone.</div>
+    <div><div class="when">2026-12-04</div>P5: a live burst on <code>20261204T1421Z-7cce49b</code>, asked by the owner: 36 of the
+      owner's photos from <code>tmp/test_load/</code> (110 MB, 5 RAW among them) sent within about 1 s, each marked
+      <code>X-Coffee-CV-Probe: verify</code>, a 503 retried after its <code>Retry-After</code> (24 photos, up to 15 tries).
+      35 answered, none cut by the front; one 10 MB DNG got no answer: this client's own 30 s socket timeout fired while it
+      was still uploading, no response, no request ID. Every admitted photo's first line came at admission (34
+      <code>waiting_to_canonicalize</code>, up to 10 ahead; 1 <code>canonicalizing</code>); the longest wait without a line
+      after admission was 6.05 s, a median of 5.86 s per photo: the heartbeat (5 s) is checked every
+      <code>eof_check_s</code> (1 s), so a line is due at most 6 s after the last, far inside the 60 s read timeout.
+      R5 (OPS-8 D36, the first line's arrival and estimate against the answer's arrival), 35 photos: a median of
+      &minus;4.0 s (answered earlier than told), mean |error| 5.0 s, &minus;11.0 to +8.0 s; 3 or more ahead (32 photos)
+      &minus;4.2 s at the median, at most +4.6 s. OPS-8's burst had been answered up to 46 s later than told. The host
+      answered one photo about every 11 s. Left for the owner: the upload percentage in Firefox, Chromium and a phone.</div>
   </div>
 
   <footer>Related: <a href="ops-0030_ticket_progress_from_upload.html">OPS-30 ticket</a>,
