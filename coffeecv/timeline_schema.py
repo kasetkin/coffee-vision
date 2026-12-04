@@ -36,6 +36,10 @@ ahead, in order, at most MAX_PROGRESS, each with its stage, ahead (while queued 
 seconds, at least 1) and at_ms (the last attempt's upload sent until the line arrived). The heartbeat lines between
 are not kept: they change only eta_s.
 
+Version 4 (ticket OPS-30 D3, D7, D11): the answer opens at admission, so its progress lines start there: first
+waiting_to_canonicalize, with its photos ahead (from 0, MIN_AHEAD), then canonicalizing, then as at version 3. A
+version-3 line keeps version 3's stages. The upload's percentage on the page (D4) is not kept.
+
 and per upload attempt, in order (steps 4-6): its request ID from the answer's X-Request-Id (none if it never got
 an answer), its status (0 if none), connect_ms (DNS, TCP and TLS, from Resource Timing, when the browser gives one),
 upload_ms (the attempt's start until the upload had left the browser), headers_ms (from then until the status
@@ -48,8 +52,8 @@ import json
 import re
 from pathlib import Path
 
-VERSION = 3
-READ_VERSIONS = (1, 2, 3)
+VERSION = 4
+READ_VERSIONS = (1, 2, 3, 4)
 # The controls that send a photo (OPS-17 D7): Choose Photo (the photo picker; on iOS and the desktop it also offers a
 # file browser and the camera), Select File (Android's file browser, OPS-21), the camera button, and an example.
 CONTROLS = ("choose_photo", "select_file", "camera", "example")
@@ -72,19 +76,29 @@ TIMES_V2 = ("pick_ms", "download_ms", "size_check_ms", "to_preview_ms", "preview
 TIMES = ("pick_ms", "download_ms", "size_check_ms", "place_wait_ms", "to_preview_ms", "preview_drawn_ms",
          "to_segmentation_ms", "segmentation_drawn_ms", "to_answer_ms", "answer_shown_ms", "total_ms")
 ATTEMPT_TIMES = ("connect_ms", "upload_ms", "headers_ms", "wait_ms")
-# A progress line's stages, in the order a photo passes them (OPS-8 D9; the check service's words).
-STAGES = ("queued", "crossing", "classifying")
+# A progress line's stages, in the order a photo passes them (OPS-8 D9; the check service's words): version 4's from
+# admission (OPS-30 D7), version 3's from the canonical photo's making.
+STAGES = ("waiting_to_canonicalize", "canonicalizing", "queued", "crossing", "classifying")
+STAGES_V3 = ("queued", "crossing", "classifying")
+# The stages whose lines carry the photos ahead (OPS-8 D8, OPS-30 D7), each with its fewest: a queued photo with none
+# ahead would be crossing, but the canonicalizer is held until its holder's preview is made, and the holder may have
+# left the queue by then (answered, or its visitor gone), so a photo can wait for it with none ahead.
+MIN_AHEAD = {"waiting_to_canonicalize": 0, "queued": 1}
 PROGRESS_KEYS = ("stage", "ahead", "eta_s", "at_ms")
 MAX_MS = 600_000       # 10 minutes: no step of a photo takes longer
 MAX_ATTEMPTS = 8       # the page keeps its last 8 (a lost race for a place is an attempt, OPS-8 D16)
-MAX_PROGRESS = 16      # the first of each stage and photos ahead: at most 10 places ahead, then 2 stages
+# The first of each stage and photos ahead: at most 10 ahead (the places' other 9 and the photo answered), told from
+# 10 to 0 at the canonicalizer, then canonicalizing, queued behind the last of them, crossing and classifying, 15
+# (OPS-30 D11; 12 at version 3), with room.
+MAX_PROGRESS = 18
 MAX_AHEAD = 100        # photos ahead (OPS-8 D8): the queue's 10 places and the photo answered, with room
 MAX_ETA_S = 3600       # an estimate, whole seconds (D10); the page sends at most this
 MAX_BODY = 4096        # bytes (D23): a real timeline is well under 2 KB
 PROBE = "verify"       # the deploy's own checks (D14)
 REQUEST_ID = re.compile(r"[0-9a-f]{32}")   # nginx's $request_id (D8)
 
-_TIMES = {1: TIMES_V1, 2: TIMES_V2, 3: TIMES}   # each version's times, by READ_VERSIONS
+_TIMES = {1: TIMES_V1, 2: TIMES_V2, 3: TIMES, 4: TIMES}   # each version's times, by READ_VERSIONS
+_STAGES = {3: STAGES_V3, 4: STAGES}   # each version's progress stages, from version 3
 _REQUIRED = {"v", "request_id", "control", "outcome", "attempts"}
 _KEYS = {v: _REQUIRED | {"rerun_of", "example", "probe", *times} | ({"progress"} if v >= 3 else set())
          for v, times in _TIMES.items()}
@@ -164,12 +178,13 @@ def check(data: object, examples: frozenset[str] | set[str] | None, versions: tu
             if key in attempt:
                 _ms(attempt[key], f"an attempt's {key}")
     if "progress" in data:
-        _progress(data["progress"])
+        _progress(data["progress"], _STAGES[version])
     return data
 
 
-def _progress(lines) -> None:
-    """Version 3's progress lines (OPS-8 D8, D9): ahead while queued only, and never 0 there."""
+def _progress(lines, stages: tuple[str, ...]) -> None:
+    """The progress lines (OPS-8 D8, D9; OPS-30 D7) in the version's `stages`: ahead before the photo's turn only, from
+    MIN_AHEAD."""
     if not isinstance(lines, list) or len(lines) > MAX_PROGRESS:
         raise Invalid(f"progress is not a list of at most {MAX_PROGRESS}")
     for line in lines:
@@ -177,13 +192,13 @@ def _progress(lines) -> None:
             raise Invalid("a progress line is not an object")
         if set(line) - set(PROGRESS_KEYS):
             raise Invalid("a progress line has an unknown key")
-        if line.get("stage") not in STAGES or not isinstance(line["stage"], str):
+        if line.get("stage") not in stages or not isinstance(line["stage"], str):
             raise Invalid("a progress line's stage is not one of the schema's")
-        queued = line["stage"] == "queued"
-        if queued != ("ahead" in line):
-            raise Invalid("a progress line's ahead is given with, and only with, the stage queued")
-        if queued and (not _int(line["ahead"]) or not 1 <= line["ahead"] <= MAX_AHEAD):
-            raise Invalid(f"a progress line's ahead is not a whole number from 1 to {MAX_AHEAD}")
+        fewest = MIN_AHEAD.get(line["stage"])
+        if (fewest is not None) != ("ahead" in line):
+            raise Invalid("a progress line's ahead is given with, and only with, a stage before the photo's turn")
+        if fewest is not None and (not _int(line["ahead"]) or not fewest <= line["ahead"] <= MAX_AHEAD):
+            raise Invalid(f"a progress line's ahead is not a whole number from {fewest} to {MAX_AHEAD}")
         if not _int(line.get("eta_s")) or not 1 <= line["eta_s"] <= MAX_ETA_S:
             raise Invalid(f"a progress line's eta_s is not whole seconds from 1 to {MAX_ETA_S}")
         if "at_ms" not in line:

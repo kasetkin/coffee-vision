@@ -41,7 +41,10 @@ full queue (queue_full) and a visitor who left (left_queue, by its left_stage) a
 from before has no waits. The page's timeline is at version 3 since then (OPS-8 D19, D26): its wait for a place in the
 browser before the upload (6p), the progress lines it got (in the photo's facts) and the outcome cancelled; versions 1
 and 2 are read beside it. R5's error (D36) is the visitor's: the answer's arrival against the first progress line's
-estimate (8e), by that line's stage in the summary.
+estimate (8e), by that line's stage in the summary. Since OPS-30 (D3, D7, D11) the answer opens at admission and the
+timeline is at version 4: its progress lines start there, waiting_to_canonicalize with its photos ahead, then
+canonicalizing, so a version-4 photo's first line, and R5's error, are mostly admission's; versions 1 to 3 are read
+beside it.
 """
 from __future__ import annotations
 
@@ -238,11 +241,11 @@ def _first_line_at_front(s: dict) -> int | None:
 
 def _page_first_host_line(p: "Photo") -> int | None:
     """The host's first line on the page, from the browser's "upload sent": the preview's at version 1, the
-    segmentation's at version 2."""
+    segmentation's since version 2 (versions 3 and 4 were read as version 1's until OPS-30 P4)."""
     t = p.timeline
     if not t:
         return None
-    return t.get("to_segmentation_ms") if t.get("v") == 2 else t.get("to_preview_ms")
+    return t.get("to_segmentation_ms") if t.get("v", 1) >= 2 else t.get("to_preview_ms")
 
 
 def _estimate_error(p: "Photo") -> tuple[str, int] | None:
@@ -689,8 +692,9 @@ def build(logs: dict[str, list[str]], domain: str, since: str | None = None, unt
 # ------------------------------------------------------------------------------------------------- output
 
 def _progress_text(lines: list | None) -> str | None:
-    """A version-3 timeline's progress lines (OPS-8 D19) in a line of text, each when the page got it from the upload
-    sent; None before version 3. The schema has held each to its stages and whole numbers."""
+    """A timeline's progress lines (OPS-8 D19; from admission at version 4, OPS-30 D11) in a line of text, each when
+    the page got it from the upload sent; None before version 3. The schema has held each to its version's stages and
+    whole numbers."""
     if lines is None:
         return None
     said = []

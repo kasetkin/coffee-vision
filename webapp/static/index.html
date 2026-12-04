@@ -478,18 +478,22 @@ function hide(...elements) {
 // hosts log the rest under the same request ID: the photo's name, format and size and every host's time. The names
 // are coffeecv/timeline_schema.py's (held equal by tests/test_timeline_schema.py), which says what each time measures;
 // all are on performance.now(). A beacon that fails is dropped: the page never waits on it, retries it or shows it.
-// OPS-8 D19, D26: version 3 adds the wait for a place, the progress lines and the outcome cancelled.
-const TIMELINE_VERSION = 3;
+// OPS-8 D19, D26: version 3 adds the wait for a place, the progress lines and the outcome cancelled. OPS-30 D7, D11:
+// version 4's progress lines start at admission, waiting for the canonicalizer and being canonicalized; the upload's
+// percentage is not kept.
+const TIMELINE_VERSION = 4;
 const TIMELINE_CONTROLS = ['choose_photo', 'select_file', 'camera', 'example'];
 const TIMELINE_OUTCOMES = ['answered', 'failed', 'refused_on_page', 'refused', 'busy', 'offline', 'unreachable', 'cut',
                            'abandoned', 'download_failed', 'cancelled'];
 const TIMELINE_TIMES = ['pick_ms', 'download_ms', 'size_check_ms', 'place_wait_ms', 'to_preview_ms', 'preview_drawn_ms',
                         'to_segmentation_ms', 'segmentation_drawn_ms', 'to_answer_ms', 'answer_shown_ms', 'total_ms'];
 const TIMELINE_ATTEMPT_TIMES = ['connect_ms', 'upload_ms', 'headers_ms', 'wait_ms'];
-const TIMELINE_STAGES = ['queued', 'crossing', 'classifying'];
+const TIMELINE_STAGES = ['waiting_to_canonicalize', 'canonicalizing', 'queued', 'crossing', 'classifying'];
+// The stages whose lines carry the photos ahead, each with its fewest (the schema's MIN_AHEAD says why).
+const TIMELINE_MIN_AHEAD = {waiting_to_canonicalize: 0, queued: 1};
 const TIMELINE_MAX_MS = 600000;
 const TIMELINE_MAX_ATTEMPTS = 8;
-const TIMELINE_MAX_PROGRESS = 16;
+const TIMELINE_MAX_PROGRESS = 18;
 const TIMELINE_MAX_AHEAD = 100;
 const TIMELINE_MAX_ETA_S = 3600;
 const REQUEST_ID = /^[0-9a-f]{32}$/;   // the front's (OPS-3 D8); anything else is not sent
@@ -525,9 +529,10 @@ function abandonRun() {
 // heartbeats between change only the estimate. Only the schema's stages and numbers, and at most its count.
 function keepProgress(r, part, arrived) {
   const last = r.progress[r.progress.length - 1];
-  const queued = part.stage === 'queued';
-  const ahead = queued ? part.ahead : undefined;
-  if (!TIMELINE_STAGES.includes(part.stage) || (queued && !(Number.isInteger(ahead) && ahead >= 1))
+  if (!TIMELINE_STAGES.includes(part.stage)) return;
+  const fewest = TIMELINE_MIN_AHEAD[part.stage];   // undefined from the photo's turn on: no photos ahead then
+  const ahead = fewest !== undefined ? part.ahead : undefined;
+  if ((fewest !== undefined && !(Number.isInteger(ahead) && ahead >= fewest))
       || !Number.isFinite(part.eta_s) || (last && last.stage === part.stage && last.ahead === ahead)) return;
   if (r.progress.length < TIMELINE_MAX_PROGRESS) {
     r.progress.push({stage: part.stage, ahead, eta_s: part.eta_s, at: span(r.sentAt, arrived)});
