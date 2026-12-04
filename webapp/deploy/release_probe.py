@@ -23,6 +23,9 @@ Locally, two outputs are compared with:
 
     python release_probe.py compare-smoke EXPECTED.json SMOKE_OUTPUT.txt
     python release_probe.py check-preview ANSWER.ndjson     # the front's preview line (ML-37 D15, --verify)
+    python release_probe.py check-parts ANSWER.ndjson --host "segmentation, classification" [--preview] [--progress]
+                                                    # its parts in order, the front's progress lines well-formed
+                                                    # (OPS-8 D9, D14, --verify)
     python release_probe.py compare-classify --d7 TORCH.json RELEASE.json   # ML-7 D7's bars (deploy --compare)
     python release_probe.py compare-classify A.json B.json [--tol 1e-4]     # bit for bit, or within --tol
 """
@@ -237,6 +240,81 @@ def check_preview_cli(answer_file: Path) -> None:
         raise SystemExit(1)
 
 
+# A progress line's stages, in the order a photo passes them (OPS-8 D9): coffeecv/timeline_schema.py's STAGES, kept
+# here since this side of the probe runs without the repo's package.
+STAGES = ("queued", "crossing", "classifying")
+
+
+def _whole_at_least_1(x) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool) and x >= 1
+
+
+def _progress_failures(lines: list[dict]) -> list[str]:
+    """What is wrong with the front's progress lines (OPS-8 D9, D14): each with a known stage, in the order the stages
+    come, eta_s a whole number of seconds, at least 1, and ahead (at least 1) while queued only; a photo with nothing
+    ahead gets them too, from crossing, so a front with the queue sends at least one."""
+    if not lines:
+        return ["no progress line"]
+    failures, last = [], 0
+    for i, line in enumerate(lines, 1):
+        stage, unknown = line.get("stage"), sorted(set(line) - {"part", "stage", "ahead", "eta_s"})
+        if unknown:
+            failures.append(f"progress line {i} has unknown keys: {', '.join(unknown)}")
+        if stage not in STAGES:
+            failures.append(f"progress line {i}'s stage is not one of {', '.join(STAGES)}")
+            continue
+        if STAGES.index(stage) < last:
+            failures.append(f"progress line {i}'s stage {stage} comes after {STAGES[last]}")
+        last = max(last, STAGES.index(stage))
+        if not _whole_at_least_1(line.get("eta_s")):
+            failures.append(f"progress line {i}'s eta_s is not a whole number of seconds, at least 1")
+        if stage == "queued" and not _whole_at_least_1(line.get("ahead")):
+            failures.append(f"progress line {i} is queued without ahead, a whole number at least 1")
+        if stage != "queued" and "ahead" in line:
+            failures.append(f"progress line {i} has ahead while {stage}")
+    return failures
+
+
+def check_parts(parts: list[dict], host: list[str], preview: bool, progress: bool) -> tuple[str, str, list[str]]:
+    """An /analyze answer's parts through the domain: the front's preview line when `preview` (ML-37 D15), then, when
+    the front has the queue (`progress`, OPS-8 D9), its progress lines, then the host's lines `host`, in order.
+    (got, want, failures): the parts in verify's words, each progress line as `progress`, and what is wrong."""
+    names = [p.get("part") for p in parts]
+    head = ["preview"] if preview else []
+    want = ", ".join([*head, *(["progress..."] if progress else []), *host])
+    got = ", ".join(map(str, names))
+    rest = names[len(head):]
+    ahead = 0
+    while progress and ahead < len(rest) and rest[ahead] == "progress":
+        ahead += 1
+    if names[:len(head)] != head or rest[ahead:] != host:
+        return got, want, [f"public /analyze parts: got '{got}', want '{want}'"]
+    if not progress:
+        return got, want, []
+    return got, want, [f"public /analyze progress: {f}" for f in _progress_failures(parts[len(head):len(head) + ahead])]
+
+
+def check_parts_cli(answer_file: Path, host: str, preview: bool, progress: bool) -> None:
+    """--verify's check of the parts through the domain, in verify's own words; exits 1 on a failure."""
+    parts = []
+    for line in answer_file.read_text().splitlines():
+        try:
+            part = json.loads(line)
+        except ValueError:
+            part = {"part": "not JSON"}
+        parts.append(part if isinstance(part, dict) else {"part": "not an object"})
+    got, _, failures = check_parts(parts, [h for h in host.split(", ") if h], preview, progress)
+    if not failures:
+        print(f"ok    public /analyze parts: {got}")
+        stages = [p["stage"] + (f" {p['ahead']}" if "ahead" in p else "") for p in parts if p.get("part") == "progress"]
+        if progress:
+            print(f"ok    public /analyze progress: {', '.join(stages)}")
+    for f in failures:
+        print(f"FAIL  {f}")
+    if failures:
+        raise SystemExit(1)
+
+
 def compare_smoke(expected_file: Path, smoke_file: Path) -> None:
     """The VM's smoke answer against the one computed locally from the same staged tree: /analyze's two lines
     (ticket OPS-7 D8), the segmentation and the classification (ML-37 D24: the host sends no picture). The
@@ -428,6 +506,11 @@ def main() -> None:
     p.add_argument("smoke", type=Path)
     p = sub.add_parser("check-preview", help="the front's preview line in an /analyze answer (ML-37 D15)")
     p.add_argument("answer", type=Path)
+    p = sub.add_parser("check-parts", help="an /analyze answer's parts through the domain (ML-37 D15, OPS-8 D9)")
+    p.add_argument("answer", type=Path)
+    p.add_argument("--host", required=True, help="the host's lines, in order, joined by ', '")
+    p.add_argument("--preview", action="store_true", help="the front sends its preview line first")
+    p.add_argument("--progress", action="store_true", help="the front has the queue: progress lines after it")
     p = sub.add_parser("compare-classify")
     p.add_argument("a", type=Path)
     p.add_argument("b", type=Path)
@@ -451,6 +534,8 @@ def main() -> None:
         compare_smoke(args.expected, args.smoke)
     elif args.cmd == "check-preview":
         check_preview_cli(args.answer)
+    elif args.cmd == "check-parts":
+        check_parts_cli(args.answer, args.host, args.preview, args.progress)
     else:
         compare_classify(args.a, args.b, args.tol, args.d7)
 

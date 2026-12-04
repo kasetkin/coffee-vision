@@ -1,11 +1,12 @@
 """--verify's check that a timeline is written (ticket OPS-3 D14, plan P5), in two halves:
 
-    python webapp/deploy/timeline_check.py post --url https://DOMAIN --request-id RID
+    python webapp/deploy/timeline_check.py post --url https://DOMAIN --request-id RID [--version 2]
     <the front's log lines> | python webapp/deploy/timeline_check.py found --timeline-id TID --request-id RID
 
 `post` sends one timeline through the domain, as the page sends one, for verify's own photo (RID, the X-Request-Id of
 its POST /analyze), marked as the deploy's (X-Coffee-CV-Probe: verify, and the timeline's own probe), so the reading
-script leaves it out; it must be accepted (204), and it prints TIMELINE_ID=, the X-Request-Id of the POST /timeline.
+script leaves it out; it must be accepted (204), and it prints TIMELINE_ID=, the X-Request-Id of the POST /timeline. The timeline is at the schema version the front's
+release takes (--version): 3 since OPS-8 (D19), 2 from a front before it, which refuses a 3 with a 400.
 `found` reads the check service's log lines, which verify greps on the front as the deploy user, and must find that
 timeline written there, naming RID.
 
@@ -23,18 +24,20 @@ from collections.abc import Callable, Iterable
 
 PROBE_HEADER, PROBE = "X-Coffee-CV-Probe", "verify"   # coffeecv/timeline_schema.py's PROBE, check_service.py's header
 TIMEOUT_S = 30
+VERSIONS = (1, 2, 3)   # coffeecv/timeline_schema.py's READ_VERSIONS: each a front release has taken
 
 
-def timeline(request_id: str) -> dict:
-    """verify's own photo's timeline, at the schema's version 3 (OPS-8 D19): Choose Photo, answered at the first
-    attempt. No times: verify measures none."""
-    return {"v": 3, "request_id": request_id, "control": "choose_photo", "outcome": "answered",
+def timeline(request_id: str, version: int = VERSIONS[-1]) -> dict:
+    """verify's own photo's timeline, at the schema's `version`: Choose Photo, answered at the first attempt. No times
+    (verify measures none) and no progress lines, so it is the same timeline at each version."""
+    return {"v": version, "request_id": request_id, "control": "choose_photo", "outcome": "answered",
             "attempts": [{"request_id": request_id, "status": 200}], "probe": PROBE}
 
 
-def post(url: str, request_id: str, say: Callable[[str], None]) -> str | None:
-    """Sends the timeline; the X-Request-Id it was written under, or None if it was not accepted."""
-    req = urllib.request.Request(f"{url}/timeline", data=json.dumps(timeline(request_id)).encode(), method="POST",
+def post(url: str, request_id: str, say: Callable[[str], None], version: int = VERSIONS[-1]) -> str | None:
+    """Sends the timeline at `version`; the X-Request-Id it was written under, or None if it was not accepted."""
+    req = urllib.request.Request(f"{url}/timeline", data=json.dumps(timeline(request_id, version)).encode(),
+                                 method="POST",
                                  headers={"Content-Type": "text/plain;charset=UTF-8", "User-Agent": "coffee-cv-verify",
                                           PROBE_HEADER: PROBE})
     try:
@@ -71,13 +74,15 @@ def main() -> None:
     p = sub.add_parser("post", help="send verify's timeline through the domain")
     p.add_argument("--url", required=True, help="the domain's URL, https://DOMAIN (verify's PUBLIC_URL)")
     p.add_argument("--request-id", required=True, help="the X-Request-Id of verify's POST /analyze")
+    p.add_argument("--version", type=int, choices=VERSIONS, default=VERSIONS[-1],
+                   help="the timeline schema version the front's release takes (default %(default)s)")
     f = sub.add_parser("found", help="find it in the check service's log lines, read from stdin")
     f.add_argument("--timeline-id", required=True, help="what `post` printed as TIMELINE_ID")
     f.add_argument("--request-id", required=True)
     args = ap.parse_args()
     say = lambda line: print(line, flush=True)   # noqa: E731
     if args.command == "post":
-        written = post(args.url.rstrip("/"), args.request_id, say)
+        written = post(args.url.rstrip("/"), args.request_id, say, args.version)
         if written is None:
             sys.exit(1)
         print(f"TIMELINE_ID={written}")
