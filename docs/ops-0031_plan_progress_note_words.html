@@ -90,7 +90,7 @@
 
   <h2>4. P2 &mdash; The note numbers the stage and gives the ETA as the result's</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04, started on branch ops-31-progress-note-words</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-04, <code>89e9998</code> on branch ops-31-p2-note-stages</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1&ndash;Q3 answered (D9&ndash;D11)</span></span></div>
   </div>
   <p>The note reads "Stage N of M: &lt;stage&gt; · Result ETA: T s" (D1). The page holds the six stages as one ordered
@@ -113,15 +113,15 @@
     stay as they are (D4). The stage's words stay in the <code>aria-live</code> text and the time in its own span
     outside it, so nothing new is read aloud each second.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>The page's stages as one ordered list, numbered from it; every progress line
+    <li><span class="box done"></span><span>The page's stages as one ordered list, numbered from it; every progress line
       and the upload in D1's form, with D3's 0 s words; the full line's note unchanged.</span></li>
-    <li><span class="box"></span><span>Tests of the page's text: the list holds the upload, then the check service's
+    <li><span class="box done"></span><span>Tests of the page's text: the list holds the upload, then the check service's
       stages in their order; M is computed, not written; each stage's words as the table above; the ETA's words;
       the time outside the <code>aria-live</code> text; the full line's note as it was. The OPS-30 D7 test replaced by
       D9's.</span></li>
-    <li><span class="box"></span><span>The longest note (stage 4, 2-digit count and ETA) seen in a browser at 360 px:
+    <li><span class="box done"></span><span>The longest note (stage 4, 2-digit count and ETA) seen in a browser at 360 px:
       it may take two lines, and nothing is cut or overlaps (R2).</span></li>
-    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
+    <li><span class="box done"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
   </ol>
 
   <h2>5. P3 &mdash; Release and verify <span class="pill sm open">stop</span></h2>
@@ -140,7 +140,7 @@
   <h2>6. Verification</h2>
   <ul class="checks">
     <li><span class="box"></span><span>P1: the refusal's message held by a test; no "Unrecognized" left.</span></li>
-    <li><span class="box"></span><span>P2: the page's words held by tests, as text (no JavaScript runs in the suite);
+    <li><span class="box done"></span><span>P2: the page's words held by tests, as text (no JavaScript runs in the suite);
       the note at 360 px.</span></li>
     <li><span class="box"></span><span>P3: both seen live by the owner.</span></li>
     <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
@@ -159,6 +159,14 @@
       recommended, recorded as the ticket's D9&ndash;D11. Not implemented.</div>
     <div><div class="when">2026-12-04</div>P1 and P2 started at once, each on its own branch off the integration
       branch <code>ops-31-progress-note-words</code>.</div>
+    <div><div class="when">2026-12-04</div>P2 done on branch <code>ops-31-p2-note-stages</code> (<code>89e9998</code>),
+      test-first: the page's six stages are one list, <code>STAGES</code>, numbered by <code>stageNote()</code> with M its length;
+      every progress line and the upload in D1's form, "Result ETA: any moment now" at 0 s (D3), the full line's note
+      as it was (D4), the time in its own span outside the <code>aria-live</code> text. OPS-30 D7's equal-words test
+      replaced by D9's. Each note read back in headless Chromium matched the table above. R2: the longest note,
+      "Stage 4 of 6: waiting in line: 12 photos ahead of yours · Result ETA: 47 s", at 360 px in Roboto takes two
+      lines, nothing cut, nothing overlapping the circle or Cancel; at 0 s ("any moment now") it takes three, "now"
+      alone on the last, still nothing cut or overlapping. <code>scripts/check.sh</code> green.</div>
   </div>
 
   <footer>Related: <a href="ops-0031_ticket_progress_note_words.html">OPS-31 ticket</a>,
