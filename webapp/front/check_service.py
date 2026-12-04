@@ -1,6 +1,7 @@
 """The front's check service (ADR 0031, ticket OPS-15 P1; ADR 0033, ticket ML-19 P9; ADR 0043, ticket ML-37 P4): POST
-/analyze from the front's nginx, checked, canonicalized, then answered in a stream of its own: the preview first, made
-here, while the photo is forwarded to the inference host, whose lines follow as they arrive.
+/analyze from the front's nginx, checked, admitted, then answered in a stream of its own (OPS-30 D3): progress lines
+while it waits and is canonicalized, the preview made here, while the photo is forwarded to the inference host, whose
+lines follow as they arrive.
 
     python webapp/front/check_service.py --listen 127.0.0.1:8100 --inference http://<tailnet address>:12346
 
@@ -10,26 +11,31 @@ canonical photo (coffeecv.canonical, ML-19 D12, D35), made with the front's own 
 OPS-22 D1, ADR 0036: kept up to 18 MP, over that area-averaged to at most 15 MP; the store's float colour path since ML-37 D12; quality 90,
 effort 3), not the store's. Every upload is canonicalized here, an already canonical one (each of the page's examples)
 included: ML-19 D17's pass-through is gone (OPS-22 D3). A photo over the pixel ceiling (D38; a RAW one over its own,
-D24) is refused with a 413 from its header before any pixel is decoded, and one that cannot be read is the 400 the
-inference host gives. Those refusals, and a full queue's, are HTTP statuses: they come before the answer's stream
-opens (ML-37 D16, OPS-8 D12).
+D24) is refused from its header before any pixel is decoded, one that cannot be read in the inference host's words,
+and a failure as failed. The answer being open by then, each is an error line, {"part": "error", "outcome": "refused"
+| "failed", "message": ...}, its message what its status said before OPS-30 (D6), its kind the log line's outcome
+(too_many_pixels, unreadable, failed). Only the refusals before admission (over the cap, not an image, no photo, a full
+queue) are HTTP statuses (ML-37 D16, OPS-8 D12).
 
 Photos wait in a queue here (ADR 0044, ticket OPS-8; photo_queue.py): one is admitted while one of serving.toml's
 places (10) is free, else refused with a 503, the busy message and Retry-After (D12). The upload is spooled to the
 service's private /tmp as it is read, and its canonical photo written there once made (D22; spooled_form.py). Canonicalization and the
-preview's making go one photo at a time, in arrival order (D7, D13); then the photo waits, its stream open, for its
-turn to cross, one at a time in arrival order, the photo being answered holding no place. Between the preview and the
-host's first line, the answer carries {"part": "progress", "stage": "queued" | "crossing" | "classifying", "ahead": N,
-"eta_s": T} lines, on every change and at least every heartbeat_s, ahead only while queued (D8, D9, D10, D14). A
-visitor whose connection closes is dropped at any stage before the photo has crossed (D2, D11); one gone while the
-host classifies is logged as having left then, the host's answer read out to its end (D19). GET /queue says
-{"free", "ahead", "eta_s", "retry_s"} (D16). On SIGTERM every waiter gets an offline error line (D18).
+preview's making go one photo at a time, in arrival order (D7, D13); then the photo waits for its turn to cross, one at
+a time in arrival order, the photo being answered holding no place. From admission to the host's first line, the
+answer carries {"part": "progress", "stage": "waiting_to_canonicalize" | "canonicalizing" | "queued" | "crossing" |
+"classifying", "ahead": N, "eta_s": T} lines, on every change and at least every heartbeat_s, ahead only before the
+photo's turn (D8, D9, D10, D14; OPS-30 D7); while this request's thread canonicalizes, a thread of its own sends them
+(OPS-30 R2). A visitor whose connection closes is dropped at any stage before the photo has crossed, one found gone
+while canonicalized once the canonicalization ends (D2, D11); one gone while the host classifies is logged as having
+left then, the host's answer read out to its end (D19). GET /queue says {"free", "ahead", "eta_s", "retry_s"} (D16). On
+SIGTERM every waiter gets an offline error line (D18).
 
-Once the canonical photo is made, the answer opens: a 200 of NDJSON lines (ADR 0023), unbuffered by the front's nginx
-(X-Accel-Buffering: no). Its first line is the preview, {"part": "preview", "jpeg": <base64>} (ML-37 D15, D24): the
-photo's model picture, made here from the canonical photo just made (coffeecv.preview), on a thread of its own while
-the photo crosses. The inference host's lines are relayed after it, never before (its segmentation, then the
-classification or an error). A preview that cannot be made is left out and logged; the host's lines still go (D23).
+Once the photo is admitted, the answer opens (OPS-30 D3): a 200 of NDJSON lines (ADR 0023), unbuffered by the front's
+nginx (X-Accel-Buffering: no). The preview, {"part": "preview", "jpeg": <base64>} (ML-37 D15, D24), goes out when it
+is made, after the progress lines before it (OPS-30 D8): the photo's model picture, made here from the canonical photo
+just made (coffeecv.preview), on a thread of its own while the photo waits or crosses. The inference host's lines are
+relayed after it, never before (its segmentation, then the classification or an error). A preview that cannot be made
+is left out and logged; the host's lines still go (D23).
 The form goes on
 with the canonical photo in place of the visitor's (named <stem>.jxl), every other field and header as sent; the
 original is never stored or forwarded (D21). An inference host that cannot be reached, or whose app is down behind its
@@ -49,10 +55,11 @@ this service alone knows of the photo's timeline (OPS-3 D6): the visitor's origi
 format and size (D10); the settings it was canonicalized with (OPS-22: "as_sent" in a line from before that, for a
 photo sent canonical), its size, decoded depth, time and the process's peak and swapped memory while it was at work,
 the preview's making included (ML-19 D38, ML-37 D27: the ceiling and MemoryMax are reviewed from these lines); the
-preview's build and when it went out, on this service's clock from the stream's opening, or why it was not made
-(preview_build_ms, to_preview_ms, preview_error); the crossing to the inference host, and its answer's headers, first
-line (to_segmentation_ms) and end as they passed, from the photo's last byte. After a host refusal past the preview,
-status is the stream's 200, upstream_status the host's and outcome the word the error line carries (ML-37 D26). The
+preview's build and when it went out, on this service's clock from the canonical photo's making (the stream's opening
+until OPS-30), or why it was not made (preview_build_ms, to_preview_ms, preview_error); the crossing to the inference
+host, and its answer's headers, first line (to_segmentation_ms) and end as they passed, from the photo's last byte.
+After a host refusal past the preview, status is the stream's 200, upstream_status the host's and outcome the word the
+error line carries (ML-37 D26); after a canonicalization refusal, status is the stream's 200 too (OPS-30 D6). The
 queue's own (OPS-8 D19): the places free when it arrived (queue_places_free), the photos ahead and the estimate it
 was admitted with (ahead_at_entry, eta_s_at_entry), its waits for the canonicalizer and in the queue
 (canonicalize_wait_ms, queue_wait_ms), and the outcomes queue_full and left_queue, with left_stage.
@@ -62,6 +69,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import http.client
 import json
 import logging
@@ -124,13 +132,16 @@ UPLOAD_TIMEOUT_S, ANSWER_TIMEOUT_S = _FRONT["upload_timeout_s"], _FRONT["answer_
 # OPS-22 D1: the front's own canonical photo, cheaper than the store's; the inference host reads both (ADR 0036).
 SETTINGS = canonical.FRONT_SETTINGS
 # What the service says for each of the ends it shares with the page's timeline (timeline_schema's outcome words): in
-# an error line after the preview (ML-37 D26) or as a JSON answer's error. Offline: the inference host cannot be
-# reached or its app is down (D12), or this service is stopping (OPS-8 D18); busy: a full queue (OPS-8 D12), and the
-# front's nginx gate says the same; failed: a refusal of the inference host's that says nothing readable, or a failure
-# here.
+# an error line once the answer has opened (ML-37 D26, OPS-30 D3) or as a JSON answer's error. Offline: the inference
+# host cannot be reached or its app is down (D12), or this service is stopping (OPS-8 D18); busy: a full queue (OPS-8
+# D12), and the front's nginx gate says the same; failed: a refusal of the inference host's that says nothing readable,
+# or a failure here. Refused, in an error line only (OPS-30 D6): a photo canonicalization refused (too many pixels,
+# unreadable), its message the one its status said before the answer opened at admission.
 OFFLINE, BUSY, FAILED = timeline_schema.OFFLINE, timeline_schema.BUSY, timeline_schema.FAILED
+REFUSED = timeline_schema.REFUSED
 MESSAGES = {OFFLINE: "the classifier is offline", BUSY: "the classifier is busy with another photo",
             FAILED: "could not process this photo"}
+ERROR_LINE_OUTCOMES = (*MESSAGES, REFUSED)   # every error line's outcome word (openapi.json's ErrorPart)
 TOO_LARGE = f"this photo is over the {MAX_UPLOAD_BYTES // 2**20} MB limit"   # and so does the front's nginx's 413
 # Statuses from the inference host's nginx that mean its app is not answering (stopped for a deploy, ADR 0026, or
 # down): the classifier is offline, as when the host cannot be reached. Its 503 is busy (its nginx's gate, or the app's
@@ -170,6 +181,8 @@ QUEUE_FULL, LEFT_QUEUE = "queue_full", "left_queue"
 # OPS-8 D22: the upload, and then its canonical photo, wait in files here, never whole in memory: /tmp, which the
 # unit's PrivateTmp makes the service's own, on disk and outside its MemoryMax (spooled_form.py).
 SPOOL_DIR = Path(tempfile.gettempdir())
+# The stages whose progress lines carry the photos ahead (OPS-8 D8, OPS-30 D7): those before the photo's turn.
+AHEAD_STAGES = (photo_queue.WAITING_TO_CANONICALIZE, photo_queue.QUEUED)
 CHUNK = 64 * 1024   # a refused body is read and dropped in chunks of this
 
 
@@ -267,7 +280,8 @@ class CheckHandler(BaseHTTPRequestHandler):
         self.ticket: photo_queue.Ticket | None = None
         self.spooled = Spool(self.spool)
         self.out_lock = threading.Lock()
-        self.previewed = threading.Event()
+        self.previewed = threading.Event()   # cleared while a preview is being made: the host's lines wait for it
+        self.previewed.set()
         self.relaying = False
         self.gone_at: str | None = None   # the stage at which the visitor was found gone once the photo had its turn
         self.progress_key, self.progress_at = None, 0.0
@@ -353,9 +367,10 @@ class CheckHandler(BaseHTTPRequestHandler):
 
     def analyze(self) -> str:
         """The photo's stages (OPS-8 D6-D14): read into the spool and checked, as before the queue; admitted, taking a
-        place, or refused with a 503 and Retry-After (D12); waiting for the canonicalizer, silent (D7); canonicalized
-        and previewed under the canonicalizer's gate, the stream opened (D13); queued, with progress lines (D9, D14);
-        then its turn: its place freed, crossing, classifying, and the host's lines relayed."""
+        place, or refused with a 503 and Retry-After (D12), the stream opened once admitted (OPS-30 D3); waiting for
+        the canonicalizer, then canonicalized, with progress lines (OPS-30 D7), its refusals error lines (OPS-30 D6);
+        previewed under the canonicalizer's gate (D13); queued, with progress lines (D9, D14); then its turn: its place
+        freed, crossing, classifying, and the host's lines relayed."""
         if "Content-Length" not in self.headers:
             self.close_connection = True
             return self.json(411, {"error": "a Content-Length is required"}, "bad_length")
@@ -397,7 +412,8 @@ class CheckHandler(BaseHTTPRequestHandler):
             return self.json(400, {"error": f"could not read this as an image: {reason}"}, "not_an_image")
         body = self.spooled.body()   # checked: from here the upload is read back by range, as it is needed
 
-        # Admission (D6, D12): a place, or a 503 saying when to ask again. Every refusal is a status, before the stream.
+        # Admission (D6, D12): a place, or a 503 saying when to ask again. The last refusal that is a status: from here
+        # the answer is open (OPS-30 D3).
         free = self.queue.status()["free"]
         ticket = self.queue.admit()
         if ticket is None:
@@ -409,35 +425,42 @@ class CheckHandler(BaseHTTPRequestHandler):
         self.ticket = ticket
         entry = self.queue.view(ticket)
         self.record.update(queue_places_free=free, ahead_at_entry=entry["ahead"], eta_s_at_entry=entry["eta_s"])
+        self.open_stream()
 
-        # The canonicalizer's gate (D7, D13): its wait silent, the stream not open yet, but checked for a visitor gone.
+        # The canonicalizer's gate (D7, D13; OPS-30 D7): progress lines with the photos ahead, and the visitor checked.
         t = time.monotonic()
-        got = self.queue.wait_for(ticket, CANONICALIZER_GATE, lambda view: self.visitor_there(), self.eof_check_s)
+        got = self.queue.wait_for(ticket, CANONICALIZER_GATE, self.tick_queued, self.eof_check_s)
         self.record["canonicalize_wait_ms"] = ms_since(t)
         if got == LEFT:
             return self.left_queue(photo_queue.WAITING_TO_CANONICALIZE)
-        if got == CLOSED:
-            return self.json(503, {"error": MESSAGES[OFFLINE]}, OFFLINE)
+        if got == CLOSED:   # D18: a deploy; the page says the classifier is offline
+            return self.error_line(OFFLINE)
         previewing = False
         try:
             raw = PurePath(filename).suffix.lower() in canonical.RAW_EXTENSIONS
             try:
-                canon = self.canonicalize(body[part.start:part.end], filename, RAW_MAX_PIXELS if raw else MAX_PIXELS)
+                # OPS-30 R2: this thread is busy for up to about 21 s, so a thread of its own sends the heartbeat.
+                with self.beside(self.tick_canonicalizing, ticket):
+                    canon = self.canonicalize(body[part.start:part.end], filename,
+                                              RAW_MAX_PIXELS if raw else MAX_PIXELS)
+            # OPS-30 D6: canonicalization's refusals are error lines, the answer being open; the log keeps their kind.
             except canonical.TooLarge:
                 limit = (RAW_MAX_PIXELS if raw else MAX_PIXELS) / 1e6
-                return self.json(413, {"error": f"this photo has too many pixels; the limit is {limit:.0f} MP"
-                                                + (" for a camera RAW file" if raw else "")}, "too_many_pixels")
+                return self.refused(REFUSED, f"this photo has too many pixels; the limit is {limit:.0f} MP"
+                                             + (" for a camera RAW file" if raw else ""), "too_many_pixels")
             except canonical.Unreadable as exc:
-                return self.json(400, {"error": f"could not read this as an image: {exc}"}, "unreadable")
+                return self.refused(REFUSED, f"could not read this as an image: {exc}", "unreadable")
             except Exception as exc:   # noqa: BLE001 -- any other failure is an answer, not a dropped connection
                 self.record["error"] = f"{type(exc).__name__}: {exc}"[:ERROR_CAP]
-                return self.json(500, {"error": MESSAGES[FAILED]}, FAILED)
+                return self.refused(FAILED, MESSAGES[FAILED], FAILED)
+            if self.gone_at is not None:   # D11: found gone while canonicalized, not queued with no one to tell
+                return self.left_queue(self.gone_at)
             self.record["canonical_bytes"] = len(canon)
             form = ForwardedForm(body, part, self.spooled.keep("canonical", canon))   # D22: on disk until its turn
             self.queue.canonicalized(ticket, len(canon))
-            # ML-37 D15: the answer opens now; the preview is made beside the queue's wait, or the crossing for a photo
-            # with nothing ahead, and goes out first. Its thread frees the canonicalizer once it is made (D13).
-            self.open_stream()
+            # ML-37 D15: the preview is made beside the queue's wait, or the crossing for a photo with nothing ahead, and
+            # goes out after the lines before it (OPS-30 D8). Its thread frees the canonicalizer once it is made (D13).
+            self.previewed.clear()
             threading.Thread(target=self.send_preview, args=(canon, time.monotonic(), ticket), daemon=True).start()
             previewing = True
             del canon
@@ -446,7 +469,7 @@ class CheckHandler(BaseHTTPRequestHandler):
                 self.queue.release_canonicalizer(ticket)
                 self.queue.leave(ticket)
         try:
-            # Queued (D9, D14): progress lines after the preview, on every change and every heartbeat.
+            # Queued (D9, D14): progress lines, on every change and every heartbeat.
             t = time.monotonic()
             got = self.queue.wait_for(ticket, CROSSING_GATE, self.tick_queued, self.eof_check_s)
             self.record["queue_wait_ms"] = ms_since(t)
@@ -461,9 +484,12 @@ class CheckHandler(BaseHTTPRequestHandler):
             self.previewed.wait()   # the log line holds the preview's times
 
     def spool_failed(self, exc: SpoolFailed) -> str:
-        """A spool that cannot be written (OPS-8 R6: the disk full, a quota): failed, logged with its error."""
+        """A spool that cannot be written (OPS-8 R6: the disk full, a quota): failed, logged with its error; a 500 for
+        the upload's file, an error line for the canonical photo's, the answer being open by then (OPS-30 D6)."""
         self.record["error"] = f"spool: {exc}"[:ERROR_CAP]
         self.close_connection = True
+        if self.record.get("status") == 200:
+            return self.error_line(FAILED)
         return self.json(500, {"error": MESSAGES[FAILED]}, FAILED)
 
     def end_request(self) -> None:
@@ -503,21 +529,21 @@ class CheckHandler(BaseHTTPRequestHandler):
         return self.visitor_there() and self.progress(view)
 
     def progress(self, view: dict) -> bool:
-        """A progress line (D9, D14), after the preview and before the host's first line: on every change of stage or
-        of the photos ahead, else once every heartbeat. `ahead` only while queued (D8). A photo whose first line would
-        be classifying, its crossing over before its preview went out, is told crossing first: every photo's lines
-        start at queued or crossing (D9). False if it could not be written: the visitor has gone."""
-        if not self.previewed.is_set():
-            return True
+        """A progress line (D9, D14), from admission (OPS-30 D3) until the host's first line, before the preview as
+        well as after it (D8): on every change of stage or of the photos ahead, else once every heartbeat. `ahead` only
+        before the photo's turn (D8, OPS-30 D7). A photo's turn is told from crossing: one that would go from an
+        earlier stage straight to classifying, its crossing over between two lines, is told crossing first (D9). False
+        if it could not be written: the visitor has gone."""
         stage = view["stage"]
-        key = (stage, view["ahead"] if stage == photo_queue.QUEUED else None)
+        key = (stage, view["ahead"] if stage in AHEAD_STAGES else None)
         with self.out_lock:
             now = time.monotonic()
             if self.relaying or (key == self.progress_key and now - self.progress_at < self.heartbeat_s):
                 return True
-            stages = [photo_queue.CROSSING] if self.progress_key is None and stage == photo_queue.CLASSIFYING \
-                else []
-            lines = [{"part": "progress", "stage": s, **({"ahead": view["ahead"]} if s == photo_queue.QUEUED else {}),
+            told = self.progress_key[0] if self.progress_key is not None else None
+            stages = [photo_queue.CROSSING] if stage == photo_queue.CLASSIFYING \
+                and told not in (photo_queue.CROSSING, photo_queue.CLASSIFYING) else []
+            lines = [{"part": "progress", "stage": s, **({"ahead": view["ahead"]} if s in AHEAD_STAGES else {}),
                       "eta_s": view["eta_s"]} for s in [*stages, stage]]
             try:
                 self.wfile.write(b"".join(json.dumps(line).encode() + b"\n" for line in lines))
@@ -526,6 +552,28 @@ class CheckHandler(BaseHTTPRequestHandler):
                 return False
             self.progress_key, self.progress_at = key, now
             return True
+
+    @contextlib.contextmanager
+    def beside(self, tick, ticket: photo_queue.Ticket):
+        """`tick(ticket, stop)` on a thread of its own while the block runs: progress lines while this request's thread
+        is busy (OPS-30 R2), sent under out_lock as the preview's are. Its first line goes out at once."""
+        self.progress(self.queue.view(ticket))
+        stop = threading.Event()
+        ticker = threading.Thread(target=tick, args=(ticket, stop), daemon=True)
+        ticker.start()
+        try:
+            yield
+        finally:
+            stop.set()
+            ticker.join()
+
+    def tick_canonicalizing(self, ticket: photo_queue.Ticket, stop: threading.Event) -> None:
+        """Beside the canonicalization (OPS-30 D7, R2): a progress line every heartbeat, and the visitor checked every
+        eof_check_s. One found gone is noted, the canonicalization being past stopping, and taken out once it ends."""
+        while not stop.wait(self.eof_check_s):
+            if not (self.visitor_there() and self.progress(self.queue.view(ticket))):
+                self.gone_at = photo_queue.CANONICALIZING
+                return
 
     def tick_answered(self, ticket: photo_queue.Ticket, stop: threading.Event) -> None:
         """Beside the crossing and the host's work, until the host's first line is relayed: progress lines on change and
@@ -573,8 +621,10 @@ class CheckHandler(BaseHTTPRequestHandler):
         self.close_connection = True
 
     def send_preview(self, canon: bytes, opened: float, ticket: photo_queue.Ticket) -> None:
-        """The answer's first line (ML-37 D15, D24), on its own thread; `previewed` set once it has gone out or
-        failed, since every later line waits for it, then the canonicalizer freed for the next photo (D13). A preview
+        """The preview line (ML-37 D15, D24), on its own thread, after the progress lines before it (OPS-30 D8);
+        `previewed` set once it has gone out or failed, since the host's lines and an error line wait for it, then the
+        canonicalizer freed for the next photo (D13). `opened` is when the canonical photo was made, which the log's
+        to_preview_ms counts from: the stream's opening until OPS-30 opened it at admission. A preview
         that cannot be made is left out, its error in the log line (D23); one that cannot be sent finds the visitor
         gone, which the queue's check or the relay meets too."""
         try:
@@ -699,11 +749,20 @@ class CheckHandler(BaseHTTPRequestHandler):
             message = None
         return message[:ERROR_CAP] if isinstance(message, str) and message else MESSAGES[FAILED]
 
+    def refused(self, outcome: str, message: str, kind: str) -> str:
+        """A photo canonicalization refused (OPS-30 D6): an error line with `outcome` and `message`, what the status
+        before the stream said; the log line's outcome is `kind`. A visitor found gone meanwhile left, as when it
+        succeeds."""
+        if self.gone_at is not None:
+            return self.left_queue(self.gone_at)
+        self.error_line(outcome, message)
+        return kind
+
     def error_line(self, outcome: str, message: str | None = None) -> str:
-        """The answer's last line when the inference host gives none of its own (ML-37 D26), or when the service stops
-        while the photo waits (OPS-8 D18): the outcome's word, one of MESSAGES', which the page maps to its own, and
-        what to say, the outcome's message unless the host said something. After the preview, as every line of the
-        host's would be."""
+        """The answer's last line when the inference host gives none of its own (ML-37 D26), when the service stops
+        while the photo waits (OPS-8 D18), or when canonicalization refuses the photo (OPS-30 D6): the outcome's word,
+        one of ERROR_LINE_OUTCOMES, which the page maps to its own, and what to say, the outcome's message unless one
+        is given. After the preview if one is being made, as every line of the host's would be."""
         message = MESSAGES[outcome] if message is None else message
         self.previewed.wait()
         try:
@@ -754,8 +813,8 @@ def make_server(listen: tuple[str, int], inference_url: str, log_dir: Path, conf
 
 
 def stop(server: ThreadingHTTPServer) -> None:
-    """OPS-8 D18, on SIGTERM: no photo admitted any more, and each waiting visitor told the classifier is offline (an
-    error line, or a 503 for one whose stream is not open yet), waited for up to serving.toml's stop_drain_s. The photo
+    """OPS-8 D18, on SIGTERM: no photo admitted any more, and each waiting visitor told the classifier is offline in an
+    error line, its stream open since its admission (OPS-30 D3), waited for up to serving.toml's stop_drain_s. The photo
     being answered is not waited for: the exit cuts it, as before the queue."""
     handler = server.RequestHandlerClass
     handler.queue.close()

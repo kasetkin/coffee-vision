@@ -30,12 +30,12 @@ Two forms of a photo's lines are read (ticket ML-37 D25, D27). Before ML-37 the 
 timeline is at version 1, the app's preview_ms and preview_build_ms are its preview's, and the check service's
 to_preview_ms counts from the photo's last byte. Since ML-37 the front makes the preview and the host sends the
 segmentation: the timeline is at version 2, the app logs segmentation_ms and segmentation_build_ms, and the check
-service preview_build_ms and to_preview_ms on its own clock from the stream's opening (or preview_error, a preview it
+service preview_build_ms and to_preview_ms on its own clock from the canonical photo's making, the stream's opening until OPS-30 (or preview_error, a preview it
 could not make, D23, counted among the front's failures as preview_not_made), and to_segmentation_ms from the photo's
 last byte. Each step reads the form it was measured in; the other form's steps are gaps.
 
 Since OPS-8 (D19) the check service queues: its line adds the wait for the canonicalizer (canonicalize_wait_ms,
-before the canonicalization) and the wait in the queue (queue_wait_ms, from the stream's opening to the crossing),
+before the canonicalization) and the wait in the queue (queue_wait_ms, from the canonical photo's making to the crossing),
 which the steps after them count in, and the estimate given at admission (eta_s_at_entry, logged, not reported); a
 full queue (queue_full) and a visitor who left (left_queue, by its left_stage) are among the front's failures. A line
 from before has no waits. The page's timeline is at version 3 since then (OPS-8 D19, D26): its wait for a place in the

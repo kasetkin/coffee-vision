@@ -85,7 +85,7 @@
 
   <h2>4. P2 &mdash; The answer opens at admission, with progress lines through canonicalization</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-04, on <code>ops-30-p2-run2</code>: <code>66b51da</code>, <code>c2152cd</code>, <code>fc0fbc7</code>, <code>6c07def</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>The check service opens the answer once the photo is admitted, and sends progress lines on every change and at
@@ -184,6 +184,21 @@
       the browsers' behaviour is P5's check (R3).</div>
     <div><div class="when">2026-12-04</div>The owner asks for one phase at a time: P2 and P3, started alongside P1,
       are stopped unmerged and go back to Open. P2 comes next.</div>
+    <div><div class="when">2026-12-04</div>P2 done on <code>ops-30-p2-run2</code> (<code>66b51da</code>,
+      <code>c2152cd</code>, <code>fc0fbc7</code>, <code>6c07def</code>): the check service opens the 200 at admission
+      and sends <code>waiting_to_canonicalize</code> lines with the photos ahead, then <code>canonicalizing</code> lines
+      from a thread of its own beside the canonicalization, each on change and every heartbeat; the preview goes out
+      when made, after the lines before it. Canonicalization's refusals are error lines: <code>outcome</code>
+      <code>refused</code> (too many pixels, unreadable; the timeline's own word for a refusal, its message the old
+      status's) or <code>failed</code>; the log keeps their kind under the stream's 200. A visitor gone while
+      canonicalized leaves once it ends (<code>left_stage</code> <code>canonicalizing</code>); a canonical photo that
+      cannot be spooled is a <code>failed</code> line. The log's <code>to_preview_ms</code> still counts from the
+      canonical photo's making, so the reading script's steps hold. The page drops &ldquo;Sending to the
+      classifier...&rdquo; and has the new stages' words; openapi.json, llms.txt and the serving path page say what
+      changed. For P3: the check service can tell the queue a canonicalization's time where it calls
+      <code>queue.canonicalized(ticket, len(canon))</code> in <code>analyze()</code>, right after
+      <code>canonicalize()</code> has put <code>canonicalize_ms</code> in the log line. Checks: scripts/check.sh green,
+      and the front's, the page's and the agent files' tests in its full tier.</div>
   </div>
 
   <footer>Related: <a href="ops-0030_ticket_progress_from_upload.html">OPS-30 ticket</a>,

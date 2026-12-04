@@ -33,7 +33,7 @@ SEED_HOST_S = SEED_TURN_S - TYPICAL_CANONICAL_BYTES * 8 / SEED_LINK_BITS_S
 # The two gates (wait_for's `gate`), and what wait_for says.
 CANONICALIZER_GATE, CROSSING_GATE = "canonicalizer", "crossing"
 TURN, LEFT, CLOSED = "turn", "left", "closed"
-# A ticket's stages, in order; the last three are the progress line's words (D9), the log's left_stage any of them.
+# A ticket's stages, in order: the progress line's words (D9; the first two since OPS-30 D7), the log's left_stage any.
 WAITING_TO_CANONICALIZE, CANONICALIZING, QUEUED, CROSSING, CLASSIFYING = (
     "waiting_to_canonicalize", "canonicalizing", "queued", "crossing", "classifying")
 
