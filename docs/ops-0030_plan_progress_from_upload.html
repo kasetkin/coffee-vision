@@ -12,7 +12,7 @@
     to change what a caller reads: the 200 and the first lines come at admission.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: P1&ndash;P4 Done and reviewed, merged to <code>main</code> in <code>ff6a388</code>; P5&rsquo;s release and live burst the owner&rsquo;s</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: P1&ndash;P4 Done and reviewed, merged in <code>ff6a388</code>, released <code>20261204T1421Z-7cce49b</code>; P5&rsquo;s live burst and browser checks the owner&rsquo;s</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0030_ticket_progress_from_upload.html"><code>ops-0030_ticket_progress_from_upload.html</code></a> (OPS-30)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -142,7 +142,7 @@
 
   <h2>7. P5 &mdash; Release and a live burst <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: merged to <code>main</code> in <code>ff6a388</code>; the release, the live burst and the browser checks open</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: merged in <code>ff6a388</code>, released <code>20261204T1421Z-7cce49b</code> and verified; the live burst and the browser checks open</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, P2, P3, P4</span></div>
   </div>
   <p>The branch joins <code>main</code> by <code>git merge --no-ff</code> when the owner says so (ADR 0017), and is
@@ -260,6 +260,12 @@
     <div><div class="when">2026-12-04</div>P5: the owner says merge; <code>ops-30-progress-from-upload</code> joins
       <code>main</code> in <code>ff6a388</code> by <code>git merge --no-ff</code>. The release, the live burst and the browser
       checks wait for the owner.</div>
+    <div><div class="when">2026-12-04</div>P5: <code>scripts/rehearse_deploy_local.sh</code> passed on <code>ff6a388</code>
+      and <code>7cce49b</code> with the live model (the public checks skipped there, as always); then released
+      <code>20261204T1421Z-7cce49b</code>, <code>--verify</code> passed through the domain: <code>check-parts</code> read progress, progress,
+      progress, progress, preview, segmentation, classification; the queue's two-at-once check, the examples, CORS
+      and the timeline ok; the model pictures 1 level apart in 423 of 47,000 tiles (bar 1). Left for the owner: the
+      live burst of ten or more photos and the upload percentage in Firefox, Chromium and a phone.</div>
   </div>
 
   <footer>Related: <a href="ops-0030_ticket_progress_from_upload.html">OPS-30 ticket</a>,

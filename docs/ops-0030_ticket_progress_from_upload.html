@@ -11,10 +11,10 @@
     that a visitor sees nothing useful during the upload and the canonicalizer's wait. After this ticket the page says
     "uploading" with the share uploaded while the photo uploads, and from admission the answer's progress lines give the
     photos ahead and the estimate, so no wait is silent. D1&ndash;D14 decided 2026-12-04, ADRs 0023, 0043 and 0044 amended. P1&ndash;P4
-    implemented, merged to <code>main</code> (<code>ff6a388</code>); not released.</p>
+    implemented, merged to <code>main</code> (<code>ff6a388</code>), live from release <code>20261204T1421Z-7cce49b</code>.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: P1&ndash;P4 implemented and reviewed, merged to <code>main</code> in <code>ff6a388</code>; not released, P5&rsquo;s release and live burst the owner&rsquo;s</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: P1&ndash;P4 implemented and reviewed, merged to <code>main</code> in <code>ff6a388</code>, released <code>20261204T1421Z-7cce49b</code>, verified; P5&rsquo;s live burst and browser checks the owner&rsquo;s</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: what a waiting visitor is told</span></div>
@@ -301,6 +301,10 @@
       <code>main</code>. P5 waits for the owner.</div>
     <div><div class="when">2026-12-04</div>The owner says merge: the branch joins <code>main</code> in
       <code>ff6a388</code> (ADR 0017). Not released.</div>
+    <div><div class="when">2026-12-04</div>Released <code>20261204T1421Z-7cce49b</code> (<code>7cce49b</code>, the live model unchanged) after a
+      local rehearsal of the changed deploy script passed; <code>--verify</code> passed through the domain, the answer's
+      parts in OPS-30's order (progress lines from admission: <code>canonicalizing</code> twice, then the preview among
+      them before the host's lines). The live burst and the browser checks wait for the owner.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8</a> (R1, R5, D7, D10, D21, D36),
