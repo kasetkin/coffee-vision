@@ -11,10 +11,10 @@
     19 s", the 8 an example: the count is the number of stages a photo can go through, 6 today (D2). All five
     decisions are taken: a skipped stage keeps its number, the upload shows its percentage, the full line's note is
     unchanged. And the OOD guard's refusal, today "Unrecognized", reads "Likely not coffee beans" (D6&ndash;D8).
-    P1 and P2 implemented and reviewed, merged to <code>main</code> in <code>ec13233</code>; not released.</p>
+    P1 and P2 implemented and reviewed, merged to <code>main</code> in <code>ec13233</code>, released <code>20261204T1632Z-5192221</code> and verified.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: P1 and P2 implemented and reviewed, merged to <code>main</code> in <code>ec13233</code>; not released, P3&rsquo;s release and live check the owner&rsquo;s</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: P1 and P2 implemented and reviewed, merged to <code>main</code> in <code>ec13233</code>, released <code>20261204T1632Z-5192221</code> and verified; the owner&rsquo;s look on a phone left</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: what a waiting visitor is told</span></div>
@@ -179,13 +179,13 @@
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>Every progress line, and the upload, shown in D1's form, numbered per D2 and D5, with tests of the page's words.</span></li>
-    <li><span class="box"></span><span>The note at 0 s and the full line's note as D3 and D4 decide.</span></li>
-    <li><span class="box"></span><span>The OOD guard's refusal reads "Likely not coffee beans" (D6, D7), with its
+    <li><span class="box done"></span><span>Every progress line, and the upload, shown in D1's form, numbered per D2 and D5, with tests of the page's words.</span></li>
+    <li><span class="box done"></span><span>The note at 0 s and the full line's note as D3 and D4 decide.</span></li>
+    <li><span class="box done"></span><span>The OOD guard's refusal reads "Likely not coffee beans" (D6, D7), with its
       tests.</span></li>
-    <li><span class="box"></span><span>The note checked on a narrow phone (R2), and nothing new read aloud each
+    <li><span class="box done"></span><span>The note checked on a narrow phone (R2), and nothing new read aloud each
       second.</span></li>
-    <li><span class="box"></span><span>Released and verified (<code>docs/agents/deploy.md</code>).</span></li>
+    <li><span class="box done"></span><span>Released and verified (<code>docs/agents/deploy.md</code>).</span></li>
   </ul>
 
   <h2>Out of scope</h2>
@@ -214,6 +214,10 @@
       <code>ops-31-progress-note-words</code>, code-reviewed and the review's findings fixed (see the
       <a href="ops-0031_plan_progress_note_words.html">plan</a>). The owner says merge; the branch joins <code>main</code> in
       <code>ec13233</code> by <code>git merge --no-ff</code>. Not released.</div>
+    <div><div class="when">2026-12-04</div>Released <code>20261204T1632Z-5192221</code> at the owner's word; <code>--verify</code> passed through the
+      domain (0 FAIL). The live page carries the numbered stages; the cappuccino example, sent through the domain as a
+      probe, is refused with "Likely not coffee beans". Left for the owner: the notes on a phone, and the 0 s note's
+      three lines at 360 px (R2).</div>
   </div>
 
   <footer>Related: <a href="ops-0031_plan_progress_note_words.html">plan</a>, <a href="ops-0030_ticket_progress_from_upload.html">OPS-30</a> (D4, D7, D15),

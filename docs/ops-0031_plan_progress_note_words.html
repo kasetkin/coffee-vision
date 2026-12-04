@@ -12,7 +12,7 @@
     one refusal's <code>message</code>.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: P1, P2 Done and reviewed, merged to <code>main</code> in <code>ec13233</code>; P3&rsquo;s release and live check the owner&rsquo;s</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: P1, P2 Done and reviewed, merged to <code>main</code> in <code>ec13233</code>, released <code>20261204T1632Z-5192221</code> and verified; P3&rsquo;s look on a phone the owner&rsquo;s</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0031_ticket_progress_note_words.html"><code>ops-0031_ticket_progress_note_words.html</code></a> (OPS-31)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -133,13 +133,13 @@
 
   <h2>5. P3 &mdash; Release and verify <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: merged to <code>main</code> in <code>ec13233</code>; the release and the live check open</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: merged to <code>main</code> in <code>ec13233</code>, released <code>20261204T1632Z-5192221</code> and verified; the owner&rsquo;s look on a phone open</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, P2</span></div>
   </div>
   <p>A branch joins <code>main</code> by <code>git merge --no-ff</code> when the owner says so (ADR 0017), and is
     released by <a href="agents/deploy.md">deploy.md</a>.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Stop for the owner: the merge and the release.</span></li>
+    <li><span class="box done"></span><span>Stop for the owner: the merge and the release.</span></li>
     <li><span class="box"></span><span>Stop for the owner: on the live site, a photo's notes in D1's form on a phone,
       and a photo that is not beans refused as "Likely not coffee beans".</span></li>
   </ol>
@@ -193,6 +193,12 @@
       are unchanged. <code>scripts/check.sh</code> green. P3 is the owner's.</div>
     <div><div class="when">2026-12-04</div>P3: the owner says merge; <code>ops-31-progress-note-words</code> joins
       <code>main</code> in <code>ec13233</code> by <code>git merge --no-ff</code>. The release and the live check wait for the owner.</div>
+    <div><div class="when">2026-12-04</div>P3: the owner says deploy; <code>5192221</code> released as <code>20261204T1632Z-5192221</code> with the live
+      model, the deploy's own checks and <code>--verify</code> through the domain passed (0 FAIL): the queue's two-at-once
+      check, the four examples (the cappuccino <code>refused_ood</code>), CORS, the timeline, the model pictures 1 level
+      apart in 423 of 47,000 tiles (bar 1). Checked by hand: the live page holds <code>STAGES</code> and "Result ETA",
+      and the cappuccino example through the domain (as a probe) is answered "Likely not coffee beans". Left for the
+      owner: the notes on a phone, and whether the 0 s note's three lines at 360 px are acceptable (R2).</div>
   </div>
 
   <footer>Related: <a href="ops-0031_ticket_progress_note_words.html">OPS-31 ticket</a>,
