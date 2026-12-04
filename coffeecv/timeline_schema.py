@@ -60,9 +60,10 @@ CONTROLS = ("choose_photo", "select_file", "camera", "example")
 # left, before the outcome), download_failed (an example's photo could not be fetched), cancelled (the visitor's
 # Cancel, before or after the upload: version 3, OPS-8 D26). Busy is a version-2 page's end; since version 3 the page
 # waits for a place instead (D16), and busy is only the front's error line's word.
-# Three of them are also the words of the front's error line (ML-37 D26), which the page reads as its own.
-OFFLINE, BUSY, FAILED = "offline", "busy", "failed"
-OUTCOMES = ("answered", FAILED, "refused_on_page", "refused", BUSY, OFFLINE, "unreachable", "cut", "abandoned",
+# Four of them are also the words of the front's error line (ML-37 D26), which the page reads as its own: since OPS-30
+# (D6) refused too, canonicalization's refusals coming after the answer has opened.
+OFFLINE, BUSY, FAILED, REFUSED = "offline", "busy", "failed", "refused"
+OUTCOMES = ("answered", FAILED, "refused_on_page", REFUSED, BUSY, OFFLINE, "unreachable", "cut", "abandoned",
             "download_failed", "cancelled")
 TIMES_V1 = ("pick_ms", "download_ms", "size_check_ms", "to_preview_ms", "preview_drawn_ms", "to_answer_ms",
             "answer_shown_ms", "total_ms")
