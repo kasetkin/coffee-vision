@@ -151,7 +151,7 @@ class TheCheckServiceTakesItsLimitsFromTheFile(unittest.TestCase):
             return server.RequestHandlerClass
 
         got = handler()
-        self.assertEqual((got.queue.places, got.queue.retry_bounds, got.queue.link_bits_s.maxlen, got.heartbeat_s,
+        self.assertEqual((got.queue.places, got.queue.retry_bounds, got.queue.turns.maxlen, got.heartbeat_s,
                           got.eof_check_s, got.stop_drain_s), (10, (3, 30), 20, 5, 1, 30))
         got = handler(serving.loads(FILE_TEXT.replace("places = 10", "places = 4")
                                     .replace("heartbeat_s = 5", "heartbeat_s = 7")
