@@ -1,27 +1,28 @@
-<title>The progress note names its stage and the result's estimate apart</title>
+<title>The page's words: the progress note's stage and estimate apart, and the refusal of a photo that is not beans</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="tickets.css">
 
 <main>
   <div class="eyebrow">Ticket OPS-31 · coffee-vision · webapp</div>
-  <h1>The progress note names its stage and the result's estimate apart</h1>
+  <h1>The page's words: the progress note's stage and estimate apart, and the refusal of a photo that is not beans</h1>
   <p class="lede">The page's note reads "Preparing your photo · about 19 s", and a visitor first reads the 19 s as the
     preparing's, while it is the time to the result. The owner proposes "Stage 2 of 8: preparing photo · Result ETA:
     19 s", the 8 an example: the count is the number of stages a photo can go through, 6 today (D2). All five
     decisions are taken: a skipped stage keeps its number, the upload shows its percentage, the full line's note is
-    unchanged. Written, not planned, not implemented.</p>
+    unchanged. And the OOD guard's refusal, today "Unrecognized", reads "Likely not coffee beans" (D6&ndash;D8).
+    Written, not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04, D1&ndash;D5 decided; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04, D1&ndash;D8 decided; not planned, not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: what a waiting visitor is told</span></div>
-    <div class="field"><span class="k">Component</span><span class="v">webapp/static/index.html, tests/test_page_queue.py</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">webapp/static/index.html, tests/test_page_queue.py, webapp/app.py, tests/test_example_check.py</span></div>
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-04</span></div>
-    <div class="field"><span class="k">Production impact</span><span class="v">At a release: the page's note only; the answer's lines, the API and the timeline unchanged</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">At a release: the page's note, and one refusal's message; the answer's lines and fields, and the timeline, unchanged</span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
 
@@ -29,13 +30,17 @@
     <p><strong>Owner request, 2026-12-04.</strong> "I want to change text that we are showing to the user. Now it looks
       like &lsquo;Preparing your photo · about 19 s&rsquo; and it's kind of misleading, because first time you think that
       it's 19s for preparing." Proposed: "Stage 2 of 8: preparing photo · Result ETA: 19 s".</p>
+    <p><strong>Owner request, 2026-12-04.</strong> "...if classifier have found no coffee beans (OOD guard). As it is
+      now, it shows &lsquo;Unrecognized&rsquo;. But it's not actually true. The correct answer is we recognize this
+      photo &lsquo;as not coffee beans&rsquo;." Settled in a grill session: D6&ndash;D8.</p>
   </div>
 
   <h2>1. Summary</h2>
   <p>Today the note under the circle is a stage's words, then " · about N s", the estimate of the whole answer counted
     down each second. Put after a stage's words, the time reads as that stage's. After this ticket the note numbers the
     stage out of all of them and gives the time as the result's: "Stage N of M: &lt;stage&gt; · Result ETA: T s" (D1).
-    The work is the page's words and their tests; the check service's stages and the API do not change.</p>
+    The work is the page's words and their tests; the check service's stages and the API do not change. Beside it,
+    the OOD guard's refusal says what the guard decided: "Likely not coffee beans" instead of "Unrecognized" (D6).</p>
 
   <h2>2. Background</h2>
   <p>Read at <code>e0632cd</code> (live: release <code>20261204T1421Z-7cce49b</code>, OPS-30).</p>
@@ -57,6 +62,13 @@
       where preparing is third (D2).</li>
     <li><strong>Other notes.</strong> "The line is full: your photo will be sent as soon as a place frees up" with its
       own countdown (the 503's <code>Retry-After</code>), "The classifier is offline", and refusals. None is a stage.</li>
+    <li><strong>The OOD guard's refusal.</strong> <code>webapp/app.py</code> (<code>_entry_to_response</code>) answers
+      <code>{"verdict": "refused_ood", "message": "Unrecognized"}</code>, and the page shows the message as it comes
+      (<code>renderRefused</code>). The guard is a beans / not-beans probe: it refuses when the mean P(not beans) over
+      the patches exceeds 0.5 (ADR 0016). It can be wrong: on 2026-10-18 it refused a photo 93% beans (OPS-7's
+      activity). <code>openapi.json</code> and <code>llms.txt</code> describe the verdict ("does not look like coffee
+      beans the model knows"), not the message's words; <code>tests/test_example_check.py</code> holds
+      "Unrecognized" in a fixture.</li>
   </ul>
 
   <h2>3. Before and after</h2>
@@ -67,6 +79,7 @@
         <li>"Preparing your photo · about 19 s".</li>
         <li>"Waiting in line: 3 photos ahead of yours · about 47 s".</li>
         <li>"Uploading · 37%".</li>
+        <li>A photo the OOD guard refuses: "Unrecognized".</li>
       </ul>
     </div>
     <div>
@@ -76,14 +89,17 @@
         <li>Each stage in the same form, numbered out of the stages a photo can go through (D2, D5).</li>
         <li>"Stage 1 of 6: uploading · 37%", no ETA; at 0 s "Result ETA: any moment now" (D3).</li>
         <li>The full line's note as now (D4).</li>
+        <li>A photo the OOD guard refuses: "Likely not coffee beans" (D6, D7).</li>
       </ul>
     </div>
   </div>
 
   <h2>4. What does not change</h2>
   <ul>
-    <li><strong>The answer's lines and the API.</strong> Stage names, <code>ahead</code> and <code>eta_s</code> on the
-      wire stay as OPS-30 left them; only the page's words change.</li>
+    <li><strong>The answer's lines and the API's fields.</strong> Stage names, <code>ahead</code> and
+      <code>eta_s</code> on the wire stay as OPS-30 left them, and the verdict stays <code>refused_ood</code>; one
+      message's words change (D7). <code>openapi.json</code> and <code>llms.txt</code> need no edit.</li>
+    <li><strong>The "Uncertain" warning.</strong> As it is (D8).</li>
     <li><strong>The estimate.</strong> The same <code>eta_s</code>, counted down the same way (OPS-8 D14, OPS-30 D9).</li>
     <li><strong>The timeline.</strong> It records stages, not words; version 4 stays.</li>
     <li><strong>What is read aloud.</strong> The time stays outside the <code>aria-live</code> text.</li>
@@ -132,6 +148,19 @@
           when it gets there).</td>
         <td>(a), 2026-12-04, as recommended: a number means one stage on every photo, and M never changes
           mid-wait.</td></tr>
+      <tr><td class="id">D6</td><td>The OOD guard's refusal: its words?</td>
+        <td>(a) "No coffee beans", the owner's first. (b) "No coffee beans found in this photo." (c) "This doesn't look
+          like coffee beans." (d) Shorter forms of (c), then a positive, uncertain one: "Probably not coffee beans",
+          "Likely not coffee beans", "Most likely not coffee beans". With or without a hint of what to try next.</td>
+        <td>"Likely not coffee beans", 2026-12-04, the owner's choice in the grill session: says what the guard decided,
+          and "likely" covers its errors. No full stop, as "Unrecognized" had none; no hint.</td></tr>
+      <tr><td class="id">D7</td><td>Where do the words change?</td>
+        <td>(a) The server's <code>message</code> in <code>webapp/app.py</code>, so API callers get them too. (b) The
+          page maps <code>refused_ood</code> to its own words.</td>
+        <td>(a), 2026-12-04. The verdict stays <code>refused_ood</code>; the page is not changed for it.</td></tr>
+      <tr><td class="id">D8</td><td>The "Uncertain" warning, as vague?</td>
+        <td>(a) As it is, out of scope. (b) Rewritten here too.</td>
+        <td>(a), 2026-12-04. ADR 0016 ends the warn band with the first probe fitted under it.</td></tr>
     </tbody>
   </table></div>
 
@@ -139,6 +168,8 @@
   <ul class="checks">
     <li><span class="box"></span><span>Every progress line, and the upload, shown in D1's form, numbered per D2 and D5, with tests of the page's words.</span></li>
     <li><span class="box"></span><span>The note at 0 s and the full line's note as D3 and D4 decide.</span></li>
+    <li><span class="box"></span><span>The OOD guard's refusal reads "Likely not coffee beans" (D6, D7), with its
+      tests.</span></li>
     <li><span class="box"></span><span>The note checked on a narrow phone (R2), and nothing new read aloud each
       second.</span></li>
     <li><span class="box"></span><span>Released and verified (<code>docs/agents/deploy.md</code>).</span></li>
@@ -147,7 +178,8 @@
   <h2>Out of scope</h2>
   <ul>
     <li>The estimate itself, and the callers' documents' "at least every 5 s" (OPS-30 D15).</li>
-    <li>The API's stage names and lines.</li>
+    <li>The API's stage names and lines, and its verdicts.</li>
+    <li>The "Uncertain" warning (D8).</li>
   </ul>
 
   <h2>Activity</h2>
@@ -159,6 +191,9 @@
       stages, 6 today. The skipped stage's number split out as D5, open.</div>
     <div><div class="when">2026-12-04</div>D3, D4 and D5 by the owner, each (a) as recommended. All decisions taken;
       triage ready-for-agent. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-04</div>Added by the owner: the OOD guard's refusal, "Unrecognized", says the photo
+      is likely not beans. In a grill session: D6 "Likely not coffee beans", no hint; D7 the server's message; D8 the
+      "Uncertain" warning out of scope. Title widened. Not planned, not implemented.</div>
   </div>
 
   <footer>Related: <a href="ops-0030_ticket_progress_from_upload.html">OPS-30</a> (D4, D7, D15),
