@@ -1015,8 +1015,9 @@ verify() {   # returns non-zero on a failed check
       check "    its Access-Control-Expose-Headers" "$expose" "$want"
       # The lines the staged app gave the same photo, after the front's own preview line (ML-37 D15, D24): a release
       # from before ML-37 has a host whose first line is the preview itself, and a front that adds none. Since OPS-8
-      # (D9) a front with the queue sends progress lines between its preview and the host's, to a photo with nothing
-      # ahead too (crossing, then classifying), each held to its stage, eta_s and, while queued only, ahead (D14).
+      # (D9) a front with the queue sends progress lines before the host's, to a photo with nothing ahead too
+      # (crossing, then classifying), each held to its stage, eta_s and, while queued only, ahead (D14). Since OPS-30
+      # (D3, D8) they start at admission and the preview goes out among them when it is made; before, it came first.
       local host_lines fronts_preview=0 parts parts_rc=0
       host_lines=$(jq -r '.analyze.parts | map(.part) | join(", ")' <<<"$public_expected" 2>/dev/null)
       host_lines=${host_lines:-segmentation, classification}
@@ -1030,7 +1031,7 @@ verify() {   # returns non-zero on a failed check
       top1=$(jq -r '.analyze.parts | map(select(.part == "classification"))[0].ranked[0].id // "-"' <<<"$public_expected" 2>/dev/null)
       check "public /analyze top-1" "$(jq -rs 'map(select(.part == "classification"))[0].ranked[0].id // "-"' < "$body" 2>/dev/null)" "${top1:-?}"
       if (( fronts_preview )); then
-        # ML-37 D15: the front's preview, first, a JPEG at the mask's size.
+        # ML-37 D15: the front's preview, its first line after its progress lines (OPS-30 D8), a JPEG at the mask's size.
         local preview preview_rc=0
         preview=$("$LOCAL_PY" "$DEPLOY_DIR/release_probe.py" check-preview "$body") || preview_rc=$?
         while IFS= read -r line; do [[ -n "$line" ]] && note "      public /analyze $line"; done <<<"$preview"

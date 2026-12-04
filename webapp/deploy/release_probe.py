@@ -200,15 +200,17 @@ def _compare_masks(expected, served) -> tuple[str, list[str]]:
 
 
 def check_preview(parts: list[dict]) -> tuple[str, list[str]]:
-    """The front's preview line in an answer through the domain (ML-37 D15, D24): its first line, a JPEG, at most
-    1024 px on its long side, and, when the segmentation has a mask, the mask's size to the pixel, since the host scaled
+    """The front's preview line in an answer through the domain (ML-37 D15, D24): its first line after the front's
+    progress lines (OPS-30 D8: they start at admission, and the preview goes out when it is made; a front from before
+    OPS-30 sends it first), so before the host's lines, a JPEG, at most 1024 px on its long side, and, when the segmentation has a mask, the mask's size to the pixel, since the host scaled
     the mask from the same photo to the same long side. Not its pixels: the expected answer is the host's, which has
     no picture. (summary, failures)."""
     from PIL import Image
 
-    if not parts or parts[0].get("part") != "preview":
-        return "", ["the answer's first line is not the preview"]
-    data = base64.b64decode(parts[0].get("jpeg") or "")
+    line = next((p for p in parts if p.get("part") != "progress"), None)
+    if line is None or line.get("part") != "preview":
+        return "", ["the answer's first line after its progress lines is not the preview"]
+    data = base64.b64decode(line.get("jpeg") or "")
     try:
         im = Image.open(io.BytesIO(data))
         im.load()
@@ -279,22 +281,26 @@ def _progress_failures(lines: list[dict]) -> list[str]:
 
 
 def check_parts(parts: list[dict], host: list[str], preview: bool, progress: bool) -> tuple[str, str, list[str]]:
-    """An /analyze answer's parts through the domain: the front's preview line when `preview` (ML-37 D15), then, when
-    the front has the queue (`progress`, OPS-8 D9), its progress lines, then the host's lines `host`, in order.
+    """An /analyze answer's parts through the domain: the front's lines, then the host's lines `host`, in order. The
+    front's are its preview line when `preview` (ML-37 D15) and, when it has the queue (`progress`, OPS-8 D9), its
+    progress lines, the preview among them wherever it was made (OPS-30 D3, D8: from admission, so before the preview
+    as well as after it; a front from before OPS-30 sends the preview first, which this reads too), exactly one.
     (got, want, failures): the parts in verify's words, each progress line as `progress`, and what is wrong."""
     names = [p.get("part") for p in parts]
-    head = ["preview"] if preview else []
-    want = ", ".join([*head, *(["progress..."] if progress else []), *host])
+    fronts = {*(["preview"] if preview else []), *(["progress"] if progress else [])}
+    head = ("progress... with the preview among them" if preview and progress
+            else "preview" if preview else "progress..." if progress else "")
+    want = ", ".join([*([head] if head else []), *host])
     got = ", ".join(map(str, names))
-    rest = names[len(head):]
-    ahead = 0
-    while progress and ahead < len(rest) and rest[ahead] == "progress":
-        ahead += 1
-    if names[:len(head)] != head or rest[ahead:] != host:
+    n = 0
+    while n < len(names) and names[n] in fronts:
+        n += 1
+    if names[:n].count("preview") != (1 if preview else 0) or names[n:] != host:
         return got, want, [f"public /analyze parts: got '{got}', want '{want}'"]
     if not progress:
         return got, want, []
-    return got, want, [f"public /analyze progress: {f}" for f in _progress_failures(parts[len(head):len(head) + ahead])]
+    lines = [p for p in parts[:n] if p.get("part") == "progress"]
+    return got, want, [f"public /analyze progress: {f}" for f in _progress_failures(lines)]
 
 
 def check_parts_cli(answer_file: Path, host: str, preview: bool, progress: bool) -> None:
@@ -512,8 +518,9 @@ def main() -> None:
     p = sub.add_parser("check-parts", help="an /analyze answer's parts through the domain (ML-37 D15, OPS-8 D9)")
     p.add_argument("answer", type=Path)
     p.add_argument("--host", required=True, help="the host's lines, in order, joined by ', '")
-    p.add_argument("--preview", action="store_true", help="the front sends its preview line first")
-    p.add_argument("--progress", action="store_true", help="the front has the queue: progress lines after it")
+    p.add_argument("--preview", action="store_true", help="the front sends its preview line before the host's")
+    p.add_argument("--progress", action="store_true",
+                   help="the front has the queue: progress lines, the preview among them")
     p = sub.add_parser("compare-classify")
     p.add_argument("a", type=Path)
     p.add_argument("b", type=Path)
