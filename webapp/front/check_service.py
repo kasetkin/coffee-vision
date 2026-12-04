@@ -457,7 +457,7 @@ class CheckHandler(BaseHTTPRequestHandler):
                 return self.left_queue(self.gone_at)
             self.record["canonical_bytes"] = len(canon)
             form = ForwardedForm(body, part, self.spooled.keep("canonical", canon))   # D22: on disk until its turn
-            self.queue.canonicalized(ticket, len(canon))
+            self.queue.canonicalized(ticket, len(canon), self.record["canonicalize_ms"] / 1000)
             # ML-37 D15: the preview is made beside the queue's wait, or the crossing for a photo with nothing ahead, and
             # goes out after the lines before it (OPS-30 D8). Its thread frees the canonicalizer once it is made (D13).
             self.previewed.clear()
@@ -653,7 +653,7 @@ class CheckHandler(BaseHTTPRequestHandler):
         """Its turn: sends the form on, the canonical photo in the visitor's photo's place (D21), streamed from the
         spool (D22), and relays the answer's lines after the preview. The log line's crossing_ms is the connection and
         the whole upload; its to_*_ms of the host's answer count from the upload's last byte (OPS-3 D6, steps 9-16).
-        A completed crossing and answer join the estimate's medians (D10)."""
+        A completed crossing and answer join the estimate's window (OPS-30 D9)."""
         t = time.monotonic()
         conn = self.upstream = http.client.HTTPConnection(*self.inference, timeout=UPLOAD_TIMEOUT_S)
         stop = threading.Event()

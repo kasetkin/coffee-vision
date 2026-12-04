@@ -4,9 +4,10 @@
 
 webapp/front/photo_queue.py holds the queue on its own, tested here with a fake clock: the places (D1, D6), the
 canonicalizer's one-at-a-time gate (D7, D13), the turn to cross in arrival order with the photo being answered holding
-no place, the photos ahead (D8), the estimate from rolling medians seeded from the log (D10, D23), what GET /queue says
-(D16) and the stop on SIGTERM (D18). Since OPS-30 the answer opens at admission: its progress lines from then, through the
-wait for the canonicalizer and the canonicalization, and the preview after the lines before it (D3, D7, D8; R2).
+no place, the photos ahead (D8), the estimate (OPS-30 D9: a turn fitted on the canonical photo's size, the canonicalizer
+counted), what GET /queue says (D16) and the stop on SIGTERM (D18). Since OPS-30 the answer opens at admission: its
+progress lines from then, through the wait for the canonicalizer and the canonicalization, and the preview after the
+lines before it (D3, D7, D8; R2).
 """
 from __future__ import annotations
 
@@ -61,12 +62,20 @@ def there(view) -> bool:
     return True
 
 
-def to_cross(q: Queue, ticket, canonical_bytes: int = MB) -> None:
+def to_cross(q: Queue, ticket, canonical_bytes: int = MB, canonicalize_s: float = 5.0) -> None:
     """A ticket through the canonicalizer and to its turn, without waiting: the caller made sure it is next."""
     assert q.wait_for(ticket, CANONICALIZER_GATE, there, 0.01) == TURN
-    q.canonicalized(ticket, canonical_bytes)
+    q.canonicalized(ticket, canonical_bytes, canonicalize_s)
     q.release_canonicalizer(ticket)
     assert q.wait_for(ticket, CROSSING_GATE, there, 0.01) == TURN
+
+
+def answer(q: Queue, canonical_bytes: int, turn_s: float) -> None:
+    """A photo admitted alone and answered, its turn (crossing plus the host's answer) `turn_s` seconds."""
+    ticket = q.admit()
+    to_cross(q, ticket, canonical_bytes)
+    q.crossed(ticket)
+    q.answered(ticket, 1.0, turn_s - 1.0)
 
 
 class Places(unittest.TestCase):
@@ -126,52 +135,81 @@ class PhotosAhead(unittest.TestCase):
 
 
 class TheEstimate(unittest.TestCase):
-    """D10, D23: eta_s is the time left on the photo being answered, plus each photo ahead's turn and the visitor's
-    own, a turn being the canonical photo's bytes over the link rate plus the host's time; rolling medians of the last
-    `window` answered photos, seeded from the log (7.3 Mbit/s, a 13.6 s turn for a 1.3 MB photo); whole seconds, at
-    least 1. Values worked by hand from those numbers."""
+    """OPS-30 D9, D12, D13: eta_s is the time left on the photo being answered plus each photo ahead's turn and the
+    visitor's own; a photo not yet canonicalized is answered no earlier than its own canonicalization ends (each one
+    ahead of it at the canonicalizer and its own, at the median canonicalization time) plus its own turn. A turn is a
+    fixed part plus a part per MB of canonical photo (a typical 1.3 MB while it is not made), fitted on the window of
+    answered photos' crossing plus host time, seeded at 6.7 s + 4.1 s/MB while fewer than 5 are answered or their sizes
+    span under 1 MB; the canonicalization's median seeded at 5 s. Whole seconds, at least 1. Values worked by hand from
+    those numbers."""
 
-    def test_a_visitor_with_nothing_ahead_is_told_one_seeded_turn(self):
+    def test_a_visitor_with_nothing_ahead_is_told_its_canonicalization_and_one_seeded_turn(self):
         q, _ = a_queue()
-        self.assertEqual(q.status()["eta_s"], 14)   # 13.6 s, rounded up
+        self.assertEqual(q.status()["eta_s"], 18)   # 5 + 6.7 + 4.1 * 1.3 = 17.03
 
-    def test_the_time_left_on_the_photo_answered_plus_its_own_turn(self):
+    def test_a_photo_waiting_for_the_canonicalizer_behind_others(self):
         q, clock = a_queue()
-        first, second = q.admit(), q.admit()
-        to_cross(q, first, 730_000)   # 0.8 s at 7.3 Mbit/s, then 12.18 s at the host: a turn of 12.98 s
+        slow = q.admit()
+        to_cross(q, slow, canonicalize_s=20.0)   # the window's one canonicalization: the median is 20 s
+        q.answered(slow, None, None)
+        first, second, third = q.admit(), q.admit(), q.admit()
+        assert q.wait_for(first, CANONICALIZER_GATE, there, 0.01) == TURN
+        # Its canonicalization ends after the two ahead of it and its own, 60 s, then a typical turn, 12.03 s; the
+        # classifier alone would answer it after three typical turns, 36.09 s.
+        self.assertEqual(q.view(third)["eta_s"], 73)
+        self.assertEqual(q.view(second)["eta_s"], 53)   # 40 + 12.03
+        clock.now += 5   # the photo being canonicalized has 15 s left
+        self.assertEqual(q.view(third)["eta_s"], 68)
+        self.assertEqual(q.view(first)["eta_s"], 28)   # 15 + 12.03
+        self.assertEqual(q.status()["eta_s"], 88)   # a photo sent now: 15 + 3 * 20 + 12.03
+
+    def test_the_seeds_are_kept_until_five_photos_answered_then_the_fit_takes_over(self):   # D13
+        q, _ = a_queue()
+        for mb in (0.5, 1.0, 1.5, 2.0):   # turns of 2 s + 1 s/MB
+            answer(q, int(mb * MB), 2 + mb)
+        self.assertEqual(q.status()["eta_s"], 18)   # the seeds: 5 + 12.03
+        answer(q, int(2.5 * MB), 4.5)
+        self.assertEqual(q.status()["eta_s"], 9)   # 5 + 2 + 1.3
+
+    def test_the_seeds_are_kept_while_the_sizes_span_under_a_megabyte(self):   # D13
+        q, _ = a_queue()
+        for mb in (0.5, 0.7, 0.9, 1.1, 1.4):
+            answer(q, int(mb * MB), 2 + mb)
+        self.assertEqual(q.status()["eta_s"], 18)
+        answer(q, int(1.5 * MB), 3.5)
+        self.assertEqual(q.status()["eta_s"], 9)
+
+    def test_large_photos_ahead_are_counted_at_their_size(self):   # R5: the burst OPS-8 underestimated
+        q, clock = a_queue()
+        first, second, third = q.admit(), q.admit(), q.admit()
+        to_cross(q, first, 3 * MB)   # a turn of 6.7 + 12.3 = 19 s
+        for ticket, size in ((second, 4 * MB), (third, MB)):
+            assert q.wait_for(ticket, CANONICALIZER_GATE, there, 0.01) == TURN
+            q.canonicalized(ticket, size, 5.0)
+            q.release_canonicalizer(ticket)
         clock.now += 5
-        assert q.wait_for(second, CANONICALIZER_GATE, there, 0.01) == TURN
-        q.canonicalized(second, 1_460_000)   # 1.6 s, then 12.18 s
-        self.assertEqual(q.view(second)["eta_s"], 22)   # 7.98 + 13.78 = 21.75
-        self.assertEqual(q.view(first)["eta_s"], 8)
-        clock.now += 60   # overdue: nothing left on it, never less than a second
+        self.assertEqual(q.view(first)["eta_s"], 14)
+        self.assertEqual(q.view(second)["eta_s"], 38)   # 14 + 6.7 + 16.4
+        self.assertEqual(q.view(third)["eta_s"], 48)   # 37.1 + 6.7 + 4.1 = 47.9
+        clock.now += 60   # the photo answered is overdue: nothing left on it, never less than a second
         self.assertEqual(q.view(first)["eta_s"], 1)
-        self.assertEqual(q.view(second)["eta_s"], 14)
 
-    def test_a_photo_ahead_not_yet_canonicalized_counts_as_a_typical_one(self):
+    def test_a_faster_link_is_learned_as_the_window_moves_on(self):
+        q, _ = a_queue(window=5)
+        for mb in (0.5, 1.0, 1.5, 2.0, 2.5):
+            answer(q, int(mb * MB), 2 + mb)
+        for mb in (0.5, 1.0, 1.5, 2.0, 2.5):   # the link twice as fast: the window holds these alone
+            answer(q, int(mb * MB), 2 + mb / 2)
+        self.assertEqual(q.status()["eta_s"], 8)   # 5 + 2 + 0.65
+
+    def test_a_turn_cut_short_teaches_nothing(self):
         q, _ = a_queue()
-        q.admit()
-        self.assertEqual(q.status()["eta_s"], 28)   # two seeded turns, 27.2 s
-
-    def test_the_medians_of_the_photos_answered_replace_the_seeds(self):
-        q, _ = a_queue(window=2)
-        for crossing_s, host_s in ((1.0, 30.0), (1.0, 10.0), (2.0, 10.0)):   # the first falls out of the window
-            ticket = q.admit()
-            to_cross(q, ticket, 730_000)
-            q.crossed(ticket)
-            q.answered(ticket, crossing_s, host_s)
+        for mb in (0.5, 1.0, 1.5, 2.0):
+            answer(q, int(mb * MB), 2 + mb)
         ticket = q.admit()
-        assert q.wait_for(ticket, CANONICALIZER_GATE, there, 0.01) == TURN
-        q.canonicalized(ticket, 730_000)
-        # Link rates 5.84 and 2.92 Mbit/s, median 4.38: 1.33 s; host times 10 and 10.
-        self.assertEqual(q.view(ticket)["eta_s"], 12)
-
-    def test_a_crossing_cut_short_teaches_nothing(self):
-        q, _ = a_queue()
-        ticket = q.admit()
-        to_cross(q, ticket, 730_000)
-        q.answered(ticket, None, None)
-        self.assertEqual(q.status()["eta_s"], 14)
+        to_cross(q, ticket, 3 * MB)
+        q.answered(ticket, 1.0, None)
+        self.assertEqual(q.status()["eta_s"], 18)   # still four answered: the seeds
 
 
 class RetryAfter(unittest.TestCase):
@@ -185,12 +223,12 @@ class RetryAfter(unittest.TestCase):
     def test_a_full_queue_says_the_time_left_and_one_turn(self):
         q, clock = a_queue(places=1)
         first = q.admit()
-        to_cross(q, first, 730_000)
+        to_cross(q, first, 730_000)   # a seeded turn of 6.7 + 2.99 = 9.69 s
         q.admit()
         clock.now += 5
-        self.assertEqual(q.status()["retry_s"], 22)   # 7.98 + 13.6
+        self.assertEqual(q.status()["retry_s"], 17)   # 4.69 + a typical 12.03
         clock.now += 60
-        self.assertEqual(q.status()["retry_s"], 14)
+        self.assertEqual(q.status()["retry_s"], 13)
 
     def test_kept_below_the_upper_bound(self):
         q, _ = a_queue(places=1, retry_s=(3, 10))
@@ -221,7 +259,7 @@ class Waiting(unittest.TestCase):
             with lock:
                 order.append(name)
             time.sleep(0.05)
-            q.canonicalized(ticket, MB)
+            q.canonicalized(ticket, MB, 5.0)
             q.release_canonicalizer(ticket)
 
         threads = [threading.Thread(target=through, args=(n, t)) for n, t in (("third", third), ("second", second))]
@@ -238,7 +276,7 @@ class Waiting(unittest.TestCase):
         q, _ = a_queue()
         first, second = q.admit(), q.admit()
         self.assertEqual(q.wait_for(first, CANONICALIZER_GATE, there, 0.02), TURN)
-        q.canonicalized(first, MB)
+        q.canonicalized(first, MB, 5.0)
         self.assertEqual(q.wait_for(first, CROSSING_GATE, there, 0.02), TURN)   # the canonicalizer still held
         waiter = self.run_waiter(q, second, CANONICALIZER_GATE)
         time.sleep(0.1)
@@ -252,7 +290,7 @@ class Waiting(unittest.TestCase):
         first, second = q.admit(), q.admit()
         to_cross(q, first)
         self.assertEqual(q.wait_for(second, CANONICALIZER_GATE, there, 0.02), TURN)
-        q.canonicalized(second, MB)
+        q.canonicalized(second, MB, 5.0)
         q.release_canonicalizer(second)
         waiter = self.run_waiter(q, second, CROSSING_GATE)
         time.sleep(0.1)
@@ -267,7 +305,7 @@ class Waiting(unittest.TestCase):
         to_cross(q, first)
         for ticket in (second, third):
             assert q.wait_for(ticket, CANONICALIZER_GATE, there, 0.01) == TURN
-            q.canonicalized(ticket, MB)
+            q.canonicalized(ticket, MB, 5.0)
             q.release_canonicalizer(ticket)
         seen: list[int] = []
         gone = threading.Event()
@@ -538,6 +576,14 @@ class FromAdmission(QueueRig):
     """OPS-30 D3, D5, D7, D8: the answer opens when the photo is admitted, and its progress lines go out from then,
     through the wait for the canonicalizer and the canonicalization, so no admitted photo is silent for longer than the
     heartbeat (R2)."""
+
+    def test_the_estimate_learns_each_canonicalizations_time(self):   # D9, D12
+        with held_canonicalization("beans.jpg", seconds=2.0):
+            _, resp = self.post(form("beans.jpg", JPEG))
+            lines(resp, progress=True)
+        # A photo sent now: its canonicalization at the window's one, 2 s and the small photo's own, then a seeded
+        # typical turn, 12.03 s; at the seed it would be 18.
+        self.assertEqual(self.service.RequestHandlerClass.queue.status()["eta_s"], 15)
 
     def test_a_photo_waiting_for_the_canonicalizer_is_told_its_photos_ahead(self):   # D3, D7
         with held_canonicalization("first.jpg", seconds=1.5) as (held, _):

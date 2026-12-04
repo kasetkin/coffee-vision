@@ -133,7 +133,7 @@
             "description": "In this order, each skipped when there is nothing to wait for. waiting_to_canonicalize: in the queue, waiting while photos before it are converted, one at a time. canonicalizing: being converted. queued: waiting in the queue for its turn. crossing: being sent to the classifier. classifying: being segmented and classified."
           },
           "ahead": {"type": "integer", "minimum": 0, "description": "The photos to be answered before this one, the one being answered now included. Present only while waiting_to_canonicalize or queued; at least 1 while queued."},
-          "eta_s": {"type": "integer", "minimum": 1, "description": "The estimated seconds until the classification, from this line."}
+          "eta_s": {"type": "integer", "minimum": 1, "description": "The estimated seconds until the classification, from this line: the conversions before this photo's and its own, then the turns of the photos ahead and its own, each counted at its converted photo's size."}
         }
       },
       "SegmentationPart": {
@@ -200,7 +200,7 @@
         "properties": {
           "free": {"type": "integer", "minimum": 0, "description": "Places free in the queue now; 0 means a photo sent now gets the busy 503."},
           "ahead": {"type": "integer", "minimum": 0, "description": "The photos that would be answered before a photo sent now, the one being answered included."},
-          "eta_s": {"type": "integer", "minimum": 1, "description": "The estimated seconds until a photo sent now gets its classification, once it has a place."},
+          "eta_s": {"type": "integer", "minimum": 1, "description": "The estimated seconds until a photo sent now gets its classification, once it has a place: its conversion after the photos waiting to be converted, then its turn after the photos ahead."},
           "retry_s": {"type": "integer", "description": "When to ask again, in seconds, between 3 and 30 s: the lower bound while a place is free, else about when a place should free. The same number is a full queue's Retry-After."}
         }
       },
