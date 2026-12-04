@@ -337,8 +337,10 @@ local copy instead. The deploy's own requests are left out.
 
 Since OPS-8 the check service's line also holds the queue's (D19): `queue_places_free` when the photo arrived,
 `ahead_at_entry` and `eta_s_at_entry`, `canonicalize_wait_ms` and `queue_wait_ms`, and the outcomes `queue_full` (its
-503) and `left_queue` with `left_stage`; `timelines.py` shows the waits as steps 8w and 8q, and 8e, the queue, the
-crossing and the answer against the estimate (which leaves out the canonicalizer, D31).
+503) and `left_queue` with `left_stage`; `timelines.py` shows the waits as steps 8w and 8q. R5's error is the
+visitor's (D36, superseding D31's measure): step 8e is the answer's arrival on the page less its first progress line's
+arrival and estimate, from the page's timeline (`to_answer_ms - progress[0].at_ms - progress[0].eta_s`), and the
+summary gives it by that line's stage; `eta_s_at_entry` stays in the line but is not reported as R5's error.
 
 A streamed `/analyze` answer has its status before it is done, so its `app.jsonl` line also says how it ended
 (ticket OPS-7 D19): `outcome` is `complete`, `error` (an error part) or `client_gone` (the client left before the
