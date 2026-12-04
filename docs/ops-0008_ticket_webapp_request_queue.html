@@ -13,7 +13,7 @@
     <a href="ops-0008_plan_webapp_request_queue.html">the plan</a>; not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">stub 2026-10-17, re-scoped 2026-11-02, researched and D1&ndash;D29 decided 2026-12-03; written and planned 2026-12-03; P1&ndash;P6 implemented on branch <code>ops-8-request-queue</code> 2026-12-03, D30&ndash;D34 2026-12-04; merged to <code>main</code> 2026-12-04 (13f1bcd), not released; P7&rsquo;s release and measurements remain</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">stub 2026-10-17, re-scoped 2026-11-02, researched and D1&ndash;D29 decided 2026-12-03; written and planned 2026-12-03; P1&ndash;P6 implemented on branch <code>ops-8-request-queue</code> 2026-12-03, D30&ndash;D34 2026-12-04; merged to <code>main</code> 2026-12-04 (13f1bcd); live 2026-12-04, release <code>20261204T0733Z-6ba85cc</code>, <code>--verify</code> passed with the queue check; R4 measured; the week&rsquo;s log read (R1, R3, R5) remains</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: serving capacity</span></div>
@@ -176,9 +176,11 @@
           <code>swap_mb</code> are read after the release, per photo rather than per process (D30).</td></tr>
       <tr><td class="id">R4</td><td><strong>A visitor's close may reach the check service late, or not at all, through
           the stream hop.</strong></td>
-        <td>D11 rests on the close arriving. Not measured; the plan's last phase measures it with a curl that disconnects
-          once the preview is in. If it does not arrive, a gone visitor costs those behind one turn, never a stall
-          (D11).</td></tr>
+        <td>D11 rests on the close arriving. Measured 2026-12-04 on the live release: a probe that closed its
+          connection once the preview was in was logged <code>left_queue</code>, <code>left_stage</code>
+          <code>classifying</code>, nothing relayed, so the close reached the check service before the host's first
+          line, within about 2.5 s of it. The exact delay is not in the line. If it does not arrive, a gone visitor
+          costs those behind one turn, never a stall (D11).</td></tr>
       <tr><td class="id">R5</td><td><strong>The estimate is wrong.</strong></td>
         <td>Rolling medians of the last ~20 photos (D10), seeded from the log (D23). <code>eta_s_at_entry</code> beside the
           actual wait (D19) shows the error after the release, counting only what the estimate covers (D31).
@@ -489,6 +491,14 @@
     <div><div class="when">2026-12-04</div>D30&ndash;D34 by the owner, from grilling the implementation's open
       points: the mmap threshold kept; the estimate measured against what it covers, in <code>timelines.py</code>;
       <code>GET /queue</code>'s gap noted under R5; the additions kept; the CORS headers left repeated.</div>
+    <div><div class="when">2026-12-04</div>Merged to <code>main</code> (13f1bcd) and released from it. The first release,
+      <code>20261204T0643Z-c38f9de</code>, served the queue correctly (the second of two photos at once told
+      <code>queued, ahead 1</code>, both answered) but its own <code>--verify</code> did not expect the progress lines
+      D9 gives a photo with nothing ahead, and rolled both hosts back; photo answers down 51 s. <code>--verify</code>
+      fixed (merge 6ba85cc: progress lines accepted and checked, the timeline sent at the front's version), and
+      <code>20261204T0733Z-6ba85cc</code> deployed and verified, the queue check included; photo answers down 50 s.
+      R4 measured: a disconnect after the preview logged <code>left_queue</code> (<code>classifying</code>). Left: the
+      log read after about a week of traffic (R1, R3, R5).</div>
   </div>
 
   <footer>Related: <a href="ops-0008_plan_webapp_request_queue.html">OPS-8 plan</a>, <a
