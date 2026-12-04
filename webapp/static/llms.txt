@@ -42,7 +42,8 @@ be read. The last line is always the result or an error; an agent can skip every
    time), `"canonicalizing"` (being converted), `"queued"` (waiting for its turn), `"crossing"` (being sent to the
    classifier), then `"classifying"`. `ahead` is the photos to be answered before it, the one being answered now
    included, never 0 while queued; it is present only while `"waiting_to_canonicalize"` or `"queued"`. `eta_s` is the
-   estimated seconds until the result.
+   estimated seconds until the result: the conversions before the photo's and its own, then the turns of the photos
+   ahead and its own, a larger converted photo taking longer to send.
 2. `{"part": "preview", "jpeg": ...}`, among the progress lines, as soon as the photo is converted, after about
    2-10 s, longer while other photos are converted before it: the photo as the model reads it, a base64 JPEG, long
    side at most 1024 px. Left out if the server could not make it.
@@ -87,7 +88,8 @@ curl -sS https://coffee.kasetkin.com/queue
 - `free`: places free now. Above 0, send the photo. At 0, a photo sent now gets the busy `503`: wait `retry_s`
   seconds and ask again. A free place is not held for you; another caller may take it first.
 - `ahead`: the photos that would be answered before a photo sent now, the one being answered included.
-- `eta_s`: the estimated seconds until a photo sent now gets its result.
+- `eta_s`: the estimated seconds until a photo sent now gets its result, once uploaded: its conversion after the
+  photos waiting to be converted, then its turn after the photos ahead.
 - `retry_s`: when to ask again, between 3 and 30 s; the same number is a full queue's `Retry-After`.
 
 It answers every origin. All callers share one rate, about 10 a second; past it, a `429`
