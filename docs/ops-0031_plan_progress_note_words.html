@@ -73,7 +73,7 @@
 
   <h2>3. P1 &mdash; The OOD guard's refusal reads "Likely not coffee beans"</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04, started on branch ops-31-progress-note-words</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-04, <code>dacfc7e</code> on branch ops-31-p1-ood-words; not merged, not released</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>A photo the OOD guard refuses is answered <code>{"verdict": "refused_ood", "message": "Likely not coffee
@@ -81,11 +81,18 @@
     message as it comes and is not changed. <code>openapi.json</code> and <code>llms.txt</code> describe the verdict,
     not the words, and need no edit.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>The app's OOD refusal says "Likely not coffee beans", no full stop, no hint
-      (D6); the verdict stays <code>refused_ood</code>.</span></li>
-    <li><span class="box"></span><span>A test holds the refusal's message; the example check's fixture that holds
-      "Unrecognized" says the new words; no "Unrecognized" left in the code or tests.</span></li>
-    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
+    <li><span class="box done"></span><span>The app's OOD refusal says "Likely not coffee beans", no full stop, no hint
+      (D6); the verdict stays <code>refused_ood</code>. <span class="result">Done 2026-12-04, <code>dacfc7e</code>
+      (<code>webapp/app.py</code>, <code>_entry_to_response</code>).</span></span></li>
+    <li><span class="box done"></span><span>A test holds the refusal's message; the example check's fixture that holds
+      "Unrecognized" says the new words; no "Unrecognized" left in the code or tests. <span class="result">Done
+      2026-12-04, <code>dacfc7e</code>: <code>test_the_ood_guards_refusal_says_likely_not_coffee_beans</code> in
+      <code>tests/test_webapp_analyze.py</code> (real-data tier), red then green;
+      <code>tests/test_example_check.py</code>'s fixture; none left in <code>webapp/</code>, <code>coffeecv/</code>,
+      <code>tests/</code> or <code>scripts/</code>.</span></span></li>
+    <li><span class="box done"></span><span>Checks: <code>scripts/check.sh</code> green. <span class="result">Done
+      2026-12-04: the fast tier passed; <code>tests.test_webapp_analyze</code> and
+      <code>tests.test_example_check</code> passed with the model and smoke photo present.</span></span></li>
   </ol>
 
   <h2>4. P2 &mdash; The note numbers the stage and gives the ETA as the result's</h2>
@@ -159,6 +166,13 @@
       recommended, recorded as the ticket's D9&ndash;D11. Not implemented.</div>
     <div><div class="when">2026-12-04</div>P1 and P2 started at once, each on its own branch off the integration
       branch <code>ops-31-progress-note-words</code>.</div>
+    <div><div class="when">2026-12-04</div>P1 done on branch <code>ops-31-p1-ood-words</code>, <code>dacfc7e</code>:
+      the OOD guard's refusal reads "Likely not coffee beans", held by a test (red, then green); the example check's
+      fixture follows; <code>docs/inference_path.html</code>'s refusal box and scope line say the new words
+      (<code>CODING_STANDARDS.md</code>: a serving change updates the serving path page). Two records of past runs
+      keep "Unrecognized" as they were: <code>analysis/ops18/r1_gif_examples.md</code> and
+      <code>analysis/ml37/p4_front_cost.py</code>'s stub server. <code>scripts/check.sh</code> green. Not merged,
+      not released.</div>
   </div>
 
   <footer>Related: <a href="ops-0031_ticket_progress_note_words.html">OPS-31 ticket</a>,
