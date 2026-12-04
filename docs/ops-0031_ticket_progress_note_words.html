@@ -8,11 +8,12 @@
   <h1>The progress note names its stage and the result's estimate apart</h1>
   <p class="lede">The page's note reads "Preparing your photo · about 19 s", and a visitor first reads the 19 s as the
     preparing's, while it is the time to the result. The owner proposes "Stage 2 of 8: preparing photo · Result ETA:
-    19 s". The wording is decided (D1); the stage list and its count, and a few edges, are open. Written, not planned,
-    not implemented.</p>
+    19 s", the 8 an example: the count is the number of stages a photo can go through, 6 today (D2). The form and the
+    count are decided; the numbering of a skipped stage and a few edges are open. Written, not planned, not
+    implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04, D1 decided, D2&ndash;D4 open; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04, D1&ndash;D2 decided, D3&ndash;D5 open; not planned, not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-info</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: what a waiting visitor is told</span></div>
@@ -52,8 +53,8 @@
       the canonicalizer, preparing (canonicalizing), waiting in line (queued), sending (crossing), classifying. A stage
       is skipped when there is nothing to wait for: a photo alone goes uploading, preparing, sending, classifying. Then
       the answer: the preview, the segmentation and the classification, which are not progress lines.</li>
-    <li><strong>The proposal's numbers.</strong> "Stage 2 of 8: preparing" does not match the six above, where
-      preparing is third; which eight stages the owner means is D2.</li>
+    <li><strong>The proposal's numbers.</strong> The owner's "2 of 8" was an example; the count is the six above,
+      where preparing is third (D2).</li>
     <li><strong>Other notes.</strong> "The line is full: your photo will be sent as soon as a place frees up" with its
       own countdown (the 503's <code>Retry-After</code>), "The classifier is offline", and refusals. None is a stage.</li>
   </ul>
@@ -71,8 +72,8 @@
     <div>
       <h3>After</h3>
       <ul>
-        <li>"Stage 2 of 8: preparing photo · Result ETA: 19 s" (D1; the numbers per D2).</li>
-        <li>Each stage in the same form, its words per D2.</li>
+        <li>"Stage 3 of 6: preparing photo · Result ETA: 19 s" (D1, D2).</li>
+        <li>Each stage in the same form, numbered out of the stages a photo can go through (D2, D5).</li>
         <li>The upload, the full line and 0 s per D3, D4.</li>
       </ul>
     </div>
@@ -92,10 +93,9 @@
     <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
     <tbody>
       <tr><td class="id">R1</td><td><strong>A skipped stage makes the count jump.</strong></td>
-        <td>A photo with nothing ahead skips both waits, so fixed numbers go 1, 3, 5, 6 of 6; numbers counted as shown
-          would change M from photo to photo. D2 decides.</td></tr>
+        <td>A photo with nothing ahead skips both waits, so fixed numbers go 1, 3, 5, 6 of 6. D5 decides.</td></tr>
       <tr><td class="id">R2</td><td><strong>A longer note on a narrow phone.</strong></td>
-        <td>"Stage 2 of 8: preparing photo · Result ETA: 19 s" is longer than today's note, and a waiting line's words
+        <td>"Stage 3 of 6: preparing photo · Result ETA: 19 s" is longer than today's note, and a waiting line's words
           longer still. Checked at 360 px, where the page already lets the note take two lines.</td></tr>
     </tbody>
   </table></div>
@@ -113,8 +113,9 @@
           line (N ahead), 5 sending to the classifier, 6 classifying; a skipped stage keeps its number, so M is always
           6. (b) Five, the two waits shown as one "waiting" whichever it is, preparing then 2 or 3 by where the photo
           waited. (c) The owner's eight: which?</td>
-        <td>Open. Recommended (a): each number means one thing on every photo; but the owner's "2 of 8" names a list
-          not known here.</td></tr>
+        <td>(a), 2026-12-04: "number &lsquo;8&rsquo; in my proposal was just for example, we need to calculate number of
+          possible states and use the right number". M is the count of the page's stages, computed from their list, not
+          written in the words: 6 today, preparing 3. Their words as in (a).</td></tr>
       <tr><td class="id">D3</td><td>The note where there is no estimate, or it has run out?</td>
         <td>(a) Uploading: "Stage 1 of M: uploading · 37%", no ETA (OPS-30 D4); at 0 s: "Result ETA: any moment now".
           (b) Other words.</td>
@@ -123,13 +124,17 @@
         <td>(a) Unchanged: it is not a stage, and its time is the wait before sending again, not the result's. (b) In
           the same form.</td>
         <td>Open. Recommended (a).</td></tr>
+      <tr><td class="id">D5</td><td>A skipped stage's number?</td>
+        <td>(a) Each stage keeps its number, so a photo with nothing ahead goes 1, 3, 5, 6 of 6. (b) Numbered as shown,
+          M then the stages this photo will go through, not known in advance (whether it waits depends on the queue
+          when it gets there).</td>
+        <td>Open. Recommended (a): a number means one stage on every photo, and M never changes mid-wait.</td></tr>
     </tbody>
   </table></div>
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>Every progress line, and the upload, shown in D1's form with D2's stages and
-      words, with tests of the page's words.</span></li>
+    <li><span class="box"></span><span>Every progress line, and the upload, shown in D1's form, numbered per D2 and D5, with tests of the page's words.</span></li>
     <li><span class="box"></span><span>The note at 0 s and the full line's note as D3 and D4 decide.</span></li>
     <li><span class="box"></span><span>The note checked on a narrow phone (R2), and nothing new read aloud each
       second.</span></li>
@@ -147,6 +152,8 @@
     <div><div class="when">2026-12-04</div>Ticket written from the owner's request and the page at <code>e0632cd</code>.
       D1 decided by the owner (its wording); D2&ndash;D4 open, D2 needing the owner's eight stages. Not planned, not
       implemented.</div>
+    <div><div class="when">2026-12-04</div>D2 by the owner: the 8 was an example; the count is the number of possible
+      stages, 6 today. The skipped stage's number split out as D5, open.</div>
   </div>
 
   <footer>Related: <a href="ops-0030_ticket_progress_from_upload.html">OPS-30</a> (D4, D7, D15),
