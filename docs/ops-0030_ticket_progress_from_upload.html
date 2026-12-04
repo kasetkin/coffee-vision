@@ -10,11 +10,11 @@
     long enough for the front's 60 s read timeout to cut it (R1), and the estimate falls short (R5). The owner adds
     that a visitor sees nothing useful during the upload and the canonicalizer's wait. After this ticket the page says
     "uploading" with the share uploaded while the photo uploads, and from admission the answer's progress lines give the
-    photos ahead and the estimate, so no wait is silent. D1&ndash;D11 decided 2026-12-04, ADRs 0023, 0043 and 0044 amended. Not planned,
+    photos ahead and the estimate, so no wait is silent. D1&ndash;D13 decided 2026-12-04, ADRs 0023, 0043 and 0044 amended. Planned,
     not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04, D1&ndash;D11 decided; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04, D1&ndash;D13 decided; planned, not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: what a waiting visitor is told</span></div>
@@ -226,6 +226,18 @@
         <td>(a), 2026-12-04. Version 3 refuses a stage it does not know; the upload's percentage is not recorded.
           With the headers at admission, Firefox's <code>upload_ms</code> comes close to the upload itself, which
           bears on <a href="ops-0029_ticket_photo_crossing_and_upload_timings.html">OPS-29</a> D3.</td></tr>
+      <tr><td class="id">D12</td><td>The seed of D9's median canonicalization time, before the window has any?
+        (<a href="ops-0030_plan_progress_from_upload.html">plan</a> Q1)</td>
+        <td>(a) 5 s, between OPS-8's load test (3.2&ndash;4.8 s) and the owner's own photos (8&ndash;12 s). (b) Another
+          value.</td>
+        <td>(a), 2026-12-04: 5 s, learned from the window's <code>canonicalize_ms</code> from the first
+          canonicalization on.</td></tr>
+      <tr><td class="id">D13</td><td>When are the window's sizes too alike to fit D9's turn, so its seeds are kept?
+        (<a href="ops-0030_plan_progress_from_upload.html">plan</a> Q2)</td>
+        <td>(a) While fewer than 5 photos have been answered, or the window's canonical sizes span less than 1 MB.
+          (b) Other thresholds.</td>
+        <td>(a), 2026-12-04, as recommended: "they will drift during real use", so the thresholds need no
+          tuning.</td></tr>
     </tbody>
   </table></div>
 
@@ -269,6 +281,9 @@
     <div><div class="when">2026-12-04</div>Planned: <a href="ops-0030_plan_progress_from_upload.html">the plan</a>,
       P1&ndash;P5 approved by the owner, P1&ndash;P3 ready at once, P5 the owner's release and live burst; Q1&ndash;Q2
       open there with recommendations. Not implemented.</div>
+    <div><div class="when">2026-12-04</div>The plan's Q1 and Q2 answered by the owner as recommended: D12 (the
+      canonicalization's seed, 5 s) and D13 (the turn's seeds kept under 5 photos answered or a size span under
+      1 MB). Every decision made. Not implemented.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8</a> (R1, R5, D7, D10, D21, D36),

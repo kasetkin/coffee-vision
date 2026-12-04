@@ -12,12 +12,12 @@
     to change what a caller reads: the 200 and the first lines come at admission.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04; Q1&ndash;Q2 open; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04; Q1&ndash;Q2 answered (D12, D13); not implemented</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0030_ticket_progress_from_upload.html"><code>ops-0030_ticket_progress_from_upload.html</code></a> (OPS-30)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-04</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1 and Q2 have recommendations P3 assumes</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1 and Q2 answered</span></span></div>
   </div>
 
   <div class="callout info">
@@ -58,12 +58,13 @@
       <tr><td class="id">Q1</td><td>D9 counts a photo's own canonicalization, and each one ahead of it at the
         canonicalizer, at the median canonicalization time. What seeds that median before the window has any? OPS-8's
         load test measured 3.2&ndash;4.8 s; the owner's own photos take 8&ndash;12 s.</td>
-        <td><span class="pill sm open">Open</span> 5 s, learned from the window's <code>canonicalize_ms</code> from
-          the first canonicalization on.</td><td>P3</td></tr>
+        <td><span class="pill sm ok">Answered</span> 5 s, learned from the window's <code>canonicalize_ms</code> from
+          the first canonicalization on. The owner, 2026-12-04: "5s as recommended" (ticket D12).</td><td>P3</td></tr>
       <tr><td class="id">Q2</td><td>D9 keeps the turn's seeds (6.7 s, 4.1 s/MB) "while the window's sizes are too
         alike to fit". When is that?</td>
-        <td><span class="pill sm open">Open</span> While fewer than 5 photos have been answered, or the window's
-          canonical sizes span less than 1 MB.</td><td>P3</td></tr>
+        <td><span class="pill sm ok">Answered</span> While fewer than 5 photos have been answered, or the window's
+          canonical sizes span less than 1 MB. The owner, 2026-12-04: "keep values as it is, anyway they will drift
+          during real use" (ticket D13).</td><td>P3</td></tr>
     </tbody>
   </table></div>
 
@@ -107,7 +108,7 @@
   <h2>5. P3 &mdash; The estimate counts the photo's size and the canonicalizer</h2>
   <div class="fields">
     <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">assumes Q1 and Q2's recommendations</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1 and Q2 answered (D12, D13)</span></span></div>
   </div>
   <p>A turn is learned as a whole: a fixed part and a part per MB of canonical photo, fitted on the window
     (<code>median_window</code>) of answered photos' <code>crossing_ms + to_end_ms</code>, seeded from §2's fit (6.7 s,
@@ -173,6 +174,8 @@
     <div><div class="when">2026-12-04</div>Claude reads ticket OPS-30 at <code>bb2b907</code> and writes this
       plan, its phases approved by the owner. Three findings not in the ticket; Q1&ndash;Q2 open for the owner. Not
       implemented.</div>
+    <div><div class="when">2026-12-04</div>Q1 and Q2 answered by the owner as recommended; recorded as the ticket's
+      D12 and D13.</div>
   </div>
 
   <footer>Related: <a href="ops-0030_ticket_progress_from_upload.html">OPS-30 ticket</a>,
