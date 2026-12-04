@@ -241,18 +241,20 @@ def check_preview_cli(answer_file: Path) -> None:
 
 
 # A progress line's stages, in the order a photo passes them (OPS-8 D9): coffeecv/timeline_schema.py's STAGES, kept
-# here since this side of the probe runs without the repo's package.
-STAGES = ("queued", "crossing", "classifying")
+# here since this side of the probe runs without the repo's package; with the stages whose lines carry the photos
+# ahead and the fewest each may have (its MIN_AHEAD: from admission since OPS-30 D7).
+STAGES = ("waiting_to_canonicalize", "canonicalizing", "queued", "crossing", "classifying")
+MIN_AHEAD = {"waiting_to_canonicalize": 0, "queued": 1}
 
 
-def _whole_at_least_1(x) -> bool:
-    return isinstance(x, int) and not isinstance(x, bool) and x >= 1
+def _whole_at_least(x, fewest: int) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool) and x >= fewest
 
 
 def _progress_failures(lines: list[dict]) -> list[str]:
     """What is wrong with the front's progress lines (OPS-8 D9, D14): each with a known stage, in the order the stages
-    come, eta_s a whole number of seconds, at least 1, and ahead (at least 1) while queued only; a photo with nothing
-    ahead gets them too, from crossing, so a front with the queue sends at least one."""
+    come, eta_s a whole number of seconds, at least 1, and ahead (at least MIN_AHEAD's) before the photo's turn only; a
+    photo with nothing ahead gets them too, from crossing, so a front with the queue sends at least one."""
     if not lines:
         return ["no progress line"]
     failures, last = [], 0
@@ -266,11 +268,12 @@ def _progress_failures(lines: list[dict]) -> list[str]:
         if STAGES.index(stage) < last:
             failures.append(f"progress line {i}'s stage {stage} comes after {STAGES[last]}")
         last = max(last, STAGES.index(stage))
-        if not _whole_at_least_1(line.get("eta_s")):
+        if not _whole_at_least(line.get("eta_s"), 1):
             failures.append(f"progress line {i}'s eta_s is not a whole number of seconds, at least 1")
-        if stage == "queued" and not _whole_at_least_1(line.get("ahead")):
-            failures.append(f"progress line {i} is queued without ahead, a whole number at least 1")
-        if stage != "queued" and "ahead" in line:
+        fewest = MIN_AHEAD.get(stage)
+        if fewest is not None and not _whole_at_least(line.get("ahead"), fewest):
+            failures.append(f"progress line {i} is {stage} without ahead, a whole number at least {fewest}")
+        if fewest is None and "ahead" in line:
             failures.append(f"progress line {i} has ahead while {stage}")
     return failures
 

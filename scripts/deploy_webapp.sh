@@ -933,6 +933,7 @@ verify() {   # returns non-zero on a failed check
     echo "CURRENT=$(basename "$cur")"
     echo "INDEX_SHA=$(sha256sum < "$cur/webapp/static/index.html" | cut -c1-64)"
     echo "TIMELINES=$([[ -f "$cur/coffeecv/timeline_schema.py" ]] && echo 1)"   # a release from OPS-3 on
+    echo "TIMELINE_VERSION=$(sed -n "s/^VERSION = \([0-9]*\)$/\1/p" "$cur/coffeecv/timeline_schema.py" 2>/dev/null)"
     echo "QUEUE=$([[ -f "$cur/webapp/front/photo_queue.py" ]] && echo 1)"   # a release from OPS-8 on
     echo "ENABLED=$(systemctl is-enabled coffee-cv-front 2>/dev/null || true)"
     if [[ "$(systemctl is-enabled coffee-cv-front 2>/dev/null || true)" == enabled ]]; then
@@ -1038,10 +1039,11 @@ verify() {   # returns non-zero on a failed check
       note "      public /analyze: its lines arrived at ${times:-?} s from the upload's start, the preview's first (reported, not checked: D11)"
       # Its timeline (ticket OPS-3 D14): sent through the domain as the page sends one, then found in the check
       # service's log on the front, read as the deploy user. A release from before OPS-3 takes none. It goes at the
-      # schema version the front's release takes: 3 with the queue (OPS-8 D19), 2 from a front before it.
+      # schema version the front's release takes, as its own schema says (4 since OPS-30 D11, 3 with the queue, OPS-8
+      # D19, 2 before).
       if [[ "$(kv TIMELINES "$front")" == 1 ]]; then
-        local posted posted_rc=0 tid timeline_v=2
-        [[ "$(kv QUEUE "$front")" == 1 ]] && timeline_v=3
+        local posted posted_rc=0 tid timeline_v
+        timeline_v=$(kv TIMELINE_VERSION "$front")
         posted=$("$LOCAL_PY" "$DEPLOY_DIR/timeline_check.py" post --url "$PUBLIC_URL" --request-id "$rid" \
                    --version "$timeline_v") || posted_rc=$?
         while IFS= read -r line; do [[ -n "$line" && "$line" != TIMELINE_ID=* ]] && note "$line"; done <<<"$posted"

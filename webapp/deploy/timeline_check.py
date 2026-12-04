@@ -6,7 +6,8 @@
 `post` sends one timeline through the domain, as the page sends one, for verify's own photo (RID, the X-Request-Id of
 its POST /analyze), marked as the deploy's (X-Coffee-CV-Probe: verify, and the timeline's own probe), so the reading
 script leaves it out; it must be accepted (204), and it prints TIMELINE_ID=, the X-Request-Id of the POST /timeline. The timeline is at the schema version the front's
-release takes (--version): 3 since OPS-8 (D19), 2 from a front before it, which refuses a 3 with a 400.
+release takes (--version), which its own schema says: 4 since OPS-30 (D11), 3 since OPS-8 (D19), 2 before; a front
+refuses any other with a 400.
 `found` reads the check service's log lines, which verify greps on the front as the deploy user, and must find that
 timeline written there, naming RID.
 
@@ -24,7 +25,7 @@ from collections.abc import Callable, Iterable
 
 PROBE_HEADER, PROBE = "X-Coffee-CV-Probe", "verify"   # coffeecv/timeline_schema.py's PROBE, check_service.py's header
 TIMEOUT_S = 30
-VERSIONS = (1, 2, 3)   # coffeecv/timeline_schema.py's READ_VERSIONS: each a front release has taken
+VERSIONS = (1, 2, 3, 4)   # coffeecv/timeline_schema.py's READ_VERSIONS: each a front release has taken
 
 
 def timeline(request_id: str, version: int = VERSIONS[-1]) -> dict:
