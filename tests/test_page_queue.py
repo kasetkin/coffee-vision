@@ -3,11 +3,11 @@
     python -m unittest tests.test_page_queue
 
 webapp/static/index.html asks GET /queue before each upload and holds the photo in the browser while no place is
-free, shows each progress line in D27's words with a countdown between them, and offers Cancel before and after the
-upload. Its words come from elsewhere, so these tests hold them, as text, to where they come from: the check
-service's stage words and busy answer; its waits are the server's answers' (D17), with no copy of serving.toml's
-retry bounds. What runs is checked in a browser (the
-plan's P4 checks); the timeline it sends is held to the schema by tests/test_timeline_schema.py.
+free, shows each progress line numbered by stage (OPS-31 D1, D2) with the result's countdown between them, and
+offers Cancel before and after the upload. Its words come from elsewhere, so these tests hold them, as text, to where
+they come from: the check service's stage words and busy answer; its waits are the server's answers' (D17), with no
+copy of serving.toml's retry bounds. What runs is checked in a browser (the plan's P4 checks); the timeline it sends
+is held to the schema by tests/test_timeline_schema.py.
 """
 from __future__ import annotations
 
@@ -63,8 +63,8 @@ class ThePageAsksBeforeItUploads(unittest.TestCase):   # D16
 
 class ThePageShowsTheLine(unittest.TestCase):   # D27
     def test_in_d27s_words(self):
-        for words in ("Waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours", "'Sending to the classifier'",
-                      "'Classifying'", "const ANY_MOMENT = 'any moment now';", "` · about ${left} s`"):
+        """The stages' words are OPS-31's since (ThePageNumbersTheStages); stage 4's are D27's, lower case (D11)."""
+        for words in ("const ANY_MOMENT = 'any moment now';", "` · about ${left} s`"):
             with self.subTest(words=words):
                 self.assertIn(words, SCRIPT)
 
@@ -75,25 +75,9 @@ class ThePageShowsTheLine(unittest.TestCase):   # D27
 
 class ThePageShowsTheWaitFromAdmission(unittest.TestCase):   # OPS-30 P2, D5, D6, D7
     """The answer opens at admission: the page shows its first progress line in place of a note of its own between
-    the upload and the answer, a photo waiting for the canonicalizer in the queued words, and a refusal that comes as
-    an error line as it shows the same refusal as a status."""
-
-    def stage_text(self) -> str:
-        found = re.search(r"const STAGE_TEXT = \{(.*?)\};", SCRIPT, re.S)
-        self.assertIsNotNone(found, "the page has no STAGE_TEXT")
-        return found[1]
-
-    def test_every_stage_of_the_check_services_in_order(self):
-        self.assertEqual(re.findall(r"^\s*([a-z_]+):", self.stage_text(), re.M),
-                         [photo_queue.WAITING_TO_CANONICALIZE, photo_queue.CANONICALIZING, photo_queue.QUEUED,
-                          photo_queue.CROSSING, photo_queue.CLASSIFYING])
-
-    def test_in_d7s_words(self):
-        """A photo waiting for the canonicalizer is in the queue, so it reads as queued; canonicalizing, "Preparing
-        your photo"."""
-        words = dict(re.findall(r"^\s*([a-z_]+): (.*?),?$", self.stage_text(), re.M))
-        self.assertEqual(words[photo_queue.WAITING_TO_CANONICALIZE], words[photo_queue.QUEUED])
-        self.assertEqual(words[photo_queue.CANONICALIZING], "() => 'Preparing your photo'")
+    the upload and the answer, and a refusal that comes as an error line as it shows the same refusal as a status.
+    D7's words for a photo waiting for the canonicalizer, the queued ones, are superseded on the page by OPS-31 D9
+    (ThePageNumbersTheStages)."""
 
     def test_no_note_of_its_own_between_the_upload_and_the_first_line(self):   # D5
         self.assertNotIn("Sending to the classifier...", SCRIPT)
@@ -109,6 +93,69 @@ class ThePageShowsTheWaitFromAdmission(unittest.TestCase):   # OPS-30 P2, D5, D6
         self.assertIn("opensFormats(data.error)", js_function("analyze"))
         self.assertRegex(js_function("errorLineOutcome"), r"\['offline', 'busy', 'refused'\]\.includes\(part\.outcome\)")
         self.assertIn("showErrorLine(part, r);", js_function("analyze"))
+
+
+class ThePageNumbersTheStages(unittest.TestCase):   # OPS-31 P2, D1-D5, D9-D11
+    """The note reads "Stage N of M: <stage> · Result ETA: T s" (D1): the page's stages are one ordered list, the
+    upload first, then the check service's in their order; a stage's number is its place in the list and M the
+    list's length, so a skipped stage keeps its number (D2, D5)."""
+
+    def stages(self) -> list[tuple[str, str]]:
+        found = re.search(r"const STAGES = \[(.*?)\n\];", SCRIPT, re.S)
+        self.assertIsNotNone(found, "the page has no STAGES")
+        return re.findall(r"^\s*\{name: '([a-z_]+)', words: (.*?)\},?$", found[1], re.M)
+
+    def test_the_upload_then_the_check_services_stages_in_order(self):
+        self.assertEqual([stage for stage, _ in self.stages()],
+                         ["uploading", photo_queue.WAITING_TO_CANONICALIZE, photo_queue.CANONICALIZING,
+                          photo_queue.QUEUED, photo_queue.CROSSING, photo_queue.CLASSIFYING])
+
+    def test_numbered_from_the_list_m_its_length(self):   # D2: M computed, not written in the words
+        note = js_function("stageNote")
+        self.assertIn("STAGES.findIndex(s => s.name === stage)", note)
+        self.assertIn("`Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].words(ahead)}`", note)
+        self.assertNotRegex(re.sub(r"^\s*//.*$", "", SCRIPT, flags=re.M), r"Stage \d|of \d+:")   # code, not comments
+
+    def test_each_stage_in_d2s_words(self):   # D2, D10, D11; the plan's table
+        words = dict(self.stages())
+        self.assertEqual(words, {"uploading": "() => 'uploading'",
+                                 photo_queue.WAITING_TO_CANONICALIZE: "() => 'waiting to be prepared'",
+                                 photo_queue.CANONICALIZING: "() => 'preparing photo'",
+                                 photo_queue.QUEUED: "inLine",
+                                 photo_queue.CROSSING: "() => 'sending to the classifier'",
+                                 photo_queue.CLASSIFYING: "() => 'classifying'"})
+        self.assertIn("const inLine = n => `waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours`;",
+                      SCRIPT)   # D11: OPS-8 D27's words, lower case, with its singular
+
+    def test_the_time_is_the_results(self):   # D1, D3: "· Result ETA: 19 s", at 0 "· Result ETA: any moment now"
+        self.assertIn("const RESULT_ETA = left => ` · Result ETA: ${left > 0 ? `${left} s` : ANY_MOMENT}`;", SCRIPT)
+        self.assertIn("showNote(words, {etaS: Math.max(0, part.eta_s), words: RESULT_ETA});",
+                      js_function("showProgress"))
+
+    def test_the_full_lines_note_as_it_was(self):   # D4: not a stage; its time the wait before asking again
+        self.assertIn("const ABOUT = left => left > 0 ? ` · about ${left} s` : ` · ${ANY_MOMENT}`;", SCRIPT)
+        self.assertIn("showNote(LINE_FULL, {etaS: ms / 1000, words: ABOUT});", js_function("waitForPlace"))
+
+    def test_a_time_comes_with_its_words(self):   # one argument, so no estimate can be passed without its words
+        note = js_function("showNote")
+        self.assertEqual(note.splitlines()[0], "function showNote(text, time = null) {")
+        self.assertIn("time.words(left)", note)
+        for call in re.findall(r"showNote\((.*)\);", SCRIPT):
+            with self.subTest(call=call):
+                self.assertRegex(call, r"^(?:[^,()]|\([^()]*\))*(?:, \{etaS: [^{}]+, words: [A-Z_]+\})?$")
+
+    def test_the_time_is_not_read_aloud(self):   # only the stage's words are in the aria-live text
+        self.assertIn('<div id="progress-note" aria-live="polite"><span id="progress-text"></span>'
+                      '<span id="progress-eta" aria-live="off"></span></div>', INDEX)
+        note = js_function("showNote")
+        self.assertIn("progressEta.textContent = time.words(left);", note)
+        self.assertEqual(note.count("progressText.textContent = "), 1)
+        self.assertIn("progressText.textContent = text;", note)
+
+    def test_the_two_waits_apart(self):   # D9, superseding OPS-30 D7 on the page; D10: no count in stage 2
+        words = dict(self.stages())
+        self.assertNotEqual(words[photo_queue.WAITING_TO_CANONICALIZE], words[photo_queue.QUEUED])
+        self.assertEqual(words[photo_queue.WAITING_TO_CANONICALIZE], "() => 'waiting to be prepared'")   # no count
 
 
 class ThePageCancels(unittest.TestCase):   # D26, D35
@@ -149,17 +196,18 @@ class ThePageCancels(unittest.TestCase):   # D26, D35
         self.assertIn("cancelBtn.hidden = !busy;", js_function("setBusy"))
 
 
-class ThePageShowsTheUpload(unittest.TestCase):   # OPS-30 P1, D4, R3
-    """While the photo uploads the note says "Uploading" and the whole percentage uploaded, from the upload's own
-    progress events: bytes sent over the total, no rate and no time left (D4), no photos ahead (D1)."""
+class ThePageShowsTheUpload(unittest.TestCase):   # OPS-30 P1, D4, R3; OPS-31 D1, D3
+    """While the photo uploads the note says "Stage 1 of 6: uploading" (OPS-31 D1, D3) and the whole percentage
+    uploaded, from the upload's own progress events: bytes sent over the total, no rate and no time left (D4), no
+    photos ahead (D1)."""
 
-    def test_in_d4s_words(self):
-        self.assertIn("const UPLOADING = 'Uploading';", SCRIPT)
+    def test_in_d4s_words(self):   # OPS-31 D3: "Stage 1 of 6: uploading · 37%"
+        self.assertIn("const UPLOADING = stageNote('uploading');", SCRIPT)
         self.assertIn("`${UPLOADING} · ${", js_function("uploadNote"))
 
     def test_no_events_leave_it_at_uploading(self):   # R3: a browser that sends none
-        """Each attempt's note says "Uploading" before its upload starts, so a browser that sends no progress event
-        leaves it there until the upload has left."""
+        """Each attempt's note says "Stage 1 of 6: uploading" before its upload starts, so a browser that sends no
+        progress event leaves it there until the upload has left."""
         post = js_function("postAnalyze")
         self.assertNotIn("showNote('');", post)
         self.assertLess(post.index("showNote(UPLOADING);"), post.index("await send("))

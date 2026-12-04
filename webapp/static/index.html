@@ -438,19 +438,31 @@ const BUSY = 'The server is busy with another photo -- try again in a few second
 const NO_WAIT_NAMED_S = 3, NO_WAIT_NAMED_429_S = 30;
 const QUEUE_JITTER = 0.2;   // each wait is retry_s, 20% either way, so pages that waited together do not ask together
 const LINE_FULL = 'The line is full: your photo will be sent as soon as a place frees up';
-// D27: each progress line's stage in words, then the estimate, counted down between lines (D14), and at 0 ANY_MOMENT.
-// The words are the check service's (webapp/front/photo_queue.py, held equal by the same test). Since OPS-30 the lines
-// come from admission (D3, D7): a photo waiting for the canonicalizer is in the queue, so it reads as queued; then its
-// canonicalization; a photo's turn is told from crossing (D9).
-const inLine = n => `Waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours`;
-const STAGE_TEXT = {
-  waiting_to_canonicalize: inLine,
-  canonicalizing: () => 'Preparing your photo',
-  queued: inLine,
-  crossing: () => 'Sending to the classifier',
-  classifying: () => 'Classifying',
-};
+// The stages a photo can go through, in order (ticket OPS-31 D2): the upload, then the check service's (its stage names,
+// webapp/front/photo_queue.py, held equal by tests/test_page_queue.py), each with its words (D2, D10, D11). The note
+// reads "Stage N of M: <words>" (D1), N the stage's place in this list and M its length, so a skipped stage keeps its
+// number (D5). The canonicalizer's wait and the queue's have words of their own (D9, superseding OPS-30 D7 on the
+// page); the canonicalizer's wait shows no count, its line's ahead counting the whole line (D10).
+const inLine = n => `waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours`;
+const STAGES = [
+  {name: 'uploading', words: () => 'uploading'},
+  {name: 'waiting_to_canonicalize', words: () => 'waiting to be prepared'},
+  {name: 'canonicalizing', words: () => 'preparing photo'},
+  {name: 'queued', words: inLine},
+  {name: 'crossing', words: () => 'sending to the classifier'},
+  {name: 'classifying', words: () => 'classifying'},
+];
+// The note's words for `stage` with `ahead` photos ahead, null for a stage the page does not know.
+function stageNote(stage, ahead) {
+  const i = STAGES.findIndex(s => s.name === stage);
+  if (i < 0) return null;
+  return `Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].words(ahead)}`;
+}
 const ANY_MOMENT = 'any moment now';
+// The time after a note, `left` seconds counted down: a stage's is the result's (OPS-31 D1, D3); the full line's, the
+// wait before the page asks again, keeps its words (D4).
+const RESULT_ETA = left => ` · Result ETA: ${left > 0 ? `${left} s` : ANY_MOMENT}`;
+const ABOUT = left => left > 0 ? ` · about ${left} s` : ` · ${ANY_MOMENT}`;
 // The front's answer while the classifier cannot be reached (ticket OPS-15 D12): a 503 like busy, told apart by its
 // body (webapp/front/check_service.py's OFFLINE, held equal by tests/test_agent_files.py), and not retried: the
 // classifier is down for minutes, not seconds.
@@ -459,10 +471,10 @@ const OFFLINE = 'The classifier is offline -- try again in a few minutes.';
 // The front's cap (ticket ML-19 D23; check_service.py's MAX_UPLOAD_BYTES, held equal by the same test): a larger
 // photo is refused here, before it is uploaded, since the front would refuse it after.
 const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
-// While the photo uploads (ticket OPS-30 D4): "Uploading" and the whole percentage sent, from the upload's own progress
-// events; no time left, and no photos ahead, the photo holding no place before it is admitted (D1). A browser that
-// sends no progress event, or no total, leaves it at UPLOADING (R3).
-const UPLOADING = 'Uploading';
+// While the photo uploads (ticket OPS-30 D4): the upload's stage, "Stage 1 of 6: uploading" (OPS-31 D1, D3), and the
+// whole percentage sent, from the upload's own progress events; no time left, and no photos ahead, the photo holding
+// no place before it is admitted (D1). A browser that sends no progress event, or no total, leaves it at UPLOADING (R3).
+const UPLOADING = stageNote('uploading');
 // Once the upload has left the browser the note keeps the upload's words until the answer's first progress line,
 // which the front sends once it admits the photo (OPS-30 D3, D5): no note of the page's own in between.
 // How the front and the app start a 400 for a file they cannot read (held to both by tests/test_agent_files.py). Ticket
@@ -935,20 +947,22 @@ function uploadNote(sent, total) {
   return `${UPLOADING} · ${Math.floor(100 * Math.min(sent, total) / total)}%`;
 }
 
-// The note under the circle: `text`, and when etaS is given an estimate counted down each second from now (OPS-8 D14,
-// D27), ANY_MOMENT once it reaches 0. Each call replaces the last; an empty text hides the note.
+// The note under the circle: `text`, and when `time` ({etaS, words}) is given an estimate of etaS seconds counted down
+// each second from now (OPS-8 D14, D27) in its words (RESULT_ETA or ABOUT), in its own span outside the aria-live text
+// so that it is not read each second. The time and its words are one argument, so neither comes without the other.
+// Each call replaces the last; an empty text hides the note.
 let countdown = null;
-function showNote(text, etaS = null) {
+function showNote(text, time = null) {
   clearInterval(countdown);
   countdown = null;
   if (progressText.textContent !== text) progressText.textContent = text;   // the same words are not read again
   progressEta.textContent = '';
   progressNote.style.display = text ? 'block' : 'none';
-  if (!text || etaS === null) return;
-  const until = performance.now() + etaS * 1000;
+  if (!text || time === null) return;
+  const until = performance.now() + time.etaS * 1000;
   const tick = () => {
     const left = Math.ceil((until - performance.now()) / 1000);
-    progressEta.textContent = left > 0 ? ` · about ${left} s` : ` · ${ANY_MOMENT}`;
+    progressEta.textContent = time.words(left);
   };
   tick();
   countdown = setInterval(tick, 1000);
@@ -960,11 +974,11 @@ function showAnswered() {
   cancelBtn.hidden = true;
 }
 
-// A progress line (D9, D27) in words; a stage the page does not know leaves the note as it is.
+// A progress line (D9, D27; OPS-31 D1) in words; a stage the page does not know leaves the note as it is.
 function showProgress(part) {
-  const words = STAGE_TEXT[part.stage];
+  const words = stageNote(part.stage, part.ahead);
   if (!words || !Number.isFinite(part.eta_s)) return;
-  showNote(words(part.ahead), Math.max(0, part.eta_s));
+  showNote(words, {etaS: Math.max(0, part.eta_s), words: RESULT_ETA});
 }
 
 // Cancel (OPS-8 D16, D26): the photo's wait, its download, its upload and its answer all end. Aborting the upload
@@ -1149,7 +1163,7 @@ async function waitForPlace(isStale, firstS) {
   for (;;) {
     if (waitS !== null) {
       const ms = waitS * 1000 * (1 - QUEUE_JITTER + 2 * QUEUE_JITTER * Math.random());
-      showNote(LINE_FULL, ms / 1000);
+      showNote(LINE_FULL, {etaS: ms / 1000, words: ABOUT});
       await new Promise(resolve => setTimeout(resolve, ms));
       if (isStale()) return;
     }
