@@ -117,5 +117,45 @@ class ThePageCancels(unittest.TestCase):   # D26, D35
         self.assertIn("cancelBtn.hidden = !busy;", js_function("setBusy"))
 
 
+class ThePageShowsTheUpload(unittest.TestCase):   # OPS-30 P1, D4, R3
+    """While the photo uploads the note says "Uploading" and the whole percentage uploaded, from the upload's own
+    progress events: bytes sent over the total, no rate and no time left (D4), no photos ahead (D1)."""
+
+    def test_in_d4s_words(self):
+        self.assertIn("const UPLOADING = 'Uploading';", SCRIPT)
+        self.assertIn("`${UPLOADING} · ${", js_function("uploadNote"))
+
+    def test_no_events_leave_it_at_uploading(self):   # R3: a browser that sends none
+        """Each attempt's note says "Uploading" before its upload starts, so a browser that sends no progress event
+        leaves it there until the upload has left."""
+        post = js_function("postAnalyze")
+        self.assertNotIn("showNote('');", post)
+        self.assertLess(post.index("showNote(UPLOADING);"), post.index("await send("))
+
+    def test_several_events_show_the_whole_percentage(self):
+        """Each progress event of the upload, not the answer's, gives the note its share sent, rounded down so that
+        100% means all of it; the note is only rewritten when the words change (showNote)."""
+        send = js_function("send")
+        self.assertIn("xhr.upload.addEventListener('progress', ", send)
+        note = js_function("uploadNote")
+        self.assertIn("Math.floor(100 * ", note)
+        self.assertNotIn("Math.round", note)
+        self.assertIn("showNote(uploadNote(", js_function("postAnalyze"))
+
+    def test_a_total_not_computable_leaves_it_at_uploading(self):
+        self.assertRegex(SCRIPT, r"(?s)function uploadNote\(sent, total\) \{\s*if \(!\(total > 0\)\) return UPLOADING;")
+        self.assertIn("e.lengthComputable ? e.total : null", js_function("send"))
+
+    def test_a_stale_photo_leaves_the_note_alone(self):
+        post = js_function("postAnalyze")
+        self.assertRegex(post, r"if \(!isStale\(\)\) showNote\(uploadNote\(")
+
+    def test_no_photos_ahead_and_no_time_left(self):   # D1, D4: the photo holds no place while it uploads
+        note = js_function("uploadNote")
+        for word in ("ahead", "eta", "about"):
+            with self.subTest(word=word):
+                self.assertNotIn(word, note)
+
+
 if __name__ == "__main__":
     unittest.main()
