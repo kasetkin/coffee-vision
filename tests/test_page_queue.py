@@ -62,12 +62,6 @@ class ThePageAsksBeforeItUploads(unittest.TestCase):   # D16
 
 
 class ThePageShowsTheLine(unittest.TestCase):   # D27
-    def test_its_stages_are_the_check_services(self):
-        found = re.search(r"const STAGE_TEXT = \{(.*?)\};", SCRIPT, re.S)
-        self.assertIsNotNone(found, "the page has no STAGE_TEXT")
-        self.assertEqual(re.findall(r"^\s*([a-z]+):", found[1], re.M),
-                         [photo_queue.QUEUED, photo_queue.CROSSING, photo_queue.CLASSIFYING])
-
     def test_in_d27s_words(self):
         for words in ("Waiting in line: ${n} photo${n === 1 ? '' : 's'} ahead of yours", "'Sending to the classifier'",
                       "'Classifying'", "const ANY_MOMENT = 'any moment now';", "` · about ${left} s`"):
@@ -77,6 +71,44 @@ class ThePageShowsTheLine(unittest.TestCase):   # D27
     def test_the_full_line_in_d16s_words(self):
         self.assertIn("const LINE_FULL = 'The line is full: your photo will be sent as soon as a place frees up';",
                       SCRIPT)
+
+
+class ThePageShowsTheWaitFromAdmission(unittest.TestCase):   # OPS-30 P2, D5, D6, D7
+    """The answer opens at admission: the page shows its first progress line in place of a note of its own between
+    the upload and the answer, a photo waiting for the canonicalizer in the queued words, and a refusal that comes as
+    an error line as it shows the same refusal as a status."""
+
+    def stage_text(self) -> str:
+        found = re.search(r"const STAGE_TEXT = \{(.*?)\};", SCRIPT, re.S)
+        self.assertIsNotNone(found, "the page has no STAGE_TEXT")
+        return found[1]
+
+    def test_every_stage_of_the_check_services_in_order(self):
+        self.assertEqual(re.findall(r"^\s*([a-z_]+):", self.stage_text(), re.M),
+                         [photo_queue.WAITING_TO_CANONICALIZE, photo_queue.CANONICALIZING, photo_queue.QUEUED,
+                          photo_queue.CROSSING, photo_queue.CLASSIFYING])
+
+    def test_in_d7s_words(self):
+        """A photo waiting for the canonicalizer is in the queue, so it reads as queued; canonicalizing, "Preparing
+        your photo"."""
+        words = dict(re.findall(r"^\s*([a-z_]+): (.*?),?$", self.stage_text(), re.M))
+        self.assertEqual(words[photo_queue.WAITING_TO_CANONICALIZE], words[photo_queue.QUEUED])
+        self.assertEqual(words[photo_queue.CANONICALIZING], "() => 'Preparing your photo'")
+
+    def test_no_note_of_its_own_between_the_upload_and_the_first_line(self):   # D5
+        self.assertNotIn("Sending to the classifier...", SCRIPT)
+        self.assertNotIn("SENDING", SCRIPT)
+        self.assertNotIn("showSending", SCRIPT)
+
+    def test_a_refusal_error_line_is_shown_as_the_same_refusal_as_a_status(self):   # D6
+        """Its words, the format list opened for an unreadable photo, and the timeline's outcome refused, as a 400 or
+        413 before the stream gave them."""
+        line = js_function("showErrorLine")
+        self.assertIn("renderRefused(errorLineMessage(part));", line)
+        self.assertIn("opensFormats(part.message)", line)
+        self.assertIn("opensFormats(data.error)", js_function("analyze"))
+        self.assertRegex(js_function("errorLineOutcome"), r"\['offline', 'busy', 'refused'\]\.includes\(part\.outcome\)")
+        self.assertIn("showErrorLine(part, r);", js_function("analyze"))
 
 
 class ThePageCancels(unittest.TestCase):   # D26, D35

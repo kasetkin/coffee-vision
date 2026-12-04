@@ -232,7 +232,7 @@ class ThePage(unittest.TestCase):
 
     def test_every_outcome_the_page_ends_a_photo_with_is_the_schemas(self):
         """Each endRun('...') of the page, and each outcome its refusalOutcome() and errorLineOutcome() return (the
-        second, ML-37 D26, an error line's word or failed)."""
+        second, ML-37 D26, an error line's word or failed; refused too since OPS-30 D6)."""
         ended = set(re.findall(r"endRun\('([a-z_]+)'", self.SCRIPT))
         for function in ("refusalOutcome", "errorLineOutcome"):
             found = re.search(rf"function {function}\(.*?\n\}}", self.SCRIPT, re.S)
@@ -240,7 +240,7 @@ class ThePage(unittest.TestCase):
             ended |= set(re.findall(r"'([a-z_]+)'", found[0]))
         self.assertEqual(ended, set(ts.OUTCOMES))
         line_outcome = re.search(r"function errorLineOutcome\(.*?\n\}", self.SCRIPT, re.S)[0]
-        self.assertEqual(set(re.findall(r"'([a-z_]+)'", line_outcome)), {"offline", "busy", "failed"})
+        self.assertEqual(set(re.findall(r"'([a-z_]+)'", line_outcome)), {ts.OFFLINE, ts.BUSY, ts.FAILED, ts.REFUSED})
 
     def test_the_limits_are_the_schemas(self):
         self.assertIn(f"const TIMELINE_MAX_MS = {ts.MAX_MS};", self.SCRIPT)
