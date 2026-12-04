@@ -236,7 +236,7 @@
 
   <h2>9. P7 &mdash; Merge, release, measure <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: merged (13f1bcd), released and verified (<code>20261204T0733Z-6ba85cc</code>, after a rolled-back first release and merge 6ba85cc), R4 measured; the week&rsquo;s log read remains</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04: merged (13f1bcd), released and verified (<code>20261204T0733Z-6ba85cc</code>, after a rolled-back first release and merge 6ba85cc; D35 and D36 in <code>20261204T0900Z-79d0737</code>), R4 measured; the week&rsquo;s log read remains</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1&ndash;P6</span></div>
   </div>
   <ol class="tasks">
@@ -401,6 +401,11 @@
       <code>timelines.py</code>'s step 8e is the page's first progress line's estimate against the answer's arrival,
       by that line's stage (on the load test: first line <code>queued</code> a median of +1.1 s over 22 photos,
       <code>crossing</code> +0.2 s over 8). Not yet released.</div>
+    <div><div class="when">2026-12-04</div>P7: D35 and D36 released: <code>20261204T0900Z-79d0737</code> (merge 79d0737)
+      deployed and verified through the domain, the queue check included; photo answers down 50 s. Known edge, not
+      fixed: a visitor who switches photos while the line is full can wait one retry (about 30 s), since the front notices
+      the old upload's close only at its next check (<code>eof_check_s</code>, 1 s), after the page has asked
+      <code>GET /queue</code>.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8 ticket</a>, <a
