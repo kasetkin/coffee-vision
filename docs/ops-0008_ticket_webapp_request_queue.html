@@ -164,7 +164,9 @@
         <td>A photo waiting for the canonicalizer gets no lines (D7), and the front's <code>proxy_read_timeout</code>
           becomes 60 s (D15). At 7.8 s a canonicalization, the 8th of a burst is silent for over 60 s and gets nginx's
           504, shown as "offline". Accepted by the owner (D21): measured from <code>canonicalize_wait_ms</code> after the
-          release, a separate ticket if it happens.</td></tr>
+          release, a separate ticket if it happens. Measured 2026-12-04 on the live release: 11 photos at once, each
+          canonicalized in 3.2&ndash;4.8 s, left the last silent for 42 s (38.7 s waiting, 3.3 s canonicalizing), none
+          cut; the owner's own photos took 8&ndash;12 s each, so ten of them in a burst would be silent about 80 s.</td></tr>
       <tr><td class="id">R2</td><td><strong>nginx refuses an upload still in progress when the queue is nearly full.</strong></td>
         <td>nginx counts a connection against <code>limit_conn</code> (places + 2) while its body is still arriving. With
           10 places taken and one photo answered, only one more upload can be in flight; another gets nginx's own 503,
@@ -184,7 +186,10 @@
       <tr><td class="id">R5</td><td><strong>The estimate is wrong.</strong></td>
         <td>Rolling medians of the last ~20 photos (D10), seeded from the log (D23). <code>eta_s_at_entry</code> beside the
           actual wait (D19) is logged; the error is measured from the visitor's side, the page's first progress line's
-          estimate against the answer's arrival, by that line's stage (D36). <code>GET /queue</code>'s <code>eta_s</code> leaves out a caller's own canonicalization, about 8 s (D32).</td></tr>
+          estimate against the answer's arrival, by that line's stage (D36). <code>GET /queue</code>'s <code>eta_s</code> leaves out a caller's own canonicalization, about 8 s (D32).
+          Measured 2026-12-04: in light traffic the first line's estimate was +1.2 s off at the median (&minus;5.2 to +12.7 s);
+          in a burst of 11 a visitor 7th in line was told 83 s and answered after 128 s, turns taking 6&ndash;20 s
+          against the estimate's ~11 s.</td></tr>
       <tr><td class="id">R6</td><td><strong>The private <code>/tmp</code> fills, or a quota refuses the spool.</strong></td>
         <td>At most about 800 MB of 3.7 G free (§2). Quotas on the root disk not checked for the service's user. A spool
           that cannot be written is refused as <code>failed</code> and logged; files are removed when their request
@@ -522,6 +527,12 @@
       fixed: a visitor who switches photos while the line is full can wait one retry (about 30 s), since the front notices
       the old upload's close only at its next check (<code>eof_check_s</code>, 1 s), after the page has asked
       <code>GET /queue</code>.</div>
+    <div><div class="when">2026-12-04</div>Load generated on the live release by Claude, every request marked as a probe
+      (D35 in a headless browser; 13 uploads at once). D35 holds: a photo abandoned while queued, by another pick or a
+      closed page, was dropped (<code>left_queue</code>, <code>queued</code>) and the next photo did not wait behind it.
+      A full line: 11 admitted and answered in arrival order, the 12th the check service's 503 with
+      <code>Retry-After</code> (<code>queue_full</code>), the 13th nginx's gate's 503 without one (R2); peak 442 MB,
+      swap 47 MB. R1 and R5 measured (their rows); R1's follow-up put to the owner.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_plan_webapp_request_queue.html">OPS-8 plan</a>, <a
