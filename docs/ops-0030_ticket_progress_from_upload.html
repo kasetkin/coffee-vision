@@ -10,7 +10,7 @@
     long enough for the front's 60 s read timeout to cut it (R1), and the estimate falls short (R5). The owner adds
     that a visitor sees nothing useful during the upload and the canonicalizer's wait. After this ticket the page says
     "uploading" with the share uploaded while the photo uploads, and from admission the answer's progress lines give the
-    photos ahead and the estimate, so no wait is silent. D1&ndash;D14 decided 2026-12-04, ADRs 0023, 0043 and 0044 amended. P1&ndash;P4
+    photos ahead and the estimate, so no wait is silent. D1&ndash;D15 decided 2026-12-04, ADRs 0023, 0043 and 0044 amended. P1&ndash;P4
     implemented, merged to <code>main</code> (<code>ff6a388</code>), live from release <code>20261204T1421Z-7cce49b</code>.</p>
 
   <div class="fields">
@@ -246,6 +246,13 @@
         <td>(a), 2026-12-04, as built in P2: a caller's one decision is not to send the photo again, which
           <code>refused</code> tells apart from <code>failed</code>; (b) would sit beside the answer's
           <code>refused_unreadable</code> verdict, which means something else.</td></tr>
+      <tr><td class="id">D15</td><td>Does a line about every 6 s after admission meet &sect;7's &ldquo;no stretch without a line
+        longer than the heartbeat&rdquo;? (raised by P5's live burst)</td>
+        <td>(a) Yes: the heartbeat (5 s) is checked every <code>eof_check_s</code> (1 s), so a line comes at most about 6 s
+          after the last, a tenth of the front's 60 s read timeout. (b) No: the heartbeat made to fire on time.</td>
+        <td>(a), 2026-12-04: &ldquo;~6 seconds is fine&rdquo;, no code change. The live burst's longest stretch was 6.05 s
+          (median 5.86 s per photo). The callers' documents (<code>openapi.json</code>, <code>llms.txt</code>), which say
+          &ldquo;at least every 5 s&rdquo;, are left as they are for now.</td></tr>
     </tbody>
   </table></div>
 
@@ -307,6 +314,8 @@
       them before the host's lines). The live burst and the browser checks wait for the owner.</div>
     <div><div class="when">2026-12-04</div>The owner checked the upload's &ldquo;Uploading &middot; N%&rdquo; in mobile and
       desktop browsers, Apple's excepted: &ldquo;looks fine&rdquo; (R3). Safari and iOS not checked.</div>
+    <div><div class="when">2026-12-04</div>D15 by the owner: the live burst's lines about every 6 s after admission
+      meet &sect;7's heartbeat bar; no code change, the callers' documents left as they are for now.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8</a> (R1, R5, D7, D10, D21, D36),
