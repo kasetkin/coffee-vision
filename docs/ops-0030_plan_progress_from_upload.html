@@ -1,0 +1,181 @@
+<title>Implementation plan: a visitor sees their photo's progress from the upload on</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · OPS-30 · coffee-vision · implementation</div>
+  <h1>Implementation plan: a visitor sees their photo's progress from the upload on</h1>
+  <p class="lede">The order of work for <a href="ops-0030_ticket_progress_from_upload.html">ticket OPS-30</a>. Three
+    strands start at once: the page's upload percentage (P1), the answer opened at admission (P2) and the estimate (P3);
+    the timeline's version 4 follows P2 (P4), and the release with a live burst is the owner's (P5). P2 is the first
+    to change what a caller reads: the 200 and the first lines come at admission.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04; Q1&ndash;Q2 open; not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0030_ticket_progress_from_upload.html"><code>ops-0030_ticket_progress_from_upload.html</code></a> (OPS-30)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-04</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1 and Q2 have recommendations P3 assumes</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>bb2b907</code>, not from the ticket alone. Three things the ticket does
+      not cover turned up. They are folded in below, and the ones that need a decision are Q1&ndash;Q2 (§2).</p>
+    <ol>
+      <li><b>Admission, the refusals and the page's words cannot land apart.</b> Once <code>analyze()</code> opens the
+        answer at admission, canonicalization's refusals can no longer be statuses, and the page must read them as
+        error lines; D3, D5, D6, D7 and the callers' documents are one phase (P2).</li>
+      <li><b>The page already drops a stage the timeline does not know.</b> Its progress lines are kept only for
+        <code>TIMELINE_STAGES</code>, so version 3 stays valid through P2 and version 4 can follow it (P4).</li>
+      <li><b>D9 leaves two numbers open.</b> The seed for the median canonicalization time (Q1), and when the window's
+        sizes are too alike to fit the turn's two parts (Q2).</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 is the browser alone and changes nothing at the front. P2 and P3 touch different halves of the front: P2 the
+    check service's stream and the page, P3 the queue's estimate; they meet only where the check service tells the
+    queue a canonicalization's time, a small merge. P4 waits on P2's stages. P5 is the release, after all four.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The page shows "Uploading" and the percentage uploaded</td><td>local</td><td>no: words on the page only</td></tr>
+      <tr><td class="id">P2</td><td>The answer opens at admission, with progress lines through canonicalization</td><td>local</td><td>yes: the 200's time, and where canonicalization's refusals fall</td></tr>
+      <tr><td class="id">P3</td><td>The estimate counts the photo's size and the canonicalizer</td><td>local</td><td>yes: <code>eta_s</code> in the progress lines and <code>GET /queue</code></td></tr>
+      <tr><td class="id">P4</td><td>The timeline at version 4</td><td>local</td><td>no: new lines recorded, none changed</td></tr>
+      <tr><td class="id">P5</td><td>Release and a live burst <span class="pill sm open">stop</span></td><td>owner, live</td><td>yes: R1 and R5 measured live</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>Each comes from the code or the data, not from the ticket's decisions. Each has a recommendation, which this plan
+    assumes until it is answered.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">Q1</td><td>D9 counts a photo's own canonicalization, and each one ahead of it at the
+        canonicalizer, at the median canonicalization time. What seeds that median before the window has any? OPS-8's
+        load test measured 3.2&ndash;4.8 s; the owner's own photos take 8&ndash;12 s.</td>
+        <td><span class="pill sm open">Open</span> 5 s, learned from the window's <code>canonicalize_ms</code> from
+          the first canonicalization on.</td><td>P3</td></tr>
+      <tr><td class="id">Q2</td><td>D9 keeps the turn's seeds (6.7 s, 4.1 s/MB) "while the window's sizes are too
+        alike to fit". When is that?</td>
+        <td><span class="pill sm open">Open</span> While fewer than 5 photos have been answered, or the window's
+          canonical sizes span less than 1 MB.</td><td>P3</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; The page shows "Uploading" and the percentage uploaded</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p>While the photo uploads, the note reads "Uploading" and the share uploaded, from the upload's own progress events:
+    bytes sent over the total, no rate and no time left (D4). A browser that sends no progress events leaves the note
+    at "Uploading" (R3). No photos ahead before admission (D1). After the upload the page goes on as it does now, until
+    P2 replaces "Sending to the classifier...".</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The page listens to the upload's progress events and shows "Uploading" with the whole percentage, the same words not read again for the same text.</span></li>
+    <li><span class="box"></span><span>Tests of the page's upload note: no events, several events, a total not computable.</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; The answer opens at admission, with progress lines through canonicalization</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p>The check service opens the answer once the photo is admitted, and sends progress lines on every change and at
+    least every heartbeat through <code>waiting_to_canonicalize</code>, with its photos ahead, and
+    <code>canonicalizing</code> (D3, D7). The request's thread is busy for up to about 21 s while it canonicalizes, so
+    a thread of its own sends the heartbeat then, writing under the stream's lock as the preview does (R2). The
+    preview goes out after the lines before it (D8). Canonicalization's refusals (too many pixels, unreadable, failed)
+    become error lines with their outcome (D6). A full queue stays a 503 with Retry-After before the stream (OPS-8 D12).
+    The page drops "Sending to the classifier..." (D5), gives a photo waiting for the canonicalizer the queued words
+    and <code>canonicalizing</code> "Preparing your photo" (D7), and shows a refusal error line as it shows the same
+    refusal as a status. ADRs 0023, 0043 and 0044 are already amended (D10).</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The check service: the answer opened at admission; progress lines for the two new stages; the heartbeat during the canonicalization; the preview's place (D8); the refusals as error lines (D6); the module's docstring and the log line's outcomes kept true.</span></li>
+    <li><span class="box"></span><span>The page: the new stages' words, the note between the upload and the first line gone, the refusal error lines.</span></li>
+    <li><span class="box"></span><span><code>openapi.json</code> and <code>llms.txt</code> say what changed for callers: the 200 at admission, progress lines first, canonicalization's refusals inside a 200 (R1).</span></li>
+    <li><span class="box"></span><span>Tests: no stretch after admission longer than the heartbeat without a line, through a slow canonicalization; each refusal as an error line; a visitor gone while waiting for the canonicalizer or being canonicalized; a full queue still a 503.</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The estimate counts the photo's size and the canonicalizer</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">assumes Q1 and Q2's recommendations</span></span></div>
+  </div>
+  <p>A turn is learned as a whole: a fixed part and a part per MB of canonical photo, fitted on the window
+    (<code>median_window</code>) of answered photos' <code>crossing_ms + to_end_ms</code>, seeded from §2's fit (6.7 s,
+    4.1 s/MB) and kept at the seeds while the window's sizes are too alike to fit (Q2). A photo waiting for the
+    canonicalizer or being canonicalized is answered no earlier than its own canonicalization ends (each one ahead of
+    it at the canonicalizer and its own, at the median canonicalization time, Q1) plus its own turn. A photo not yet
+    canonicalized is counted at a typical size (D9). The same estimate serves the progress lines and
+    <code>GET /queue</code>.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The queue learns the turn's two parts and the canonicalization's median, and the check service tells it each canonicalization's time.</span></li>
+    <li><span class="box"></span><span>Tests on a burst: large photos ahead counted at their size; a photo waiting for the canonicalizer behind others; the seeds kept, then the fit taking over; a faster link learned.</span></li>
+    <li><span class="box"></span><span>The callers' documents and the module's docstrings say what the estimate counts.</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; The timeline at version 4</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <p>The page's timeline records the <code>waiting_to_canonicalize</code> and <code>canonicalizing</code> progress
+    lines, the first with its photos ahead; the upload's percentage is not recorded (D11). The schema's version 4
+    accepts them, its count of progress lines grown for the two stages, and the reading script reads every version the
+    front's logs keep.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The page sends version 4 with the new stages' lines.</span></li>
+    <li><span class="box"></span><span>The schema at version 4, versions 1&ndash;3 still read; the reading script's report shows the new stages.</span></li>
+    <li><span class="box"></span><span>Tests of the schema and the reading script on version-4 lines, and a version-3 line still accepted.</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> green.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; Release and a live burst <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1, P2, P3, P4</span></div>
+  </div>
+  <p>The branch joins <code>main</code> by <code>git merge --no-ff</code> when the owner says so (ADR 0017), and is
+    released by <a href="agents/deploy.md">deploy.md</a>.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: the merge and the release.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: a live burst of at least ten of the owner's own photos; none cut by the front's timeout, no stretch after admission without a line longer than the heartbeat, and R5's measure (OPS-8 D36) read for the burst.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the upload's percentage checked in Firefox, Chromium and a phone (R3).</span></li>
+  </ol>
+
+  <h2>8. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: the upload note's tests.</span></li>
+    <li><span class="box"></span><span>P2: no silent stretch longer than the heartbeat after admission, in tests; every canonicalization refusal an error line.</span></li>
+    <li><span class="box"></span><span>P3: the estimate's burst tests.</span></li>
+    <li><span class="box"></span><span>P4: version-4 timelines accepted and read; version 3 still read.</span></li>
+    <li><span class="box"></span><span>P5: the live burst's measures, read by the owner.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope". The front's <code>proxy_read_timeout</code>, kept at 60 s (D3); a
+      time left for the upload (D4).</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-04</div>Claude reads ticket OPS-30 at <code>bb2b907</code> and writes this
+      plan, its phases approved by the owner. Three findings not in the ticket; Q1&ndash;Q2 open for the owner. Not
+      implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0030_ticket_progress_from_upload.html">OPS-30 ticket</a>,
+    <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8</a>, webapp/front/check_service.py, webapp/front/photo_queue.py,
+    webapp/static/index.html, coffeecv/timeline_schema.py.</footer>
+</main>
