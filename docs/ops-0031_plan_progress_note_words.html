@@ -12,7 +12,7 @@
     one refusal's <code>message</code>.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-04; Q1&ndash;Q3 answered (ticket D9&ndash;D11); P1, P2 in progress on branch ops-31-progress-note-words</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-04; Q1&ndash;Q3 answered (ticket D9&ndash;D11); P1, P2 done and merged into ops-31-progress-note-words (<code>4aaac98</code>, <code>4da87f4</code>); P3 open for the owner</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0031_ticket_progress_note_words.html"><code>ops-0031_ticket_progress_note_words.html</code></a> (OPS-31)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -73,7 +73,7 @@
 
   <h2>3. P1 &mdash; The OOD guard's refusal reads "Likely not coffee beans"</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-04, <code>dacfc7e</code> on branch ops-31-p1-ood-words; not merged, not released</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-04, <code>dacfc7e</code> on branch ops-31-p1-ood-words; merged into ops-31-progress-note-words in <code>4da87f4</code>, not released</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>A photo the OOD guard refuses is answered <code>{"verdict": "refused_ood", "message": "Likely not coffee
@@ -97,7 +97,7 @@
 
   <h2>4. P2 &mdash; The note numbers the stage and gives the ETA as the result's</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-04, <code>89e9998</code> on branch ops-31-p2-note-stages</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-04, <code>89e9998</code> on branch ops-31-p2-note-stages; merged into ops-31-progress-note-words in <code>4aaac98</code>, not released</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1&ndash;Q3 answered (D9&ndash;D11)</span></span></div>
   </div>
   <p>The note reads "Stage N of M: &lt;stage&gt; · Result ETA: T s" (D1). The page holds the six stages as one ordered
@@ -146,11 +146,11 @@
 
   <h2>6. Verification</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>P1: the refusal's message held by a test; no "Unrecognized" left.</span></li>
+    <li><span class="box done"></span><span>P1: the refusal's message held by a test; no "Unrecognized" left.</span></li>
     <li><span class="box done"></span><span>P2: the page's words held by tests, as text (no JavaScript runs in the suite);
       the note at 360 px.</span></li>
     <li><span class="box"></span><span>P3: both seen live by the owner.</span></li>
-    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+    <li><span class="box done"></span><span>Full suite green at each phase's last commit.</span></li>
   </ul>
 
   <h3>Explicitly not in this change</h3>
@@ -181,6 +181,16 @@
       keep "Unrecognized" as they were: <code>analysis/ops18/r1_gif_examples.md</code> and
       <code>analysis/ml37/p4_front_cost.py</code>'s stub server. <code>scripts/check.sh</code> green. Not merged,
       not released.</div>
+    <div><div class="when">2026-12-04</div>P2 merged into <code>ops-31-progress-note-words</code> in
+      <code>4aaac98</code>, P1 in <code>4da87f4</code>; not released. A code review of both found five things, fixed
+      on branch <code>ops-31-review-fixes</code> in <code>feb097e</code>, test-first: <code>showNote()</code>'s
+      estimate and its words were two optional arguments that had to travel together (a caller passing the time
+      without its words would have crashed in <code>tick()</code>), now one, <code>{etaS, words}</code>, held by a test
+      of every call; <code>STAGES</code>' entries are <code>{name, words}</code> objects, not pairs read by position;
+      the two-waits test asserts stage 2's exact words ("waiting to be prepared", no count, as §4's table) in place of
+      no letter "n" in the arrow's parameters; the test module's docstring rewrapped to 120 columns; and this plan's
+      bookkeeping (the Status tags name the merges, §6's P1 and full-suite lines ticked). The note's visible words
+      are unchanged. <code>scripts/check.sh</code> green. P3 is the owner's.</div>
   </div>
 
   <footer>Related: <a href="ops-0031_ticket_progress_note_words.html">OPS-31 ticket</a>,
