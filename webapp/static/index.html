@@ -455,6 +455,10 @@ const OFFLINE = 'The classifier is offline -- try again in a few minutes.';
 // The front's cap (ticket ML-19 D23; check_service.py's MAX_UPLOAD_BYTES, held equal by the same test): a larger
 // photo is refused here, before it is uploaded, since the front would refuse it after.
 const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
+// While the photo uploads (ticket OPS-30 D4): "Uploading" and the whole percentage sent, from the upload's own progress
+// events; no time left, and no photos ahead, the photo holding no place before it is admitted (D1). A browser that
+// sends no progress event, or no total, leaves it at UPLOADING (R3).
+const UPLOADING = 'Uploading';
 // Once the upload has left the browser (D16): the front converts the photo, which then crosses to the classifier
 // (about 40 s for 10 MB).
 const SENDING = 'Sending to the classifier...';
@@ -920,6 +924,13 @@ function showSending(on) {
   showNote(on ? SENDING : '');
 }
 
+// The upload's note (OPS-30 D4) for `sent` bytes of `total`, null when the browser cannot say the total: the share
+// rounded down, so that 100% means all of it.
+function uploadNote(sent, total) {
+  if (!(total > 0)) return UPLOADING;
+  return `${UPLOADING} · ${Math.floor(100 * Math.min(sent, total) / total)}%`;
+}
+
 // The note under the circle: `text`, and when etaS is given an estimate counted down each second from now (OPS-8 D14,
 // D27), ANY_MOMENT once it reaches 0. Each call replaces the last; an empty text hides the note.
 let countdown = null;
@@ -1093,7 +1104,7 @@ async function postAnalyze(file, skipCrop, isStale, r) {
     await waitForPlace(isStale, after);
     if (isStale()) return null;   // the photo's end measured the wait
     endWait(r);
-    showNote('');
+    showNote(UPLOADING);
     const form = new FormData();
     form.append('photo', file);
     if (skipCrop) form.append('skip_crop', '1');
@@ -1103,6 +1114,8 @@ async function postAnalyze(file, skipCrop, isStale, r) {
     const res = await send(form, () => {
       a.sentAt = r.sentAt = performance.now();
       if (!isStale()) showSending(true);
+    }, (sent, total) => {
+      if (!isStale()) showNote(uploadNote(sent, total));
     }, (status, id) => {
       a.headersAt = performance.now();
       a.status = status;
@@ -1162,9 +1175,10 @@ function retryS(s, fallback) {
 // the whole body; parts() yields the answer's lines as they complete
 // (ADR 0023), from responseText, which grows as each line arrives. A network
 // failure rejects before the status, and makes parts() throw after it, as
-// fetch and its body's stream did. onHeaders(status, X-Request-Id) runs once, when the status is in, and onEnd when
-// the request has ended, however it ended.
-function send(form, onSent, onHeaders, onEnd) {
+// fetch and its body's stream did. onUploading(sent, total) runs at each of the upload's progress events, total null
+// when the browser cannot say it (OPS-30 D4); onHeaders(status, X-Request-Id) runs once, when the status is in, and
+// onEnd when the request has ended, however it ended.
+function send(form, onSent, onUploading, onHeaders, onEnd) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     let ended = false, failed = false, wake = null, headed = false;
@@ -1205,6 +1219,7 @@ function send(form, onSent, onHeaders, onEnd) {
         }
       },
     };
+    xhr.upload.addEventListener('progress', e => onUploading(e.loaded, e.lengthComputable ? e.total : null));
     xhr.upload.addEventListener('load', onSent);
     xhr.addEventListener('readystatechange', () => {
       if (xhr.readyState >= XMLHttpRequest.HEADERS_RECEIVED && xhr.status) {
