@@ -62,7 +62,7 @@
 
   <h2>3. P1 &mdash; Serving limits in one file</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>f05d37a</code>, <code>b7ba513</code>; yappy's unit renders byte-identical, both nginx sites identical but for comments and the front's explicit <code>send_timeout 60s</code>; full suite green but for the tests that need DVC data, absent from the worktree it ran in</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>D17, D24, <a href="adr/0045-serving-limits-live-in-one-config-file.md">ADR 0045</a>. The file is read with
@@ -97,7 +97,7 @@
 
   <h2>4. P2 &mdash; The queue in the check service</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>254eecd</code>, <code>3832fe3</code>, <code>0ab2176</code>, <code>2920b5d</code>, <code>9a8636c</code>, <code>c78c3ac</code>; full suite green but for the tests that need DVC data, absent from the worktree it ran in; three photos at once behind the rendered front site each got their lines</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <p>D1, D2, D6&ndash;D14, D18, D19, D22, D23, <a href="adr/0044-the-front-queues-canonical-photos.md">ADR 0044</a>. A
@@ -160,7 +160,7 @@
 
   <h2>5. P3 &mdash; The front's nginx</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>075cc26</code>, <code>9ffb752</code>, <code>4444add</code>; <code>nginx -t</code> passes on the render; full suite green but for the tests that need DVC data, absent from the worktree it ran in</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <p>D12, D15, D16, D21, D25. All in the release's own site, so no root step.</p>
@@ -181,7 +181,7 @@
 
   <h2>6. P4 &mdash; The page</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>b81c361</code>, <code>d546d89</code>, <code>733bd6c</code>; the page driven in headless Chromium through the rendered front site and a relay; full suite green but for the tests that need DVC data, absent from the worktree it ran in</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <p>D4, D16, D26, D27, D19. <code>webapp/static/index.html</code> and <code>coffeecv/timeline_schema.py</code>.</p>
@@ -203,7 +203,7 @@
 
   <h2>7. P5 &mdash; The public documents</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>58bfbac</code>, <code>7bac465</code>, <code>40195d5</code>, <code>a2fb0e2</code>; full suite green but for the tests that need DVC data, absent from the worktree it ran in</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
   </div>
   <ol class="tasks">
@@ -218,7 +218,7 @@
 
   <h2>8. P6 &mdash; The deploy checks the queue</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-03: <code>2822bde</code>, <code>a61739f</code>, <code>0d65706</code>; <code>scripts/rehearse_deploy_local.sh</code> passes (its public checks, the queue's among them, skipped as always there); the queue check passes through the rendered front site against the real check service and a fake inference host; full suite green but for the tests that need DVC data</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
   </div>
   <p>D28.</p>
@@ -277,6 +277,102 @@
     <div><div class="when">2026-12-03</div>Claude reads ticket OPS-8 at <code>2c95a16</code>, and the front's logs from
       2026-11-09 to 2026-12-03, and writes this plan. Five findings not in the stub, each put to the owner and recorded
       as D21&ndash;D29 in the ticket; no questions open. Not implemented.</div>
+    <div><div class="when">2026-12-03</div>Claude implements P1 (<code>b7ba513</code>):
+      <code>webapp/serving.toml</code> with today's values, <code>webapp/serving.py</code> as its reader, the three
+      templates and <code>scripts/deploy_webapp.sh</code> reading it at the release's commit, the check service taking
+      its six limits from it and logging them, and <code>tests/test_serving_config.py</code>. Three things beside the
+      plan: the front's <code>send_timeout</code>, nginx's default until now, is stated in the site so the file's key
+      has a place (the only rendered change but comments); <code>[inference] gate</code> holds yappy's
+      <code>limit_conn</code>, which ADR 0045 names; yappy's <code>client_max_body_size 20m</code> stays a literal,
+      held equal to <code>webapp/app.py</code>'s cap, which runs on a host without the file.</div>
+    <div><div class="when">2026-12-03</div>Claude implements P2 (<code>254eecd</code>, <code>3832fe3</code>,
+      <code>0ab2176</code>, <code>2920b5d</code>, <code>9a8636c</code>, <code>c78c3ac</code>):
+      <code>webapp/front/photo_queue.py</code>, the queue (places, the canonicalizer's and the crossing's turns in
+      arrival order, photos ahead, the estimate), shipped in the front's release; the check service spooling the upload
+      and the canonical photo to <code>/tmp</code>, admitting or refusing with a 503 and <code>Retry-After</code>,
+      sending progress lines, dropping a visitor who left at each stage, answering <code>GET /queue</code> and telling
+      each waiter it is offline on SIGTERM; <code>serving.toml</code>'s <code>[queue]</code> keys (the front's gate now
+      renders 12); <code>coffeecv/timelines.py</code>'s steps 8w, 8q and 8e and the two new outcomes; and
+      <code>tests/test_front_queue.py</code>. A local run of the real check service behind the rendered front site,
+      three photos at once against a slow fake host, gave each its preview, progress lines and answer;
+      <code>scripts/rehearse_deploy_local.sh</code> was not run (it needs a clone on <code>origin/main</code> and the
+      DVC model). Four things beside the plan: the estimate's host-time seed is 12.2 s, so that a typical 1.3 MB photo's
+      seeded turn is D23's 13.6 s (the plan said 13.6 s for the host alone); a photo with nothing ahead whose crossing
+      ends before its preview is out gets <code>classifying</code> as its first progress line, not
+      <code>crossing</code>; the check service fixes glibc's mmap threshold at 1 MB at start-up, since each waiting
+      thread otherwise kept about 6 MB of freed canonicalization input (the 10-photo memory test caught it); and
+      <code>tests/test_agent_files.py</code> knows the progress part until P5 documents it in
+      <code>openapi.json</code>.</div>
+    <div><div class="when">2026-12-03</div>Claude implements P3 (<code>075cc26</code>, <code>9ffb752</code>,
+      <code>4444add</code>): the front's <code>proxy_read_timeout</code> 60 s in <code>serving.toml</code>, the gate's
+      comments calling it a backstop; <code>Retry-After</code> exposed beside <code>X-Request-Id</code> on every answer
+      to <code>/analyze</code>, the check service's 503 relayed as it is; <code>location = /queue</code>, GET only,
+      outside the gate, under one global <code>limit_req</code> from the file's new <code>[front]
+      queue_rate_per_s</code> (10) and <code>queue_burst</code> (50). <code>nginx -t</code> passes on the render, in
+      <code>tests/test_front_site.py</code>'s rig and alone; <code>scripts/rehearse_deploy_local.sh</code> was not run
+      (a clone on <code>origin/main</code> and the DVC model, as in P2). Three things beside the plan: the 429 is JSON
+      with <code>Retry-After</code> at <code>[queue] retry_s_max</code>, so a caller learns the upper bound D25 has the
+      page wait; any method but GET is nginx's own 405 (the check service has no HEAD), and the check service gone is
+      the offline 503, both readable cross-origin; and <code>--verify</code> takes either exposed-headers list, so a
+      release from before OPS-8 still verifies until P6.</div>
+    <div><div class="when">2026-12-03</div>Claude implements P4 (<code>b81c361</code>, <code>d546d89</code>,
+      <code>733bd6c</code>): <code>timeline_schema</code> at version 3 (<code>place_wait_ms</code>, the
+      <code>progress</code> lines kept at each change of stage or photos ahead, the outcome <code>cancelled</code>),
+      read with versions 1 and 2 by <code>coffeecv/timelines.py</code> (step 6p, the progress lines in a photo's
+      facts); the page asking <code>GET /queue</code> before each upload and holding the photo with the full line's
+      note and countdown, a 429 waiting <code>retry_s_max</code> and a lost race's 503 going back to waiting after its
+      <code>Retry-After</code>; D27's lines counted down to "any moment now"; Cancel from the pick to the answer.
+      Driven in headless Chromium with <code>places</code> 1, behind the rendered front site: two tabs, a full queue,
+      Cancel while held in the browser, queued and classifying; and behind a relay that stages a lost race and a 429,
+      including Cancel during the wait after a lost race. Every timeline was accepted. Three things beside the plan:
+      the page sends its last 8 attempts, since each lost race is one; a <code>GET /queue</code> that cannot answer
+      lets the upload go, so the upload's own answer says what is wrong; and Cancel while classifying is logged by the
+      check service as <code>cut</code>, not <code>left_queue</code>, the photo having left the queue.</div>
+    <div><div class="when">2026-12-03</div>Claude implements P5 (<code>58bfbac</code>, <code>7bac465</code>,
+      <code>40195d5</code>, <code>a2fb0e2</code>): <code>openapi.json</code> gains the <code>ProgressPart</code>, the
+      busy 503's <code>Retry-After</code> and <code>GET /queue</code> with its 405, 429 and 503; <code>llms.txt</code>
+      the same in prose, a <code>curl -N</code> that waits in the queue and a section on the queue;
+      <code>webapp/README.md</code> the queue, <code>serving.toml</code> and the queue's log fields;
+      <code>docs/agents/deploy.md</code> the queue, <code>serving.toml</code> and the new log fields, its
+      <code>--verify</code> bullet left to P6. <code>tests/test_agent_files.py</code> drops P2's temporary
+      <code>| {"progress"}</code> and holds the documented parts, stages, <code>GET /queue</code>'s keys and refusals
+      and every queue number stated in the four files to the code and <code>serving.toml</code>. Two things beside
+      the plan: the README's link rate is the live log's 7.3 Mbit/s (D23), not OPS-15's 2.1; the answer's times are
+      restated from §2 (preview about 2&ndash;10 s, about 20 s in all with nothing ahead, about 14 s a photo ahead).</div>
+    <div><div class="when">2026-12-03</div>Claude implements P6 (<code>2822bde</code>, <code>a61739f</code>,
+      <code>0d65706</code>): <code>webapp/deploy/queue_check.py</code>, which <code>--verify</code> runs through the
+      domain on a front release that has <code>webapp/front/photo_queue.py</code>: the smoke photo twice at once, marked
+      as the deploy's, the second told <code>stage: queued, ahead: 1</code> and both answered with the expected top-1;
+      then <code>GET /queue</code>'s four keys, <code>Access-Control-Allow-Origin: *</code> and
+      <code>X-Request-Id, Retry-After</code> exposed. A front release from before OPS-8 is a note and is held to
+      <code>X-Request-Id</code> alone, so the either-list of P3 is gone. Tests: the check against the rendered front
+      site with the real check service and a fake host; verify's own lines run in bash on each kind of release; the
+      front's unit render held to its two names (D24). The site and unit renders from <code>serving.toml</code> were
+      P1's and are unchanged. <code>scripts/rehearse_deploy_local.sh</code> passed from a scratch clone (main this
+      branch plus an empty commit, the model <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>); it runs
+      without <code>PUBLIC_URL</code>, so the queue check itself is first run through a real domain at P7.</div>
+    <div><div class="when">2026-12-03</div>Claude fixes the code review's findings on the integration branch, test
+      first. Spec: the inference host's upload cap is <code>[inference] max_upload_mb</code> (20), rendered into its
+      nginx site, with <code>webapp/app.py</code>'s literal held equal to it by a test (D17); the stop's drain is
+      <code>[queue] stop_drain_s</code> (30 s, D18), no longer a constant in the check service; the page waits what the
+      server names, a 429's and a lost race's <code>Retry-After</code> and <code>GET /queue</code>'s
+      <code>retry_s</code>, its copies of the retry bounds replaced by two commented fallbacks for an answer that names
+      none (D17); a visitor gone while the host classifies is logged <code>left_queue</code>, <code>left_stage</code>
+      <code>classifying</code>, the host's answer still read to its end, <code>cut</code> keeping its meaning from
+      before OPS-8 (D19); a photo with nothing ahead is told <code>crossing</code> first even when its crossing ended
+      before its preview went out (D9). Standards: <code>docs/inference_path.html</code> has the queue; in the check
+      service and the queue, the gates and the stages are named apart, one map of gates replaces the two switches,
+      <code>limits()</code> gives way to plain constants, and the spooling and the form move to
+      <code>webapp/front/spooled_form.py</code> (shipped in the front's release), which raises
+      <code>SpoolFailed</code> once instead of each caller returning the 500 and bundles the forwarded form. P4's
+      browser checks, rerun on the relay rig with a 429 that names 12 s: all pass, and the Cancel while classifying is
+      now <code>left_queue (classifying)</code>. Left for the owner, unchanged: glibc's mmap threshold
+      (<code>return_large_blocks</code>), the estimate's formula (D10) and the repeated CORS headers in the front's
+      nginx site.</div>
+    <div><div class="when">2026-12-04</div>The owner decides the review's left-over points (ticket D30&ndash;D34).
+      D31 changes <code>coffeecv/timelines.py</code>: step 8e counts the queue's wait, the crossing and the answer
+      against <code>eta_s_at_entry</code>, no longer the canonicalizer's wait and the canonicalization, which the
+      estimate leaves out; the README says so. The rest stays as built.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8 ticket</a>, <a

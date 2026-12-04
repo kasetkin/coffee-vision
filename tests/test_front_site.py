@@ -14,6 +14,7 @@ so its address is told apart from the stream hop's 127.0.0.1. Without nginx and 
 """
 from __future__ import annotations
 
+import contextlib
 import getpass
 import http.client
 import json
@@ -41,10 +42,12 @@ import check_service  # noqa: E402
 from render_template import render  # noqa: E402
 
 from tests._tiers import real_data  # noqa: E402
+from tests.test_serving_config import DEPLOY_VALUES, rendered  # noqa: E402
+from webapp import serving  # noqa: E402
 from tests.test_timeline_schema import timeline  # noqa: E402
 from tests.test_front_check_service import (BOUNDARY, JPEG, OFFLINE_LINE, RID, SEGMENTATION,  # noqa: E402
-                                            FakeInferenceHost, form, free_port, lines,
-                                            log_line)
+                                            FakeInferenceHost, form, free_port, full_queue, lines,
+                                            log_line, next_line)
 from tests.test_front_check_service import log_lines as check_service_lines  # noqa: E402
 
 NGINX = shutil.which("nginx") or next((p for p in ("/usr/sbin/nginx",) if Path(p).exists()), None)
@@ -68,18 +71,24 @@ class Visit(http.client.HTTPSConnection):
 
 
 class SiteAgreesWithTheCheckService(unittest.TestCase):
-    """The site's limits, read from the template, are the check service's (OPS-15 D15, D16; OPS-16 D8)."""
+    """The site's limits, read from the site as the deploy renders it from webapp/serving.toml (OPS-8 D17), are the
+    check service's (OPS-15 D15, D16; OPS-16 D8)."""
 
-    SITE = SITE_TEMPLATE.read_text()
+    SITE = rendered("front-site", DEPLOY_VALUES["front-site"])
     ANALYZE = re.search(r"location = /analyze \{(.*?)\n    \}", SITE, re.S)[1]
 
     def test_the_body_cap_is_the_photos_cap_and_the_forms_allowance(self):
         [size] = re.findall(r"^\s*client_max_body_size (\d+)k;", self.ANALYZE, re.M)
         self.assertEqual(int(size) * 1024, check_service.MAX_UPLOAD_BYTES + check_service.FORM_ALLOWANCE)
 
-    def test_nginx_outwaits_the_check_services_longest_wait_for_an_answer(self):
+    def test_nginx_outwaits_every_silence_once_the_answer_streams(self):   # OPS-8 D15, D21
+        """A waiting photo gets a progress line every heartbeat, and the inference host cuts a silent answer itself
+        (its nginx's read timeout), so the check service hears that and says so before this nginx gives up. The
+        silence before the stream opens, waiting for the canonicalizer, is R1, accepted (D21)."""
         [wait] = re.findall(r"^\s*proxy_read_timeout (\d+)s;", self.ANALYZE, re.M)
-        self.assertGreater(int(wait), check_service.UPLOAD_TIMEOUT_S + check_service.ANSWER_TIMEOUT_S)
+        config = serving.load()
+        self.assertGreater(int(wait), 2 * config["queue"]["heartbeat_s"])
+        self.assertGreater(int(wait), config["inference"]["proxy_read_timeout_s"])
 
     def test_nginxs_own_413_says_what_the_check_services_does(self):
         body = re.search(r"location @too_large \{.*?return 413 '([^']*)';", self.SITE, re.S)[1]
@@ -133,7 +142,8 @@ class FrontRig(unittest.TestCase):
         cls.stream_port, front_port = free_port(), free_port()
         site = render(SITE_TEMPLATE.read_text(), {
             "DOMAIN": DOMAIN, "FRONT_PORT": str(front_port), "CHECK_PORT": str(cls.check_port),
-            "APP_ROOT": str(app_root), "TLS_CERT": str(cls.tmp / "cert.pem"), "TLS_KEY": str(cls.tmp / "key.pem")})
+            "APP_ROOT": str(app_root), "TLS_CERT": str(cls.tmp / "cert.pem"), "TLS_KEY": str(cls.tmp / "key.pem")}
+            | serving.template_values(serving.load(), "front-site"))
         assert NGINX_LOG_DIR in site, f"the site no longer logs under {NGINX_LOG_DIR}"
         (cls.tmp / "site.conf").write_text(site.replace(NGINX_LOG_DIR, f"{cls.logs}/"))
         temp_paths = "".join(f"    {kind}_temp_path {cls.tmp}/{kind};\n"
@@ -203,6 +213,7 @@ http {{
         FakeInferenceHost.reply = "stream"
         FakeInferenceHost.extra_headers = {}
         FakeInferenceHost.echo_id = True
+        FakeInferenceHost.gap_s = 1.0
 
     def visit(self, method: str, path: str, body: bytes | None = None, headers: dict | None = None):
         """Opens the request; the caller reads the response."""
@@ -218,9 +229,29 @@ http {{
         return resp.status, json.loads(resp.read())
 
     def assert_cross_origin(self, resp):
-        """A cross-origin caller can read this answer and its X-Request-Id (OPS-19 D1, D4), each header sent once."""
+        """A cross-origin caller can read this answer, its X-Request-Id (OPS-19 D1, D4) and a full queue's Retry-After
+        (OPS-8 D12), each header sent once."""
         self.assertEqual(resp.headers.get_all("Access-Control-Allow-Origin"), ["*"])
-        self.assertEqual(resp.headers.get_all("Access-Control-Expose-Headers"), ["X-Request-Id"])
+        self.assertEqual(resp.headers.get_all("Access-Control-Expose-Headers"), ["X-Request-Id, Retry-After"])
+
+    @contextlib.contextmanager
+    def uploads_in_progress(self):
+        """As many uploads still arriving as the site's gate lets in (OPS-8 R2: nginx counts a connection while its
+        body arrives), held until the block ends: the next request meets nginx's own 503."""
+        held = []
+        try:
+            for _ in range(serving.front_gate(serving.load())):
+                conn = Visit(self.stream_port, self.tmp / "cert.pem")
+                held.append(conn)
+                conn.putrequest("POST", "/analyze")
+                conn.putheader("Content-Type", f"multipart/form-data; boundary={BOUNDARY}")
+                conn.putheader("Content-Length", "100000")
+                conn.endheaders(b"--" + BOUNDARY.encode())
+            time.sleep(0.3)   # each one counted by nginx
+            yield
+        finally:
+            for conn in held:
+                conn.close()
 
     def cross_origin(self, body: bytes) -> tuple[int, dict]:
         """A photo sent by a script on another site's page: its answer, which that script can read."""
@@ -265,22 +296,57 @@ class FrontSite(FrontRig):
         resp.read()
         self.assertEqual(resp.status, 404)
 
-    def test_only_analyze_and_the_agent_files_are_open_to_other_origins(self):   # OPS-19 scope, ADR 0035
-        for path, cors in (("/", None), ("/examples/brazil-grinder.webp", None), ("/no-such-file", None),
-                           ("/llms.txt", ["*"]), ("/openapi.json", ["*"]), ("/.well-known/ard.json", ["*"])):
+    def test_only_analyze_the_queue_and_the_agent_files_are_open_to_other_origins(self):   # OPS-19, ADR 0035; OPS-8 D25
+        for path, cors, expose in (
+                ("/", None, None), ("/examples/brazil-grinder.webp", None, None), ("/no-such-file", None, None),
+                ("/llms.txt", ["*"], None), ("/openapi.json", ["*"], None), ("/.well-known/ard.json", ["*"], None),
+                ("/queue", ["*"], ["X-Request-Id, Retry-After"])):
             with self.subTest(path=path):
                 resp = self.visit("GET", path, headers={"Origin": ELSEWHERE})
                 resp.read()
                 self.assertEqual(resp.headers.get_all("Access-Control-Allow-Origin"), cors)
-                self.assertIsNone(resp.getheader("Access-Control-Expose-Headers"))
+                self.assertEqual(resp.headers.get_all("Access-Control-Expose-Headers"), expose)
+
+    def test_the_queue_is_read_from_any_origin_with_its_request_id(self):   # OPS-8 D16, D25
+        resp = self.visit("GET", "/queue", headers={"Origin": ELSEWHERE})
+        state = json.loads(resp.read())
+        self.assertEqual(resp.status, 200)
+        self.assertEqual(state, {"free": 10, "ahead": 0, "eta_s": state["eta_s"], "retry_s": 3})
+        self.assertEqual(resp.getheader("Cache-Control"), "no-store")
+        self.assertEqual(len(resp.headers.get_all("X-Request-Id")), 1)
+        self.assertEqual(self.access_line(resp.getheader("X-Request-Id"))[3:5], ["200", '"GET /queue HTTP/1.1"'])
+        self.assert_cross_origin(resp)
+
+    def test_the_queue_is_read_while_the_gate_is_full(self):   # OPS-8 D25: never the photo's gate
+        with self.uploads_in_progress():
+            resp = self.visit("GET", "/queue")
+            resp.read()
+            self.assertEqual(resp.status, 200)
+
+    def test_the_queue_is_only_read(self):   # OPS-8 D16: GET only
+        for method in ("POST", "PUT", "DELETE"):
+            with self.subTest(method=method):
+                resp = self.visit(method, "/queue", b"", {"Origin": ELSEWHERE})
+                self.assertEqual((resp.status, json.loads(resp.read())), (405, {"error": "use GET /queue"}))
+                self.assertEqual(resp.getheader("Allow"), "GET")
+                self.assert_cross_origin(resp)
+
+    def test_the_queue_with_the_check_service_stopped_is_offline(self):   # OPS-8 D16: the page shows offline
+        self.stop_check_service()
+        try:
+            resp = self.visit("GET", "/queue", headers={"Origin": ELSEWHERE})
+            self.assertEqual((resp.status, json.loads(resp.read())), (503, {"error": check_service.MESSAGES["offline"]}))
+            self.assert_cross_origin(resp)
+        finally:
+            self.start_check_service()
 
     def test_a_photo_reaches_the_inference_host_and_streams_back(self):
         forged = {"X-Real-IP": "203.0.113.9", "X-Forwarded-For": "203.0.113.9", "Forwarded": "for=203.0.113.9"}
         resp = self.visit("POST", "/analyze", form("beans.jpg", JPEG), forged)
-        preview = json.loads(resp.readline())
-        first = resp.readline()
+        preview = json.loads(next_line(resp))
+        first = next_line(resp)
         t_first = time.monotonic()
-        second = resp.readline()
+        second = next_line(resp)
         waited = time.monotonic() - t_first
         self.assertEqual(resp.status, 200)
         self.assertEqual(preview["part"], "preview")   # the front's own (ML-37 D15)
@@ -309,13 +375,33 @@ class FrontSite(FrontRig):
         self.assertTrue(payload["error"].startswith("could not read this as an image: "), payload)
         self.assertEqual(FakeInferenceHost.seen, [])
 
-    def test_a_second_photo_while_one_is_in_flight_is_busy(self):
-        FakeInferenceHost.reply = "stream"
-        first = self.visit("POST", "/analyze", form("beans.jpg", JPEG))   # held: its answer takes a second
-        status, payload = self.answer(form("beans.jpg", JPEG))
+    def test_a_second_photo_while_one_is_in_flight_waits_in_the_queue(self):   # OPS-8 D1 (D11 before: busy)
+        FakeInferenceHost.release.clear()
+        self.addCleanup(FakeInferenceHost.release.set)
+        first = self.visit("POST", "/analyze", form("beans.jpg", JPEG))
+        self.assertEqual(json.loads(first.readline())["part"], "preview")
+        second = self.visit("POST", "/analyze", form("beans.jpg", JPEG))
+        self.assertEqual(json.loads(next_line(second))["part"], "preview")
+        queued = json.loads(second.readline())   # through nginx unbuffered, as it is sent
+        self.assertEqual((queued["part"], queued["stage"], queued["ahead"]), ("progress", "queued", 1))
+        FakeInferenceHost.release.set()
         first.read()
-        self.assertEqual((status, payload), (503, {"error": check_service.MESSAGES["busy"]}))
-        self.assertEqual(len(FakeInferenceHost.seen), 1)
+        self.assertEqual([ln["part"] for ln in lines(second)], ["segmentation", "classification"])
+        self.assertEqual(len(FakeInferenceHost.seen), 2)
+
+    def test_a_full_queue_is_the_check_services_503_with_retry_after(self):   # OPS-8 D12
+        with full_queue(self.check):
+            retry_s = self.check.RequestHandlerClass.queue.status()["retry_s"]
+            resp = self.visit("POST", "/analyze", form("beans.jpg", JPEG), {"Origin": ELSEWHERE})
+            payload = json.loads(resp.read())
+        self.assertEqual((resp.status, payload), (503, {"error": check_service.MESSAGES["busy"]}))
+        self.assertEqual(resp.headers.get_all("Retry-After"), [str(retry_s)])   # relayed as the check service sent it
+        self.assert_cross_origin(resp)   # and readable by a script on another site
+        self.assertEqual(FakeInferenceHost.seen, [])
+
+    def test_nginxs_gate_is_a_backstop_at_the_places_and_two(self):   # OPS-8 D12, R2
+        with self.uploads_in_progress():
+            self.assertEqual(self.answer(form("beans.jpg", JPEG)), (503, {"error": check_service.MESSAGES["busy"]}))
 
     def test_the_inference_host_down_is_offline_after_the_preview(self):   # ML-37 D16, D26
         FakeInferenceHost.reply = 502
@@ -389,9 +475,9 @@ class FrontSite(FrontRig):
     def test_a_cross_origin_caller_reads_the_fronts_own_refusals(self):   # OPS-19 D1
         photo = JPEG + b"\x00" * (check_service.MAX_UPLOAD_BYTES + 2**20)
         self.assertEqual(self.cross_origin(form("beans.jpg", photo)), (413, {"error": check_service.TOO_LARGE}))
-        first = self.visit("POST", "/analyze", form("beans.jpg", JPEG))   # held: its answer takes a second
-        self.assertEqual(self.cross_origin(form("beans.jpg", JPEG)), (503, {"error": check_service.MESSAGES["busy"]}))
-        first.read()
+        with self.uploads_in_progress():   # nginx's own busy, at its gate (OPS-8 R2)
+            self.assertEqual(self.cross_origin(form("beans.jpg", JPEG)),
+                             (503, {"error": check_service.MESSAGES["busy"]}))
         self.stop_check_service()
         try:
             self.assertEqual(self.cross_origin(form("beans.jpg", JPEG)), (503, {"error": check_service.MESSAGES["offline"]}))
@@ -423,9 +509,8 @@ class FrontSite(FrontRig):
     def test_the_fronts_own_refusals_carry_the_request_id(self):   # OPS-3 P1: the page needs it for its timeline
         def refusals():
             yield "over the body cap", JPEG + b"\x00" * (check_service.MAX_UPLOAD_BYTES + 2**20), 413
-            first = self.visit("POST", "/analyze", form("beans.jpg", JPEG))   # held: its answer takes a second
-            yield "busy", JPEG, 503
-            first.read()
+            with self.uploads_in_progress():   # nginx's own busy, at its gate (OPS-8 R2)
+                yield "busy", JPEG, 503
             self.stop_check_service()
             try:
                 yield "offline", JPEG, 503
@@ -538,6 +623,37 @@ class TimelineRate(FrontRig):
         self.assertEqual(set(statuses), {204, 429})
         self.assertIn(statuses.count(204), (21, 22))   # the burst, the first, and one more if 5 s went by
         self.assertEqual(statuses, sorted(statuses, key=lambda s: s == 429))
+        resp = self.visit("POST", "/analyze", form("beans.jpg", b"some text"))
+        resp.read()
+        self.assertEqual(resp.status, 400)
+
+
+@real_data   # a second: its own nginx, since a burst uses up the rate for any test after it
+class QueueRate(FrontRig):
+    def test_past_one_burst_the_queue_is_refused_readably_and_photos_are_not(self):   # OPS-8 D25
+        """One global rate for GET /queue, from serving.toml: 10 a second with bursts of 50. Past it a 429 that a
+        script on another site can read, saying to ask again at retry_s_max, as the page does after one."""
+        conn = Visit(self.stream_port, self.tmp / "cert.pem")   # one connection, so the requests come fast
+        self.addCleanup(conn.close)
+        statuses, refused = [], None
+        start = time.monotonic()
+        for _ in range(80):
+            conn.request("GET", "/queue", headers={"Origin": ELSEWHERE})
+            resp = conn.getresponse()
+            body = resp.read()
+            statuses.append(resp.status)
+            if resp.status == 429 and refused is None:
+                refused = resp, json.loads(body)
+        took = time.monotonic() - start
+        self.assertEqual(set(statuses), {200, 429})
+        # the burst and the first, and the rate's 10 a second over the time they took
+        self.assertGreaterEqual(statuses.count(200), 51)
+        self.assertLessEqual(statuses.count(200), 51 + int(10 * took) + 1)
+        resp, payload = refused
+        self.assertEqual(payload, {"error": "the queue was asked too often; ask again in 30 s"})
+        self.assertEqual(resp.getheader("Retry-After"), "30")
+        self.assertEqual(len(resp.headers.get_all("X-Request-Id")), 1)
+        self.assert_cross_origin(resp)
         resp = self.visit("POST", "/analyze", form("beans.jpg", b"some text"))
         resp.read()
         self.assertEqual(resp.status, 400)

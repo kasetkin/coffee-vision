@@ -399,6 +399,114 @@ class TheLinesSinceML37(unittest.TestCase):
         self.assertEqual((by[old]["16f"], by[new]["16f"]), (8000 - 2600, 8000 - 2600))
 
 
+class TheLinesSinceTheQueue(unittest.TestCase):
+    """OPS-8 D19: the check service's line of a photo that waited, first for the canonicalizer, then in the queue, with
+    the estimate it was given at admission; and its two new outcomes, a full queue and a visitor who left."""
+
+    report = TheLinesSinceML37.report
+    steps = staticmethod(TheLinesSinceML37.steps)
+
+    def queued(self, r: str, **fields) -> str:
+        return service_v2(r, **{"queue_places_free": 9, "ahead_at_entry": 1, "eta_s_at_entry": 30,
+                                "canonicalize_wait_ms": 500, "queue_wait_ms": 20000, **fields})
+
+    def test_its_waits_and_its_estimate(self):
+        r = rid()
+        s = self.steps(self.report(self.queued(r), app_v2(r), timeline_v2(r, to_segmentation_ms=35500)))
+        self.assertEqual((s["8w"], s["8q"]), (500, 20000))
+        # D31: what D10's estimate covers, the queue, the crossing and the host's answer, against 30 s; the waits for
+        # and in the canonicalizer are 8w and 8, beside it, not in it.
+        self.assertEqual(s["8e"], (20000 + 9000 + 8000) - 30000)
+        front_start = 120 + (21000 - 19000)
+        # The segmentation reaches the front after both waits, not before them.
+        self.assertEqual(s["13t"], (3000 + 35500) - (front_start + 20 + 1 + 500 + 2000 + 20000 + 9000 + 2600))
+        self.assertEqual(s["13p"], (3000 + 2100) - (front_start + 20 + 1 + 500 + 2000 + 800))
+
+    def test_its_waterfall_waits_then_crosses(self):
+        r = rid()
+        [photo] = self.report(self.queued(r), app_v2(r), timeline_v2(r)).photos
+        bars = {b["step"]: b for b in tl.waterfall(photo)}
+        end = lambda k: bars[k]["start"] + bars[k]["ms"]   # noqa: E731
+        self.assertEqual(end("7"), bars["8w"]["start"])
+        self.assertEqual(end("8w"), bars["8"]["start"])
+        self.assertEqual(end("8"), bars["8q"]["start"])
+        self.assertEqual(bars["8p"]["start"], end("8"))   # the preview, made as the wait begins
+        self.assertEqual(end("8q"), bars["9"]["start"])
+        self.assertEqual({bars[k]["lane"] for k in ("8w", "8q")}, {"front"})
+
+    def test_a_line_from_before_the_queue_has_no_waits(self):
+        r = rid()
+        s = self.steps(self.report(service_v2(r), app_v2(r), timeline_v2(r)))
+        self.assertEqual((s["8w"], s["8q"], s["8e"]), (None, None, None))
+
+    def test_a_full_queue_and_a_visitor_who_left_are_the_fronts_failures(self):
+        full, left = rid(), rid()
+        report = tl.build(logs(front_access=[access(full, "POST /analyze HTTP/1.1", status=503),
+                                             access(left, "POST /analyze HTTP/1.1")],
+                               service=[service(full, status=503, outcome="queue_full", queue_places_free=0),
+                                        self.queued(left, outcome="left_queue", left_stage="queued",
+                                                    crossing_ms=None, to_end_ms=None)]), DOMAIN)
+        self.assertEqual(report.failures["front"], {"queue_full": 1, "left_queue (queued)": 1})
+        self.assertIn("left_queue (queued) 1", tl.summary(report))
+
+
+def timeline_v3(request_id: str | None, **fields) -> dict:
+    """The page's timeline at version 3 (OPS-8 D16, D19): held 9 s in the browser while the queue was full, then one
+    photo ahead in the queue, then its turn."""
+    return timeline_v2(request_id, **{"v": 3, "place_wait_ms": 9000, "to_segmentation_ms": 35500,
+                                      "progress": [{"stage": "queued", "ahead": 1, "eta_s": 30, "at_ms": 2200},
+                                                   {"stage": "crossing", "eta_s": 11, "at_ms": 22400},
+                                                   {"stage": "classifying", "eta_s": 4, "at_ms": 31400}],
+                                      **fields})
+
+
+class TheTimelineSinceTheQueue(unittest.TestCase):
+    """OPS-8 D19, D26: the page's timeline at version 3, read beside versions 1 and 2: its wait for a place in the
+    browser, the progress lines it got, and a photo its visitor cancelled."""
+
+    report = TheLinesSinceML37.report
+    steps = staticmethod(TheLinesSinceML37.steps)
+
+    def test_read_beside_versions_1_and_2(self):
+        v1, v2, v3 = rid(), rid(), rid()
+        report = tl.build(logs(front_access=[access(r, "POST /analyze HTTP/1.1") for r in (v1, v2, v3)],
+                               service=[service(v1), timeline_line(timeline(v1)), service_v2(v2),
+                                        timeline_line(timeline_v2(v2)), service_v2(v3), timeline_line(timeline_v3(v3))],
+                               app=[app(v1), app_v2(v2), app_v2(v3)]), DOMAIN)
+        self.assertEqual(sorted(p.timeline["v"] for p in report.photos), [1, 2, 3])
+        by = {p.request_id: {key: measure(p) for key, _, measure in tl.STEPS} for p in report.photos}
+        self.assertEqual((by[v1]["6p"], by[v2]["6p"], by[v3]["6p"]), (None, None, 9000))
+        self.assertEqual(report.flagged["malformed"], 0)
+
+    def test_its_wait_for_a_place_comes_before_the_upload(self):
+        r = rid()
+        [photo] = self.report(service_v2(r), app_v2(r), timeline_v3(r, total_ms=None, to_answer_ms=None)).photos
+        bars = {b["step"]: b for b in tl.waterfall(photo)}
+        self.assertEqual((bars["6p"]["start"], bars["6p"]["ms"], bars["6p"]["lane"]), (4000 + 0, 9000, "page"))
+        # No total: the upload follows the wait, the front's 2 s after the connection's 120 ms.
+        self.assertEqual(bars["5"]["start"], 4000 + 9000 + 120)
+
+    def test_its_progress_lines_in_the_photos_view(self):
+        r = rid()
+        [view] = tl.as_json(self.report(service_v2(r), app_v2(r), timeline_v3(r)))["photos"]
+        self.assertEqual(view["progress"], "queued, 1 ahead, about 30 s, at 2.2 s; crossing, about 11 s, at 22.4 s; "
+                                           "classifying, about 4 s, at 31.4 s")
+        [view] = tl.as_json(self.report(service_v2(r), app_v2(r), timeline_v2(r)))["photos"]
+        self.assertIsNone(view["progress"])
+
+    def test_a_cancelled_photo_is_the_pages_failure(self):   # D26: in the queue, or before the upload
+        queued = rid()
+        report = tl.build(logs(front_access=[access(queued, "POST /analyze HTTP/1.1")],
+                               service=[service_v2(queued, outcome="left_queue", left_stage="queued", crossing_ms=None,
+                                                   to_end_ms=None),
+                                        timeline_line(timeline_v3(queued, outcome="cancelled", progress=[
+                                            {"stage": "queued", "ahead": 3, "eta_s": 50, "at_ms": 2200}])),
+                                        timeline_line(timeline_v3(None, outcome="cancelled", attempts=[],
+                                                                  progress=None))]), DOMAIN)
+        self.assertEqual(report.failures["page"], {"cancelled": 2})
+        self.assertEqual(report.failures["front"], {"left_queue (queued)": 1})
+
+
 class ThePageFiltersInTheBrowser(unittest.TestCase):
     """P11 (D25): the page gets everything since the release, each count with its day, and recounts in the browser."""
 

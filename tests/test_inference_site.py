@@ -30,6 +30,7 @@ SITE_TEMPLATE = DEPLOY / "coffee-cv.nginx.conf.template"
 sys.path.insert(0, str(DEPLOY))
 from render_template import render  # noqa: E402
 from tests._tiers import real_data  # noqa: E402
+from webapp import serving  # noqa: E402
 
 NGINX = shutil.which("nginx") or next((p for p in ("/usr/sbin/nginx",) if Path(p).exists()), None)
 ADDR = "127.0.0.1"   # stands in for the tailnet address; 127.0.0.2 is "anywhere else" on this machine
@@ -81,7 +82,8 @@ class InferenceSite(unittest.TestCase):
         FakeApp.hold.set()
 
         site = render(SITE_TEMPLATE.read_text(),
-                      {"INFERENCE_ADDR": ADDR, "INFERENCE_PORT": str(cls.port), "PORT": str(app_port)})
+                      {"INFERENCE_ADDR": ADDR, "INFERENCE_PORT": str(cls.port), "PORT": str(app_port)}
+                      | serving.template_values(serving.load(), "inference-site"))
         assert NGINX_LOG_DIR in site, f"the site no longer logs under {NGINX_LOG_DIR}"
         (cls.tmp / "site.conf").write_text(site.replace(NGINX_LOG_DIR, f"{cls.logs}/"))
         temp_paths = "".join(f"    {kind}_temp_path {cls.tmp}/{kind};\n"
@@ -216,7 +218,10 @@ class DeployRendersTheSite(unittest.TestCase):
         passed = set(re.findall(r"\b([A-Z_]+)=\"", call[1]))
         used = set(re.findall(r"\$\{?(INFERENCE_[A-Z_]*|PORT|DOMAIN|APP_ROOT|PUBLIC_PORT)\b", SITE_TEMPLATE.read_text()))
         self.assertEqual(passed, {"INFERENCE_ADDR", "INFERENCE_PORT", "PORT"})
-        self.assertEqual(used, passed)
+        # And the limits webapp/serving.toml holds, passed as "${SERVING_ARGS[@]}" (OPS-8 D17,
+        # tests/test_serving_config.py).
+        self.assertIn('"${SERVING_ARGS[@]}"', call[1])
+        self.assertEqual(used, passed | set(serving.template_values(serving.load(), "inference-site")))
 
 
 def logrotate_days() -> dict[str, int]:

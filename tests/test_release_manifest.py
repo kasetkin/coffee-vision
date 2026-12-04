@@ -188,7 +188,9 @@ class TestTwoReleases(unittest.TestCase):
     def test_the_front_holds_the_check_service_and_nothing_of_the_models(self):
         front = front_manifest()
         self.assertTrue({"webapp/front/check_service.py", "webapp/front/upload_check.py", "webapp/front/pyproject.toml",
-                         "webapp/front/uv.lock"} <= set(front["git"]))
+                         "webapp/front/uv.lock",
+                         # OPS-8 D17: the serving limits, which the check service reads at start-up, and their reader
+                         "webapp/serving.toml", "webapp/serving.py"} <= set(front["git"]))
         # Since ticket ML-19 P9 the front canonicalizes uploads: coffeecv's canonicalization, and since OPS-3 P3 the
         # timeline's schema, and nothing else of it.
         self.assertEqual({p for p in front["git"] if p.startswith("coffeecv/")},
@@ -224,6 +226,19 @@ class TestTwoReleases(unittest.TestCase):
                         todo += [mod.replace(".", "/") + ".py" for mod in mods]
         self.assertTrue(seen - {"webapp/front/check_service.py", "webapp/front/upload_check.py"})
         self.assertEqual(seen - shipped, set())
+
+    def test_every_module_beside_the_check_service_it_imports_is_shipped(self):
+        """OPS-8 P2: the queue is a module of its own beside check_service.py (photo_queue), as upload_check is."""
+        import ast
+        front_dir = REPO / "webapp" / "front"
+        local = {p.stem for p in front_dir.glob("*.py")}
+        imported = set()
+        for node in ast.walk(ast.parse((front_dir / "check_service.py").read_text())):
+            names = [node.module] if isinstance(node, ast.ImportFrom) and node.module else \
+                [a.name for a in node.names] if isinstance(node, ast.Import) else []
+            imported |= {n for n in names if n in local}
+        self.assertIn("photo_queue", imported)
+        self.assertEqual({f"webapp/front/{m}.py" for m in imported} - set(front_manifest()["git"]), set())
 
     def test_the_front_carries_the_gain_map_reader_its_settings_apply(self):
         """ML-29 P11: FRONT_SETTINGS applies gain maps, so the front's release carries gain_map.py and canonicalizes

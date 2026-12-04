@@ -23,7 +23,7 @@ WorkingDirectory=$RELEASE_DIR
 # switch -- and roll back -- together.
 EnvironmentFile=$RELEASE_DIR/release.env
 Environment=PYTHONDONTWRITEBYTECODE=1 COFFEE_CV_LOG_DIR=$LOG_DIR
-ExecStart=$RELEASE_DIR/.venv/bin/gunicorn -w 1 --worker-class sync -b 127.0.0.1:$PORT --timeout 30 --no-control-socket webapp.app:app
+ExecStart=$RELEASE_DIR/.venv/bin/gunicorn -w 1 --worker-class sync -b 127.0.0.1:$PORT --timeout $GUNICORN_TIMEOUT --no-control-socket webapp.app:app
 Restart=on-failure
 RestartSec=2
 

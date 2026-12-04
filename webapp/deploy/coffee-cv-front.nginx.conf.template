@@ -1,7 +1,8 @@
 # The front's site (ADR 0031, ticket OPS-15 P3), on the proxy that serves the domain. Rendered by the deploy, which
-# substitutes $DOMAIN, $FRONT_PORT, $CHECK_PORT, $APP_ROOT, $TLS_CERT and $TLS_KEY (and nothing else -- every other $
-# here is nginx's own), so the domain and the certificate's paths never enter git. The proxy's nginx serves other
-# sites too: this file defines only its own server, zone and log formats, all named coffee_cv_front*.
+# substitutes $DOMAIN, $FRONT_PORT, $CHECK_PORT, $APP_ROOT, $TLS_CERT and $TLS_KEY, so the domain and the certificate's
+# paths never enter git, and the limits webapp/serving.toml holds, named as webapp/serving.py names them (ticket
+# OPS-8 D17, ADR 0045), so none is typed here (and nothing else -- every other $ here is nginx's own). The proxy's
+# nginx serves other sites too: this file defines only its own server, zone and log formats, all named coffee_cv_front*.
 
 # No client IP here, nor anywhere in this site: it sees every visitor as the stream hop's 127.0.0.1. The visitor's IP is
 # in the stream block's session log (coffee-cv-stream.conf.template, ticket OPS-15 D20), rotated at 30 days; this file
@@ -17,9 +18,11 @@
 # quote inside a field as \x22, so each quoted field stays one.
 log_format coffee_cv_front_minimal '$time_iso8601 $request_id $upstream_http_x_request_id $status "$request" ${request_time}s $body_bytes_sent "$http_origin" "$http_user_agent" "$http_referer" "$http_x_coffee_cv_probe"';
 
-# One photo at a time for everyone (D11): the inference host has one worker, and over its 2.1 Mbit/s link a second
-# upload must never start crossing. Keyed on the server_name below, a fixed value, not per IP (NAT shares addresses);
-# nginx does not count a request whose key is empty. The inference host keeps its own as a backstop.
+# /analyze's gate (OPS-15 D11, one photo at a time, until OPS-8): a backstop behind the check service, which queues the
+# photos and refuses a full queue itself with a 503 and Retry-After (OPS-8 D12). The gate is the queue's places + 2,
+# so it lets the queue fill; nginx counts an upload still arriving, so with the queue nearly full another upload may
+# meet this gate's own 503, without Retry-After (R2). Keyed on the server_name below, a fixed value, not per IP (NAT
+# shares addresses); nginx does not count a request whose key is empty. The inference host keeps its own gate of one.
 limit_conn_zone $server_name zone=coffee_cv_front_inflight:1m;
 
 # POST /timeline, the page's timeline of each photo (ticket OPS-3 D7, D17's layer 3). The front cannot limit per
@@ -27,6 +30,9 @@ limit_conn_zone $server_name zone=coffee_cv_front_inflight:1m;
 # few times what one photo at a time can send. Another site's page may not send one (D24): an Origin that is neither
 # the site's own nor absent (a same-site beacon may send none, and curl can fake either) is refused.
 limit_req_zone $server_name zone=coffee_cv_front_timeline:1m rate=12r/m;
+# GET /queue, what a photo sent now would meet (ticket OPS-8 D16, D25): one global rate from webapp/serving.toml,
+# keyed like the gate, generous enough for many pages waiting for a place, each asking about once every retry_s.
+limit_req_zone $server_name zone=coffee_cv_front_queue:1m rate=$FRONT_QUEUE_RATE;
 map $http_origin $coffee_cv_front_foreign_origin {
     ""                  0;
     "https://$DOMAIN"   0;
@@ -98,12 +104,13 @@ server {
             add_header Access-Control-Max-Age "7200" always;
             return 204;
         }
-        limit_conn coffee_cv_front_inflight 1;
+        # The backstop above (OPS-8 R2): the check service's own refusal comes first.
+        limit_conn coffee_cv_front_inflight $FRONT_LIMIT_CONN;
         # ML-19 D23 (10 MB by OPS-16 D8 before): a 40 MB photo, plus check_service.py's FORM_ALLOWANCE (64 KB) for the
         # form around it; the check service caps the photo itself at 40 MB, as the page measures it. The upload is held
         # on disk here before the check service reads it (client_body_buffer_size is nginx's small default), not in the
         # proxy's memory (R1).
-        client_max_body_size 41024k;
+        client_max_body_size $FRONT_CLIENT_MAX_BODY_SIZE;
         proxy_pass http://127.0.0.1:$CHECK_PORT;
         proxy_set_header Host $host;
         # The request ID every hop keeps (OPS-3 D8), made here; a visitor's own X-Request-Id is replaced, never sent on.
@@ -112,10 +119,13 @@ server {
         proxy_set_header X-Real-IP "";
         proxy_set_header X-Forwarded-For "";
         proxy_set_header Forwarded "";
-        # D16, OPS-16 D8: the check service gives the inference host 120 s for the upload and 60 s for each read of the
-        # answer, so up to about 180 s before its first byte, and answers its own 503 when that runs out; this waits
-        # longer, so the visitor gets that answer, and this nginx never frees its gate while a photo is still crossing.
-        proxy_read_timeout 190s;
+        # OPS-8 D15, D21 (OPS-15 D16's longer wait before): from the preview on, the check service sends a progress
+        # line at least every heartbeat while the photo waits and crosses, and the inference host's own nginx cuts a
+        # silent answer sooner than this, which the check service reports as a line; so this only ever ends the silent
+        # wait for the canonicalizer before the stream opens, given a 504 and shown as offline (R1, accepted).
+        proxy_read_timeout $FRONT_PROXY_READ_TIMEOUT;
+        # OPS-8 D15: a visitor who reads nothing of the answer for this long is let go (nginx's default, stated).
+        send_timeout $FRONT_SEND_TIMEOUT;
         # The answer streams (ADR 0023): the app's X-Accel-Buffering: no, relayed by the check service, turns off this
         # nginx's buffering. Up to this much of the answer is still read ahead of the visitor, as on the inference host
         # (ticket OPS-7 D18): the whole answer, so the check service is never held by a slow phone. One request at a
@@ -123,11 +133,12 @@ server {
         proxy_buffer_size 1m;
         proxy_buffers 4 1m;
 
-        # Readable from a page on any origin, X-Request-Id included (ticket OPS-19 D1, D4; ADR 0035): no key, no
+        # Readable from a page on any origin, X-Request-Id included (ticket OPS-19 D1, D4; ADR 0035), and a full queue's
+        # Retry-After, which the check service sends with its 503 and this nginx relays as it is (OPS-8 D12): no key, no
         # cookie, so `*`. `always`, or nginx adds them to 2xx and 3xx answers alone, and a script would see a refusal as
-        # an opaque network error.
+        # an opaque network error. Every location that answers /analyze exposes the same two, so a caller reads one list.
         add_header Access-Control-Allow-Origin "*" always;
-        add_header Access-Control-Expose-Headers "X-Request-Id" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
         # Only these: one the check service or the app ever sent would reach the browser twice, which it rejects (D1).
         proxy_hide_header Access-Control-Allow-Origin;
         proxy_hide_header Access-Control-Allow-Credentials;
@@ -136,7 +147,8 @@ server {
         proxy_hide_header Access-Control-Allow-Headers;
         proxy_hide_header Access-Control-Max-Age;
 
-        # The front's own refusals, as JSON like the app's (the page and llms.txt read the error).
+        # The front's own refusals, as JSON like the app's (the page and llms.txt read the error). @busy is this
+        # nginx's own 503, at the gate above, without Retry-After (OPS-8 R2); the page treats it as a lost race.
         error_page 413 = @too_large;
         error_page 503 = @busy;
         # The check service stopped (a deploy, D14) or gone: the classifier is offline, as the check service says
@@ -162,29 +174,68 @@ server {
         # No CORS headers: only the site's own page sends a timeline. Not the photo's gate: limit_conn is /analyze's.
     }
 
+    # The queue's state, {"free", "ahead", "eta_s", "retry_s"}, from the check service (ticket OPS-8 D16): the page asks
+    # it before sending a photo, and so may any caller. Never the photo's gate, so it answers while the queue is full
+    # (D25); rate-limited instead, past which @queue_too_often. Readable from any origin like /analyze (ADR 0035).
+    location = /queue {
+        default_type application/json;   # this nginx's own answers; the check service's carry their own type
+        # GET only: the check service has no HEAD. A `return` runs before limit_req, so a wrong method costs no rate.
+        if ($request_method != GET) {
+            add_header Access-Control-Allow-Origin "*" always;
+            add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
+            add_header X-Request-Id $request_id always;
+            add_header Allow "GET" always;
+            return 405 '{"error": "use GET /queue"}';
+        }
+        limit_req zone=coffee_cv_front_queue burst=$FRONT_QUEUE_BURST nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:$CHECK_PORT;
+        proxy_set_header Host $host;
+        proxy_set_header X-Request-Id $request_id;
+        proxy_set_header X-Real-IP "";
+        proxy_set_header X-Forwarded-For "";
+        proxy_set_header Forwarded "";
+        add_header Access-Control-Allow-Origin "*" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Expose-Headers;
+        error_page 429 = @queue_too_often;
+        error_page 502 504 = @offline;
+    }
+
     # The front's refusals in their own locations: they inherit none of /analyze's add_header, so each sends the same
     # two CORS headers itself (OPS-19 D1, D4), or a cross-origin caller cannot read the error the contract promises,
     # and the request ID, which the page's timeline names (OPS-3 P1): an internal redirect keeps $request_id.
     location @too_large {
         default_type application/json;
         add_header Access-Control-Allow-Origin "*" always;
-        add_header Access-Control-Expose-Headers "X-Request-Id" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
         add_header X-Request-Id $request_id always;
-        return 413 '{"error": "this photo is over the 40 MB limit"}';
+        return 413 '{"error": "this photo is over the $FRONT_MAX_UPLOAD_MB MB limit"}';
     }
 
     location @busy {
         default_type application/json;
         add_header Access-Control-Allow-Origin "*" always;
-        add_header Access-Control-Expose-Headers "X-Request-Id" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
         add_header X-Request-Id $request_id always;
         return 503 '{"error": "the classifier is busy with another photo"}';
+    }
+
+    # GET /queue past its rate (OPS-8 D25): ask again at the upper bound of retry_s, which the page waits after a 429.
+    location @queue_too_often {
+        default_type application/json;
+        add_header Access-Control-Allow-Origin "*" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
+        add_header X-Request-Id $request_id always;
+        add_header Retry-After "$FRONT_QUEUE_RETRY_AFTER" always;
+        return 429 '{"error": "the queue was asked too often; ask again in $FRONT_QUEUE_RETRY_AFTER s"}';
     }
 
     location @offline {
         default_type application/json;
         add_header Access-Control-Allow-Origin "*" always;
-        add_header Access-Control-Expose-Headers "X-Request-Id" always;
+        add_header Access-Control-Expose-Headers "X-Request-Id, Retry-After" always;
         add_header X-Request-Id $request_id always;
         return 503 '{"error": "the classifier is offline"}';
     }

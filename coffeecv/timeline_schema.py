@@ -14,6 +14,8 @@ table that the page measures:
     pick_ms                1   the control's tap until the file arrived (not for an example or a re-run)
     download_ms            2   an example's JPEG XL downloaded
     size_check_ms          3   the size check
+    place_wait_ms          6p  the photo held in the browser while the queue was full, from the first GET /queue until
+                               the first upload began (version 3)
     to_preview_ms          13  the last attempt's upload sent until the preview line arrived
     preview_drawn_ms       14  the preview line arrived until the photo was drawn
     to_segmentation_ms     13s the last attempt's upload sent until the segmentation line arrived (version 2)
@@ -27,10 +29,18 @@ and box come in a segmentation line of their own (D24). In a version-1 line the 
 the mask and the box, so its to_preview_ms and preview_drawn_ms are those of the picture with them. The page sends
 VERSION only; the reading script reads READ_VERSIONS, since the front's logs keep version-1 lines.
 
+Version 3 (ticket OPS-8 D16, D19, D26): the front queues photos. The page asks GET /queue before it uploads and holds
+the photo while no place is free (place_wait_ms); a visitor may cancel, before or after the upload (the outcome
+cancelled); and the answer's progress lines are kept, in `progress`: the first line of each stage and number of photos
+ahead, in order, at most MAX_PROGRESS, each with its stage, ahead (while queued only, at least 1), eta_s (whole
+seconds, at least 1) and at_ms (the last attempt's upload sent until the line arrived). The heartbeat lines between
+are not kept: they change only eta_s.
+
 and per upload attempt, in order (steps 4-6): its request ID from the answer's X-Request-Id (none if it never got
 an answer), its status (0 if none), connect_ms (DNS, TCP and TLS, from Resource Timing, when the browser gives one),
 upload_ms (the attempt's start until the upload had left the browser), headers_ms (from then until the status
-arrived), and wait_ms (the busy wait after it, before the next attempt).
+arrived), and wait_ms (the wait after it, before the next attempt: a busy retry's, or since version 3 the wait for a
+place after a 503 lost the race for the last one). The page keeps its last MAX_ATTEMPTS.
 """
 from __future__ import annotations
 
@@ -38,8 +48,8 @@ import json
 import re
 from pathlib import Path
 
-VERSION = 2
-READ_VERSIONS = (1, 2)
+VERSION = 3
+READ_VERSIONS = (1, 2, 3)
 # The controls that send a photo (OPS-17 D7): Choose Photo (the photo picker; on iOS and the desktop it also offers a
 # file browser and the camera), Select File (Android's file browser, OPS-21), the camera button, and an example.
 CONTROLS = ("choose_photo", "select_file", "camera", "example")
@@ -47,25 +57,36 @@ CONTROLS = ("choose_photo", "select_file", "camera", "example")
 # (the app's error part), refused_on_page (over the size cap, before any upload), refused (a 4xx or 500 before the
 # answer: the front's checks or the app's), busy (still busy after the page's retries), offline, unreachable (no
 # answer at all), cut (the answer stopped before its classification), abandoned (another photo picked, or the page
-# left, before the outcome), download_failed (an example's photo could not be fetched).
+# left, before the outcome), download_failed (an example's photo could not be fetched), cancelled (the visitor's
+# Cancel, before or after the upload: version 3, OPS-8 D26). Busy is a version-2 page's end; since version 3 the page
+# waits for a place instead (D16), and busy is only the front's error line's word.
 # Three of them are also the words of the front's error line (ML-37 D26), which the page reads as its own.
 OFFLINE, BUSY, FAILED = "offline", "busy", "failed"
 OUTCOMES = ("answered", FAILED, "refused_on_page", "refused", BUSY, OFFLINE, "unreachable", "cut", "abandoned",
-            "download_failed")
+            "download_failed", "cancelled")
 TIMES_V1 = ("pick_ms", "download_ms", "size_check_ms", "to_preview_ms", "preview_drawn_ms", "to_answer_ms",
             "answer_shown_ms", "total_ms")
-TIMES = ("pick_ms", "download_ms", "size_check_ms", "to_preview_ms", "preview_drawn_ms", "to_segmentation_ms",
-         "segmentation_drawn_ms", "to_answer_ms", "answer_shown_ms", "total_ms")
+TIMES_V2 = ("pick_ms", "download_ms", "size_check_ms", "to_preview_ms", "preview_drawn_ms", "to_segmentation_ms",
+            "segmentation_drawn_ms", "to_answer_ms", "answer_shown_ms", "total_ms")
+TIMES = ("pick_ms", "download_ms", "size_check_ms", "place_wait_ms", "to_preview_ms", "preview_drawn_ms",
+         "to_segmentation_ms", "segmentation_drawn_ms", "to_answer_ms", "answer_shown_ms", "total_ms")
 ATTEMPT_TIMES = ("connect_ms", "upload_ms", "headers_ms", "wait_ms")
+# A progress line's stages, in the order a photo passes them (OPS-8 D9; the check service's words).
+STAGES = ("queued", "crossing", "classifying")
+PROGRESS_KEYS = ("stage", "ahead", "eta_s", "at_ms")
 MAX_MS = 600_000       # 10 minutes: no step of a photo takes longer
-MAX_ATTEMPTS = 8       # the page makes at most 4 (one, then three busy retries)
+MAX_ATTEMPTS = 8       # the page keeps its last 8 (a lost race for a place is an attempt, OPS-8 D16)
+MAX_PROGRESS = 16      # the first of each stage and photos ahead: at most 10 places ahead, then 2 stages
+MAX_AHEAD = 100        # photos ahead (OPS-8 D8): the queue's 10 places and the photo answered, with room
+MAX_ETA_S = 3600       # an estimate, whole seconds (D10); the page sends at most this
 MAX_BODY = 4096        # bytes (D23): a real timeline is well under 2 KB
 PROBE = "verify"       # the deploy's own checks (D14)
 REQUEST_ID = re.compile(r"[0-9a-f]{32}")   # nginx's $request_id (D8)
 
-_TIMES = {1: TIMES_V1, 2: TIMES}   # each version's times, by READ_VERSIONS
+_TIMES = {1: TIMES_V1, 2: TIMES_V2, 3: TIMES}   # each version's times, by READ_VERSIONS
 _REQUIRED = {"v", "request_id", "control", "outcome", "attempts"}
-_KEYS = {v: _REQUIRED | {"rerun_of", "example", "probe", *times} for v, times in _TIMES.items()}
+_KEYS = {v: _REQUIRED | {"rerun_of", "example", "probe", *times} | ({"progress"} if v >= 3 else set())
+         for v, times in _TIMES.items()}
 _ATTEMPT_KEYS = {"request_id", "status", *ATTEMPT_TIMES}
 
 
@@ -141,7 +162,32 @@ def check(data: object, examples: frozenset[str] | set[str] | None, versions: tu
         for key in ATTEMPT_TIMES:
             if key in attempt:
                 _ms(attempt[key], f"an attempt's {key}")
+    if "progress" in data:
+        _progress(data["progress"])
     return data
+
+
+def _progress(lines) -> None:
+    """Version 3's progress lines (OPS-8 D8, D9): ahead while queued only, and never 0 there."""
+    if not isinstance(lines, list) or len(lines) > MAX_PROGRESS:
+        raise Invalid(f"progress is not a list of at most {MAX_PROGRESS}")
+    for line in lines:
+        if not isinstance(line, dict):
+            raise Invalid("a progress line is not an object")
+        if set(line) - set(PROGRESS_KEYS):
+            raise Invalid("a progress line has an unknown key")
+        if line.get("stage") not in STAGES or not isinstance(line["stage"], str):
+            raise Invalid("a progress line's stage is not one of the schema's")
+        queued = line["stage"] == "queued"
+        if queued != ("ahead" in line):
+            raise Invalid("a progress line's ahead is given with, and only with, the stage queued")
+        if queued and (not _int(line["ahead"]) or not 1 <= line["ahead"] <= MAX_AHEAD):
+            raise Invalid(f"a progress line's ahead is not a whole number from 1 to {MAX_AHEAD}")
+        if not _int(line.get("eta_s")) or not 1 <= line["eta_s"] <= MAX_ETA_S:
+            raise Invalid(f"a progress line's eta_s is not whole seconds from 1 to {MAX_ETA_S}")
+        if "at_ms" not in line:
+            raise Invalid("a progress line has no at_ms")
+        _ms(line["at_ms"], "a progress line's at_ms")
 
 
 def _int(value) -> bool:

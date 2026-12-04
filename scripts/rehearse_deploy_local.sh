@@ -14,7 +14,12 @@
 # Since OPS-15 P4 the deploy builds a front release too, from the commit's front templates and its check service's
 # unit, so REHEARSE_PREV_REF must also be from OPS-15 P4 on.
 #
-# Last passed 2026-12-03 (OPS-27 P3: the front's and the host's model pictures compared before the stop and in verify,
+# Last passed 2026-12-03 (OPS-8 P6: both hosts' sites and yappy's unit rendered from webapp/serving.toml, the front's
+# gate 12 and its GET /queue; verify's queue check skipped with the public checks, as always here), with
+# REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone
+# whose main was branch ops-8-request-queue's P6 work (deploy 1) plus an empty commit (deploy 2), the source's ignored
+# files under models/ and models_pretrained/ and the fixtures' photos linked in file by file.
+# Before that, passed 2026-12-03 (OPS-27 P3: the front's and the host's model pictures compared before the stop and in verify,
 # and a front 2 levels off refused before make_room), with REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123
 # and REHEARSE_PREV_REF=origin/main~1, from a scratch clone whose main was branch ops-27-impl (deploy 1) plus an empty
 # commit (deploy 2), the source's ignored files under models/ and models_pretrained/ linked in file by file.

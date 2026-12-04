@@ -176,6 +176,21 @@ render() {  # render <ref> <template path> NAME=value...: a template from the co
   local ref=$1 tpl=$2; shift 2
   git -C "$REPO" show "$ref:$tpl" | "$LOCAL_PY" "$DEPLOY_DIR/render_template.py" "$@"
 }
+# serving_values <ref> <template>: sets SERVING_ARGS to the NAME=value pairs webapp/serving.py gives the template (its
+# --for names) from webapp/serving.toml at <ref> (ticket OPS-8 D17, ADR 0045), read by the reader at <ref> too, since
+# what the file's keys mean is the release's. A file the reader refuses stops the deploy. A ref from before OPS-8 has
+# no file, and its templates hold their limits as literals: no pairs.
+serving_values() {
+  local ref=$1 template=$2 reader out
+  SERVING_ARGS=()
+  git -C "$REPO" cat-file -e "$ref:webapp/serving.toml" 2>/dev/null || return 0
+  reader=$(mktemp)
+  git -C "$REPO" show "$ref:webapp/serving.py" > "$reader"
+  out=$(git -C "$REPO" show "$ref:webapp/serving.toml" | "$LOCAL_PY" -I "$reader" --file - --for "$template") \
+    || { rm -f "$reader"; die "webapp/serving.toml at $ref is not one its reader takes (above)"; }
+  rm -f "$reader"
+  mapfile -t SERVING_ARGS <<<"$out"
+}
 kv() { sed -n "s/^$1=//p" <<<"$2" | tail -1; }
 # fe VAR=value ... -- 'script': vm on the front, as its deploy user, under its own root and /etc prefix.
 fe() {
@@ -314,8 +329,9 @@ build() {   # sets SHA, ID, STAGE, MANIFEST, FRONT_SMOKE
   { printf 'COFFEE_CV_CHECKPOINT=models/%s.pt\n' "$model"
     jq -r '.env | to_entries[] | "\(.key)=\(.value)"' <<<"$MANIFEST"; } > "$STAGE/release.env"
   # The host's nginx site, in the release (its conf.d includes it from `current`, site_include).
+  serving_values "$SHA" inference-site
   render "$SHA" webapp/deploy/coffee-cv.nginx.conf.template INFERENCE_ADDR="$INFERENCE_ADDR" \
-    INFERENCE_PORT="$INFERENCE_PORT" PORT="$PORT" > "$STAGE/inference.nginx.conf"
+    INFERENCE_PORT="$INFERENCE_PORT" PORT="$PORT" "${SERVING_ARGS[@]}" > "$STAGE/inference.nginx.conf"
   (cd "$STAGE" && find . -type f -printf '%P\n') \
     | "$LOCAL_PY" "$DEPLOY_DIR/release_manifest.py" --ref "$SHA" --model "$model" --check-staged - \
     || die "the staged tree does not match the manifest"
@@ -360,8 +376,10 @@ build_front() {   # sets FSTAGE: the front's tree of release $ID, from the same 
   git -C "$REPO" archive "$SHA" -- $("$LOCAL_PY" "$DEPLOY_DIR/release_manifest.py" --ref "$SHA" --front | jq -r '.git[]') \
     | tar -x -C "$FSTAGE"
   install -D -m 0644 "$STAGE/webapp/BUILD_INFO.json" "$FSTAGE/webapp/BUILD_INFO.json"
+  serving_values "$SHA" front-site
   render "$SHA" webapp/deploy/coffee-cv-front.nginx.conf.template DOMAIN="$DOMAIN" FRONT_PORT="$FRONT_PORT" \
-    CHECK_PORT="$CHECK_PORT" APP_ROOT="$FRONT_APP_ROOT" TLS_CERT="$TLS_CERT" TLS_KEY="$TLS_KEY" > "$FSTAGE/front.nginx.conf"
+    CHECK_PORT="$CHECK_PORT" APP_ROOT="$FRONT_APP_ROOT" TLS_CERT="$TLS_CERT" TLS_KEY="$TLS_KEY" "${SERVING_ARGS[@]}" \
+    > "$FSTAGE/front.nginx.conf"
   # The check service's two settings (webapp/front/check_service.py, options): read by its unit at each start.
   printf 'COFFEE_CV_FRONT_LISTEN=127.0.0.1:%s\nCOFFEE_CV_INFERENCE_URL=http://%s:%s\n' \
     "$CHECK_PORT" "$INFERENCE_ADDR" "$INFERENCE_PORT" > "$FSTAGE/front.env"
@@ -574,8 +592,9 @@ smoke() {   # smoke <release id>: the release, in production's own sandbox, on p
   local id=$1
   say "Smoke $id in the real sandbox (User=$SERVICE_USER, capped at $SMOKE_CPU / $CAP_MEM)"
   local unit
+  serving_values "$SHA" inference-unit
   unit=$(render "$SHA" webapp/deploy/coffee-cv-web.service.template SERVICE_USER="$SERVICE_USER" \
-           RELEASE_DIR="$APP_ROOT/releases/$id" PORT="$SMOKE_PORT" LOG_DIR="$LOG_ROOT/smoke")
+           RELEASE_DIR="$APP_ROOT/releases/$id" PORT="$SMOKE_PORT" LOG_DIR="$LOG_ROOT/smoke" "${SERVING_ARGS[@]}")
   local out rc=0
   out=$(vm '
     U=coffee-cv-smoke.service
@@ -635,8 +654,9 @@ render_production() {   # the inference host's unit, if it changed; keeps a site
   say "Render production files"
   [[ -n "$DOMAIN" ]] || die "DOMAIN is not set (the public host name, for the checks after the flip)"
   local unit out
+  serving_values "$SHA" inference-unit
   unit=$(render "$SHA" webapp/deploy/coffee-cv-web.service.template SERVICE_USER="$SERVICE_USER" \
-           RELEASE_DIR="$APP_ROOT/current" PORT="$PORT" LOG_DIR="$LOG_ROOT")
+           RELEASE_DIR="$APP_ROOT/current" PORT="$PORT" LOG_DIR="$LOG_ROOT" "${SERVING_ARGS[@]}")
   out=$(vm '
     UNIT_F="$SYSTEM_ROOT/etc/systemd/system/coffee-cv-web.service"
     SITE_F="$SYSTEM_ROOT/etc/nginx/conf.d/coffee-cv.conf"
@@ -913,6 +933,7 @@ verify() {   # returns non-zero on a failed check
     echo "CURRENT=$(basename "$cur")"
     echo "INDEX_SHA=$(sha256sum < "$cur/webapp/static/index.html" | cut -c1-64)"
     echo "TIMELINES=$([[ -f "$cur/coffeecv/timeline_schema.py" ]] && echo 1)"   # a release from OPS-3 on
+    echo "QUEUE=$([[ -f "$cur/webapp/front/photo_queue.py" ]] && echo 1)"   # a release from OPS-8 on
     echo "ENABLED=$(systemctl is-enabled coffee-cv-front 2>/dev/null || true)"
     if [[ "$(systemctl is-enabled coffee-cv-front 2>/dev/null || true)" == enabled ]]; then
       for _ in $(seq 1 40); do
@@ -988,7 +1009,9 @@ verify() {   # returns non-zero on a failed check
     if [[ "$enabled" == enabled ]]; then
       check "public POST /analyze" "$code" 200
       check "    its Access-Control-Allow-Origin" "$allow_origin" "*"
-      check "    its Access-Control-Expose-Headers" "$expose" X-Request-Id
+      # OPS-8 D12 exposes a full queue's Retry-After too; a front release from before OPS-8 exposes X-Request-Id alone.
+      if [[ "$(kv QUEUE "$front")" == 1 ]]; then want="X-Request-Id, Retry-After"; else want=X-Request-Id; fi
+      check "    its Access-Control-Expose-Headers" "$expose" "$want"
       # The lines the staged app gave the same photo, after the front's own preview line (ML-37 D15, D24): a release
       # from before ML-37 has a host whose first line is the preview itself, and a front that adds none.
       local host_lines fronts_preview=0
@@ -996,8 +1019,9 @@ verify() {   # returns non-zero on a failed check
       [[ "$host_lines" == segmentation* ]] && fronts_preview=1
       if (( fronts_preview )); then want="preview, $host_lines"; else want=$host_lines; fi
       check "public /analyze parts" "$(jq -rs 'map(.part) | join(", ")' < "$body" 2>/dev/null)" "${want:-preview, segmentation, classification}"
-      want=$(jq -r '.analyze.parts | map(select(.part == "classification"))[0].ranked[0].id // "-"' <<<"$public_expected" 2>/dev/null)
-      check "public /analyze top-1" "$(jq -rs 'map(select(.part == "classification"))[0].ranked[0].id // "-"' < "$body" 2>/dev/null)" "${want:-?}"
+      local top1
+      top1=$(jq -r '.analyze.parts | map(select(.part == "classification"))[0].ranked[0].id // "-"' <<<"$public_expected" 2>/dev/null)
+      check "public /analyze top-1" "$(jq -rs 'map(select(.part == "classification"))[0].ranked[0].id // "-"' < "$body" 2>/dev/null)" "${top1:-?}"
       if (( fronts_preview )); then
         # ML-37 D15: the front's preview, first, a JPEG at the mask's size.
         local preview preview_rc=0
@@ -1023,6 +1047,18 @@ verify() {   # returns non-zero on a failed check
         (( posted_rc == 0 )) || fails=$((fails + 1))
       else
         note "the front's release takes no timelines (from before OPS-3): its check skipped"
+      fi
+      # The queue (ticket OPS-8 D28): the same photo sent twice at once, the second told it waits with one photo ahead
+      # and then answered with the same top-1; and GET /queue's four keys, readable from another origin. About one
+      # photo's turn longer. A front release from before OPS-8 has no queue.
+      if [[ "$(kv QUEUE "$front")" == 1 ]]; then
+        local queue queue_rc=0
+        queue=$("$LOCAL_PY" "$DEPLOY_DIR/queue_check.py" --url "$PUBLIC_URL" --photo "$photo" --top1 "${top1:-?}") \
+          || queue_rc=$?
+        while IFS= read -r line; do [[ -n "$line" ]] && note "$line"; done <<<"$queue"
+        (( queue_rc == 0 )) || fails=$((fails + 1))
+      else
+        note "the front's release has no queue (from before OPS-8): its checks skipped"
       fi
       # The page's example photos (ticket OPS-16 D14, D17): each fetched through the domain, held to the release
       # commit's file, posted, and its answer held to its country or a refusal; one after another, about 1.5 min. A

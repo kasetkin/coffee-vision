@@ -10,12 +10,14 @@ running the thing that serves it.
 
 ```
 Browser --HTTPS:443--> the proxy's stream block (reads the SNI; logs the visitor's IP per session)
-  --> THE FRONT, the proxy: nginx on 127.0.0.1:12347 (TLS termination, static files, one-at-a-time gate, 40 MB cap)
+  --> THE FRONT, the proxy: nginx on 127.0.0.1:12347 (TLS termination, static files, a backstop gate, 40 MB cap)
         |-- GET /            -> /opt/coffee-cv/current/webapp/static/index.html (no-cache)
         |-- GET /robots.txt, /llms.txt, /openapi.json, /.well-known/ard.json
         |                    -> the release's webapp/static/ files; any other path is a 404
+        |-- GET /queue       -> check service: places free, photos ahead, the estimate (OPS-8; rate-limited)
         \-- POST /analyze    -> check service, coffee-cv-front (127.0.0.1:8100): the form and the photo's format,
-              |                 the canonical photo, then a streamed answer: its own preview line first (ML-37)
+              |                 a place in the queue, the canonical photo, then a streamed answer: its own preview
+              |                 line (ML-37), progress lines while it waits (OPS-8), then the host's lines
               --tailnet, plain HTTP--> THE INFERENCE HOST, yappy: nginx on its tailnet address, port 12346
                   \-- POST /analyze -> gunicorn (127.0.0.1:8000) -> Flask app -> coffeecv.infer
                                        -> segmentation line, then classification line, relayed by the front
@@ -28,11 +30,38 @@ cheaper settings (`canonical.FRONT_SETTINGS`: effort 3, quality 90, over 18 MP t
 that training read; its colour is the store's float path since ML-37 D12, which retired the integer one (the colour is read from
 the photo's ICC profile (a PNG's cICP first), else its coded tag or JPEG XL header, else a JPEG's R03, else as sRGB, and a declaration it
 cannot convert is refused naming it: ADR 0040; PQ, HLG and a float JPEG XL's light above white are tone-mapped: D33), and re-encodes every upload, a picked example included; its log line names them
-(`canonical_settings`). The inference host has the GPU and a slow link
-(2.1 Mbit/s in): the front refuses a photo over 40 MB (ML-19 D23), in a format the app cannot read, or over its
+(`canonical_settings`). The inference host has the GPU and a slow link (a median 7.3 Mbit/s in, OPS-8 §2;
+2.1 Mbit/s measured by OPS-15): the front refuses a photo over 40 MB (ML-19 D23), in a format the app cannot read, or over its
 pixel ceiling (60 MP, D38; RAW 16 MP, D24), before it is converted, and only the canonical photo crosses; the host refuses anything that is not a canonical
 photo. While the app is down (a deploy,
 or the host) the page stays up and `/analyze` answers `503 {"error": "the classifier is offline"}`.
+
+The queue (ticket OPS-8, ADR 0044). The inference host answers one photo at a time; the check service holds the
+others. A photo that passes the checks takes one of the queue's places (10), or is refused with
+`503 {"error": "the classifier is busy with another photo"}` and `Retry-After` (the time left on the photo being
+answered plus one turn). Its upload, then its canonical photo, wait on disk in the service's private `/tmp`; it is
+canonicalized and previewed one at a time as before, then waits its turn in arrival order and crosses alone. Between
+the preview and the host's first line the answer carries
+`{"part": "progress", "stage": "queued" | "crossing" | "classifying", "ahead": N, "eta_s": T}`, on every change and
+every 5 s (`ahead`, the photos answered before it, the one being answered included, only while queued; `eta_s` from
+rolling medians of the last 20 photos' link rate and host time). A visitor whose connection closes is dropped and those
+behind move up; there is no wait cap. `GET /queue` answers `{"free", "ahead", "eta_s", "retry_s"}`, what a photo sent
+now would meet, without taking a place; the page asks it before each upload and, while `free` is 0, holds the photo
+in the browser and asks again after `retry_s`, until the visitor cancels. On SIGTERM each waiting photo gets
+`{"part": "error", "outcome": "offline", ...}`. Try it from a shell (`-N` prints each line as it comes; a second one
+started at once waits in the queue):
+
+```
+curl -sS https://<DOMAIN>/queue
+curl -sS -N -F photo=@beans.jpg https://<DOMAIN>/analyze | cut -c1-120
+```
+
+Every limit and timeout on the photo's path, on both hosts, is in `serving.toml` (ADR 0045): the front's upload cap,
+pixel ceilings and timeouts, `GET /queue`'s rate, the queue's places, heartbeat and `retry_s` bounds, and the inference
+host's gate and timeouts. `serving.py` reads and validates it: the check service at start-up (its start-up line lists
+what it read), and the deploy, which renders both nginx sites and yappy's unit from it (the front's gate is places + 2,
+computed). A change is a new release; `tests/test_serving_config.py` fails when a template and the file disagree. The
+front's systemd unit takes nothing from it (OPS-8 D24).
 
 - `app.py` -- the Flask app. Loads the model once at import time; `classify_one`'s
   two steps from `coffeecv/infer.py` do the actual work, so this service and the
@@ -65,7 +94,9 @@ or the host) the page stays up and `/analyze` answers `503 {"error": "the classi
   service described for LLM agents: a Markdown guide, the API's OpenAPI 3.1
   description, and the Agentic Resource Discovery manifest pointing at both. See
   "For agents" below.
-- `front/` -- the front's check service (`check_service.py`, `upload_check.py`):
+- `serving.toml`, `serving.py` -- every limit and timeout on the photo's path, and its reader (ADR 0045, above).
+- `front/` -- the front's check service (`check_service.py`, `upload_check.py`, `photo_queue.py`, the queue,
+  `spooled_form.py`, the upload on disk and the form forwarded from it):
   its own `pyproject.toml` + `uv.lock`, with the photo stack canonicalization needs at training's versions
   (`coffeecv.lock_check`); its release carries `coffeecv/canonical.py` and what it imports.
 - `deploy/` -- the templates (systemd units, both nginx sites, the stream block's
@@ -304,6 +335,11 @@ its waterfall, each step's bar on one time axis from the tap, coloured by the pa
 legs between them. Its "Reload logs" button reads the hosts' logs again without restarting it (D26). `--front` and `--inference` name the SSH aliases (`webproxy-deploy`, `webappremote`), and `--from-dir` reads a
 local copy instead. The deploy's own requests are left out.
 
+Since OPS-8 the check service's line also holds the queue's (D19): `queue_places_free` when the photo arrived,
+`ahead_at_entry` and `eta_s_at_entry`, `canonicalize_wait_ms` and `queue_wait_ms`, and the outcomes `queue_full` (its
+503) and `left_queue` with `left_stage`; `timelines.py` shows the waits as steps 8w and 8q, and 8e, the queue, the
+crossing and the answer against the estimate (which leaves out the canonicalizer, D31).
+
 A streamed `/analyze` answer has its status before it is done, so its `app.jsonl` line also says how it ended
 (ticket OPS-7 D19): `outcome` is `complete`, `error` (an error part) or `client_gone` (the client left before the
 end), and `parts_sent` counts the lines handed to the server.
@@ -347,8 +383,9 @@ either -- see `webapp/deploy/coffee-cv-front.nginx.conf.template`,
 The service is open to LLM agents acting for a person, through the same `POST /analyze` the page uses: no key, no
 separate endpoint. Three static files in the release describe it, and the page links all three from its `<head>`:
 
-- `/llms.txt` -- the guide an agent reads first: what the service does, a `curl` call, both answer parts, the
-  verdicts, and the one-at-a-time limit (wait and retry on a 503).
+- `/llms.txt` -- the guide an agent reads first: what the service does, a `curl` call that waits in the queue, the
+  answer's lines (progress included), the verdicts, and the queue: `GET /queue`, a full queue's 503 with
+  `Retry-After`, and the 429 past `GET /queue`'s rate.
 - `/openapi.json` -- the same contract, machine-readable (OpenAPI 3.1; `rel="service-desc"`, RFC 8631).
 - `/.well-known/ard.json` -- an [Agentic Resource Discovery](https://github.com/ards-project/ard-spec) manifest
   (v0.91, a proposal) listing the two above for agent registries.
@@ -357,27 +394,31 @@ nginx serves them with `Access-Control-Allow-Origin: *`, and `robots.txt` allows
 since agents that honour it would otherwise refuse to call the API. `/analyze` answers every origin too (ADR 0035,
 ticket OPS-19), so a cross-origin caller, a script on another site's page, reads the answer and its errors: the front's
 nginx adds the CORS headers to every answer, its own refusals included, and answers the preflight before the
-one-at-a-time gate. `llms.txt` ("From a web page") gives that site a `fetch` example and asks it to tell its visitors
+photo's gate. `llms.txt` ("From a web page") gives that site a `fetch` example and asks it to tell its visitors
 where their photo goes. **A change to what `/analyze` takes or returns
-updates `openapi.json` and `llms.txt` in the same change**; `tests/test_agent_files.py` checks the form fields and
-the routes against `app.py`, and that every URL in the three files is one the release serves.
+updates `openapi.json` and `llms.txt` in the same change**; `tests/test_agent_files.py` checks the form fields, the
+routes and the parts against `app.py` and the check service, the queue's numbers (places, heartbeat, `retry_s` bounds,
+`GET /queue`'s rate) against `serving.toml`, and that every URL in the three files is one the release serves.
 
 ## Design choices worth knowing before changing anything
 
 - **One gunicorn worker, sync class, deliberately.** The worker holds the
   models on the host's one GPU and takes about 3.5 GB of host memory (OPS-10);
   a second worker would share the same GPU and double that memory, not add
-  real throughput. Serializing behind one worker, backed by nginx's
-  `limit_conn` (below), is the better trade for a low-traffic endpoint.
+  real throughput. Serializing behind one worker, with the front's queue
+  in front of it (above), is the better trade for a low-traffic endpoint.
 - **Rate limiting is keyed by connection, not IP** (NAT can put many real
   users behind one IP) -- `limit_conn` caps total *concurrent* `/analyze`
-  requests at exactly 1, matching the single gunicorn worker. The front holds
-  the gate, so a second upload never starts crossing the slow link, and answers
-  `503 {"error": "the classifier is busy with another photo"}`; the inference
-  host keeps its own as a backstop. A request takes
-  about 8.5 s server-side on the GPU (8.4-8.9 s, its preview at 2.1 s; OPS-7, 2026-10-18), so this alone already enforces well under "1 request/sec"; a
-  separate rate-limit zone would just re-enforce a limit this already
-  guarantees.
+  requests. Since OPS-8 the check service's queue does the real work: one photo
+  crosses the slow link at a time, the rest wait in its places, and a full queue
+  is its 503 with `Retry-After`. The front's nginx gate is places + 2 (12), a
+  backstop that lets the queue fill; it may refuse an upload still arriving when
+  the queue is nearly full, with its own 503 and no `Retry-After` (OPS-8 R2). The
+  inference host keeps its gate of 1 as a backstop and never queues. A photo's
+  turn takes about 14 s (crossing plus the host's answer, OPS-8, 2026-12-03), so
+  this already enforces well under "1 request/sec"; a separate rate-limit zone on
+  `/analyze` would just re-enforce it. `GET /queue` has one: a global
+  `limit_req` (10 a second, burst 50) past which it answers 429.
 - **The uploaded photo is never stored, logged, or served back to anyone.**
   It's written to a tempfile with a fixed generic suffix (never derived from
   the client's filename), decoded once by Pillow, and deleted in a `finally`.
