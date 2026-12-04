@@ -153,6 +153,11 @@
     <div><div class="when">2026-11-28</div>Ticket written from the logs of ML-37's release
       <code>20261128T1411Z-75d5dd9</code> on both hosts and their rotated logs back to 2026-11-09. Decisions open; the
       owner chose to measure the link when the ticket is implemented. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-04</div>Two findings from <a href="ops-0030_ticket_progress_from_upload.html">OPS-30</a>.
+      Its D3 opens the answer at admission, so the headers come right after the upload and Firefox's
+      <code>upload_ms</code> comes close to the upload itself; this bears on D3. Its read of the front's log of
+      2026-12-04 (&sect;2 there) puts a turn at 6.7 s + 4.1 s per MB of canonical photo, a link of about 1.9 Mbit/s,
+      against 17.2 Mbit/s from <code>crossing_ms</code>; OPS-30 D9 fits the whole turn and so does not wait on D1.</div>
   </div>
 
   <footer>Related: <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a> (D25&ndash;D27, its release),

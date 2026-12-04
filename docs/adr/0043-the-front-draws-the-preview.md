@@ -10,6 +10,8 @@ The owner chose this because the picture reached the browser only after the phot
 
 Amended 2026-12-03 by [ADR 0044](0044-the-front-queues-canonical-photos.md) ([OPS-8](../ops-0008_ticket_webapp_request_queue.html) D12, D18): a full queue is a refusal before the stream, a 503 with `Retry-After`; a photo waiting in the queue gets `progress` lines after the preview, and an `offline` error line if the front stops for a deploy.
 
+Amended 2026-12-04 by [OPS-30](../ops-0030_ticket_progress_from_upload.html) D3, D6, D8: the front opens the answer when it admits the photo, before canonicalization, so the preview is no longer the first line: `progress` lines come before it, and it goes out as soon as it is made. Canonicalization's refusals (too many pixels, unreadable, failed) become error lines with an `outcome`, as the host's refusals after the preview are; refusals before admission stay HTTP statuses.
+
 ## Consequences
 
 - **Amends [ADR 0023](0023-webapp-answers-a-photo-in-one-streamed-request.md):** the answer's first line is the front's preview, not the host's thumbnail with the mask and box; those come in the host's segmentation line after it. The public API's line order changes (`openapi.json`, `llms.txt`), and the error line carries an `outcome` when the front writes it.

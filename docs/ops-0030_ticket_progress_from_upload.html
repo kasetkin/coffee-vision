@@ -10,12 +10,12 @@
     long enough for the front's 60 s read timeout to cut it (R1), and the estimate falls short (R5). The owner adds
     that a visitor sees nothing useful during the upload and the canonicalizer's wait. After this ticket the page says
     "uploading" with the share uploaded while the photo uploads, and from admission the answer's progress lines give the
-    photos ahead and the estimate, so no wait is silent. D1&ndash;D5 decided 2026-12-04; the rest open. Not planned,
+    photos ahead and the estimate, so no wait is silent. D1&ndash;D11 decided 2026-12-04, ADRs 0023, 0043 and 0044 amended. Not planned,
     not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04, D1&ndash;D5 decided; not planned, not implemented</span></span></div>
-    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-04, D1&ndash;D11 decided; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Webapp: what a waiting visitor is told</span></div>
     <div class="field"><span class="k">Component</span><span class="v"><code>webapp/front/check_service.py</code>, <code>webapp/front/photo_queue.py</code>, <code>webapp/static/index.html</code>, <code>webapp/static/openapi.json</code>, <code>webapp/static/llms.txt</code>, <code>coffeecv/timeline_schema.py</code>, <code>coffeecv/timelines.py</code></span></div>
@@ -42,8 +42,8 @@
     the answer at admission and sends progress lines with the photos ahead and the estimate through the
     canonicalizer's wait and the canonicalization (D3, D5), so the front's 60 s read timeout never meets a silent
     wait; and the estimate counts the canonicalizer as well as the classifier (D9). The work splits into the check
-    service's stream and stages, the estimate, the page, the API's documents and the timeline, an ADR amending ADR
-    0044, and a release with a burst test.</p>
+    service's stream and stages, the estimate, the page, the API's documents and the timeline, ADRs 0023, 0043 and
+    0044 amended in place (D10), and a release with a burst test.</p>
 
   <h2>2. Background</h2>
   <p>Read at <code>3ce6e23</code> (release <code>20261204T0900Z-79d0737</code>).</p>
@@ -63,8 +63,17 @@
       128 s, turns taking 6&ndash;20 s against the estimate's ~11 s. In light traffic the first line's estimate was
       +1.2 s off at the median. The estimate (<code>photo_queue.py</code>, <code>_view</code>; OPS-8 D10) is the time
       left on the photo being answered plus each photo ahead's turn: it assumes the photos ahead are already
-      canonicalized. In a burst they are not, and the canonicalizer, one at a time at 3&ndash;12 s a photo, may be what
-      the line waits on. Not yet confirmed from the burst's log lines (D9).</li>
+      canonicalized. The front's log of 2026-12-04 (88 relayed photos, the load test's
+      among them, read as the deploy user) shows that the canonicalizer is not the cause: of 40 photos that waited
+      for it, one then found the classifier free. The cause is the size of the canonical photo. A turn is
+      6.7 s + 4.1 s per MB of canonical photo (residual 1.0 s): 10.0 s at the median under 1.2 MB, 23.2 s at
+      2.5&ndash;5 MB. That is a link of about 1.9 Mbit/s, OPS-29's 0.25&ndash;0.30 MB/s. The estimate learns its link
+      rate from <code>crossing_ms</code>, which ends when the bytes reach the kernel's send buffer (OPS-29
+      &sect;2): 17.2 Mbit/s at the median. The rest of the crossing lands in its host time, so it charges 10.7 s for a
+      1 MB photo and 12.1 s for a 4 MB one. A burst with large photos ahead is underestimated by about 11 s for each
+      of them; from the front's side, photos admitted with others ahead were answered 4.3 s later than
+      <code>eta_s_at_entry</code> at the median, up to 46 s. A photo not yet canonicalized is counted at a typical
+      1.3 MB, which D3 makes matter: its estimate is shown from admission (D9).</li>
     <li><strong>The page today.</strong> During the upload the note is empty. When <code>xhr.upload</code>'s
       <code>load</code> fires the note says <code>SENDING</code>, "Sending to the classifier...", through the
       canonicalizer's wait and the canonicalization; the crossing stage's own words are "Sending to the classifier"
@@ -121,7 +130,7 @@
       <tr><td class="id">R1</td><td><strong>API callers read a 200 as a canonicalized photo.</strong></td>
         <td>Today a 200 means the photo was canonicalized and the preview is the first line (ADR 0043). After D3 a
           caller meets progress lines first and may meet a canonicalization refusal inside a 200 (D6). The change is
-          in <code>openapi.json</code> and <code>llms.txt</code>, and an ADR amends ADR 0044 (D10).</td></tr>
+          in <code>openapi.json</code> and <code>llms.txt</code>, and in ADRs 0023, 0043 and 0044, amended (D10).</td></tr>
       <tr><td class="id">R2</td><td><strong>A line must go out while the canonicalization runs.</strong></td>
         <td>The request's thread is busy canonicalizing for up to about 21 s, longer than the heartbeat (5 s). The
           heartbeat needs a thread of its own during canonicalization, writing under the stream's lock, as the preview
@@ -131,9 +140,10 @@
           timely is not measured. A browser that sends none leaves the note at "Uploading" (D4); checked in Firefox,
           Chromium and a phone.</td></tr>
       <tr><td class="id">R4</td><td><strong>The estimate stays wrong in a burst.</strong></td>
-        <td>D9's model rests on the canonicalizer being the burst's bottleneck, a guess until the burst's log lines are
-          read. The same R5 measure as OPS-8 (D36: the first progress line's estimate against the answer's arrival)
-          is read after the release.</td></tr>
+        <td>The turn's size term is fitted on one day's log (&sect;2), and the link's speed may change (OPS-29). The
+          canonical size of a photo not yet canonicalized is not known at admission, and the upload's size does not
+          tell it (a 5.6 MB JPEG made 3.98 MB, a 4.8 MB one 1.0 MB). The same R5 measure as OPS-8 (D36: the first
+          progress line's estimate against the answer's arrival) is read after the release.</td></tr>
     </tbody>
   </table></div>
 
@@ -154,7 +164,7 @@
           answer opened at admission, progress lines with heartbeats through the canonicalizer's wait and the
           canonicalization (OPS-8 D7 b, D21 c). (c) Both.</td>
         <td>(b), 2026-12-04, with the timeout kept at 60 s. It fixes R1 and the owner's silent wait at once; a longer
-          silent wait would leave the visitor with nothing to read. Reverses OPS-8 D7 and amends ADR 0044 (D10).</td></tr>
+          silent wait would leave the visitor with nothing to read. Reverses OPS-8 D7; ADRs 0023, 0043 and 0044 amended (D10).</td></tr>
       <tr><td class="id">D4</td><td>What does the page show while the photo uploads?</td>
         <td>(a) "Uploading". (b) "Uploading" and a percentage. (c) "Uploading &middot; about N s", from the
           browser's upload progress, the percentage until about 2 s of progress give a rate. (d) (c) and
@@ -172,29 +182,50 @@
         <td>(a) Error lines with an <code>outcome</code>, as the host's refusals after the preview are (ADR 0043).
           (b) (a), and the pixel ceiling checked from the photo's header before admission, where it can be told, so
           the commonest refusal stays a 413.</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-04. Reading every accepted format's header before admission, RAW and HEIC among them, is
+          more code than a rare refusal is worth; the page shows an error line as it shows the same refusal as a
+          status.</td></tr>
       <tr><td class="id">D7</td><td>The stages on the wire before the queue?</td>
         <td>(a) One new stage for the canonicalizer's wait and the canonicalization together. (b) Two: waiting for
           the canonicalizer, and being canonicalized. Each with its name in the answer and its words on the page.</td>
-        <td>Open.</td></tr>
+        <td>(b), 2026-12-04, with the check service's own names: <code>waiting_to_canonicalize</code>, with its photos
+          ahead, and <code>canonicalizing</code>. A photo waiting for the canonicalizer is in the queue, so the page
+          gives it the queued words ("Waiting in line: N photos ahead of yours"); <code>canonicalizing</code> reads
+          "Preparing your photo".</td></tr>
       <tr><td class="id">D8</td><td>The preview's place among the lines?</td>
         <td>(a) After the progress lines that come before it, whenever it is made. (b) Always the first line after
           canonicalization's progress, as now from there.</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-04. Lines go out in the order things happen; the preview is made right after the
+          canonicalization, so in practice it follows the <code>canonicalizing</code> lines.</td></tr>
       <tr><td class="id">D9</td><td>The estimate in a burst (OPS-8 R5)?</td>
-        <td>(a) OPS-8 D10's formula, with the photo's own canonicalization added. (b) Both gates simulated in order:
-          each photo ahead's canonicalization, then its turn, a turn starting no earlier than its photo is
-          canonicalized; a canonicalization's time predicted from the photo's pixels.</td>
-        <td>Open; waits on the burst's log lines (canonicalization times, <code>canonicalize_wait_ms</code>, each turn's
-          start and end), read from the front first.</td></tr>
+        <td>(a) A turn learned as a whole: a fixed part and a part per MB of canonical photo, fitted on the window of
+          answered photos' <code>crossing_ms + to_end_ms</code>, seeded from &sect;2's fit. (b) OPS-8 D10's formula with
+          the crossing timed to the host's receipt (OPS-29 D1). (c) (a) or (b), and both gates simulated in order, with
+          each photo's own canonicalization added. And for a photo not yet canonicalized: a typical size, or a
+          size predicted from the upload.</td>
+        <td>(a), 2026-12-04, with the photo's own canonicalization: while it waits for the canonicalizer or is
+          canonicalized, its answer comes no earlier than its own canonicalization ends (each one ahead of it at the
+          canonicalizer, and its own, at the median canonicalization time) plus its own turn. A photo not yet
+          canonicalized is counted at a typical size. The turn's two parts are fitted on the window
+          (<code>median_window</code>), seeded from &sect;2's fit (6.7 s, 4.1 s/MB), and the seeds kept while the
+          window's sizes are too alike to fit. It needs no new timing and does not wait on OPS-29; a faster link is
+          learned. The burst's log read 2026-12-04 (&sect;2): the size of the photos ahead, not the canonicalizer, is
+          what the estimate misses.</td></tr>
       <tr><td class="id">D10</td><td>The ADR?</td>
         <td>(a) A new ADR, amending ADR 0044 (refusals no longer all before the stream; lines from admission) and
-          ADR 0043 (the preview no longer the first line). (b) ADR 0044 amended in place.</td>
-        <td>Open.</td></tr>
+          ADR 0043 (the preview no longer the first line). (b) ADRs 0043 and 0044 amended in place. (c) ADRs 0043 and
+          0044 made obsolete.</td>
+        <td>(b), 2026-12-04: dated "Amended by OPS-30" paragraphs in
+          <a href="adr/0043-the-front-draws-the-preview.md">ADR 0043</a> and
+          <a href="adr/0044-the-front-queues-canonical-photos.md">ADR 0044</a>, and in
+          <a href="adr/0023-webapp-answers-a-photo-in-one-streamed-request.md">ADR 0023</a>, whose line order they
+          also change. Not obsolete: the front still draws the preview and still queues canonical photos; only when
+          the answer opens, and so where the preview and canonicalization's refusals fall, changes.</td></tr>
       <tr><td class="id">D11</td><td>What the page's timeline records of the new stretches?</td>
-        <td>(a) A version 4: the upload's progress and the new stages' progress lines. (b) Version 3 kept; the new
-          stages fit its progress lines.</td>
-        <td>Open; related to OPS-29 D3 (what the page's upload time measures).</td></tr>
+        <td>(a) A version 4, allowing the new stages in its progress lines. (b) Version 3 kept.</td>
+        <td>(a), 2026-12-04. Version 3 refuses a stage it does not know; the upload's percentage is not recorded.
+          With the headers at admission, Firefox's <code>upload_ms</code> comes close to the upload itself, which
+          bears on <a href="ops-0029_ticket_photo_crossing_and_upload_timings.html">OPS-29</a> D3.</td></tr>
     </tbody>
   </table></div>
 
@@ -207,8 +238,8 @@
     <li><span class="box"></span><span>Canonicalization's refusals reach the page and API callers as D6 decides,
       with tests.</span></li>
     <li><span class="box"></span><span>The estimate per D9, with tests on a burst.</span></li>
-    <li><span class="box"></span><span><code>openapi.json</code>, <code>llms.txt</code> and the ADR (D10) say what
-      changed for callers.</span></li>
+    <li><span class="box"></span><span><code>openapi.json</code> and <code>llms.txt</code> say what changed for
+      callers; ADRs 0023, 0043 and 0044 amended (D10, done 2026-12-04).</span></li>
     <li><span class="box"></span><span>A live burst of at least ten of the owner's own photos: none cut by the
       front's timeout, no stretch without a line longer than the heartbeat after admission, and R5's measure (OPS-8
       D36) read for the burst.</span></li>
@@ -228,6 +259,13 @@
       the burst's log lines. Not planned, not implemented.</div>
     <div><div class="when">2026-12-04</div>D4 revised by the owner from (c) to (b): the upload shows its percentage
       only, no time left, being the simpler to build.</div>
+    <div><div class="when">2026-12-04</div>The front's log of the day read as the deploy user (&sect;2, R4):
+      R5's error in a burst comes from the turn's size term, which the estimate learns from a crossing time that ends
+      too early (OPS-29), not from the canonicalizer, which held the classifier up for one photo of 40. D9's options
+      rewritten from it.</div>
+    <div><div class="when">2026-12-04</div>D6&ndash;D11 decided by the owner as recommended, D10 as amendments in
+      place rather than a new ADR or obsolete ones; ADRs 0023, 0043 and 0044 amended. Every decision made: triage
+      ready-for-agent. Not planned, not implemented.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8</a> (R1, R5, D7, D10, D21, D36),
