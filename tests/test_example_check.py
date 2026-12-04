@@ -39,7 +39,7 @@ def predicted(country: str) -> str:
                                        ranked=[{"id": country, "score": 0.9}, {"id": "Peru", "score": 0.1}])
 
 
-REFUSED = part(part="preview") + part(part="classification", verdict="refused_ood", message="Unrecognized")
+REFUSED = part(part="preview") + part(part="classification", verdict="refused_ood", message="Likely not coffee beans")
 
 
 class FakeFront(BaseHTTPRequestHandler):

@@ -170,6 +170,10 @@ class TestAnalyze(unittest.TestCase):
         self.assertEqual(self.parts[1], {"part": "classification", **body})
         self.assertIn(body["verdict"], ("predicted", "warned"))
 
+    def test_the_ood_guards_refusal_says_likely_not_coffee_beans(self):   # OPS-31 D6, D7
+        body, status = self.app._entry_to_response({"verdict": "REFUSED (out of distribution)"})
+        self.assertEqual((body, status), ({"verdict": "refused_ood", "message": "Likely not coffee beans"}, 200))
+
     def test_one_log_line_with_the_classify_fields_and_how_it_ended(self):
         lines = self._log_lines(self.response)
         self.assertEqual(len(lines), 1, lines)

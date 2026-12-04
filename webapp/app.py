@@ -357,15 +357,15 @@ def _entry_to_response(entry: dict) -> tuple[dict, int]:
     here, unlike everywhere else this file borrows CLI-shaped text. That note is
     written for the CLI's audience -- someone debugging thresholds, who wants the
     percentile and the reasoning. A phone user just needs the decision, not the
-    diagnostic; "warned"/"refused_ood" below carry that decision, and one or two
-    words is enough to say it.
+    diagnostic; "warned"/"refused_ood" below carry that decision, in a few words
+    ("Likely not coffee beans", OPS-31 D6: "likely" because the guard can be wrong).
     """
     verdict = entry["verdict"]
     if verdict == "REFUSED (unmeasurable)":
         return {"verdict": "refused_unreadable",
                 "message": "Couldn't read this as a photo of coffee beans."}, 400
     if verdict == "REFUSED (out of distribution)":
-        return {"verdict": "refused_ood", "message": "Unrecognized"}, 200
+        return {"verdict": "refused_ood", "message": "Likely not coffee beans"}, 200
 
     response = {
         "verdict": "predicted",
