@@ -390,6 +390,17 @@
       four keys, readable cross-origin). R4: a probe that closed its connection once the preview was in was logged
       <code>left_queue</code>, <code>left_stage</code> <code>classifying</code>, 0 bytes relayed: the close reached the
       check service before the host's first line. Left: the log read after about a week of traffic.</div>
+    <div><div class="when">2026-12-04</div>P7: a live load test on <code>20261204T0733Z-6ba85cc</code> (33 photos, 31
+      relayed, FIFO kept, the host one at a time) found two things. A photo abandoned on the page (another picked)
+      kept its upload open and was answered to nobody while the visitor's next photo waited behind it (photo
+      29766785); and R5's measure was not honest either way, since a photo's own canonicalization overlaps the turns
+      of those ahead (D31's step 8e, ahead&nbsp;&gt;&nbsp;0: a median of &minus;6.2 s). The owner decides D35&ndash;D36;
+      Claude implements them, test first: <code>96bd2c0</code>, the page aborts an abandoned photo's upload as Cancel
+      does (checked in headless Chromium against the local rig: a photo replaced while queued is logged
+      <code>left_queue</code>, <code>queued</code>, and the next goes from 2 ahead to 1); <code>85f086e</code>,
+      <code>timelines.py</code>'s step 8e is the page's first progress line's estimate against the answer's arrival,
+      by that line's stage (on the load test: first line <code>queued</code> a median of +1.1 s over 22 photos,
+      <code>crossing</code> +0.2 s over 8). Not yet released.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8 ticket</a>, <a
