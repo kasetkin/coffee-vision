@@ -126,7 +126,7 @@
 
   <h2>6. P4 &mdash; The timeline at version 4</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-04, on <code>ops-30-p4</code></span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-04, on <code>ops-30-p4</code>: <code>65747e7</code>, <code>0b2f5c6</code>, <code>73eccac</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <p>The page's timeline records the <code>waiting_to_canonicalize</code> and <code>canonicalizing</code> progress
@@ -210,6 +210,20 @@
       canonicalize_s)</code>. <code>retry_s</code> keeps its meaning (the photo answered plus one turn), at the fitted
       turn. Tested on a burst with a fake clock and through the check service; llms.txt and openapi.json say what the
       estimate counts. Checks: scripts/check.sh green.</div>
+    <div><div class="when">2026-12-04</div>P4 done on <code>ops-30-p4</code> (<code>65747e7</code>,
+      <code>0b2f5c6</code>, <code>73eccac</code>): the schema's version 4 accepts <code>waiting_to_canonicalize</code>
+      lines with their photos ahead, from 0 (the canonicalizer stays held until its holder's preview is made, and the
+      holder may have left the queue by then), and <code>canonicalizing</code> lines; version 3 is still read and
+      refuses them; room for 18 progress lines (15 at most kept). The page sends version 4 and keeps the new stages'
+      lines; the upload's percentage is not kept (D11). The reading script reads versions 1&ndash;4 and shows the new
+      stages in a photo's progress and R5's error by the first line's stage; its step 16 had counted from the front's
+      preview at version 3, and now counts from the segmentation from version 2 on. Two things outside the plan's
+      files, needed for P5: <code>--verify</code> now posts the timeline version its front's release takes, read from
+      that release's own schema (a version-3 timeline to a version-4 front is a 400, which rolls a deploy back), and
+      <code>release_probe.py</code>'s stages, held equal to the schema's, know the new ones (deploy.md says both). Not
+      fixed, for P5: <code>release_probe.py check-parts</code> still wants the preview first and the progress lines
+      after it, while since P2 the answer opens with a progress line at admission, so <code>--verify</code> on an
+      OPS-30 front fails its parts check as it stands. Checks: scripts/check.sh green.</div>
   </div>
 
   <footer>Related: <a href="ops-0030_ticket_progress_from_upload.html">OPS-30 ticket</a>,
