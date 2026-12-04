@@ -373,6 +373,18 @@
       D31 changes <code>coffeecv/timelines.py</code>: step 8e counts the queue's wait, the crossing and the answer
       against <code>eta_s_at_entry</code>, no longer the canonicalizer's wait and the canonicalization, which the
       estimate leaves out; the README says so. The rest stays as built.</div>
+    <div><div class="when">2026-12-04</div>P7: the release of <code>c38f9de</code>,
+      <code>20261204T0643Z-c38f9de-dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>, was rolled back to
+      <code>7afc5f3</code>'s by its own <code>--verify</code>. The queue check passed live (the second photo told
+      <code>queued, ahead 1</code>, both answered Colombia; <code>GET /queue</code>'s four keys, readable cross-origin);
+      verify's parts check failed on <code>preview, progress, progress, segmentation, classification</code>, since D9
+      tells a photo with nothing ahead <code>crossing</code> then <code>classifying</code>; and the verify after the
+      rollback failed <code>POST /timeline</code> with a 400, a version-3 timeline sent to a front that takes version 2.
+      Claude fixes both, test first (<code>5892c18</code>, <code>cdb7e4a</code>): <code>release_probe.py
+      check-parts</code> takes the front's progress lines between its preview and the host's lines when the front has
+      the queue, each held to D9 and D14 (a known stage, in order; <code>eta_s</code> a whole number at least 1;
+      <code>ahead</code> while queued only), and none from a front before OPS-8; <code>timeline_check.py post
+      --version</code> sends 3 to a front with the queue and 2 to one without. The release is to be run again.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8 ticket</a>, <a
