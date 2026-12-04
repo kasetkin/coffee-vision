@@ -173,7 +173,7 @@
       <tr><td class="id">R3</td><td><strong>The front's memory.</strong></td>
         <td>The canonicalization peaks at up to 490 MB and swaps up to 287 MB (§2). The queue keeps photos on disk
           (D22), so it adds only its bookkeeping and the one photo being sent; <code>peak_mb</code> and
-          <code>swap_mb</code> are read after the release.</td></tr>
+          <code>swap_mb</code> are read after the release, per photo rather than per process (D30).</td></tr>
       <tr><td class="id">R4</td><td><strong>A visitor's close may reach the check service late, or not at all, through
           the stream hop.</strong></td>
         <td>D11 rests on the close arriving. Not measured; the plan's last phase measures it with a curl that disconnects
@@ -181,7 +181,8 @@
           (D11).</td></tr>
       <tr><td class="id">R5</td><td><strong>The estimate is wrong.</strong></td>
         <td>Rolling medians of the last ~20 photos (D10), seeded from the log (D23). <code>eta_s_at_entry</code> beside the
-          actual wait (D19) shows the error after the release.</td></tr>
+          actual wait (D19) shows the error after the release, counting only what the estimate covers (D31).
+          <code>GET /queue</code>'s <code>eta_s</code> leaves out a caller's own canonicalization, about 8 s (D32).</td></tr>
       <tr><td class="id">R6</td><td><strong>The private <code>/tmp</code> fills, or a quota refuses the spool.</strong></td>
         <td>At most about 800 MB of 3.7 G free (§2). Quotas on the root disk not checked for the service's user. A spool
           that cannot be written is refused as <code>failed</code> and logged; files are removed when their request
@@ -374,6 +375,33 @@
         <td>(b), 2026-12-03. The ticket, its plan and ADRs 0044 and 0045 go to <code>main</code> now. The implementation
           is on <code>ops-8-request-queue</code>, which joins <code>main</code> by <code>git merge --no-ff</code> (ADR
           0017) before one release that carries the check service and the page together (ADR 0008).</td></tr>
+      <tr><td class="id">D30</td><td>The check service's mmap threshold</td>
+        <td>(a) Kept in code, at 1 MB. (b) Dropped, the growth accepted. (c) Memory given back another way
+          (<code>malloc_trim</code> after each canonicalization).</td>
+        <td>(a), 2026-12-04. Without it the process kept about 6 MB a waiting photo, near 60 MB with 10 waiting against
+          the front's 106 MB free; the front's unit cannot set it (D24). The canonicalization's large arrays were above
+          glibc's cap before, so <code>peak_mb</code> moves little; R3 reads it per photo.</td></tr>
+      <tr><td class="id">D31</td><td>What the estimate at admission is measured against (R5)</td>
+        <td>(a) D10's formula kept; the report counts only what it covers. (b) The estimate widened by the
+          canonicalizer's line and the canonicalization. (c) Both left, the offset remembered.</td>
+        <td>(a), 2026-12-04. A visitor's first estimate comes after their canonicalization, so D10 is right for them.
+          <code>timelines.py</code>'s step 8e is the queue's wait, the crossing and the answer less
+          <code>eta_s_at_entry</code>; the canonicalizer's wait and the canonicalization are steps 8w and 8 beside
+          it.</td></tr>
+      <tr><td class="id">D32</td><td><code>GET /queue</code>'s <code>eta_s</code> for a caller who has not sent</td>
+        <td>(a) Widened now. (b) A known gap, decided after the log is read.</td>
+        <td>(b), 2026-12-04. It leaves out the caller's own canonicalization, about 8 s. Noted under R5; a follow-up
+          after P7's log read widens it, with the admission estimate, if the estimate also proves wrong.</td></tr>
+      <tr><td class="id">D33</td><td>Additions made while implementing</td>
+        <td>(a) Kept. (b) Dropped.</td>
+        <td>(a), 2026-12-04. A past-the-rate <code>GET /queue</code> gets a JSON 429 with <code>Retry-After</code>
+          30 s (<code>[queue] retry_s_max</code>, D25); a method other than GET on <code>/queue</code> gets 405 with
+          <code>Allow: GET</code>; yappy's gate is <code>[inference] gate</code> (1, ADR 0045); the front's
+          <code>send_timeout</code> is written out at nginx's default 60 s.</td></tr>
+      <tr><td class="id">D34</td><td>The CORS headers repeated across the front's nginx locations</td>
+        <td>(a) Left repeated. (b) Gathered in an <code>include</code> snippet.</td>
+        <td>(a), 2026-12-04. A second rendered file in the front's nginx directory is more deploy than four short
+          blocks; a test holds every location to the same headers.</td></tr>
     </tbody>
   </table></div>
 
@@ -458,6 +486,9 @@
       for the owner, per the plan's Activity: the glibc mmap threshold the check service sets, the D10 estimate
       leaving out a visitor's own canonicalization (R5), and P7 (merge, release, <code>--verify</code> through the
       domain, measurements).</div>
+    <div><div class="when">2026-12-04</div>D30&ndash;D34 by the owner, from grilling the implementation's open
+      points: the mmap threshold kept; the estimate measured against what it covers, in <code>timelines.py</code>;
+      <code>GET /queue</code>'s gap noted under R5; the additions kept; the CORS headers left repeated.</div>
   </div>
 
   <footer>Related: <a href="ops-0008_plan_webapp_request_queue.html">OPS-8 plan</a>, <a

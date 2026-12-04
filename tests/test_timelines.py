@@ -414,8 +414,9 @@ class TheLinesSinceTheQueue(unittest.TestCase):
         r = rid()
         s = self.steps(self.report(self.queued(r), app_v2(r), timeline_v2(r, to_segmentation_ms=35500)))
         self.assertEqual((s["8w"], s["8q"]), (500, 20000))
-        # Admitted to the answer's end: the waits, the canonicalization, the crossing, the host's answer, against 30 s.
-        self.assertEqual(s["8e"], (500 + 2000 + 20000 + 9000 + 8000) - 30000)
+        # D31: what D10's estimate covers, the queue, the crossing and the host's answer, against 30 s; the waits for
+        # and in the canonicalizer are 8w and 8, beside it, not in it.
+        self.assertEqual(s["8e"], (20000 + 9000 + 8000) - 30000)
         front_start = 120 + (21000 - 19000)
         # The segmentation reaches the front after both waits, not before them.
         self.assertEqual(s["13t"], (3000 + 35500) - (front_start + 20 + 1 + 500 + 2000 + 20000 + 9000 + 2600))

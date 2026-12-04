@@ -337,8 +337,8 @@ local copy instead. The deploy's own requests are left out.
 
 Since OPS-8 the check service's line also holds the queue's (D19): `queue_places_free` when the photo arrived,
 `ahead_at_entry` and `eta_s_at_entry`, `canonicalize_wait_ms` and `queue_wait_ms`, and the outcomes `queue_full` (its
-503) and `left_queue` with `left_stage`; `timelines.py` shows the waits as steps 8w and 8q, and 8e, the answer's end
-against the estimate.
+503) and `left_queue` with `left_stage`; `timelines.py` shows the waits as steps 8w and 8q, and 8e, the queue, the
+crossing and the answer against the estimate (which leaves out the canonicalizer, D31).
 
 A streamed `/analyze` answer has its status before it is done, so its `app.jsonl` line also says how it ended
 (ticket OPS-7 D19): `outcome` is `complete`, `error` (an error part) or `client_gone` (the client left before the

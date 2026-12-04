@@ -246,9 +246,10 @@ def _page_first_host_line(p: "Photo") -> int | None:
 
 def _estimate_short_by(s: dict) -> int | None:
     """OPS-8 D19, R5: how much later the answer ended than the estimate the photo was given at admission
-    (eta_s_at_entry), negative when it came sooner: from admission, the waits for the canonicalizer and in the queue,
-    the canonicalization, the crossing and the host's answer."""
-    parts = [s.get(k) for k in ("canonicalize_wait_ms", "canonicalize_ms", "queue_wait_ms", "crossing_ms", "to_end_ms")]
+    (eta_s_at_entry), negative when it came sooner. Only what D10's estimate covers (D31): the wait in the queue, the
+    crossing and the host's answer. The canonicalizer's wait and the canonicalization, which the estimate leaves out,
+    are steps 8w and 8 beside it."""
+    parts = [s.get(k) for k in ("queue_wait_ms", "crossing_ms", "to_end_ms")]
     eta = s.get("eta_s_at_entry")
     return None if None in parts or not isinstance(eta, int) else sum(parts) - eta * 1000
 
@@ -358,7 +359,7 @@ STEPS: tuple[tuple[str, str, object], ...] = (
     ("8w", "waiting for the canonicalizer (check service)", lambda p: p.service.get("canonicalize_wait_ms")),
     ("8", "canonicalization (check service)", lambda p: p.service.get("canonicalize_ms")),
     ("8q", "waiting in the queue (check service)", lambda p: p.service.get("queue_wait_ms")),
-    ("8e", "answer's end less the estimate at admission (check service)", lambda p: _estimate_short_by(p.service)),
+    ("8e", "queue, crossing and answer less the estimate at admission (check service)", lambda p: _estimate_short_by(p.service)),
     ("8p", "preview built (check service)", lambda p: p.service.get("preview_build_ms")),
     ("13p", "preview, proxy to browser (~)", lambda p: _preview_to_browser(p) if front_made_preview(p.service)
         else None),
