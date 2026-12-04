@@ -153,6 +153,10 @@ class VerifySendsTheFrontsVersion(unittest.TestCase):
 
     def sent(self, front: str) -> str:
         """What verify gave timeline_check.py post, the front saying `front`."""
+        return re.search(r"^   ran (.*)$", self.verify(front), re.M)[1]
+
+    def verify(self, front: str) -> str:
+        """verify's lines for the timeline, the front saying `front`, ending with its count of failures."""
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "timeline_check.py").write_text(
                 "import sys\nif sys.argv[1] == 'post':\n    print('ran', *sys.argv[1:])\n    sys.exit(1)\n")
@@ -161,7 +165,14 @@ class VerifySendsTheFrontsVersion(unittest.TestCase):
             run = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True, env={
                 "PATH": "/usr/bin:/bin", "front": front, "LOCAL_PY": sys.executable, "DEPLOY_DIR": tmp,
                 "PUBLIC_URL": "https://example.invalid", "rid": RID})
-        return re.search(r"^   ran (.*)$", run.stdout, re.M)[1]
+        return run.stdout
+
+    def test_a_front_whose_version_cannot_be_read_fails_unsent(self):   # review: never `--version ""`
+        said = self.verify("TIMELINES=1\nQUEUE=1\nTIMELINE_VERSION=")
+        self.assertNotIn("ran ", said)
+        self.assertIn("FAIL  the front's release takes timelines, but no VERSION was read from its "
+                      "coffeecv/timeline_schema.py", said)
+        self.assertIn("fails=1", said)
 
     def test_each_front_takes_the_version_its_release_says(self):   # OPS-30 D11: 4 since OPS-30, 3 with OPS-8
         for version in timeline_schema.READ_VERSIONS:

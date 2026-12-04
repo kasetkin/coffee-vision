@@ -224,6 +224,39 @@
       fixed, for P5: <code>release_probe.py check-parts</code> still wants the preview first and the progress lines
       after it, while since P2 the answer opens with a progress line at admission, so <code>--verify</code> on an
       OPS-30 front fails its parts check as it stands. Checks: scripts/check.sh green.</div>
+    <div><div class="when">2026-12-04</div>Code review's findings fixed on <code>ops-30-review-fixes</code>.
+      <code>release_probe.py</code>'s <code>check-parts</code> and <code>check-preview</code> take the preview as the
+      first line after the progress lines before it (D3, D8), still before the host's lines, a front from before OPS-30
+      (preview first) still read; the tests' answers in the order the service makes, and deploy.md says so
+      (<code>62fe96e</code>): the P4 finding above, which blocked P5. ADR 0044's consequence that a photo waiting for
+      the canonicalizer gets no lines is marked superseded by D3, its text kept (<code>df45f29</code>).
+      <code>--verify</code> fails, without posting, a front whose timeline version it cannot read, never
+      <code>--version ""</code> (<code>3d143e8</code>). In <code>check_service.py</code>, no change in behaviour
+      (<code>7ee8fd6</code>): <code>AHEAD_STAGES</code> is the schema's <code>MIN_AHEAD</code>; <code>refused()</code>
+      is <code>canonicalization_error()</code>, as it answers a failure too; <code>previewed</code> is
+      <code>preview_settled</code>; <code>spool_failed</code> reads a <code>stream_open</code> flag set in
+      <code>open_stream()</code>; the pixel limit is computed once; the docstrings lose their &ldquo;until
+      OPS-30&rdquo; history.
+      <br>P3's estimator against the one it replaced (CODING_STANDARDS.md, &ldquo;A rewrite is checked against the
+      original&rdquo;): the front's log of 2026-12-04 06:50&ndash;09:40 UTC, as read for the ticket's &sect;2 and left
+      in this machine's <code>/tmp</code> (not committed), replayed through <code>9e71cb9</code>'s
+      <code>photo_queue.py</code> and this branch's on one fake clock, each photo's stages rebuilt from its line. The
+      replay holds: the old estimator's estimate at admission is within 2 s of the logged
+      <code>eta_s_at_entry</code> for 86 of 91 photos, with the same photos ahead for 89. Error is the answer's end less
+      (the moment read + <code>eta_s</code>), positive when answered later than told; 87 photos answered, median, mean
+      absolute, and largest:
+      <br>At admission, the first line since OPS-30: all, old +4.5 s, 7.5 s, +46.4 s; new &minus;0.2 s, 5.0 s,
+      +38.8 s. Nothing ahead (29): old +5.7 s, new &minus;2.2 s (the old counted no canonicalization). 1&ndash;2 ahead
+      (40): old +3.5 s, new &minus;0.2 s. 3 or more ahead (18): old +9.9 s, 14.1 s; new +5.9 s, 10.4 s, up to
+      +38.8 s.
+      <br>At the end of its canonicalization, the first line before OPS-30: all, old +0.3 s, 4.8 s, +45.5 s; new
+      &minus;0.7 s, 1.4 s, within &minus;3.8 to +3.9 s. 3 or more ahead: old +9.0 s, 13.5 s; new &minus;1.0 s, 1.5 s.
+      <br>So the new estimate is closer in every group, and with the canonical sizes known its burst error is gone; at
+      admission a burst of 3 or more ahead is still told about 6 s short at the median, up to 39 s, since the photos
+      ahead not yet canonicalized count at a typical 1.3 MB (R4). Caveats: the turn's seeds (6.7 s, 4.1 s/MB) were
+      fitted on this same log, so the new estimator's figures are in-sample until P5's burst; the replay keeps one
+      window across the 09:00 release's restart; 21 gate turns (crossings and canonicalizations) overlapped in the
+      rebuilt times and were forced into the log's order, the same for both.</div>
   </div>
 
   <footer>Related: <a href="ops-0030_ticket_progress_from_upload.html">OPS-30 ticket</a>,

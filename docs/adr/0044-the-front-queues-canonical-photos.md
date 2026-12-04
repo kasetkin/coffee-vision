@@ -12,10 +12,10 @@ The owner chose this over today's immediate 503 (about 5% of November's uploads)
 
 ## Consequences
 
-- **Amends [ADR 0023](0023-webapp-answers-a-photo-in-one-streamed-request.md):** the answer gains `progress` lines between the preview and the segmentation, for every caller, the API's included (`openapi.json`, `llms.txt`). `GET /queue` is a second endpoint, but it holds nothing: the photo still waits inside its own request.
+- **Amends [ADR 0023](0023-webapp-answers-a-photo-in-one-streamed-request.md):** the answer gains `progress` lines between the preview and the segmentation, for every caller, the API's included (`openapi.json`, `llms.txt`). Since OPS-30 D3 and D8 (the amendment above) they start at admission, before the preview, which goes out among them when it is made. `GET /queue` is a second endpoint, but it holds nothing: the photo still waits inside its own request.
 - **Amends [ADR 0031](0031-the-front-and-the-inference-host.md):** the front holds the queue, two one-at-a-time gates (the canonicalizer, then the crossing) with the queue between them. The inference host never queues: its one worker and its gate are unchanged.
 - **Amends [ADR 0043](0043-the-front-draws-the-preview.md):** a full queue is a refusal before the stream, a 503 with `Retry-After`. A deploy while photos wait sends each one an `offline` error line.
-- A photo waiting for the canonicalizer has no open stream and gets no lines, and the front's nginx gives up after 60 s of silence. A burst of 8 or more uploads can hit that limit; it is measured after the release (OPS-8 D21).
+- ~~A photo waiting for the canonicalizer has no open stream and gets no lines, and the front's nginx gives up after 60 s of silence. A burst of 8 or more uploads can hit that limit; it is measured after the release (OPS-8 D21).~~ Superseded 2026-12-04 by [OPS-30](../ops-0030_ticket_progress_from_upload.html) D3 (the amendment above): the answer opens at admission, and a photo waiting for the canonicalizer gets `waiting_to_canonicalize` lines on the heartbeat, so the 60 s read timeout never meets a silent wait.
 - A visitor whose phone goes silent without closing the connection keeps their place until their turn, which costs those behind one turn, never a stall.
 - Pipelining (the next photo crossing while one is classified) is the first lever if waits are long; it needs the host's gate at 2.
 

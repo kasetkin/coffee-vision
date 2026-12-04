@@ -229,9 +229,10 @@ class VerifyOnEachRelease(unittest.TestCase):
 
 class VerifyReadsTheProgressLines(unittest.TestCase):
     """verify's own lines for /analyze's parts through the domain, run in bash with the real release_probe.py: since
-    OPS-8 (D9) the front sends progress lines between its preview and the host's lines, to a photo with nothing ahead
-    too (crossing, then classifying), each with its stage and eta_s and, while queued only, ahead; a front from before
-    OPS-8 sends none. The release of c38f9de failed on these (plan P7)."""
+    OPS-8 (D9) the front sends progress lines before the host's lines, to a photo with nothing ahead too (crossing,
+    then classifying), each with its stage and eta_s and, while queued only, ahead; a front from before OPS-8 sends
+    none. Since OPS-30 (D3, D8) they start at admission and the preview goes out among them when it is made; before
+    OPS-30 the preview came first. The release of c38f9de failed on these (OPS-8 plan P7)."""
 
     SCRIPT = VerifyChecksTheQueue.SCRIPT
     PARTS = SCRIPT[SCRIPT.index("      # The lines the staged app gave"):SCRIPT.index("      local top1")]
@@ -270,10 +271,22 @@ class VerifyReadsTheProgressLines(unittest.TestCase):
         fails, said = self.verify("", PREVIEW, progress("crossing"), SEGMENTATION, CLASSIFIED)
         self.assertGreaterEqual(fails, 1, said)
 
-    def test_the_hosts_lines_still_required_in_order_after_the_preview(self):
+    def test_the_preview_goes_out_among_the_progress_lines(self):   # OPS-30 D8: when made, after the lines before it
+        for parts in ((PREVIEW, progress("crossing"), progress("classifying")),   # a front from before OPS-30
+                      (progress("waiting_to_canonicalize", 0), progress("canonicalizing"), PREVIEW,
+                       progress("crossing"), progress("classifying")),
+                      (progress("canonicalizing"), progress("queued", 1), PREVIEW, progress("crossing")),
+                      (progress("canonicalizing"), progress("crossing"), progress("classifying"), PREVIEW)):
+            with self.subTest(parts=[p.get("stage", p["part"]) for p in parts]):
+                fails, said = self.verify("1", *parts, SEGMENTATION, CLASSIFIED)
+                self.assertEqual(fails, 0, said)
+
+    def test_the_hosts_lines_still_required_in_order_after_the_preview_and_progress(self):
         for parts in ((PREVIEW, progress("crossing"), CLASSIFIED, SEGMENTATION),
                       (PREVIEW, progress("crossing"), SEGMENTATION),
-                      (progress("crossing"), PREVIEW, SEGMENTATION, CLASSIFIED),
+                      (progress("canonicalizing"), progress("crossing"), SEGMENTATION, CLASSIFIED),   # no preview
+                      (progress("canonicalizing"), progress("crossing"), SEGMENTATION, PREVIEW, CLASSIFIED),
+                      (progress("canonicalizing"), PREVIEW, progress("crossing"), PREVIEW, SEGMENTATION, CLASSIFIED),
                       (PREVIEW, SEGMENTATION, progress("classifying"), CLASSIFIED)):
             with self.subTest(parts=[p.get("stage", p["part"]) for p in parts]):
                 fails, said = self.verify("1", *parts)
@@ -308,17 +321,17 @@ class VerifyReadsTheProgressLines(unittest.TestCase):
 
     def test_the_stages_before_the_queue_are_read(self):   # OPS-30 D7: waiting for the canonicalizer, then its turn
         for lines in ((progress("waiting_to_canonicalize", 2), progress("waiting_to_canonicalize", 0),
-                       progress("canonicalizing"), progress("queued", 1)),
+                       progress("canonicalizing")),
                       (progress("canonicalizing"),)):
             with self.subTest(lines=[ln["stage"] for ln in lines]):
-                fails, said = self.verify("1", PREVIEW, *lines, progress("crossing"), progress("classifying"),
+                fails, said = self.verify("1", *lines, PREVIEW, progress("crossing"), progress("classifying"),
                                           SEGMENTATION, CLASSIFIED)
                 self.assertEqual(fails, 0, said)
         for why, line in {"waiting without ahead": progress("waiting_to_canonicalize"),
                           "waiting with ahead -1": progress("waiting_to_canonicalize", -1),
                           "ahead while canonicalizing": progress("canonicalizing", 1)}.items():
             with self.subTest(why):
-                fails, said = self.verify("1", PREVIEW, line, progress("crossing"), SEGMENTATION, CLASSIFIED)
+                fails, said = self.verify("1", line, PREVIEW, progress("crossing"), SEGMENTATION, CLASSIFIED)
                 self.assertGreaterEqual(fails, 1, said)
 
     def test_stages_out_of_order_fail(self):
