@@ -379,7 +379,7 @@ class FrontSite(FrontRig):
         FakeInferenceHost.release.clear()
         self.addCleanup(FakeInferenceHost.release.set)
         first = self.visit("POST", "/analyze", form("beans.jpg", JPEG))
-        self.assertEqual(json.loads(first.readline())["part"], "preview")
+        self.assertEqual(json.loads(next_line(first))["part"], "preview")
         second = self.visit("POST", "/analyze", form("beans.jpg", JPEG))
         self.assertEqual(json.loads(next_line(second))["part"], "preview")
         queued = json.loads(second.readline())   # through nginx unbuffered, as it is sent

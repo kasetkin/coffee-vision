@@ -582,7 +582,8 @@ class CheckService(unittest.TestCase):
             "height": 48, "bits": 8, "canonical_bytes": len(front(JPEG, "beans.jpg")),
             "queue_places_free": 10, "ahead_at_entry": 0,
             # the host's lines, not the preview nor the progress lines
-            "relayed_bytes": sum(len(ln) + 1 for ln in answer.split(b"\n")[1:-1] if b'"progress"' not in ln)})
+            "relayed_bytes": sum(len(ln) + 1 for ln in answer.split(b"\n")[:-1]
+                                 if b'"progress"' not in ln and b'"preview"' not in ln)})
         for k, v in timings.items():
             self.assertIsInstance(v, int, k)
             self.assertGreaterEqual(v, 0, k)
