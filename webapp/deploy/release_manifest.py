@@ -62,6 +62,7 @@ FRONT_CODE = [
     "coffeecv/data/rec2020_bt709.icc",   # since ML-37 colour_declaration's alone (a JPEG XL in the form before it)
     "coffeecv/data/accepted_formats.csv",   # ticket OPS-18 D13: the accepted formats, which canonical reads
     "coffeecv/timeline_schema.py",   # ticket OPS-3 P3: what POST /timeline accepts
+    "coffeecv/answer_parts.py",   # ticket OPS-32 D1: the answer's parts, which the timeline's schema reads
     "coffeecv/tone_map.py",   # ticket ML-29 P5: an HDR photo's light into the standard range (D33)
     "coffeecv/linear_dng.py",   # ticket ML-31 D1: a JPEG XL LinearRaw DNG, which LibRaw cannot open
     "coffeecv/gain_map.py",   # ticket ML-29 P11: a photo's gain map, which FRONT_SETTINGS applies (D15)
