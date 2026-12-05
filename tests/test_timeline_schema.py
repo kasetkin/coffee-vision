@@ -220,6 +220,17 @@ class Refuses(unittest.TestCase):
         self.refused(timeline(progress=[crossing, {**crossing, "stage": "classifying"}, queued]), "stage")
         ts.check(timeline(progress=[queued, crossing, crossing]), EXAMPLES)
 
+    def test_a_version_3_timelines_progress_in_its_own_stages_order(self):   # the order's old case (OPS-8 D9)
+        queued, crossing, classifying = ({"stage": "queued", "ahead": 2, "eta_s": 30, "at_ms": 1200},
+                                         {"stage": "crossing", "eta_s": 5, "at_ms": 27900},
+                                         {"stage": "classifying", "eta_s": 4, "at_ms": 29000})
+        old = timeline(v=3, progress=[queued, {**queued, "ahead": 1}, crossing, classifying])
+        self.assertEqual(ts.check(old, None, versions=ts.READ_VERSIONS), old)
+        for progress in ([crossing, queued], [classifying, crossing], [queued, classifying, crossing]):
+            with self.subTest(stages=[line["stage"] for line in progress]), self.assertRaises(ts.Invalid) as caught:
+                ts.check({**old, "progress": progress}, None, versions=ts.READ_VERSIONS)
+            self.assertEqual(str(caught.exception), "a progress line's stage comes before one kept before it")
+
     def test_room_for_every_line_a_photo_keeps(self):   # OPS-30 D11: the count grown for the two stages
         """The page keeps a line at each change of stage or of photos ahead. A photo admitted behind all 10 places'
         photos (9 in line and the one answered) is told 10 to 0 ahead at the canonicalizer, then canonicalizing, then
