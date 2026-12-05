@@ -94,6 +94,22 @@ _Avoid_: Supported format, decodable format
 A photo the deploy runs through every release to check it, fixed until the deploy's own checks change. An example photo is never a fixture, even though the deploy checks its answer too: the examples are the page's, and they may change on their own.
 _Avoid_: Test photo, example photo
 
+**Answer**:
+What the service streams back for one admitted photo, from its admission to its classification or its error: a sequence of parts. A refusal before admission (too large, not an image, a full queue) is an HTTP status, not an answer.
+_Avoid_: Response, result, stream
+
+**Part**:
+One item of an answer, one per line: progress, preview, segmentation, classification or error. "The preview line" and "the error line" name the same thing when the line itself is meant.
+_Avoid_: Chunk, event, message
+
+**Error outcome**:
+The word an error part gives for why its answer ends without a classification: offline, busy, failed or refused. The OOD guard's refusal is not one: it comes in the classification.
+_Avoid_: Refusal reason, outcome (on its own)
+
+**Outcome**:
+How a photo's way ended, as its timeline records it: answered, refused, cut, abandoned, cancelled and the rest. An error outcome becomes the photo's outcome.
+_Avoid_: Result, status
+
 **Timeline**:
 The record of one photo's way from the visitor's pick to the answer on screen: each step's time and outcome, as the page and both hosts saw it, joined by one request ID. A photo has one timeline even when it waited for the classifier or was refused before it left the page.
 _Avoid_: Report (a results report is an experiment's), analytics event, trace
