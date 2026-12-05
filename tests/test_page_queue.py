@@ -105,10 +105,8 @@ class ThePageNumbersTheStages(unittest.TestCase):   # OPS-31 P2, D1-D5, D9-D11
         self.assertIsNotNone(found, "the page has no STAGES")
         return re.findall(r"^\s*\{name: '([a-z_]+)', words: (.*?)\},?$", found[1], re.M)
 
-    def test_the_upload_then_the_check_services_stages_in_order(self):
-        self.assertEqual([stage for stage, _ in self.stages()],
-                         ["uploading", photo_queue.WAITING_TO_CANONICALIZE, photo_queue.CANONICALIZING,
-                          photo_queue.QUEUED, photo_queue.CROSSING, photo_queue.CLASSIFYING])
+    # The list's names, the upload's then the check service's stages in order, are held to coffeecv/answer_parts.py by
+    # tests/test_answer_parts_copies.py (OPS-32 D3).
 
     def test_numbered_from_the_list_m_its_length(self):   # D2: M computed, not written in the words
         note = js_function("stageNote")

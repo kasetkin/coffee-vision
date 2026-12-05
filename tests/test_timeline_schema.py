@@ -276,8 +276,8 @@ class ThePage(unittest.TestCase):
 
     def test_the_pages_sets_are_the_schemas(self):
         for name, values in (("TIMELINE_CONTROLS", ts.CONTROLS), ("TIMELINE_OUTCOMES", ts.OUTCOMES),
-                             ("TIMELINE_TIMES", ts.TIMES), ("TIMELINE_ATTEMPT_TIMES", ts.ATTEMPT_TIMES),
-                             ("TIMELINE_STAGES", ts.STAGES)):
+                             ("TIMELINE_TIMES", ts.TIMES), ("TIMELINE_ATTEMPT_TIMES", ts.ATTEMPT_TIMES)):
+            # TIMELINE_STAGES is held to coffeecv/answer_parts.py by tests/test_answer_parts_copies.py (OPS-32 D3).
             with self.subTest(name):
                 found = re.search(rf"const {name} = \[([^\]]*)\]", self.SCRIPT)
                 self.assertIsNotNone(found, f"the page has no {name}")
@@ -303,10 +303,8 @@ class ThePage(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn(f"const {name} = {value};", self.SCRIPT)
 
-    def test_the_stages_with_photos_ahead_are_the_schemas(self):   # OPS-30 D7: waiting for the canonicalizer too
-        found = re.search(r"const TIMELINE_MIN_AHEAD = \{([^}]*)\}", self.SCRIPT)
-        self.assertIsNotNone(found, "the page has no TIMELINE_MIN_AHEAD")
-        self.assertEqual(dict((k, int(v)) for k, v in re.findall(r"([a-z_]+): (\d+)", found[1])), ts.MIN_AHEAD)
+    def test_the_stages_with_photos_ahead_come_from_timeline_min_ahead(self):   # OPS-30 D7
+        # TIMELINE_MIN_AHEAD is held to coffeecv/answer_parts.py by tests/test_answer_parts_copies.py (OPS-32 D3).
         keep = re.search(r"function keepProgress\(.*?\n\}", self.SCRIPT, re.S)[0]
         self.assertNotIn("'queued'", keep)   # the stages with photos ahead come from TIMELINE_MIN_AHEAD only
 
