@@ -14,7 +14,7 @@
     review of 2026-12-05; decisions D1&ndash;D9 are taken (2026-12-05); not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-05: D1&ndash;D9 by the owner; P1&ndash;P4 in progress on branch ops-32-answer-parts</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-05: P1&ndash;P4 done and reviewed on branch ops-32-answer-parts (<code>a8991bc</code>); not merged to <code>main</code>, not released (P5, the owner&rsquo;s)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Refactor: one home for the answer's vocabulary</span></div>
@@ -228,18 +228,18 @@
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>One module holds the part names, the stages in order, the stages that carry
+    <li><span class="box done"></span><span>One module holds the part names, the stages in order, the stages that carry
       <code>ahead</code> with their fewest, a progress line's keys and the error line's outcomes. No other Python file
       spells a stage name or <code>MIN_AHEAD</code> as a literal.</span></li>
-    <li><span class="box"></span><span>The timeline schema checks its kept progress lines with the module's check of
+    <li><span class="box done"></span><span>The timeline schema checks its kept progress lines with the module's check of
       one line (D9).</span></li>
-    <li><span class="box"></span><span>The front builds every progress line through the module, including the
+    <li><span class="box done"></span><span>The front builds every progress line through the module, including the
       "crossing before classifying" rule, and its lines are byte-identical to before.</span></li>
-    <li><span class="box"></span><span><code>--verify</code>'s check of the parts and the preview is its own script,
+    <li><span class="box done"></span><span><code>--verify</code>'s check of the parts and the preview is its own script,
       <code>answer_check.py</code> (D6, D7). It, <code>queue_check</code> and <code>timeline_check</code> read through
       the module. <code>release_probe</code>'s copy and its <code>_progress_failures</code> are gone, and the old and new
       verdicts agree on the same recorded answers (D8).</span></li>
-    <li><span class="box"></span><span>One test holds the page's stage lists, <code>openapi.json</code> and
+    <li><span class="box done"></span><span>One test holds the page's stage lists, <code>openapi.json</code> and
       <code>llms.txt</code> to the module. The four scattered drift assertions are gone.</span></li>
     <li><span class="box"></span><span>The module is in the front's release, and the next release's
       <code>--verify</code> passes.</span></li>
@@ -269,6 +269,7 @@
       recommended.</div>
     <div><div class="when">2026-12-05</div>Triage set to ready-for-agent. Implementation of P1&ndash;P4 starts on
       branch ops-32-answer-parts.</div>
+    <div><div class="when">2026-12-05</div>P1&ndash;P4 implemented, one phase at a time at the owner's request, each merged into ops-32-answer-parts with the fast tier green (<code>479a29b</code>, <code>a2bcb21</code>, <code>e200e3f</code>, <code>be110d1</code>). <code>/code-review</code> found no hard violation. Six fixes are merged in <code>a8991bc</code>, the main one moving <code>--verify</code>'s wording out of the answer-parts module into <code>answer_check.py</code>, with its output unchanged on 5,840 recorded runs. Left for the owner: the merge to <code>main</code> and a release with <code>--verify</code> (plan P5).</div>
   </div>
 
   <footer>Related: <a href="ops-0032_plan_answer_parts.html">OPS-32 plan</a>,

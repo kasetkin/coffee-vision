@@ -18,7 +18,7 @@
     wire.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-05; Q1&ndash;Q2 answered (D6, D5), every decision taken; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-05: P1&ndash;P4 done and reviewed on ops-32-answer-parts (<code>a8991bc</code>); P5 the owner&rsquo;s</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0032_ticket_answer_parts.html"><code>ops-0032_ticket_answer_parts.html</code></a> (OPS-32)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -208,11 +208,11 @@
 
   <h2>7. P5 &mdash; Merge, release and verify <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-05: reviewed, fixes merged in <code>a8991bc</code>; the merge to <code>main</code> and the release are the owner&rsquo;s</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3, P4</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>Run <code>/code-review</code> on the branch, and fix what it finds.</span></li>
+    <li><span class="box done"></span><span>Run <code>/code-review</code> on the branch, and fix what it finds.</span></li>
     <li><span class="box"></span><span>Stop for the owner: the merge to <code>main</code> (<code>--no-ff</code>, ADR
       0017), then a release by <code>docs/agents/deploy.md</code>. Its <code>--verify</code> must pass, including the
       public <code>/analyze</code> parts and progress through the new <code>check-parts</code>.</span></li>
@@ -220,15 +220,15 @@
 
   <h2>8. Verification</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>P1: the module's tests pass, the timeline schema's tests pass unchanged, and the
+    <li><span class="box done"></span><span>P1: the module's tests pass, the timeline schema's tests pass unchanged, and the
       module is in <code>FRONT_CODE</code>.</span></li>
-    <li><span class="box"></span><span>P2: the front's answer bytes are identical before and after.</span></li>
-    <li><span class="box"></span><span>P3: <code>check-parts</code> gives the same output on every recorded answer, old
+    <li><span class="box done"></span><span>P2: the front's answer bytes are identical before and after.</span></li>
+    <li><span class="box done"></span><span>P3: <code>check-parts</code> gives the same output on every recorded answer, old
       and new, and the probe's guard still refuses.</span></li>
-    <li><span class="box"></span><span>P4: one stage renamed in the module fails one test, which names every
+    <li><span class="box done"></span><span>P4: one stage renamed in the module fails one test, which names every
       copy.</span></li>
     <li><span class="box"></span><span>P5: the release's <code>--verify</code> passes.</span></li>
-    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+    <li><span class="box done"></span><span>Full suite green at each phase's last commit.</span></li>
   </ul>
 
   <h3>Explicitly not in this change</h3>
@@ -251,6 +251,16 @@
     <div><div class="when">2026-12-05</div>P2 done (<code>76d7101</code>), merged in <code>a2bcb21</code>, with byte-identical answers and the fast tier green. P3 starts.</div>
     <div><div class="when">2026-12-05</div>P3 done (<code>ee94b0b</code>), merged in <code>e200e3f</code>, with the same output on 5,840 recorded cases and the fast tier green. P4 starts.</div>
     <div><div class="when">2026-12-05</div>P4 done (<code>2f1ce32</code>), merged in <code>be110d1</code>, with the fast tier green. P1&ndash;P4 are done; <code>/code-review</code> of the branch is next, then P5 for the owner.</div>
+    <div><div class="when">2026-12-05</div><code>/code-review</code> of the branch found no hard violation of a standard and one partial acceptance item (<code>STAGES_V3</code> spelled out). Six fixes were made on ops-32-review-fixes and merged in <code>a8991bc</code>, with the fast tier green:
+      <ul>
+        <li><code>STAGES_V3</code> is built from the module's names.</li>
+        <li><code>photo_queue</code> no longer puts the repo on its path.</li>
+        <li><code>check_parts</code> and <code>--verify</code>'s words moved from <code>answer_parts</code> to <code>answer_check.py</code>, so P1's interface is now <code>read_answer</code>, <code>progress_lines</code>, <code>progress_line_problems</code> and <code>latest_stage</code>. The output was unchanged on 5,840 runs.</li>
+        <li><code>latest_stage</code> is one helper, shared by both checks.</li>
+        <li>A version-3 test of the order check was added.</li>
+        <li><code>test_agent_files</code> reads the progress part the front really writes.</li>
+      </ul>
+      Left as they are: the deploy scripts' <code>sys.path</code> line, which a bare <code>python3</code> needs, and each caller's own words for problems (D9).</div>
   </div>
 
   <footer>Related: <a href="ops-0032_ticket_answer_parts.html">OPS-32 ticket</a>,
