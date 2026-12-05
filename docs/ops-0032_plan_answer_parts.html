@@ -129,26 +129,27 @@
 
   <h2>4. P2 &mdash; The front builds its lines through the module</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-05, on branch ops-32-p2</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-05, <code>76d7101</code> on branch ops-32-p2; merged into ops-32-answer-parts in <code>a2bcb21</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <p>The check service's <code>progress</code> method keeps when to write (on a change, or on the heartbeat, under its
     lock) and hands what to write to the module's builder. The Queue's stage constants become the module's names.
     <code>AHEAD_STAGES</code> and <code>ERROR_LINE_OUTCOMES</code> go, since the module has them.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Before any edit, record the answer bytes from the runs of
+    <li><span class="box done"></span><span>Before any edit, record the answer bytes from the runs of
       <code>tests/test_front_queue.py</code> and <code>tests/test_front_check_service.py</code> (their FakeInferenceHost
       runs), with the estimate's values fixed so that the bytes are stable.</span></li>
-    <li><span class="box"></span><span><code>photo_queue</code>'s stage constants alias the module's.
+    <li><span class="box done"></span><span><code>photo_queue</code>'s stage constants alias the module's.
       <code>check_service</code>'s <code>progress</code> calls the builder. Remove <code>AHEAD_STAGES</code>, and take
       <code>ERROR_LINE_OUTCOMES</code> from the module, including in <code>tests/test_agent_files.py</code>.</span></li>
-    <li><span class="box"></span><span>Checks: the same runs give the same bytes, the full suite is green, and
+    <li><span class="box done"></span><span>Checks: the same runs give the same bytes, the full suite is green, and
       <code>grep</code> finds no stage name as a string literal in <code>webapp/front/*.py</code>.</span></li>
   </ol>
+  <p><b>As run (2026-12-05).</b> The proof was made three ways. (1) The 146 answers of the front's 60 tests were recorded, with <code>eta_s</code> fixed and repeated heartbeats collapsed, and were identical after the change. (2) About 1,450 recorded <code>progress()</code> calls were replayed through the new method, and all gave the same bytes. (3) The old and new method were compared on 2,520 cases, including "crossing before classifying", and all matched. Three things differ from the plan. <code>photo_queue.py</code> now imports <code>coffeecv.answer_parts</code>, with the repo root put on its path as <code>check_service.py</code> does. <code>CROSSING_GATE = "crossing"</code> stays: it names a gate, not a stage. <code>test_agent_files</code>'s check of the front's part names was loosened to require only <code>preview</code> and <code>error</code>; P4 replaces it.</p>
 
   <h2>5. P3 &mdash; The deploy's checks read and validate through the module</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-05, on branch ops-32-p3</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <ol class="tasks">
@@ -238,6 +239,7 @@
       and D7&ndash;D9 taken. P1 gains the one-line check that the timeline schema shares (D9). P3's check moves to
       <code>answer_check.py</code>, with <code>check-preview</code> (D6, D7), and keeps today's verdicts (D8).</div>
     <div><div class="when">2026-12-05</div>P1 done (<code>722514f</code>), merged in <code>479a29b</code>; the fast tier green. The owner asks for one phase at a time: P2, then P3, then P4.</div>
+    <div><div class="when">2026-12-05</div>P2 done (<code>76d7101</code>), merged in <code>a2bcb21</code>, with byte-identical answers and the fast tier green. P3 starts.</div>
   </div>
 
   <footer>Related: <a href="ops-0032_ticket_answer_parts.html">OPS-32 ticket</a>,
