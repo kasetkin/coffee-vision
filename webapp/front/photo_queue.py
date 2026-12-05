@@ -14,7 +14,9 @@ ahead (D8) and about when the answer comes (OPS-30 D9). The estimate counts both
 fixed part plus a part per MB of canonical photo, fitted on the window of answered photos' crossing plus host time (a
 photo not yet canonicalized at a typical size), and a photo not yet canonicalized is answered no earlier than its own
 canonicalization ends, at the window's median canonicalization time; the check service tells it each one's. Stdlib
-only; the clock is a parameter, so the tests use a fake one.
+only, with its stage names from coffeecv/answer_parts.py (OPS-32), itself stdlib, which its importer puts on the
+path (check_service.py, the release's root; the tests, the repo's); the clock is a parameter, so the tests
+use a fake one.
 """
 from __future__ import annotations
 
@@ -24,6 +26,8 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable
+
+from coffeecv import answer_parts
 
 # The estimate's seeds (OPS-30 D9, D12): measurements, not limits, so constants here and not in serving.toml (ADR 0045).
 # A turn (its crossing plus the host's whole answer, crossing_ms + to_end_ms) is a fixed part and a part per MB of
@@ -44,8 +48,10 @@ FIT_MIN_SPAN_MB = 1.0
 CANONICALIZER_GATE, CROSSING_GATE = "canonicalizer", "crossing"
 TURN, LEFT, CLOSED = "turn", "left", "closed"
 # A ticket's stages, in order: the progress line's words (D9; the first two since OPS-30 D7), the log's left_stage any.
+# The answer-parts module's names (OPS-32), so the words are said once.
 WAITING_TO_CANONICALIZE, CANONICALIZING, QUEUED, CROSSING, CLASSIFYING = (
-    "waiting_to_canonicalize", "canonicalizing", "queued", "crossing", "classifying")
+    answer_parts.WAITING_TO_CANONICALIZE, answer_parts.CANONICALIZING, answer_parts.QUEUED, answer_parts.CROSSING,
+    answer_parts.CLASSIFYING)
 NOT_CANONICALIZED = (WAITING_TO_CANONICALIZE, CANONICALIZING)
 
 

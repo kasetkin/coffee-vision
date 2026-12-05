@@ -10,8 +10,9 @@ Every request plays a caller on another site, as verify's own POST does (OPS-19 
 (OPS-3 D14). About as long as two photos one after the other.
 
 Prints one line per check in verify's own words (`ok    <what>: <got>`, `FAIL  <what>: got '<got>', want '<want>'`)
-and exits 1 on any failure, which rolls a full deploy back. Standard library only: deploy tooling, never in a release.
-A front release from before OPS-8 has no queue: deploy_webapp.sh notes that and does not run this.
+and exits 1 on any failure, which rolls a full deploy back. Standard library only, and the deploying tree's
+coffeecv/answer_parts.py, which reads the answers and names their parts and stages (OPS-32): deploy tooling, never in a
+release. A front release from before OPS-8 has no queue: deploy_webapp.sh notes that and does not run this.
 """
 from __future__ import annotations
 
@@ -26,29 +27,23 @@ import uuid
 from collections.abc import Callable
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # the repo's root: coffeecv/, as check_service.py's
+from coffeecv import answer_parts  # noqa: E402
+
 ORIGIN = "https://verify.invalid"   # deploy_webapp.sh's VERIFY_ORIGIN: its lines in the front's access log are its own
 HEADERS = {"User-Agent": "coffee-cv-verify", "X-Coffee-CV-Probe": "verify", "Origin": ORIGIN}
 TIMEOUT_S = 300   # the second photo waits for the first's whole turn, then its own
 KEYS = "ahead, eta_s, free, retry_s"   # GET /queue's body (D16), sorted
 EXPOSED = "X-Request-Id, Retry-After"   # the front's Access-Control-Expose-Headers since OPS-8 (D12)
-WAITED = "queued, ahead 1"
+WAITED = f"{answer_parts.QUEUED}, ahead 1"
 TWO = "public /analyze, two at once"
 
 
-def _parts(answer: str) -> list[dict]:
-    parts = []
-    for line in answer.splitlines():
-        try:
-            part = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(part, dict):
-            parts.append(part)
-    return parts
-
-
 def _aheads(answer: str) -> list[int]:
-    return [p.get("ahead") for p in _parts(answer) if p.get("part") == "progress" and p.get("stage") == "queued"]
+    """The photos ahead each queued progress line of `answer` told; a line that is not a JSON object is no part of
+    them."""
+    return [p.get("ahead") for p in answer_parts.read_answer(answer)
+            if p.get("part") == answer_parts.PROGRESS and p.get("stage") == answer_parts.QUEUED]
 
 
 def waited(answers: list[str]) -> str:
@@ -57,16 +52,16 @@ def waited(answers: list[str]) -> str:
     for answer in answers:
         aheads = _aheads(answer)
         if aheads:
-            return WAITED if 1 in aheads else "queued, ahead " + ", ".join(map(str, aheads))
+            return WAITED if 1 in aheads else f"{answer_parts.QUEUED}, ahead " + ", ".join(map(str, aheads))
     return "neither photo was queued"
 
 
 def top1(answer: str) -> str:
     """An answer's top-1 country, its refusal, its error, or "-" without a classification."""
-    for part in _parts(answer):
-        if part.get("part") == "error":
+    for part in answer_parts.read_answer(answer):
+        if part.get("part") == answer_parts.ERROR:
             return f"error: {part.get('message', '?')}"
-        if part.get("part") == "classification":
+        if part.get("part") == answer_parts.CLASSIFICATION:
             ranked = part.get("ranked") or []
             return ranked[0].get("id", "-") if ranked else part.get("verdict", "-")
     return "-"

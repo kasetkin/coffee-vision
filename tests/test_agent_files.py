@@ -10,6 +10,7 @@ serves, and that every static file ships in the release.
 """
 from __future__ import annotations
 
+import ast
 import json
 import re
 import sys
@@ -28,6 +29,7 @@ import check_service  # noqa: E402
 import photo_queue  # noqa: E402
 
 sys.path.insert(0, str(REPO))
+from coffeecv import answer_parts  # noqa: E402
 from webapp import serving  # noqa: E402
 
 LLMS = (STATIC / "llms.txt").read_text()
@@ -79,13 +81,16 @@ class AgentFilesMatchApp(unittest.TestCase):
         schemas = OPENAPI["components"]["schemas"]
         parts = {s["properties"]["part"]["const"] for s in schemas.values() if "part" in s.get("properties", {})}
         # The front writes the preview line and its own error lines (ML-37 D15, D26); the host the rest.
+        # Its code only, past its docstring, which shows the lines; its progress lines are built by
+        # coffeecv/answer_parts.py's progress_lines, which it calls (OPS-32 D5).
         front_src = Path(check_service.__file__).read_text()
-        self.assertEqual(parts, set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)))
-        self.assertEqual(set(re.findall(r'"part": "([a-z]+)"', front_src)), {"preview", "progress", "error"})
-        outcomes = set(check_service.ERROR_LINE_OUTCOMES)   # the error line's words (review S5: one place; OPS-30 D6)
-        self.assertEqual(set(schemas["ErrorPart"]["properties"]["outcome"]["enum"]), outcomes)
-        for outcome in outcomes:
-            self.assertIn(f'"{outcome}"', LLMS, f"llms.txt does not describe the error line's outcome {outcome}")
+        front_src = "\n".join(front_src.splitlines()[ast.parse(front_src).body[0].end_lineno:])
+        built = ({line["part"] for stage in answer_parts.STAGES for line in answer_parts.progress_lines(None, stage, 1, 1)}
+                 if "answer_parts.progress_lines(" in front_src else set())
+        written = set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)) | built
+        self.assertEqual(parts, written)
+        # openapi.json's part names and ErrorPart's outcomes, and llms.txt's outcomes, are held to
+        # coffeecv/answer_parts.py by tests/test_answer_parts_copies.py (OPS-32 D3).
         verdicts = set(re.findall(r'"verdict": "([a-z_]+)"', APP_SRC)) | set(re.findall(r'\["verdict"\] = "([a-z_]+)"',
                                                                                         APP_SRC))
         self.assertEqual(set(schemas["ClassificationPart"]["properties"]["verdict"]["enum"]), verdicts)
@@ -136,9 +141,8 @@ class AgentFilesStateTheQueue(unittest.TestCase):
 
     def test_the_progress_part_is_the_queues(self):
         part = OPENAPI["components"]["schemas"]["ProgressPart"]
-        stages = {photo_queue.WAITING_TO_CANONICALIZE, photo_queue.CANONICALIZING, photo_queue.QUEUED,   # OPS-30 D7
-                  photo_queue.CROSSING, photo_queue.CLASSIFYING}
-        self.assertEqual(set(part["properties"]["stage"]["enum"]), stages)
+        # Its stage enum and ahead rule, and llms.txt's stages, are held to coffeecv/answer_parts.py by
+        # tests/test_answer_parts_copies.py (OPS-32 D3).
         self.assertEqual(set(part["required"]), {"part", "stage", "eta_s"})
         self.assertEqual(set(part["properties"]), {"part", "stage", "ahead", "eta_s"})
         lines = OPENAPI["paths"]["/analyze"]["post"]["responses"]["200"]["content"]["application/x-ndjson"]
@@ -148,8 +152,6 @@ class AgentFilesStateTheQueue(unittest.TestCase):
         for name, text in (("openapi.json", json.dumps(part)), ("llms.txt", " ".join(LLMS.split()))):
             with self.subTest(file=name):
                 self.assertIn(every, text, f"{name} does not state the heartbeat, [queue] heartbeat_s")
-        for stage in stages:
-            self.assertIn(f'"{stage}"', LLMS, f"llms.txt does not describe the progress stage {stage}")
 
     def test_get_queue_answers_the_queues_keys(self):
         keys = set(photo_queue.Queue(places=2, window=3, retry_s=(1, 2)).status())

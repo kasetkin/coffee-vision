@@ -52,6 +52,8 @@ import json
 import re
 from pathlib import Path
 
+from coffeecv import answer_parts
+
 VERSION = 4
 READ_VERSIONS = (1, 2, 3, 4)
 # The controls that send a photo (OPS-17 D7): Choose Photo (the photo picker; on iOS and the desktop it also offers a
@@ -64,9 +66,10 @@ CONTROLS = ("choose_photo", "select_file", "camera", "example")
 # left, before the outcome), download_failed (an example's photo could not be fetched), cancelled (the visitor's
 # Cancel, before or after the upload: version 3, OPS-8 D26). Busy is a version-2 page's end; since version 3 the page
 # waits for a place instead (D16), and busy is only the front's error line's word.
-# Four of them are also the words of the front's error line (ML-37 D26), which the page reads as its own: since OPS-30
-# (D6) refused too, canonicalization's refusals coming after the answer has opened.
-OFFLINE, BUSY, FAILED, REFUSED = "offline", "busy", "failed", "refused"
+# Four of them are the error outcomes (GLOSSARY.md "Error outcome"; ML-37 D26), the words of the answer's error line,
+# which the page reads as its own: since OPS-30 (D6) refused too, canonicalization's refusals coming after the answer
+# has opened. The answer-parts module owns them (OPS-32 D4).
+OFFLINE, BUSY, FAILED, REFUSED = answer_parts.ERROR_OUTCOMES
 OUTCOMES = ("answered", FAILED, "refused_on_page", REFUSED, BUSY, OFFLINE, "unreachable", "cut", "abandoned",
             "download_failed", "cancelled")
 TIMES_V1 = ("pick_ms", "download_ms", "size_check_ms", "to_preview_ms", "preview_drawn_ms", "to_answer_ms",
@@ -76,14 +79,13 @@ TIMES_V2 = ("pick_ms", "download_ms", "size_check_ms", "to_preview_ms", "preview
 TIMES = ("pick_ms", "download_ms", "size_check_ms", "place_wait_ms", "to_preview_ms", "preview_drawn_ms",
          "to_segmentation_ms", "segmentation_drawn_ms", "to_answer_ms", "answer_shown_ms", "total_ms")
 ATTEMPT_TIMES = ("connect_ms", "upload_ms", "headers_ms", "wait_ms")
-# A progress line's stages, in the order a photo passes them (OPS-8 D9; the check service's words): version 4's from
-# admission (OPS-30 D7), version 3's from the canonical photo's making.
-STAGES = ("waiting_to_canonicalize", "canonicalizing", "queued", "crossing", "classifying")
-STAGES_V3 = ("queued", "crossing", "classifying")
-# The stages whose lines carry the photos ahead (OPS-8 D8, OPS-30 D7), each with its fewest: a queued photo with none
-# ahead would be crossing, but the canonicalizer is held until its holder's preview is made, and the holder may have
-# left the queue by then (answered, or its visitor gone), so a photo can wait for it with none ahead.
-MIN_AHEAD = {"waiting_to_canonicalize": 0, "queued": 1}
+# A progress line's stages, in the order a photo passes them (OPS-8 D9; the answer-parts module's, OPS-32 D1): version
+# 4's from admission (OPS-30 D7), version 3's from the canonical photo's making.
+STAGES = answer_parts.STAGES
+STAGES_V3 = (answer_parts.QUEUED, answer_parts.CROSSING, answer_parts.CLASSIFYING)
+# The stages whose lines carry the photos ahead, each with its fewest (OPS-8 D8, OPS-30 D7; the answer-parts module's).
+MIN_AHEAD = answer_parts.MIN_AHEAD
+# A kept progress line's keys: the answer's progress line's, less its part, and when it arrived.
 PROGRESS_KEYS = ("stage", "ahead", "eta_s", "at_ms")
 MAX_MS = 600_000       # 10 minutes: no step of a photo takes longer
 MAX_ATTEMPTS = 8       # the page keeps its last 8 (a lost race for a place is an attempt, OPS-8 D16)
@@ -182,25 +184,36 @@ def check(data: object, examples: frozenset[str] | set[str] | None, versions: tu
     return data
 
 
+# How each of the answer-parts module's problems with a kept progress line is refused, the first found in this order
+# (`fewest` the stage's fewest ahead). The words never repeat what was sent.
+_ONLY_BEFORE_THE_TURN = "a progress line's ahead is given with, and only with, a stage before the photo's turn"
+_PROGRESS_REFUSALS = {
+    answer_parts.UNKNOWN_KEYS: "a progress line has an unknown key",
+    answer_parts.UNKNOWN_STAGE: "a progress line's stage is not one of the schema's",
+    answer_parts.OUT_OF_ORDER: "a progress line's stage comes before one kept before it",
+    answer_parts.NO_AHEAD: _ONLY_BEFORE_THE_TURN,
+    answer_parts.AHEAD_WHERE_NONE: _ONLY_BEFORE_THE_TURN,
+    answer_parts.AHEAD_OUT_OF_RANGE: "a progress line's ahead is not a whole number from {fewest} to " + str(MAX_AHEAD),
+    answer_parts.ETA_S: f"a progress line's eta_s is not whole seconds from 1 to {MAX_ETA_S}",
+}
+
+
 def _progress(lines, stages: tuple[str, ...]) -> None:
-    """The progress lines (OPS-8 D8, D9; OPS-30 D7) in the version's `stages`: ahead before the photo's turn only, from
-    MIN_AHEAD."""
+    """The progress lines (OPS-8 D8, D9; OPS-30 D7) in the version's `stages`, each held to the answer-parts module's
+    check of one line (OPS-32 D9) within the schema's bounds: known keys, its stage in order, ahead before the photo's
+    turn only, from MIN_AHEAD, and eta_s. at_ms and the count are the timeline's own."""
     if not isinstance(lines, list) or len(lines) > MAX_PROGRESS:
         raise Invalid(f"progress is not a list of at most {MAX_PROGRESS}")
+    last = None
     for line in lines:
         if not isinstance(line, dict):
             raise Invalid("a progress line is not an object")
-        if set(line) - set(PROGRESS_KEYS):
-            raise Invalid("a progress line has an unknown key")
-        if line.get("stage") not in stages or not isinstance(line["stage"], str):
-            raise Invalid("a progress line's stage is not one of the schema's")
-        fewest = MIN_AHEAD.get(line["stage"])
-        if (fewest is not None) != ("ahead" in line):
-            raise Invalid("a progress line's ahead is given with, and only with, a stage before the photo's turn")
-        if fewest is not None and (not _int(line["ahead"]) or not fewest <= line["ahead"] <= MAX_AHEAD):
-            raise Invalid(f"a progress line's ahead is not a whole number from {fewest} to {MAX_AHEAD}")
-        if not _int(line.get("eta_s")) or not 1 <= line["eta_s"] <= MAX_ETA_S:
-            raise Invalid(f"a progress line's eta_s is not whole seconds from 1 to {MAX_ETA_S}")
+        problems = answer_parts.progress_line_problems(line, stages, after=last, keys=PROGRESS_KEYS,
+                                                       max_ahead=MAX_AHEAD, max_eta_s=MAX_ETA_S)
+        for kind, refusal in _PROGRESS_REFUSALS.items():
+            if kind in problems:
+                raise Invalid(refusal.format(fewest=problems[kind]))
+        last = answer_parts.latest_stage(last, line["stage"], stages)
         if "at_ms" not in line:
             raise Invalid("a progress line has no at_ms")
         _ms(line["at_ms"], "a progress line's at_ms")

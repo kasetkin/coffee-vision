@@ -228,7 +228,7 @@ ADR 0020) -> **render** the unit from the commit (installed only if changed) -> 
 **verify** (the front's `current` is the inference host's; the check service's `GET /analyze` -> 405; backend
 `GET /` -> 404, `GET /analyze` -> 405, the startup journal line's commit and `model_sha`; public page = the
 release's `index.html`; public `/analyze` answers the front's preview, then the host's lines, with the top-1
-expected, the preview a JPEG at the mask's size (`release_probe.py check-preview`, ML-37 D15), and the time each line
+expected, the preview a JPEG at the mask's size (`answer_check.py check-preview`, ML-37 D15), and the time each line
 arrived is reported, not checked (OPS-7 D11); that photo's timeline, sent to `/timeline` through the domain, is
 written to the check service's log (OPS-3 D14); every request it sends through the domain carries
 `X-Coffee-CV-Probe: verify`, which the reading script leaves out; on failure it reverts both hosts, or stops the

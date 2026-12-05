@@ -192,9 +192,10 @@ class TestTwoReleases(unittest.TestCase):
                          # OPS-8 D17: the serving limits, which the check service reads at start-up, and their reader
                          "webapp/serving.toml", "webapp/serving.py"} <= set(front["git"]))
         # Since ticket ML-19 P9 the front canonicalizes uploads: coffeecv's canonicalization, and since OPS-3 P3 the
-        # timeline's schema, and nothing else of it.
+        # timeline's schema, since OPS-32 the answer's parts, and nothing else of it.
         self.assertEqual({p for p in front["git"] if p.startswith("coffeecv/")},
                          {"coffeecv/__init__.py", "coffeecv/canonical.py", "coffeecv/colour_declaration.py",
+                          "coffeecv/answer_parts.py",   # OPS-32 D1: the answer's vocabulary, which the schema reads
                           "coffeecv/jxl_encode.py",
                           "coffeecv/jxl_header.py", "coffeecv/data/rec2020_bt709.icc",
                           "coffeecv/data/accepted_formats.csv", "coffeecv/timeline_schema.py", "coffeecv/tone_map.py",
@@ -207,10 +208,14 @@ class TestTwoReleases(unittest.TestCase):
                 self.assertTrue((REPO / p).is_file(), f"{p} is not in the repo")
 
     def test_the_fronts_coffeecv_modules_import_only_each_other(self):
-        """What check_service imports from coffeecv, followed module by module, is all in the front's release."""
+        """What the front's code (every webapp/front/*.py) imports from coffeecv, followed module by module, is all in
+        the front's release (OPS-32 R3: not only the check service and the upload check read coffeecv)."""
         import ast
         shipped = {p for p in front_manifest()["git"] if p.endswith(".py")}
-        todo, seen = ["webapp/front/check_service.py", "webapp/front/upload_check.py"], set()
+        fronts = {str(p.relative_to(REPO)) for p in (REPO / "webapp" / "front").glob("*.py")}
+        self.assertTrue({"webapp/front/check_service.py", "webapp/front/upload_check.py",
+                         "webapp/front/photo_queue.py"} <= fronts)
+        todo, seen = sorted(fronts), set()
         while todo:
             path = todo.pop()
             if path in seen:
@@ -224,7 +229,8 @@ class TestTwoReleases(unittest.TestCase):
                         # `from coffeecv import a, b` imports every module it names, not the first only
                         mods = [name] if name != "coffeecv" else [f"coffeecv.{a.name}" for a in node.names]
                         todo += [mod.replace(".", "/") + ".py" for mod in mods]
-        self.assertTrue(seen - {"webapp/front/check_service.py", "webapp/front/upload_check.py"})
+        self.assertIn("coffeecv/answer_parts.py", seen)   # through timeline_schema (OPS-32 P1)
+        self.assertTrue(seen - fronts)
         self.assertEqual(seen - shipped, set())
 
     def test_every_module_beside_the_check_service_it_imports_is_shipped(self):

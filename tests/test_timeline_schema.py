@@ -212,6 +212,25 @@ class Refuses(unittest.TestCase):
         ts.check(timeline(progress=[{**line, "ahead": ts.MAX_AHEAD, "eta_s": ts.MAX_ETA_S}] * ts.MAX_PROGRESS),
                  EXAMPLES)
 
+    def test_progress_in_the_order_a_photo_passes_the_stages(self):   # OPS-32 D9: the answer-parts module's check
+        crossing, queued = {"stage": "crossing", "eta_s": 5, "at_ms": 100}, {"stage": "queued", "ahead": 1, "eta_s": 5,
+                                                                             "at_ms": 90}
+        self.assertEqual(self.refused(timeline(progress=[crossing, queued]), "stage"),
+                         "a progress line's stage comes before one kept before it")
+        self.refused(timeline(progress=[crossing, {**crossing, "stage": "classifying"}, queued]), "stage")
+        ts.check(timeline(progress=[queued, crossing, crossing]), EXAMPLES)
+
+    def test_a_version_3_timelines_progress_in_its_own_stages_order(self):   # the order's old case (OPS-8 D9)
+        queued, crossing, classifying = ({"stage": "queued", "ahead": 2, "eta_s": 30, "at_ms": 1200},
+                                         {"stage": "crossing", "eta_s": 5, "at_ms": 27900},
+                                         {"stage": "classifying", "eta_s": 4, "at_ms": 29000})
+        old = timeline(v=3, progress=[queued, {**queued, "ahead": 1}, crossing, classifying])
+        self.assertEqual(ts.check(old, None, versions=ts.READ_VERSIONS), old)
+        for progress in ([crossing, queued], [classifying, crossing], [queued, classifying, crossing]):
+            with self.subTest(stages=[line["stage"] for line in progress]), self.assertRaises(ts.Invalid) as caught:
+                ts.check({**old, "progress": progress}, None, versions=ts.READ_VERSIONS)
+            self.assertEqual(str(caught.exception), "a progress line's stage comes before one kept before it")
+
     def test_room_for_every_line_a_photo_keeps(self):   # OPS-30 D11: the count grown for the two stages
         """The page keeps a line at each change of stage or of photos ahead. A photo admitted behind all 10 places'
         photos (9 in line and the one answered) is told 10 to 0 ahead at the canonicalizer, then canonicalizing, then
@@ -268,8 +287,8 @@ class ThePage(unittest.TestCase):
 
     def test_the_pages_sets_are_the_schemas(self):
         for name, values in (("TIMELINE_CONTROLS", ts.CONTROLS), ("TIMELINE_OUTCOMES", ts.OUTCOMES),
-                             ("TIMELINE_TIMES", ts.TIMES), ("TIMELINE_ATTEMPT_TIMES", ts.ATTEMPT_TIMES),
-                             ("TIMELINE_STAGES", ts.STAGES)):
+                             ("TIMELINE_TIMES", ts.TIMES), ("TIMELINE_ATTEMPT_TIMES", ts.ATTEMPT_TIMES)):
+            # TIMELINE_STAGES is held to coffeecv/answer_parts.py by tests/test_answer_parts_copies.py (OPS-32 D3).
             with self.subTest(name):
                 found = re.search(rf"const {name} = \[([^\]]*)\]", self.SCRIPT)
                 self.assertIsNotNone(found, f"the page has no {name}")
@@ -295,10 +314,8 @@ class ThePage(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn(f"const {name} = {value};", self.SCRIPT)
 
-    def test_the_stages_with_photos_ahead_are_the_schemas(self):   # OPS-30 D7: waiting for the canonicalizer too
-        found = re.search(r"const TIMELINE_MIN_AHEAD = \{([^}]*)\}", self.SCRIPT)
-        self.assertIsNotNone(found, "the page has no TIMELINE_MIN_AHEAD")
-        self.assertEqual(dict((k, int(v)) for k, v in re.findall(r"([a-z_]+): (\d+)", found[1])), ts.MIN_AHEAD)
+    def test_the_stages_with_photos_ahead_come_from_timeline_min_ahead(self):   # OPS-30 D7
+        # TIMELINE_MIN_AHEAD is held to coffeecv/answer_parts.py by tests/test_answer_parts_copies.py (OPS-32 D3).
         keep = re.search(r"function keepProgress\(.*?\n\}", self.SCRIPT, re.S)[0]
         self.assertNotIn("'queued'", keep)   # the stages with photos ahead come from TIMELINE_MIN_AHEAD only
 

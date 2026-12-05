@@ -1,0 +1,280 @@
+<title>The answer's parts in one module: stages, photos ahead and outcomes said once</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket OPS-32 · coffee-vision · webapp and deploy tooling</div>
+  <h1>The answer's parts in one module: stages, photos ahead and outcomes said once</h1>
+  <p class="lede"><code>/analyze</code> streams its answer as NDJSON lines (parts): <code>progress</code>,
+    <code>preview</code>, <code>segmentation</code>, <code>classification</code> and <code>error</code>. The words those
+    lines use, and the rules they follow, are written out in about ten places and checked by three separate validators.
+    That is why OPS-30's two new stages touched ten files. This ticket gives them one stdlib module, which the front,
+    the deploy's checks and the timeline schema all read. Nothing on the wire changes. Written from the architecture
+    review of 2026-12-05; decisions D1&ndash;D9 are taken (2026-12-05); not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-05: P1&ndash;P4 done and reviewed on branch ops-32-answer-parts (<code>a8991bc</code>); not merged to <code>main</code>, not released (P5, the owner&rsquo;s)</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Refactor: one home for the answer's vocabulary</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">coffeecv/timeline_schema.py, a new coffeecv module, webapp/front/check_service.py, webapp/front/photo_queue.py, webapp/deploy/release_probe.py, webapp/deploy/queue_check.py, webapp/deploy/timeline_check.py, webapp/deploy/release_manifest.py, tests</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-05</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">At a release, the front's code changes (one more stdlib file in the front's release). The answer's lines are byte-identical; the page, <code>openapi.json</code> and <code>llms.txt</code> are unchanged. The timeline stays at version 4, but its check now also refuses progress lines out of stage order (D9), at <code>POST /timeline</code> and when <code>coffeecv/timelines.py</code> reads stored timelines. The page cannot send such a timeline (plan, P1 "As run")</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-05.</strong> "Create ticket and write plan to fix the biggest problem from
+      architecture-review." The review's top candidate was "One answer-protocol module for the answer's lines".</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Today the answer's vocabulary has no single home. That vocabulary is:</p>
+  <ul>
+    <li>the part names;</li>
+    <li>the progress stages, in their order;</li>
+    <li>which stages carry <code>ahead</code>, and the fewest each may carry;</li>
+    <li>a progress line's keys;</li>
+    <li>the error line's outcomes.</li>
+  </ul>
+  <p>The front writes the lines from one set of constants, and the deploy's <code>--verify</code> checks them from a
+    copy. <code>queue_check</code> parses them a third way, and the page keeps its own lists. Four tests keep the copies
+    in step, two of them by regex over the page's JavaScript.</p>
+  <p>After this ticket one stdlib module, the <b>answer-parts module</b> (D1), holds the vocabulary. It has three
+    functions: one reads an answer's text into its parts, one builds a progress line, and one says what is wrong with an
+    answer's parts. The front builds its progress lines through it, and the deploy's checks read and validate through
+    it. The timeline schema takes its stages from it. The copies kept outside Python are held to it by one test
+    (D3).</p>
+  <p>The work splits into four parts, in the plan:</p>
+  <ol>
+    <li>the module itself;</li>
+    <li>the front;</li>
+    <li>the deploy's checks;</li>
+    <li>the copies outside Python and their one test.</li>
+  </ol>
+  <p>A release and <code>--verify</code> are the owner's step.</p>
+
+  <h2>2. Background</h2>
+  <p>Read from the code at <code>3ae0165</code>.</p>
+  <ul>
+    <li><b>The stage words, in about ten places.</b>
+      <ul>
+        <li><code>photo_queue.py</code> has its stage constants, and <code>timeline_schema.py</code> has
+          <code>STAGES</code>, <code>STAGES_V3</code> and <code>MIN_AHEAD</code>.</li>
+        <li><code>check_service.py</code> takes the stage names from the first and <code>AHEAD_STAGES</code> from the
+          second. It builds the "crossing before classifying" rule inside its <code>progress</code> method.</li>
+        <li><code>release_probe.py</code> holds a literal copy of <code>STAGES</code> and <code>MIN_AHEAD</code>, and
+          <code>queue_check.py</code> uses a literal <code>"queued"</code>.</li>
+        <li><code>index.html</code> has two lists: <code>STAGES</code>, with the note's words, and
+          <code>TIMELINE_STAGES</code>/<code>TIMELINE_MIN_AHEAD</code>.</li>
+        <li><code>openapi.json</code> has its enum, and <code>llms.txt</code> its prose.</li>
+      </ul></li>
+    <li><b>Three validators of one rule.</b> <code>timeline_schema._progress</code> checks the lines the timeline
+      stores, <code>release_probe._progress_failures</code> checks the lines on the wire, and the page's
+      <code>keepProgress</code> checks the lines it keeps.</li>
+    <li><b>Three readers of the answer's text.</b> <code>release_probe.check_parts_cli</code> turns a bad line into
+      <code>{"part": "not JSON"}</code>, and <code>queue_check._parts</code> skips it. <code>jq</code> in
+      <code>deploy_webapp.sh</code> reads the top-1.</li>
+    <li><b>The copy's stated reason does not hold.</b> <code>release_probe.py</code> says the copy is "kept here since
+      this side of the probe runs without the repo's package". But <code>check-parts</code> runs on the deploying
+      machine (<code>"$LOCAL_PY" "$DEPLOY_DIR/release_probe.py" check-parts</code>), with the repo beside it, and
+      <code>timeline_schema</code> is stdlib only and already ships to the front (<code>release_manifest.FRONT_CODE</code>).
+      <code>LOCAL_PY</code> defaults to a bare <code>python3</code>, so the import has to reach the repo by its path
+      (plan Q1). The guard on the VM-side subcommands (<code>smoke</code>, <code>classify</code>), which refuse to run
+      unless <code>coffeecv</code> came from the release, has to stay.</li>
+    <li><b>Four drift tests.</b>
+      <ul>
+        <li><code>test_timeline_schema.py</code> holds the page's <code>TIMELINE_*</code> constants to the schema, by
+          regex.</li>
+        <li><code>test_page_queue.py</code> holds the page's <code>STAGES</code>, by regex.</li>
+        <li><code>test_queue_check.py</code> holds <code>release_probe.STAGES</code>/<code>MIN_AHEAD</code> to the
+          schema.</li>
+        <li><code>test_agent_files.py</code> holds <code>openapi.json</code> and <code>llms.txt</code> to
+          <code>ERROR_LINE_OUTCOMES</code>.</li>
+      </ul></li>
+    <li><b>The cost in history.</b> OPS-30's stages <code>waiting_to_canonicalize</code> and
+      <code>canonicalizing</code> took commits <code>66b51da</code>, <code>c2152cd</code>, <code>fc0fbc7</code>,
+      <code>65747e7</code>, <code>0b2f5c6</code>, <code>73eccac</code> and <code>62fe96e</code>. Review commit
+      <code>7ee8fd6</code> ("one copy of the ahead stages") caught a duplicate inside <code>check_service</code>
+      itself.</li>
+    <li><b>Precedent.</b> <a href="adr/0045-serving-limits-live-in-one-config-file.md">ADR 0045</a> gave the serving
+      limits one file, because they had been "kept in step by comments".</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>A new stage means editing <code>photo_queue</code>, <code>timeline_schema</code>,
+          <code>release_probe</code>, <code>index.html</code>, <code>openapi.json</code> and <code>llms.txt</code>, then
+          fixing four drift tests.</li>
+        <li>The ahead rule is coded three times: in the front's writer, in the deploy's validator and in the timeline's
+          validator.</li>
+        <li>Each deploy check parses the answer's text its own way.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>A new stage is one edit in the answer-parts module, plus the copies outside Python, which one test names
+          when they disagree.</li>
+        <li>The front builds a progress line, and <code>--verify</code> checks one, through the same functions.</li>
+        <li>One reader of an answer's text, used by every deploy check.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The answer's lines.</strong> They keep the same parts, order, keys, values and timing, byte for byte. This
+      is a move of code, not of the protocol (<a href="adr/0023-webapp-answers-a-photo-in-one-streamed-request.md">ADR 0023</a>,
+      <a href="adr/0044-the-front-queues-canonical-photos.md">ADR 0044</a>).</li>
+    <li><strong>The timeline.</strong> Its version stays 4. <code>timeline_schema</code>'s public names
+      (<code>STAGES</code>, <code>STAGES_V3</code>, <code>MIN_AHEAD</code>, <code>OFFLINE</code>&hellip;) stay
+      importable, so <code>coffeecv/timelines.py</code> and the tests keep working.</li>
+    <li><strong>The page's words for each stage.</strong> They are the page's own (OPS-31). Only the stage names under
+      them are held to the module.</li>
+    <li><strong>The queue's behaviour and its interface.</strong> Deepening the Queue is a separate candidate.</li>
+    <li><strong>How <code>--verify</code> treats an older front.</strong> It still reads a front from before OPS-30, whose
+      preview comes first, as it does today.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>The front's progress lines change by a byte.</strong></td>
+        <td>The front's tests read the lines over real sockets (<code>test_front_queue.py</code>,
+          <code>test_front_check_service.py</code>). P2 records the lines of those runs before the change and compares
+          them after (CODING_STANDARDS, "A rewrite is checked against the original").</td></tr>
+      <tr><td class="id">R2</td><td><strong>The deploy's validator gets stricter or looser.</strong></td>
+        <td>P3 runs the old <code>check_parts</code> and the new one on the same recorded answers, including a
+          pre-OPS-30 front's, and requires the same verdicts and words.</td></tr>
+      <tr><td class="id">R3</td><td><strong>The front's release misses the new file.</strong></td>
+        <td>The module joins <code>release_manifest.FRONT_CODE</code> in P1, with a test that every <code>coffeecv</code>
+          module the front's code imports is listed there. The release itself (P5) is the last check.</td></tr>
+      <tr><td class="id">R4</td><td><strong>The probe's VM-side guard is weakened by the new import.</strong></td>
+        <td>The import is made inside <code>check-parts</code> only (plan Q1). P3 adds a test that the VM-side
+          subcommands still refuse a <code>coffeecv</code> that did not come from the cwd.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Where does the answer's vocabulary live?</td>
+        <td>(a) A new stdlib module, <code>coffeecv/answer_parts.py</code>, which <code>timeline_schema</code> imports.
+          It ships to the front beside <code>timeline_schema</code>.
+          (b) Grow <code>timeline_schema.py</code> itself.
+          <em>Recommended: (a).</em> The timeline is the page's record of a photo, the answer is what goes over the wire,
+          and the timeline schema already mixes four versions of the former.</td>
+        <td>(a), 2026-12-05.</td></tr>
+      <tr><td class="id">D2</td><td>Does "Answer" become a glossary term?</td>
+        <td>(a) Yes. "<b>Answer</b>: what <code>/analyze</code> streams back for one photo, a sequence of
+          <b>parts</b>, one JSON object per line: progress, preview, segmentation, classification or error." Avoid:
+          response, result, stream.
+          (b) No; the word stays informal.
+          <em>Recommended: (a).</em> ADRs 0023, 0043 and 0044 already say "the answer's lines" and "parts", and the new
+          module is named after them.</td>
+        <td>(a), 2026-12-05: "Answer" and "Part" are in <code>GLOSSARY.md</code>; "line" stays for the NDJSON
+          line itself, and a refusal before admission is an HTTP status, not an answer.</td></tr>
+      <tr><td class="id">D3</td><td>How are the copies outside Python (the page's two lists, <code>openapi.json</code>'s
+          enum, <code>llms.txt</code>) kept to the module?</td>
+        <td>(a) The copies stay where they are, and one test checks all of them against the module, replacing the four
+          scattered ones.
+          (b) The front serves the vocabulary as JSON and the page reads it.
+          (c) The release generates them.
+          <em>Recommended: (a).</em> (b) adds a request and a moving part to the page, and (c) adds a build step to a
+          static page. Neither pays for five words that change about once a month.</td>
+        <td>(a), 2026-12-05. The page's <code>uploading</code> is page-only and the test lets it through.</td></tr>
+      <tr><td class="id">D4</td><td>"Outcome" names three sets of words: the timeline's (how the photo ended on the
+          page, 11 words), the error part's (<code>offline</code>, <code>busy</code>, <code>failed</code>,
+          <code>refused</code>) and the front's log line's (<code>queue_full</code>, <code>cut</code>&hellip;). Are they
+          named apart?</td>
+        <td>(a) Named apart in the glossary only, with no change to any JSON key. "Outcome" alone is the timeline's,
+          and the module owns the error part's words only.
+          (b) Left as they are.</td>
+        <td>(a), 2026-12-05. "Outcome" (the timeline's) and "Error outcome" (the error part's) are in
+          <code>GLOSSARY.md</code>; "refusal" was not taken for the error part, since it already names the OOD guard's
+          refusal in the classification. The log line's word gets no entry: it is a log field.</td></tr>
+      <tr><td class="id">D5</td><td>Does the module build progress lines, or only hold their words? (plan Q2)</td>
+        <td>(a) It builds them, owning the ahead rule and "crossing before classifying"; the check service keeps only
+          when to write. (b) Words only.</td>
+        <td>(a), 2026-12-05.</td></tr>
+      <tr><td class="id">D6</td><td>How does <code>--verify</code>'s check of the parts reach the module? (plan Q1)</td>
+        <td>(a) Import inside <code>release_probe check-parts</code>, with the repo on <code>sys.path</code>. (b) Load
+          it by file path. (c) Move <code>check-parts</code> into its own script beside <code>queue_check</code>,
+          outside the probe that runs on the VM.</td>
+        <td>(c), 2026-12-05: the VM-side probe's guard and the module's import never meet.</td></tr>
+      <tr><td class="id">D7</td><td>Does <code>check-preview</code> move with <code>check-parts</code>?</td>
+        <td>(a) Both into <code>webapp/deploy/answer_check.py</code>; the <code>compare-*</code> subcommands stay in
+          the probe. (b) <code>check-parts</code> only.</td>
+        <td>(a), 2026-12-05. The preview's JPEG check stays outside the answer-parts module, which is stdlib.</td></tr>
+      <tr><td class="id">D8</td><td>Does <code>--verify</code> now enforce "crossing before classifying" (D5)?</td>
+        <td>(a) No: verdicts stay identical in this ticket, a one-line follow-up after. (b) Yes, now.</td>
+        <td>(a), 2026-12-05.</td></tr>
+      <tr><td class="id">D9</td><td>Does the timeline's validator share the module's rules?</td>
+        <td>(a) The module has one check of a single progress line, given the stage list (version 3's or 4's), with the
+          ahead rule and the order; the deploy's check and <code>timeline_schema</code> both call it, and
+          <code>at_ms</code> stays the timeline's. (b) Words only.</td>
+        <td>(a), 2026-12-05.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box done"></span><span>One module holds the part names, the stages in order, the stages that carry
+      <code>ahead</code> with their fewest, a progress line's keys and the error line's outcomes. No other Python file
+      spells a stage name or <code>MIN_AHEAD</code> as a literal.</span></li>
+    <li><span class="box done"></span><span>The timeline schema checks its kept progress lines with the module's check of
+      one line (D9).</span></li>
+    <li><span class="box done"></span><span>The front builds every progress line through the module, including the
+      "crossing before classifying" rule, and its lines are byte-identical to before.</span></li>
+    <li><span class="box done"></span><span><code>--verify</code>'s check of the parts and the preview is its own script,
+      <code>answer_check.py</code> (D6, D7). It, <code>queue_check</code> and <code>timeline_check</code> read through
+      the module. <code>release_probe</code>'s copy and its <code>_progress_failures</code> are gone, and the old and new
+      verdicts agree on the same recorded answers (D8).</span></li>
+    <li><span class="box done"></span><span>One test holds the page's stage lists, <code>openapi.json</code> and
+      <code>llms.txt</code> to the module. The four scattered drift assertions are gone.</span></li>
+    <li><span class="box"></span><span>The module is in the front's release, and the next release's
+      <code>--verify</code> passes.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>A version on the answer itself, so that <code>--verify</code> could read which era of front it talks to. That is
+      a change to the public answer (ADR 0023), so it needs its own ticket.</li>
+    <li>The page's line handling as a testable JS module, and its refusals told apart by text (review candidate 4).</li>
+    <li>The Queue owning a photo's way through its gates (candidate 2), and moving the answer's orchestration out of the
+      check service's HTTP handler (candidate 3).</li>
+    <li>A schema for the front's log line (candidate 5).</li>
+    <li><code>jq</code>'s reading of the top-1 in <code>deploy_webapp.sh</code>.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-05</div>Ticket written from the architecture review of 2026-12-05 (top candidate)
+      and a read of the code at <code>3ae0165</code>. Plan written. D1&ndash;D3 open, each with a recommendation. Not
+      implemented.</div>
+    <div><div class="when">2026-12-05</div>Grill session: D1&ndash;D3 by the owner as recommended, and D4&ndash;D6
+      added and decided (D5 and D6 were the plan's Q2 and Q1). "Answer" and "Part" are added to
+      <code>GLOSSARY.md</code>.</div>
+    <div><div class="when">2026-12-05</div>Grill session, second round: D4's words settled ("Outcome", "Error
+      outcome" in <code>GLOSSARY.md</code>; "refusal" left to the OOD guard), and D7&ndash;D9 by the owner as
+      recommended.</div>
+    <div><div class="when">2026-12-05</div>Triage set to ready-for-agent. Implementation of P1&ndash;P4 starts on
+      branch ops-32-answer-parts.</div>
+    <div><div class="when">2026-12-05</div>P1&ndash;P4 implemented, one phase at a time at the owner's request, each merged into ops-32-answer-parts with the fast tier green (<code>479a29b</code>, <code>a2bcb21</code>, <code>e200e3f</code>, <code>be110d1</code>). <code>/code-review</code> found no hard violation. Six fixes are merged in <code>a8991bc</code>, the main one moving <code>--verify</code>'s wording out of the answer-parts module into <code>answer_check.py</code>, with its output unchanged on 5,840 recorded runs. Left for the owner: the merge to <code>main</code> and a release with <code>--verify</code> (plan P5).</div>
+  </div>
+
+  <footer>Related: <a href="ops-0032_plan_answer_parts.html">OPS-32 plan</a>,
+    <a href="ops-0030_ticket_progress_from_upload.html">OPS-30</a>,
+    <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8</a>,
+    <a href="adr/0045-serving-limits-live-in-one-config-file.md">ADR 0045</a>, <code>coffeecv/timeline_schema.py</code>,
+    <code>webapp/deploy/release_probe.py</code>.</footer>
+</main>
