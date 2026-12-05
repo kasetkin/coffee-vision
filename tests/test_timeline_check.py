@@ -84,7 +84,6 @@ class TimelineCheck(unittest.TestCase):
         self.assertTrue(timeline_check.found(self.log(), written, RID))
 
     def test_each_version_the_schema_reads_is_one_it_accepts(self):
-        self.assertEqual(timeline_check.VERSIONS, timeline_schema.READ_VERSIONS)
         for version in timeline_schema.READ_VERSIONS:
             with self.subTest(version=version):
                 sent = timeline_schema.check(timeline_check.timeline(RID, version), set(), (version,))

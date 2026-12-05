@@ -1,6 +1,7 @@
-"""The deploy's comparisons in release_probe.py: compare-smoke (tickets OPS-6 D10, R2 and OPS-7 P3), check-preview
-(ML-37 D15: the front's preview line through the domain) and compare-classify --d7, a release against PyTorch within
-ML-7 D7's bars (ADR 0020). Plain unittest.
+"""The deploy's comparisons in release_probe.py: compare-smoke (tickets OPS-6 D10, R2 and OPS-7 P3) and
+compare-classify --d7, a release against PyTorch within ML-7 D7's bars (ADR 0020); and the guard of its VM-side
+subcommands, which run a release's own coffeecv (OPS-32 R4). check-preview moved to answer_check.py (OPS-32 D7), and its
+tests to tests/test_answer_check.py, which uses this file's masks and preview. Plain unittest.
 
     python -m unittest tests.test_release_probe -v
 
@@ -16,6 +17,7 @@ import base64
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -26,7 +28,7 @@ from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "webapp" / "deploy"))
-from release_probe import check_preview_cli, compare_classify, compare_smoke  # noqa: E402
+from release_probe import compare_classify, compare_smoke  # noqa: E402
 
 BUILD = {"model_sha": "1ef12a19f56c9070", "code": {"commit": "0123456789abcdef0123456789abcdef01234567"}}
 BOX = [0.11366666666666667, 0.25325, 0.881, 0.7655]
@@ -57,6 +59,33 @@ def _jpeg_b64(size: tuple[int, int] = (768, 1024), fmt: str = "JPEG") -> str:
 def _segmentation(mask: np.ndarray | None, box=BOX) -> dict:
     return {"part": "segmentation", "cropped": mask is not None, "box": box if mask is not None else None,
             "needs_review": False, "mask": None if mask is None else _png_b64(mask), "seg_fallback": mask is None}
+
+
+class TheGuard(unittest.TestCase):
+    """smoke and classify run the release's own code, so they refuse a coffeecv that did not come from the cwd, the
+    release (OPS-7); and the probe imports no coffeecv of its own before they look, the answer-parts module included,
+    whose reader is answer_check.py's (OPS-32 R4, D6)."""
+
+    def test_smoke_and_classify_refuse_a_coffeecv_from_elsewhere(self):
+        probe = REPO / "webapp" / "deploy" / "release_probe.py"
+        with tempfile.TemporaryDirectory() as release:
+            (Path(release) / "webapp").mkdir()
+            (Path(release) / "webapp" / "__init__.py").write_text("")
+            (Path(release) / "webapp" / "app.py").write_text("BUILD = {}\n")   # the release's app; no coffeecv beside it
+            for args in (["smoke", "photo.jpg"], ["classify", "photo.jpg"]):
+                with self.subTest(cmd=args[0]):
+                    run = subprocess.run([sys.executable, str(probe), *args], capture_output=True, text=True,
+                                         cwd=release, env={"PATH": "/usr/bin:/bin", "PYTHONPATH": str(REPO)})
+                    self.assertEqual(run.returncode, 1, run.stderr)
+                    self.assertEqual(run.stderr.strip(), f"release_probe: coffeecv came from "
+                                     f"{REPO / 'coffeecv' / '__init__.py'}, not from {Path(release).resolve()}")
+
+    def test_the_probe_imports_no_coffeecv(self):
+        run = subprocess.run([sys.executable, "-c", "import sys; import release_probe; "
+                              "print(sorted(m for m in sys.modules if m.split('.')[0] == 'coffeecv'))"],
+                             capture_output=True, text=True, check=True, cwd=REPO / "webapp" / "deploy",
+                             env={"PATH": "/usr/bin:/bin", "PYTHONPATH": str(REPO)})
+        self.assertEqual(run.stdout, "[]\n")
 
 
 class TestSmokeMore(unittest.TestCase):
@@ -324,75 +353,6 @@ class TestCompareD7(unittest.TestCase):
         passed, out = self.compare(self.photos(12), self.photos(12), release_sha="0" * 16)
         self.assertFalse(passed)
         self.assertIn("different models", out)
-
-
-class TestCheckPreview(unittest.TestCase):
-    """check-preview (ML-37 D15, D24): --verify's check of the front's preview line in an answer through the domain:
-    the first line after the front's progress lines (OPS-30 D8; the first line before it), a JPEG at most 1024 px on its long side, the size of the segmentation's mask, which the host scaled
-    from the same photo by the same rule."""
-
-    def run_check(self, parts: list) -> tuple[bool, str]:
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        answer = Path(tmp.name) / "answer.ndjson"
-        answer.write_text("".join(json.dumps(p) + "\n" for p in parts))
-        out = io.StringIO()
-        try:
-            with contextlib.redirect_stdout(out):
-                check_preview_cli(answer)
-        except SystemExit as e:
-            return e.code == 0, out.getvalue()
-        return True, out.getvalue()
-
-    def preview(self, size=(300, 400), fmt="JPEG") -> dict:
-        return {"part": "preview", "jpeg": _jpeg_b64(size, fmt)}
-
-    def test_the_fronts_preview_passes_and_is_summarised(self):
-        passed, out = self.run_check([self.preview(), _segmentation(_ellipse()), CLASSIFICATION])
-        self.assertTrue(passed, out)
-        self.assertRegex(out, r"^preview: 300 x 400 JPEG, \d+ bytes, the mask's size\n$")
-
-    def test_without_a_mask_only_its_size_limit_is_checked(self):
-        passed, out = self.run_check([self.preview((768, 1024)), _segmentation(None), CLASSIFICATION])
-        self.assertTrue(passed, out)
-
-    def test_no_preview_first_fails(self):
-        for parts in ([_segmentation(_ellipse()), CLASSIFICATION], [_segmentation(_ellipse()), self.preview()]):
-            with self.subTest(first=parts[0]["part"]):
-                passed, out = self.run_check(parts)
-                self.assertFalse(passed, out)
-                self.assertIn("FAIL: the answer's first line after its progress lines is not the preview", out)
-
-    def test_the_preview_after_the_progress_lines_before_it(self):   # OPS-30 D8: the answer opens at admission
-        lines = [{"part": "progress", "stage": "canonicalizing", "eta_s": 9},
-                 {"part": "progress", "stage": "queued", "ahead": 1, "eta_s": 7}]
-        passed, out = self.run_check([*lines, self.preview(), _segmentation(_ellipse()), CLASSIFICATION])
-        self.assertTrue(passed, out)
-        self.assertRegex(out, r"^preview: 300 x 400 JPEG, \d+ bytes, the mask's size\n$")
-        passed, out = self.run_check([*lines, _segmentation(_ellipse()), self.preview(), CLASSIFICATION])
-        self.assertFalse(passed, out)
-        self.assertIn("FAIL: the answer's first line after its progress lines is not the preview", out)
-
-    def test_a_preview_of_another_size_or_kind_fails(self):
-        for preview, failure in ((self.preview((301, 402)), "FAIL: the preview is 301 x 402, the mask 300 x 400"),
-                                 (self.preview((768, 1025)), "FAIL: the preview's long side is 1025 > 1024"),
-                                 (self.preview(fmt="PNG"), "FAIL: the preview is a PNG, not a JPEG"),
-                                 ({"part": "preview", "jpeg": "bm90IGFuIGltYWdl"}, "FAIL: the preview does not decode")):
-            with self.subTest(failure=failure):
-                seg = _segmentation(_ellipse()) if "mask" in failure else _segmentation(None)
-                passed, out = self.run_check([preview, seg, CLASSIFICATION])
-                self.assertFalse(passed, out)
-                self.assertIn(failure, out)
-
-    def test_a_4910_x_3776_photos_preview_has_its_masks_size(self):   # review P5: one size rule, front and host
-        from coffeecv import preview
-        # 3776 * 1024 / 4910 = 787.499...: Pillow's thumbnail made 788 rows, the host's round() 787.
-        self.assertEqual(preview.size(4910, 3776), (1024, 787))
-        jpeg = preview.jpeg(np.zeros((3776, 4910, 3), np.uint8))
-        self.assertEqual(Image.open(io.BytesIO(jpeg)).size, (1024, 787))
-        line = {"part": "preview", "jpeg": base64.b64encode(jpeg).decode("ascii")}
-        passed, out = self.run_check([line, _segmentation(_ellipse(787, 1024)), CLASSIFICATION])
-        self.assertTrue(passed, out)
 
 
 if __name__ == "__main__":

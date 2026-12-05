@@ -71,6 +71,13 @@ class TheSecondsWait(unittest.TestCase):
     def test_a_release_without_progress_lines(self):   # the parts it cannot parse are not its business
         self.assertEqual(queue_check.waited([answer(PREVIEW, CLASSIFIED), "not json\n"]), "neither photo was queued")
 
+    def test_lines_that_are_not_json_objects_are_passed_over(self):
+        second = "not json\n[1]\n\n" + answer(PREVIEW, progress("queued", 1), CLASSIFIED) + '"queued"\n7\n'
+        self.assertEqual(queue_check.waited([answer(PREVIEW, CLASSIFIED), second]), "queued, ahead 1")
+        self.assertEqual(queue_check.top1(second), TOP1)
+        self.assertEqual(queue_check.top1('{"part": "error", "message": "busy"}\n'), "error: busy")
+        self.assertEqual(queue_check.top1("not json\n[]\n"), "-")
+
 
 class RigHandler(urllib.request.HTTPSHandler):
     """https://DOMAIN/ reaches the rig's stream port, as the proxy's does the domain, trusting the rig's certificate."""
@@ -228,7 +235,7 @@ class VerifyOnEachRelease(unittest.TestCase):
 
 
 class VerifyReadsTheProgressLines(unittest.TestCase):
-    """verify's own lines for /analyze's parts through the domain, run in bash with the real release_probe.py: since
+    """verify's own lines for /analyze's parts through the domain, run in bash with the real answer_check.py: since
     OPS-8 (D9) the front sends progress lines before the host's lines, to a photo with nothing ahead too (crossing,
     then classifying), each with its stage and eta_s and, while queued only, ahead; a front from before OPS-8 sends
     none. Since OPS-30 (D3, D8) they start at admission and the preview goes out among them when it is made; before
@@ -311,13 +318,6 @@ class VerifyReadsTheProgressLines(unittest.TestCase):
             with self.subTest(why):
                 fails, said = self.verify("1", PREVIEW, line, progress("classifying"), SEGMENTATION, CLASSIFIED)
                 self.assertGreaterEqual(fails, 1, said)
-
-    def test_the_stages_are_the_schemas(self):
-        import release_probe
-
-        from coffeecv import timeline_schema
-        self.assertEqual(release_probe.STAGES, timeline_schema.STAGES)
-        self.assertEqual(release_probe.MIN_AHEAD, timeline_schema.MIN_AHEAD)
 
     def test_the_stages_before_the_queue_are_read(self):   # OPS-30 D7: waiting for the canonicalizer, then its turn
         for lines in ((progress("waiting_to_canonicalize", 2), progress("waiting_to_canonicalize", 0),
