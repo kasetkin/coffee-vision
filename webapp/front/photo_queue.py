@@ -14,22 +14,20 @@ ahead (D8) and about when the answer comes (OPS-30 D9). The estimate counts both
 fixed part plus a part per MB of canonical photo, fitted on the window of answered photos' crossing plus host time (a
 photo not yet canonicalized at a typical size), and a photo not yet canonicalized is answered no earlier than its own
 canonicalization ends, at the window's median canonicalization time; the check service tells it each one's. Stdlib
-only, with its stage names from coffeecv/answer_parts.py (OPS-32), itself stdlib; the clock is a parameter, so the tests
+only, with its stage names from coffeecv/answer_parts.py (OPS-32), itself stdlib, which its importer puts on the
+path (check_service.py, the release's root; the tests, the repo's); the clock is a parameter, so the tests
 use a fake one.
 """
 from __future__ import annotations
 
 import math
 import statistics
-import sys
 import threading
 import time
 from collections import deque
 from collections.abc import Callable
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # the release's root: coffeecv/, as check_service.py's
-from coffeecv import answer_parts  # noqa: E402
+from coffeecv import answer_parts
 
 # The estimate's seeds (OPS-30 D9, D12): measurements, not limits, so constants here and not in serving.toml (ADR 0045).
 # A turn (its crossing plus the host's whole answer, crossing_ms + to_end_ms) is a fixed part and a part per MB of

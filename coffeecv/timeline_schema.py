@@ -82,7 +82,7 @@ ATTEMPT_TIMES = ("connect_ms", "upload_ms", "headers_ms", "wait_ms")
 # A progress line's stages, in the order a photo passes them (OPS-8 D9; the answer-parts module's, OPS-32 D1): version
 # 4's from admission (OPS-30 D7), version 3's from the canonical photo's making.
 STAGES = answer_parts.STAGES
-STAGES_V3 = ("queued", "crossing", "classifying")
+STAGES_V3 = (answer_parts.QUEUED, answer_parts.CROSSING, answer_parts.CLASSIFYING)
 # The stages whose lines carry the photos ahead, each with its fewest (OPS-8 D8, OPS-30 D7; the answer-parts module's).
 MIN_AHEAD = answer_parts.MIN_AHEAD
 # A kept progress line's keys: the answer's progress line's, less its part, and when it arrived.
@@ -213,7 +213,7 @@ def _progress(lines, stages: tuple[str, ...]) -> None:
         for kind, refusal in _PROGRESS_REFUSALS.items():
             if kind in problems:
                 raise Invalid(refusal.format(fewest=problems[kind]))
-        last = line["stage"] if last is None else max(last, line["stage"], key=stages.index)
+        last = answer_parts.latest_stage(last, line["stage"], stages)
         if "at_ms" not in line:
             raise Invalid("a progress line has no at_ms")
         _ms(line["at_ms"], "a progress line's at_ms")

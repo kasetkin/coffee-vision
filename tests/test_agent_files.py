@@ -10,6 +10,7 @@ serves, and that every static file ships in the release.
 """
 from __future__ import annotations
 
+import ast
 import json
 import re
 import sys
@@ -80,9 +81,13 @@ class AgentFilesMatchApp(unittest.TestCase):
         schemas = OPENAPI["components"]["schemas"]
         parts = {s["properties"]["part"]["const"] for s in schemas.values() if "part" in s.get("properties", {})}
         # The front writes the preview line and its own error lines (ML-37 D15, D26); the host the rest.
-        # Its progress lines are built by coffeecv/answer_parts.py (OPS-32 D5).
+        # Its code only, past its docstring, which shows the lines; its progress lines are built by
+        # coffeecv/answer_parts.py's progress_lines, which it calls (OPS-32 D5).
         front_src = Path(check_service.__file__).read_text()
-        written = set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)) | {answer_parts.PROGRESS}
+        front_src = "\n".join(front_src.splitlines()[ast.parse(front_src).body[0].end_lineno:])
+        built = ({line["part"] for stage in answer_parts.STAGES for line in answer_parts.progress_lines(None, stage, 1, 1)}
+                 if "answer_parts.progress_lines(" in front_src else set())
+        written = set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)) | built
         self.assertEqual(parts, written)
         # openapi.json's part names and ErrorPart's outcomes, and llms.txt's outcomes, are held to
         # coffeecv/answer_parts.py by tests/test_answer_parts_copies.py (OPS-32 D3).

@@ -6,7 +6,8 @@ front's preview line through the domain (ML-37 D15). Plain unittest.
 
 check-parts runs as scripts/deploy_webapp.sh runs it: a bare interpreter on the script, from another directory, so the
 script reaches the repo's coffeecv by its own path. Its lines are the ones deploy_webapp.sh notes, word for word
-(OPS-32 D8). The bash excerpts of deploy_webapp.sh that call it are run in tests/test_queue_check.py.
+(OPS-32 D8). Its check_parts, which words the answer-parts module's problems in verify's words, is held here
+directly too, case by case. The bash excerpts of deploy_webapp.sh that call it are run in tests/test_queue_check.py.
 """
 from __future__ import annotations
 
@@ -27,12 +28,14 @@ from PIL import Image
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "webapp" / "deploy" / "answer_check.py"
 sys.path.insert(0, str(REPO / "webapp" / "deploy"))
-from answer_check import check_preview_cli  # noqa: E402
+from answer_check import check_parts, check_preview_cli  # noqa: E402
 
 from tests.test_release_probe import CLASSIFICATION, _ellipse, _jpeg_b64, _segmentation  # noqa: E402
 
 HOST = "segmentation, classification"
 PREVIEW, SEGMENTATION = {"part": "preview"}, {"part": "segmentation"}
+CLASSIFIED = {"part": "classification", "verdict": "ok"}
+HOST_PARTS = HOST.split(", ")
 
 
 def progress(stage: str, ahead: int | None = None, **more) -> dict:
@@ -89,6 +92,110 @@ class CheckParts(unittest.TestCase):
             "FAIL  public /analyze progress: progress line 2's stage crossing comes after classifying",
             "FAIL  public /analyze progress: progress line 3's stage queued comes after classifying",
             "FAIL  public /analyze progress: progress line 3 is queued without ahead, a whole number at least 1"])
+
+
+class CheckPartsWords(unittest.TestCase):
+    """--verify's check of an answer's parts (OPS-8 D9, D14; OPS-30 D3, D8), its verdicts and words those of
+    release_probe.check_parts before OPS-32 (D8). (got, want, failures)."""
+
+    def failures(self, *parts: dict, host=HOST_PARTS, preview=True, progress_=True) -> list[str]:
+        return check_parts(list(parts), host, preview, progress_)[2]
+
+    def test_got_and_want_in_verifys_words(self):
+        self.assertEqual(check_parts([PREVIEW, progress("crossing"), progress("classifying"), SEGMENTATION,
+                                          CLASSIFIED], HOST_PARTS, True, True),
+                         ("preview, progress, progress, segmentation, classification",
+                          "progress... with the preview among them, segmentation, classification", []))
+        self.assertEqual(check_parts([PREVIEW, SEGMENTATION, CLASSIFIED], HOST_PARTS, True, False)[:2],
+                         ("preview, segmentation, classification", "preview, segmentation, classification"))
+        self.assertEqual(check_parts([progress("crossing"), CLASSIFIED], ["classification"], False, True)[1],
+                         "progress..., classification")
+        self.assertEqual(check_parts([CLASSIFIED], ["classification"], False, False)[:2],
+                         ("classification", "classification"))
+        self.assertEqual(check_parts([{}, CLASSIFIED], ["classification"], False, False)[0], "None, classification")
+
+    def test_the_preview_goes_out_among_the_progress_lines(self):   # OPS-30 D8; first, from a front before it
+        for parts in ((PREVIEW, progress("crossing"), progress("classifying")),
+                      (progress("waiting_to_canonicalize", 0), progress("canonicalizing"), PREVIEW,
+                       progress("crossing"), progress("classifying")),
+                      (progress("canonicalizing"), progress("queued", 1), PREVIEW, progress("crossing")),
+                      (progress("canonicalizing"), progress("crossing"), progress("classifying"), PREVIEW),
+                      (PREVIEW, progress("queued", 2), progress("queued", 1), progress("crossing"),
+                       progress("crossing"), progress("classifying"))):
+            with self.subTest(parts=[p.get("stage", p["part"]) for p in parts]):
+                self.assertEqual(self.failures(*parts, SEGMENTATION, CLASSIFIED), [])
+
+    def test_a_front_without_the_queue(self):   # before OPS-8: no progress line, and none allowed
+        self.assertEqual(self.failures(PREVIEW, SEGMENTATION, CLASSIFIED, progress_=False), [])
+        self.assertEqual(self.failures(PREVIEW, progress("crossing"), SEGMENTATION, CLASSIFIED, progress_=False),
+                         ["public /analyze parts: got 'preview, progress, segmentation, classification', "
+                          "want 'preview, segmentation, classification'"])
+
+    def test_the_parts_wrong(self):
+        want = "progress... with the preview among them, segmentation, classification"
+        for parts, got in (((PREVIEW, progress("crossing"), CLASSIFIED, SEGMENTATION),
+                            "preview, progress, classification, segmentation"),
+                           ((PREVIEW, progress("crossing"), SEGMENTATION), "preview, progress, segmentation"),
+                           ((progress("canonicalizing"), progress("crossing"), SEGMENTATION, CLASSIFIED),
+                            "progress, progress, segmentation, classification"),
+                           ((progress("canonicalizing"), PREVIEW, progress("crossing"), PREVIEW, SEGMENTATION,
+                             CLASSIFIED), "progress, preview, progress, preview, segmentation, classification"),
+                           ((PREVIEW, SEGMENTATION, progress("classifying"), CLASSIFIED),
+                            "preview, segmentation, progress, classification"),
+                           ((PREVIEW, {"part": "not JSON"}, SEGMENTATION, CLASSIFIED),
+                            "preview, not JSON, segmentation, classification")):
+            with self.subTest(got=got):
+                self.assertEqual(self.failures(*parts), [f"public /analyze parts: got '{got}', want '{want}'"])
+
+    def test_a_front_with_the_queue_that_sends_no_progress(self):   # D9: from crossing, to every photo
+        self.assertEqual(self.failures(PREVIEW, SEGMENTATION, CLASSIFIED), ["public /analyze progress: no progress line"])
+
+    def test_each_malformed_progress_line_in_verifys_words(self):
+        say = "public /analyze progress: progress line 2"
+        for line, words in (({"part": "progress", "stage": "crossing"},
+                             [f"{say}'s eta_s is not a whole number of seconds, at least 1"]),
+                            (progress("crossing", eta_s=0), [f"{say}'s eta_s is not a whole number of seconds, at least 1"]),
+                            (progress("crossing", eta_s=2.5),
+                             [f"{say}'s eta_s is not a whole number of seconds, at least 1"]),
+                            (progress("crossing", eta_s=True),
+                             [f"{say}'s eta_s is not a whole number of seconds, at least 1"]),
+                            (progress("waiting"), [f"{say}'s stage is not one of waiting_to_canonicalize, "
+                                                   "canonicalizing, queued, crossing, classifying"]),
+                            (progress("crossing", 1), [f"{say} has ahead while crossing"]),
+                            (progress("canonicalizing", 1), [f"{say}'s stage canonicalizing comes after crossing",
+                                                             f"{say} has ahead while canonicalizing"]),
+                            (progress("queued"), [f"{say}'s stage queued comes after crossing",
+                                                  f"{say} is queued without ahead, a whole number at least 1"]),
+                            ({**progress("crossing"), "note": "x", "a": 1}, [f"{say} has unknown keys: a, note"])):
+            with self.subTest(line=line):
+                self.assertEqual(self.failures(PREVIEW, progress("crossing"), line, SEGMENTATION, CLASSIFIED),
+                                 words)
+
+    def test_the_stages_before_the_queue(self):   # OPS-30 D7
+        say = "public /analyze progress: progress line 1"
+        self.assertEqual(self.failures(progress("waiting_to_canonicalize"), PREVIEW, SEGMENTATION, CLASSIFIED),
+                         [f"{say} is waiting_to_canonicalize without ahead, a whole number at least 0"])
+        self.assertEqual(self.failures(progress("waiting_to_canonicalize", -1), PREVIEW, SEGMENTATION, CLASSIFIED),
+                         [f"{say} is waiting_to_canonicalize without ahead, a whole number at least 0"])
+        self.assertEqual(self.failures(progress("queued", 0), PREVIEW, SEGMENTATION, CLASSIFIED),
+                         [f"{say} is queued without ahead, a whole number at least 1"])
+
+    def test_every_failure_of_every_line(self):
+        lines = (progress("classifying"), {**progress("crossing", 1), "eta_s": 0, "x": 1}, progress("nope"),
+                 progress("queued", 1))
+        self.assertEqual(self.failures(*lines, PREVIEW, SEGMENTATION, CLASSIFIED), [
+            "public /analyze progress: progress line 2 has unknown keys: x",
+            "public /analyze progress: progress line 2's stage crossing comes after classifying",
+            "public /analyze progress: progress line 2's eta_s is not a whole number of seconds, at least 1",
+            "public /analyze progress: progress line 2 has ahead while crossing",
+            "public /analyze progress: progress line 3's stage is not one of waiting_to_canonicalize, canonicalizing, "
+            "queued, crossing, classifying",
+            "public /analyze progress: progress line 4's stage queued comes after classifying"])
+
+    def test_the_parts_checked_before_the_lines(self):   # wrong parts: the lines are not read
+        self.assertEqual(self.failures(progress("nope"), SEGMENTATION),
+                         ["public /analyze parts: got 'progress, segmentation', "
+                          "want 'progress... with the preview among them, segmentation, classification'"])
 
 
 class TestCheckPreview(unittest.TestCase):
