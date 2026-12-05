@@ -22,7 +22,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-05</span></div>
-    <div class="field"><span class="k">Production impact</span><span class="v">At a release, the front's code changes (one more stdlib file in the front's release). The answer's lines are byte-identical; the page, <code>openapi.json</code>, <code>llms.txt</code> and the timeline are unchanged</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">At a release, the front's code changes (one more stdlib file in the front's release). The answer's lines are byte-identical; the page, <code>openapi.json</code> and <code>llms.txt</code> are unchanged. The timeline stays at version 4, but its check now also refuses progress lines out of stage order (D9), at <code>POST /timeline</code> and when <code>coffeecv/timelines.py</code> reads stored timelines. The page cannot send such a timeline (plan, P1 "As run")</span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
 
