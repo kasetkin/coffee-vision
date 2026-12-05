@@ -28,6 +28,7 @@ import check_service  # noqa: E402
 import photo_queue  # noqa: E402
 
 sys.path.insert(0, str(REPO))
+from coffeecv import answer_parts  # noqa: E402
 from webapp import serving  # noqa: E402
 
 LLMS = (STATIC / "llms.txt").read_text()
@@ -79,10 +80,12 @@ class AgentFilesMatchApp(unittest.TestCase):
         schemas = OPENAPI["components"]["schemas"]
         parts = {s["properties"]["part"]["const"] for s in schemas.values() if "part" in s.get("properties", {})}
         # The front writes the preview line and its own error lines (ML-37 D15, D26); the host the rest.
+        # Its progress lines are built by coffeecv/answer_parts.py (OPS-32 D5).
         front_src = Path(check_service.__file__).read_text()
-        self.assertEqual(parts, set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)))
-        self.assertEqual(set(re.findall(r'"part": "([a-z]+)"', front_src)), {"preview", "progress", "error"})
-        outcomes = set(check_service.ERROR_LINE_OUTCOMES)   # the error line's words (review S5: one place; OPS-30 D6)
+        written = set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)) | {answer_parts.PROGRESS}
+        self.assertEqual(parts, written)
+        self.assertLessEqual({"preview", "error"}, set(re.findall(r'"part": "([a-z]+)"', front_src)))
+        outcomes = set(answer_parts.ERROR_OUTCOMES)   # the error line's words (review S5: one place; OPS-30 D6, OPS-32)
         self.assertEqual(set(schemas["ErrorPart"]["properties"]["outcome"]["enum"]), outcomes)
         for outcome in outcomes:
             self.assertIn(f'"{outcome}"', LLMS, f"llms.txt does not describe the error line's outcome {outcome}")
