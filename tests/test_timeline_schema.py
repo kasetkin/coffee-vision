@@ -212,6 +212,14 @@ class Refuses(unittest.TestCase):
         ts.check(timeline(progress=[{**line, "ahead": ts.MAX_AHEAD, "eta_s": ts.MAX_ETA_S}] * ts.MAX_PROGRESS),
                  EXAMPLES)
 
+    def test_progress_in_the_order_a_photo_passes_the_stages(self):   # OPS-32 D9: the answer-parts module's check
+        crossing, queued = {"stage": "crossing", "eta_s": 5, "at_ms": 100}, {"stage": "queued", "ahead": 1, "eta_s": 5,
+                                                                             "at_ms": 90}
+        self.assertEqual(self.refused(timeline(progress=[crossing, queued]), "stage"),
+                         "a progress line's stage comes before one kept before it")
+        self.refused(timeline(progress=[crossing, {**crossing, "stage": "classifying"}, queued]), "stage")
+        ts.check(timeline(progress=[queued, crossing, crossing]), EXAMPLES)
+
     def test_room_for_every_line_a_photo_keeps(self):   # OPS-30 D11: the count grown for the two stages
         """The page keeps a line at each change of stage or of photos ahead. A photo admitted behind all 10 places'
         photos (9 in line and the one answered) is told 10 to 0 ahead at the canonicalizer, then canonicalizing, then
