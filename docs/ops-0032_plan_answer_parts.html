@@ -149,35 +149,43 @@
 
   <h2>5. P3 &mdash; The deploy's checks read and validate through the module</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-05, on branch ops-32-p3</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-05, <code>ee94b0b</code> on branch ops-32-p3; merged into ops-32-answer-parts in <code>e200e3f</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>Before any edit, collect recorded answers: the answers in the tests, a
+    <li><span class="box done"></span><span>Before any edit, collect recorded answers: the answers in the tests, a
       pre-OPS-30 front's (preview first), a front without the queue, and broken ones (a line that is not JSON, a stage
       out of order, <code>ahead</code> where none belongs, an unknown key). Run today's <code>check-parts</code> on each
       and keep its output.</span></li>
-    <li><span class="box"></span><span>A new script, <code>webapp/deploy/answer_check.py</code>, takes
+    <li><span class="box done"></span><span>A new script, <code>webapp/deploy/answer_check.py</code>, takes
       <code>check-parts</code> and <code>check-preview</code> from <code>release_probe</code> (D6, D7), with their tests
       from <code>tests/test_release_probe.py</code>. It reads and checks through the module, and puts the repo's root on
       its path at its top, as <code>check_service.py</code> does. Delete <code>STAGES</code>, <code>MIN_AHEAD</code>,
       <code>_whole_at_least</code>, <code>_progress_failures</code> and the two subcommands from the probe. The output
       lines (<code>ok</code>/<code>FAIL</code> and their words) stay as <code>deploy_webapp.sh</code> notes them.</span></li>
-    <li><span class="box"></span><span><code>deploy_webapp.sh</code> calls the new script. Update the names in
+    <li><span class="box done"></span><span><code>deploy_webapp.sh</code> calls the new script. Update the names in
       <code>docs/agents/deploy.md</code>, <code>webapp/README.md</code> and the probe's docstring.</span></li>
-    <li><span class="box"></span><span><code>queue_check</code> reads the answer and names <code>queued</code> through
+    <li><span class="box done"></span><span><code>queue_check</code> reads the answer and names <code>queued</code> through
       the module. <code>timeline_check</code>'s <code>VERSIONS</code> becomes <code>timeline_schema.READ_VERSIONS</code>.</span></li>
-    <li><span class="box"></span><span>Add a test that <code>release_probe</code>'s VM-side subcommands still refuse a
+    <li><span class="box done"></span><span>Add a test that <code>release_probe</code>'s VM-side subcommands still refuse a
       <code>coffeecv</code> that did not come from the cwd, and that the probe no longer imports the answer-parts
       module.</span></li>
-    <li><span class="box"></span><span>Checks: the new <code>check-parts</code> gives the same output on every recorded
+    <li><span class="box done"></span><span>Checks: the new <code>check-parts</code> gives the same output on every recorded
       answer, <code>tests/test_queue_check.py</code> and <code>tests/test_timeline_check.py</code> pass (their bash
       excerpts run the real scripts), and the full suite is green.</span></li>
   </ol>
+  <p><b>As run (2026-12-05).</b> The proof covered 365 recorded answers (the tests', a pre-OPS-30 front's, a front without the queue, about 45 broken ones and 300 random ones). Each was run under every host and flag combination <code>deploy_webapp.sh</code> passes, 5,840 <code>check-parts</code> cases, plus 17 <code>check-preview</code> inputs. The old and new scripts gave the same stdout and exit code on all of them, and <code>queue_check</code>'s <code>waited</code> and <code>top1</code> agreed on 172,640 calls. Five things differ from the plan:</p>
+  <ul>
+    <li><code>check-preview</code> keeps its own reader (a line that is not JSON still stops it), so its verdicts stay the same (D8).</li>
+    <li><code>answer_check</code> imports the mask decoder from <code>release_probe</code>, renamed to the public <code>mask_pixels</code>.</li>
+    <li><code>test_queue_check</code>'s comparison of the probe's stage copy with the schema is gone with the copy.</li>
+    <li>So is <code>test_timeline_check</code>'s comparison of <code>VERSIONS</code> with the schema.</li>
+    <li><code>timeline_check.PROBE</code> stays a literal: it is not the answer's vocabulary.</li>
+  </ul>
 
   <h2>6. P4 &mdash; One test for the copies outside Python</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-05, on branch ops-32-p4</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, OPS-32 D3</span></div>
   </div>
   <p>Under D3's recommendation the copies stay where they are:</p>
@@ -240,6 +248,7 @@
       <code>answer_check.py</code>, with <code>check-preview</code> (D6, D7), and keeps today's verdicts (D8).</div>
     <div><div class="when">2026-12-05</div>P1 done (<code>722514f</code>), merged in <code>479a29b</code>; the fast tier green. The owner asks for one phase at a time: P2, then P3, then P4.</div>
     <div><div class="when">2026-12-05</div>P2 done (<code>76d7101</code>), merged in <code>a2bcb21</code>, with byte-identical answers and the fast tier green. P3 starts.</div>
+    <div><div class="when">2026-12-05</div>P3 done (<code>ee94b0b</code>), merged in <code>e200e3f</code>, with the same output on 5,840 recorded cases and the fast tier green. P4 starts.</div>
   </div>
 
   <footer>Related: <a href="ops-0032_ticket_answer_parts.html">OPS-32 ticket</a>,
