@@ -85,7 +85,7 @@
 
   <h2>3. P1 &mdash; The answer-parts module</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-05, <code>722514f</code> on branch ops-32-p1; merged into ops-32-answer-parts in <code>479a29b</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1, D2, D5, D9 taken</span></span></div>
   </div>
   <p>A stdlib module, <code>coffeecv/answer_parts.py</code> under D1's recommendation. It holds the vocabulary:</p>
@@ -109,26 +109,27 @@
   <p>The interface is the test surface. The version-3 stage list (<code>STAGES_V3</code>) stays in
     <code>timeline_schema</code>, since only old timelines use it.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Write the module and its tests. Port
+    <li><span class="box done"></span><span>Write the module and its tests. Port
       <code>release_probe._progress_failures</code>'s and <code>check_parts</code>'s cases to it, plus cases for the
       builder: a crossing told before classifying, and <code>ahead</code> only while waiting.</span></li>
-    <li><span class="box"></span><span><code>timeline_schema</code> takes <code>STAGES</code>, <code>MIN_AHEAD</code>
+    <li><span class="box done"></span><span><code>timeline_schema</code> takes <code>STAGES</code>, <code>MIN_AHEAD</code>
       and the error outcomes from the module, and its <code>_progress</code> checks each kept line with the module's
       check of one line (D9), keeping <code>at_ms</code> and the count as its own. Its public names stay, so <code>timelines.py</code> and the tests need no
       change.</span></li>
-    <li><span class="box"></span><span>Add the module to <code>release_manifest.FRONT_CODE</code>, plus a test that every
+    <li><span class="box done"></span><span>Add the module to <code>release_manifest.FRONT_CODE</code>, plus a test that every
       <code>coffeecv</code> module that <code>webapp/front/*.py</code> imports, directly or through another, is listed
       there (if no such test exists yet).</span></li>
-    <li><span class="box"></span><span>The module's docstrings use <code>GLOSSARY.md</code>'s Answer, Part, Error
+    <li><span class="box done"></span><span>The module's docstrings use <code>GLOSSARY.md</code>'s Answer, Part, Error
       outcome and Outcome, added in the grill (D2, D4).</span></li>
-    <li><span class="box"></span><span>Checks: <code>tests/test_timeline_schema.py</code>,
+    <li><span class="box done"></span><span>Checks: <code>tests/test_timeline_schema.py</code>,
       <code>tests/test_timelines.py</code> and <code>tests/test_release_manifest.py</code> pass, and so does the new
       module's test.</span></li>
   </ol>
+  <p><b>As run (2026-12-05).</b> The module's interface: <code>read_answer</code>, <code>progress_lines</code>, <code>check_parts</code> (verdicts and words the same as <code>release_probe</code>'s on 800,000 random cases) and <code>progress_line_problems</code>. The front-import test already existed and was widened. D9's shared check brings the order to the timeline too: a kept line whose stage comes before an earlier one is now refused. The page cannot send one: it keeps one <code>progress</code> list per photo, and it retries only after a 503 sent before the answer opened, which carries no progress lines.</p>
 
   <h2>4. P2 &mdash; The front builds its lines through the module</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-05, on branch ops-32-p2</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <p>The check service's <code>progress</code> method keeps when to write (on a change, or on the heartbeat, under its
@@ -236,6 +237,7 @@
     <div><div class="when">2026-12-05</div>Grill session with the owner: Q1 and Q2 answered (the ticket's D6, D5),
       and D7&ndash;D9 taken. P1 gains the one-line check that the timeline schema shares (D9). P3's check moves to
       <code>answer_check.py</code>, with <code>check-preview</code> (D6, D7), and keeps today's verdicts (D8).</div>
+    <div><div class="when">2026-12-05</div>P1 done (<code>722514f</code>), merged in <code>479a29b</code>; the fast tier green. The owner asks for one phase at a time: P2, then P3, then P4.</div>
   </div>
 
   <footer>Related: <a href="ops-0032_ticket_answer_parts.html">OPS-32 ticket</a>,
