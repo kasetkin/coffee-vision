@@ -213,7 +213,7 @@ def _progress(lines, stages: tuple[str, ...]) -> None:
         for kind, refusal in _PROGRESS_REFUSALS.items():
             if kind in problems:
                 raise Invalid(refusal.format(fewest=problems[kind]))
-        last = line["stage"] if last is None else max(last, line["stage"], key=stages.index)
+        last = answer_parts.latest_stage(last, line["stage"], stages)
         if "at_ms" not in line:
             raise Invalid("a progress line has no at_ms")
         _ms(line["at_ms"], "a progress line's at_ms")

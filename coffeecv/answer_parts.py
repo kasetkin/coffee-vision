@@ -91,6 +91,12 @@ def progress_line_problems(line: dict, stages: tuple[str, ...], after: str | Non
     return problems
 
 
+def latest_stage(after: str | None, stage: str, stages: tuple[str, ...]) -> str:
+    """The latest stage so far, in `stages`, once a line at `stage` (in `stages`) follows the latest before it,
+    `after` (None for the first): the next line's `after` for progress_line_problems."""
+    return stage if after is None else max(after, stage, key=stages.index)
+
+
 def check_parts(parts: list[dict], host: list[str], preview: bool, progress: bool) -> tuple[str, str, list[str]]:
     """An answer's parts as --verify checks them: the front's lines, then the host's lines `host`, in order. The
     front's are its preview line when `preview` (ML-37 D15) and, when it has the queue (`progress`, OPS-8 D9), its
@@ -126,7 +132,7 @@ def _progress_failures(lines: list[dict]) -> list[str]:
         problems = progress_line_problems(line, STAGES, after=last)
         failures += [f"progress line {i}{_said(kind, detail, line.get('stage'))}" for kind, detail in problems.items()]
         if UNKNOWN_STAGE not in problems:
-            last = line["stage"] if last is None else max(last, line["stage"], key=STAGES.index)
+            last = latest_stage(last, line["stage"], STAGES)
     return failures
 
 

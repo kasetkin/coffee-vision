@@ -240,6 +240,14 @@ class ProgressLineProblems(unittest.TestCase):
             with self.subTest(after=after):
                 self.assertEqual(ap.progress_line_problems(progress("queued", 1), ap.STAGES, after=after), {})
 
+    def test_the_latest_stage_so_far(self):   # what the next line's `after` is
+        self.assertEqual(ap.latest_stage(None, "queued", ap.STAGES), "queued")
+        self.assertEqual(ap.latest_stage("queued", "crossing", ap.STAGES), "crossing")
+        self.assertEqual(ap.latest_stage("crossing", "queued", ap.STAGES), "crossing")   # a line out of order
+        self.assertEqual(ap.latest_stage("crossing", "crossing", ap.STAGES), "crossing")
+        self.assertEqual(ap.latest_stage("classifying", "queued", ("queued", "crossing", "classifying")),
+                         "classifying")
+
     def test_the_stage_list_is_the_callers(self):   # a version-3 timeline's stages
         v3 = ("queued", "crossing", "classifying")
         self.assertEqual(ap.progress_line_problems(progress("canonicalizing"), v3), {ap.UNKNOWN_STAGE: None})
