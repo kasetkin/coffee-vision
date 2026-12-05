@@ -1022,7 +1022,7 @@ verify() {   # returns non-zero on a failed check
       host_lines=$(jq -r '.analyze.parts | map(.part) | join(", ")' <<<"$public_expected" 2>/dev/null)
       host_lines=${host_lines:-segmentation, classification}
       [[ "$host_lines" == segmentation* ]] && fronts_preview=1
-      parts=$("$LOCAL_PY" "$DEPLOY_DIR/release_probe.py" check-parts "$body" --host "$host_lines" \
+      parts=$("$LOCAL_PY" "$DEPLOY_DIR/answer_check.py" check-parts "$body" --host "$host_lines" \
               $( (( fronts_preview )) && echo --preview) $([[ "$(kv QUEUE "$front")" == 1 ]] && echo --progress)) \
         || parts_rc=$?
       while IFS= read -r line; do [[ -n "$line" ]] && note "$line"; done <<<"$parts"
@@ -1033,7 +1033,7 @@ verify() {   # returns non-zero on a failed check
       if (( fronts_preview )); then
         # ML-37 D15: the front's preview, its first line after its progress lines (OPS-30 D8), a JPEG at the mask's size.
         local preview preview_rc=0
-        preview=$("$LOCAL_PY" "$DEPLOY_DIR/release_probe.py" check-preview "$body") || preview_rc=$?
+        preview=$("$LOCAL_PY" "$DEPLOY_DIR/answer_check.py" check-preview "$body") || preview_rc=$?
         while IFS= read -r line; do [[ -n "$line" ]] && note "      public /analyze $line"; done <<<"$preview"
         (( preview_rc == 0 )) || fails=$((fails + 1))
       fi

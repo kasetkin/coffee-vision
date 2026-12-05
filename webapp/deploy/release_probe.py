@@ -22,12 +22,12 @@ training environment, which has torch), through the same classify_one:
 Locally, two outputs are compared with:
 
     python release_probe.py compare-smoke EXPECTED.json SMOKE_OUTPUT.txt
-    python release_probe.py check-preview ANSWER.ndjson     # the front's preview line (ML-37 D15, --verify)
-    python release_probe.py check-parts ANSWER.ndjson --host "segmentation, classification" [--preview] [--progress]
-                                                    # its parts in order, the front's progress lines well-formed
-                                                    # (OPS-8 D9, D14, --verify)
     python release_probe.py compare-classify --d7 TORCH.json RELEASE.json   # ML-7 D7's bars (deploy --compare)
     python release_probe.py compare-classify A.json B.json [--tol 1e-4]     # bit for bit, or within --tol
+
+--verify's checks of the answer through the domain, its parts and the front's preview, are answer_check.py's (ticket
+OPS-32 D6, D7): they read the answer through the repo's coffeecv, which this file never imports outside smoke and
+classify, so their guard sees the release's.
 """
 from __future__ import annotations
 
@@ -171,7 +171,7 @@ def _max_abs_diff(a, b, path="") -> tuple[float, list[str]]:
     return abs(float(a) - float(b)), []
 
 
-def _mask_pixels(b64: str):
+def mask_pixels(b64: str):
     """A segmentation mask (base64 of a 1-bit palette PNG, ticket OPS-6 D7) as a bool array: bean is palette index
     1."""
     import numpy as np
@@ -189,7 +189,7 @@ def _compare_masks(expected, served) -> tuple[str, list[str]]:
     if expected is None or served is None:
         seen = "null" if served is None else "present"
         return f"mask {seen}", [f"segmentation mask is {seen}, expected {'present' if served is None else 'null'}"]
-    a, b = _mask_pixels(expected), _mask_pixels(served)
+    a, b = mask_pixels(expected), mask_pixels(served)
     if a.shape != b.shape:
         size = f"{b.shape[1]} x {b.shape[0]}, expected {a.shape[1]} x {a.shape[0]}"
         return f"mask {size}", [f"segmentation mask is {size}"]
@@ -197,131 +197,6 @@ def _compare_masks(expected, served) -> tuple[str, list[str]]:
     iou = np.count_nonzero(a & b) / union if union else 1.0
     failures = [f"segmentation mask IoU {iou:.6f} < {MASK_IOU_MIN}"] if iou < MASK_IOU_MIN else []
     return f"mask IoU {iou:.6f}, {np.count_nonzero(a ^ b)} pixels differ", failures
-
-
-def check_preview(parts: list[dict]) -> tuple[str, list[str]]:
-    """The front's preview line in an answer through the domain (ML-37 D15, D24): its first line after the front's
-    progress lines (OPS-30 D8: they start at admission, and the preview goes out when it is made; a front from before
-    OPS-30 sends it first), so before the host's lines, a JPEG, at most 1024 px on its long side, and, when the segmentation has a mask, the mask's size to the pixel, since the host scaled
-    the mask from the same photo to the same long side. Not its pixels: the expected answer is the host's, which has
-    no picture. (summary, failures)."""
-    from PIL import Image
-
-    line = next((p for p in parts if p.get("part") != "progress"), None)
-    if line is None or line.get("part") != "preview":
-        return "", ["the answer's first line after its progress lines is not the preview"]
-    data = base64.b64decode(line.get("jpeg") or "")
-    try:
-        im = Image.open(io.BytesIO(data))
-        im.load()
-    except Exception as exc:
-        return "", [f"the preview does not decode: {type(exc).__name__}: {exc}"]
-    summary = f"{im.size[0]} x {im.size[1]} {im.format}, {len(data)} bytes"
-    if im.format != "JPEG":
-        return summary, [f"the preview is a {im.format}, not a JPEG"]
-    if max(im.size) > 1024:
-        return summary, [f"the preview's long side is {max(im.size)} > 1024"]
-    seg = next((p for p in parts if p.get("part") == "segmentation"), None)
-    if seg is None or not seg.get("mask"):
-        return summary, []
-    mask = _mask_pixels(seg["mask"])
-    mask_size = (mask.shape[1], mask.shape[0])
-    if mask_size != im.size:
-        return summary, [f"the preview is {im.size[0]} x {im.size[1]}, the mask {mask_size[0]} x {mask_size[1]}"]
-    return summary + ", the mask's size", []
-
-
-def check_preview_cli(answer_file: Path) -> None:
-    """--verify's check of the preview line through the domain: `answer_file` is /analyze's answer, one line each."""
-    parts = [json.loads(line) for line in answer_file.read_text().splitlines() if line.strip()]
-    summary, failures = check_preview(parts)
-    print(f"preview: {summary}")
-    for f in failures:
-        print(f"FAIL: {f}")
-    if failures:
-        raise SystemExit(1)
-
-
-# A progress line's stages, in the order a photo passes them (OPS-8 D9): coffeecv/timeline_schema.py's STAGES, kept
-# here since this side of the probe runs without the repo's package; with the stages whose lines carry the photos
-# ahead and the fewest each may have (its MIN_AHEAD: from admission since OPS-30 D7).
-STAGES = ("waiting_to_canonicalize", "canonicalizing", "queued", "crossing", "classifying")
-MIN_AHEAD = {"waiting_to_canonicalize": 0, "queued": 1}
-
-
-def _whole_at_least(x, fewest: int) -> bool:
-    return isinstance(x, int) and not isinstance(x, bool) and x >= fewest
-
-
-def _progress_failures(lines: list[dict]) -> list[str]:
-    """What is wrong with the front's progress lines (OPS-8 D9, D14): each with a known stage, in the order the stages
-    come, eta_s a whole number of seconds, at least 1, and ahead (at least MIN_AHEAD's) before the photo's turn only; a
-    photo with nothing ahead gets them too, from crossing, so a front with the queue sends at least one."""
-    if not lines:
-        return ["no progress line"]
-    failures, last = [], 0
-    for i, line in enumerate(lines, 1):
-        stage, unknown = line.get("stage"), sorted(set(line) - {"part", "stage", "ahead", "eta_s"})
-        if unknown:
-            failures.append(f"progress line {i} has unknown keys: {', '.join(unknown)}")
-        if stage not in STAGES:
-            failures.append(f"progress line {i}'s stage is not one of {', '.join(STAGES)}")
-            continue
-        if STAGES.index(stage) < last:
-            failures.append(f"progress line {i}'s stage {stage} comes after {STAGES[last]}")
-        last = max(last, STAGES.index(stage))
-        if not _whole_at_least(line.get("eta_s"), 1):
-            failures.append(f"progress line {i}'s eta_s is not a whole number of seconds, at least 1")
-        fewest = MIN_AHEAD.get(stage)
-        if fewest is not None and not _whole_at_least(line.get("ahead"), fewest):
-            failures.append(f"progress line {i} is {stage} without ahead, a whole number at least {fewest}")
-        if fewest is None and "ahead" in line:
-            failures.append(f"progress line {i} has ahead while {stage}")
-    return failures
-
-
-def check_parts(parts: list[dict], host: list[str], preview: bool, progress: bool) -> tuple[str, str, list[str]]:
-    """An /analyze answer's parts through the domain: the front's lines, then the host's lines `host`, in order. The
-    front's are its preview line when `preview` (ML-37 D15) and, when it has the queue (`progress`, OPS-8 D9), its
-    progress lines, the preview among them wherever it was made (OPS-30 D3, D8: from admission, so before the preview
-    as well as after it; a front from before OPS-30 sends the preview first, which this reads too), exactly one.
-    (got, want, failures): the parts in verify's words, each progress line as `progress`, and what is wrong."""
-    names = [p.get("part") for p in parts]
-    fronts = {*(["preview"] if preview else []), *(["progress"] if progress else [])}
-    head = ("progress... with the preview among them" if preview and progress
-            else "preview" if preview else "progress..." if progress else "")
-    want = ", ".join([*([head] if head else []), *host])
-    got = ", ".join(map(str, names))
-    n = 0
-    while n < len(names) and names[n] in fronts:
-        n += 1
-    if names[:n].count("preview") != (1 if preview else 0) or names[n:] != host:
-        return got, want, [f"public /analyze parts: got '{got}', want '{want}'"]
-    if not progress:
-        return got, want, []
-    lines = [p for p in parts[:n] if p.get("part") == "progress"]
-    return got, want, [f"public /analyze progress: {f}" for f in _progress_failures(lines)]
-
-
-def check_parts_cli(answer_file: Path, host: str, preview: bool, progress: bool) -> None:
-    """--verify's check of the parts through the domain, in verify's own words; exits 1 on a failure."""
-    parts = []
-    for line in answer_file.read_text().splitlines():
-        try:
-            part = json.loads(line)
-        except ValueError:
-            part = {"part": "not JSON"}
-        parts.append(part if isinstance(part, dict) else {"part": "not an object"})
-    got, _, failures = check_parts(parts, [h for h in host.split(", ") if h], preview, progress)
-    if not failures:
-        print(f"ok    public /analyze parts: {got}")
-        stages = [p["stage"] + (f" {p['ahead']}" if "ahead" in p else "") for p in parts if p.get("part") == "progress"]
-        if progress:
-            print(f"ok    public /analyze progress: {', '.join(stages)}")
-    for f in failures:
-        print(f"FAIL  {f}")
-    if failures:
-        raise SystemExit(1)
 
 
 def compare_smoke(expected_file: Path, smoke_file: Path) -> None:
@@ -513,14 +388,6 @@ def main() -> None:
     p = sub.add_parser("compare-smoke")
     p.add_argument("expected", type=Path)
     p.add_argument("smoke", type=Path)
-    p = sub.add_parser("check-preview", help="the front's preview line in an /analyze answer (ML-37 D15)")
-    p.add_argument("answer", type=Path)
-    p = sub.add_parser("check-parts", help="an /analyze answer's parts through the domain (ML-37 D15, OPS-8 D9)")
-    p.add_argument("answer", type=Path)
-    p.add_argument("--host", required=True, help="the host's lines, in order, joined by ', '")
-    p.add_argument("--preview", action="store_true", help="the front sends its preview line before the host's")
-    p.add_argument("--progress", action="store_true",
-                   help="the front has the queue: progress lines, the preview among them")
     p = sub.add_parser("compare-classify")
     p.add_argument("a", type=Path)
     p.add_argument("b", type=Path)
@@ -542,10 +409,6 @@ def main() -> None:
         classify_torch(args.photos, args.checkpoint)
     elif args.cmd == "compare-smoke":
         compare_smoke(args.expected, args.smoke)
-    elif args.cmd == "check-preview":
-        check_preview_cli(args.answer)
-    elif args.cmd == "check-parts":
-        check_parts_cli(args.answer, args.host, args.preview, args.progress)
     else:
         compare_classify(args.a, args.b, args.tol, args.d7)
 
