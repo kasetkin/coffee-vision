@@ -185,7 +185,7 @@
 
   <h2>6. P4 &mdash; One test for the copies outside Python</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-05, on branch ops-32-p4</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-05, <code>2f1ce32</code> on branch ops-32-p4; merged into ops-32-answer-parts in <code>be110d1</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, OPS-32 D3</span></div>
   </div>
   <p>Under D3's recommendation the copies stay where they are:</p>
@@ -198,12 +198,13 @@
   <p>One test module holds all of them to the answer-parts module, and its failure names the file and the word that
     differ.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Write the test. Remove the drift assertions it replaces from
+    <li><span class="box done"></span><span>Write the test. Remove the drift assertions it replaces from
       <code>test_timeline_schema.py</code>, <code>test_page_queue.py</code> (the stage names only: the tests of the
       note's words stay), <code>test_queue_check.py</code> and <code>test_agent_files.py</code>.</span></li>
-    <li><span class="box"></span><span>Checks: changing one stage name in the module makes the new test fail, naming
+    <li><span class="box done"></span><span>Checks: changing one stage name in the module makes the new test fail, naming
       every copy (tried, then reverted), and the full suite is green.</span></li>
   </ol>
+  <p><b>As run (2026-12-05).</b> <code>tests/test_answer_parts_copies.py</code> compares exact sets and orders, where some of the old tests only checked that a word was among others. It also holds the order of openapi's stage description and llms.txt's error outcomes. Every copy already agreed with the module, so no copy changed. Renaming <code>queued</code> in the module failed this one test, which named all seven copies. <code>test_agent_files</code> keeps its check that openapi's part names are the ones the code writes.</p>
 
   <h2>7. P5 &mdash; Merge, release and verify <span class="pill sm open">stop</span></h2>
   <div class="fields">
@@ -249,6 +250,7 @@
     <div><div class="when">2026-12-05</div>P1 done (<code>722514f</code>), merged in <code>479a29b</code>; the fast tier green. The owner asks for one phase at a time: P2, then P3, then P4.</div>
     <div><div class="when">2026-12-05</div>P2 done (<code>76d7101</code>), merged in <code>a2bcb21</code>, with byte-identical answers and the fast tier green. P3 starts.</div>
     <div><div class="when">2026-12-05</div>P3 done (<code>ee94b0b</code>), merged in <code>e200e3f</code>, with the same output on 5,840 recorded cases and the fast tier green. P4 starts.</div>
+    <div><div class="when">2026-12-05</div>P4 done (<code>2f1ce32</code>), merged in <code>be110d1</code>, with the fast tier green. P1&ndash;P4 are done; <code>/code-review</code> of the branch is next, then P5 for the owner.</div>
   </div>
 
   <footer>Related: <a href="ops-0032_ticket_answer_parts.html">OPS-32 ticket</a>,
