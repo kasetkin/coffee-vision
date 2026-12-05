@@ -84,11 +84,8 @@ class AgentFilesMatchApp(unittest.TestCase):
         front_src = Path(check_service.__file__).read_text()
         written = set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)) | {answer_parts.PROGRESS}
         self.assertEqual(parts, written)
-        self.assertLessEqual({"preview", "error"}, set(re.findall(r'"part": "([a-z]+)"', front_src)))
-        outcomes = set(answer_parts.ERROR_OUTCOMES)   # the error line's words (review S5: one place; OPS-30 D6, OPS-32)
-        self.assertEqual(set(schemas["ErrorPart"]["properties"]["outcome"]["enum"]), outcomes)
-        for outcome in outcomes:
-            self.assertIn(f'"{outcome}"', LLMS, f"llms.txt does not describe the error line's outcome {outcome}")
+        # openapi.json's part names and ErrorPart's outcomes, and llms.txt's outcomes, are held to
+        # coffeecv/answer_parts.py by tests/test_answer_parts_copies.py (OPS-32 D3).
         verdicts = set(re.findall(r'"verdict": "([a-z_]+)"', APP_SRC)) | set(re.findall(r'\["verdict"\] = "([a-z_]+)"',
                                                                                         APP_SRC))
         self.assertEqual(set(schemas["ClassificationPart"]["properties"]["verdict"]["enum"]), verdicts)
@@ -139,9 +136,8 @@ class AgentFilesStateTheQueue(unittest.TestCase):
 
     def test_the_progress_part_is_the_queues(self):
         part = OPENAPI["components"]["schemas"]["ProgressPart"]
-        stages = {photo_queue.WAITING_TO_CANONICALIZE, photo_queue.CANONICALIZING, photo_queue.QUEUED,   # OPS-30 D7
-                  photo_queue.CROSSING, photo_queue.CLASSIFYING}
-        self.assertEqual(set(part["properties"]["stage"]["enum"]), stages)
+        # Its stage enum and ahead rule, and llms.txt's stages, are held to coffeecv/answer_parts.py by
+        # tests/test_answer_parts_copies.py (OPS-32 D3).
         self.assertEqual(set(part["required"]), {"part", "stage", "eta_s"})
         self.assertEqual(set(part["properties"]), {"part", "stage", "ahead", "eta_s"})
         lines = OPENAPI["paths"]["/analyze"]["post"]["responses"]["200"]["content"]["application/x-ndjson"]
@@ -151,8 +147,6 @@ class AgentFilesStateTheQueue(unittest.TestCase):
         for name, text in (("openapi.json", json.dumps(part)), ("llms.txt", " ".join(LLMS.split()))):
             with self.subTest(file=name):
                 self.assertIn(every, text, f"{name} does not state the heartbeat, [queue] heartbeat_s")
-        for stage in stages:
-            self.assertIn(f'"{stage}"', LLMS, f"llms.txt does not describe the progress stage {stage}")
 
     def test_get_queue_answers_the_queues_keys(self):
         keys = set(photo_queue.Queue(places=2, window=3, retry_s=(1, 2)).status())
