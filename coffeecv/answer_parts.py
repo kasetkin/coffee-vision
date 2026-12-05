@@ -2,9 +2,11 @@
 
 An answer (GLOSSARY.md "Answer") is what the front streams back for one admitted photo, from its admission to its
 classification or its error: a sequence of parts, one JSON object per line (GLOSSARY.md "Part"). The front writes its
-progress lines through progress_lines; --verify reads an answer through read_answer and checks it through check_parts;
-the timeline's schema (coffeecv/timeline_schema.py) checks the progress lines a page kept through progress_line_problems,
-with its own stage list for its version. Stdlib only: it ships to the front (webapp/deploy/release_manifest.py,
+progress lines through progress_lines; --verify (webapp/deploy/answer_check.py) reads an answer through read_answer;
+and both --verify and the timeline's schema (coffeecv/timeline_schema.py), which checks the progress lines a page kept
+with its own stage list for its version, check each progress line through progress_line_problems, after the latest
+stage before it (latest_stage). This module names a line's problems; each caller words them itself (OPS-32 D9), so
+none of --verify's words ship to the front. Stdlib only: it ships to the front (webapp/deploy/release_manifest.py,
 FRONT_CODE). The copies outside Python (the page's lists, openapi.json, llms.txt) are held to it by one test (OPS-32 D3).
 """
 from __future__ import annotations
@@ -95,60 +97,6 @@ def latest_stage(after: str | None, stage: str, stages: tuple[str, ...]) -> str:
     """The latest stage so far, in `stages`, once a line at `stage` (in `stages`) follows the latest before it,
     `after` (None for the first): the next line's `after` for progress_line_problems."""
     return stage if after is None else max(after, stage, key=stages.index)
-
-
-def check_parts(parts: list[dict], host: list[str], preview: bool, progress: bool) -> tuple[str, str, list[str]]:
-    """An answer's parts as --verify checks them: the front's lines, then the host's lines `host`, in order. The
-    front's are its preview line when `preview` (ML-37 D15) and, when it has the queue (`progress`, OPS-8 D9), its
-    progress lines, the preview among them wherever it was made (OPS-30 D3, D8: from admission, so before the preview
-    as well as after it; a front from before OPS-30 sends the preview first, which this reads too), exactly one.
-    (got, want, failures): the parts in verify's words, each progress line as `progress`, and what is wrong. The
-    verdicts and words are release_probe.check_parts's before OPS-32 (D8)."""
-    names = [p.get("part") for p in parts]
-    fronts = {*([PREVIEW] if preview else []), *([PROGRESS] if progress else [])}
-    head = ("progress... with the preview among them" if preview and progress
-            else "preview" if preview else "progress..." if progress else "")
-    want = ", ".join([*([head] if head else []), *host])
-    got = ", ".join(map(str, names))
-    n = 0
-    while n < len(names) and names[n] in fronts:
-        n += 1
-    if names[:n].count(PREVIEW) != (1 if preview else 0) or names[n:] != host:
-        return got, want, [f"public /analyze parts: got '{got}', want '{want}'"]
-    if not progress:
-        return got, want, []
-    lines = [p for p in parts[:n] if p.get("part") == PROGRESS]
-    return got, want, [f"public /analyze progress: {f}" for f in _progress_failures(lines)]
-
-
-def _progress_failures(lines: list[dict]) -> list[str]:
-    """What is wrong with the front's progress lines (OPS-8 D9, D14), in verify's words: each line's problems, its
-    order against the latest stage told before it. A photo with nothing ahead gets them too, from crossing, so a front
-    with the queue sends at least one."""
-    if not lines:
-        return ["no progress line"]
-    failures, last = [], None
-    for i, line in enumerate(lines, 1):
-        problems = progress_line_problems(line, STAGES, after=last)
-        failures += [f"progress line {i}{_said(kind, detail, line.get('stage'))}" for kind, detail in problems.items()]
-        if UNKNOWN_STAGE not in problems:
-            last = latest_stage(last, line["stage"], STAGES)
-    return failures
-
-
-def _said(kind: str, detail, stage) -> str:
-    """A progress line's problem in verify's words, after "progress line N"."""
-    if kind == UNKNOWN_KEYS:
-        return f" has unknown keys: {', '.join(detail)}"
-    if kind == UNKNOWN_STAGE:
-        return f"'s stage is not one of {', '.join(STAGES)}"
-    if kind == OUT_OF_ORDER:
-        return f"'s stage {stage} comes after {detail}"
-    if kind == ETA_S:
-        return "'s eta_s is not a whole number of seconds, at least 1"
-    if kind in (NO_AHEAD, AHEAD_OUT_OF_RANGE):
-        return f" is {stage} without ahead, a whole number at least {detail}"
-    return f" has ahead while {stage}"   # AHEAD_WHERE_NONE
 
 
 def _whole_from(x, fewest: int, most: int | None) -> bool:

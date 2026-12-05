@@ -4,8 +4,9 @@
 
 coffeecv/answer_parts.py holds an answer's vocabulary (GLOSSARY.md "Answer", "Part", "Error outcome") and four
 functions, which are what these tests hold: reading an answer's text into its parts, building a photo's progress lines,
-saying what is wrong with an answer's parts (in --verify's words, which P3 compares byte for byte with the check it
-replaces) and checking one progress line against a stage list (which the timeline's schema shares).
+naming what is wrong with one progress line against a stage list, and the latest stage so far, which --verify's check
+and the timeline's schema share. Each caller words the problems itself: --verify's words are held in
+tests/test_answer_check.py.
 """
 from __future__ import annotations
 
@@ -16,12 +17,6 @@ from coffeecv import answer_parts as ap
 
 def progress(stage: str, ahead: int | None = None, eta_s=5) -> dict:
     return {"part": "progress", "stage": stage, **({"ahead": ahead} if ahead is not None else {}), "eta_s": eta_s}
-
-
-PREVIEW = {"part": "preview", "jpeg_b64": "x"}
-SEGMENTATION = {"part": "segmentation", "mask_png_b64": "x"}
-CLASSIFIED = {"part": "classification", "verdict": "ok"}
-HOST = ["segmentation", "classification"]
 
 
 class Vocabulary(unittest.TestCase):
@@ -85,113 +80,10 @@ class ProgressLines(unittest.TestCase):
         for told in (None, *ap.STAGES):
             for stage in ap.STAGES:
                 with self.subTest(told=told, stage=stage):
-                    lines = ap.progress_lines(told, stage, 1, 5)
-                    self.assertEqual(ap.check_parts([*lines, *[CLASSIFIED]], ["classification"], False, True)[2],
-                                     [])
-
-
-class CheckParts(unittest.TestCase):
-    """--verify's check of an answer's parts (OPS-8 D9, D14; OPS-30 D3, D8), its verdicts and words those of
-    release_probe.check_parts before OPS-32 (D8). (got, want, failures)."""
-
-    def failures(self, *parts: dict, host=HOST, preview=True, progress_=True) -> list[str]:
-        return ap.check_parts(list(parts), host, preview, progress_)[2]
-
-    def test_got_and_want_in_verifys_words(self):
-        self.assertEqual(ap.check_parts([PREVIEW, progress("crossing"), progress("classifying"), SEGMENTATION,
-                                          CLASSIFIED], HOST, True, True),
-                         ("preview, progress, progress, segmentation, classification",
-                          "progress... with the preview among them, segmentation, classification", []))
-        self.assertEqual(ap.check_parts([PREVIEW, SEGMENTATION, CLASSIFIED], HOST, True, False)[:2],
-                         ("preview, segmentation, classification", "preview, segmentation, classification"))
-        self.assertEqual(ap.check_parts([progress("crossing"), CLASSIFIED], ["classification"], False, True)[1],
-                         "progress..., classification")
-        self.assertEqual(ap.check_parts([CLASSIFIED], ["classification"], False, False)[:2],
-                         ("classification", "classification"))
-        self.assertEqual(ap.check_parts([{}, CLASSIFIED], ["classification"], False, False)[0], "None, classification")
-
-    def test_the_preview_goes_out_among_the_progress_lines(self):   # OPS-30 D8; first, from a front before it
-        for parts in ((PREVIEW, progress("crossing"), progress("classifying")),
-                      (progress("waiting_to_canonicalize", 0), progress("canonicalizing"), PREVIEW,
-                       progress("crossing"), progress("classifying")),
-                      (progress("canonicalizing"), progress("queued", 1), PREVIEW, progress("crossing")),
-                      (progress("canonicalizing"), progress("crossing"), progress("classifying"), PREVIEW),
-                      (PREVIEW, progress("queued", 2), progress("queued", 1), progress("crossing"),
-                       progress("crossing"), progress("classifying"))):
-            with self.subTest(parts=[p.get("stage", p["part"]) for p in parts]):
-                self.assertEqual(self.failures(*parts, SEGMENTATION, CLASSIFIED), [])
-
-    def test_a_front_without_the_queue(self):   # before OPS-8: no progress line, and none allowed
-        self.assertEqual(self.failures(PREVIEW, SEGMENTATION, CLASSIFIED, progress_=False), [])
-        self.assertEqual(self.failures(PREVIEW, progress("crossing"), SEGMENTATION, CLASSIFIED, progress_=False),
-                         ["public /analyze parts: got 'preview, progress, segmentation, classification', "
-                          "want 'preview, segmentation, classification'"])
-
-    def test_the_parts_wrong(self):
-        want = "progress... with the preview among them, segmentation, classification"
-        for parts, got in (((PREVIEW, progress("crossing"), CLASSIFIED, SEGMENTATION),
-                            "preview, progress, classification, segmentation"),
-                           ((PREVIEW, progress("crossing"), SEGMENTATION), "preview, progress, segmentation"),
-                           ((progress("canonicalizing"), progress("crossing"), SEGMENTATION, CLASSIFIED),
-                            "progress, progress, segmentation, classification"),
-                           ((progress("canonicalizing"), PREVIEW, progress("crossing"), PREVIEW, SEGMENTATION,
-                             CLASSIFIED), "progress, preview, progress, preview, segmentation, classification"),
-                           ((PREVIEW, SEGMENTATION, progress("classifying"), CLASSIFIED),
-                            "preview, segmentation, progress, classification"),
-                           ((PREVIEW, {"part": "not JSON"}, SEGMENTATION, CLASSIFIED),
-                            "preview, not JSON, segmentation, classification")):
-            with self.subTest(got=got):
-                self.assertEqual(self.failures(*parts), [f"public /analyze parts: got '{got}', want '{want}'"])
-
-    def test_a_front_with_the_queue_that_sends_no_progress(self):   # D9: from crossing, to every photo
-        self.assertEqual(self.failures(PREVIEW, SEGMENTATION, CLASSIFIED), ["public /analyze progress: no progress line"])
-
-    def test_each_malformed_progress_line_in_verifys_words(self):
-        say = "public /analyze progress: progress line 2"
-        for line, words in (({"part": "progress", "stage": "crossing"},
-                             [f"{say}'s eta_s is not a whole number of seconds, at least 1"]),
-                            (progress("crossing", eta_s=0), [f"{say}'s eta_s is not a whole number of seconds, at least 1"]),
-                            (progress("crossing", eta_s=2.5),
-                             [f"{say}'s eta_s is not a whole number of seconds, at least 1"]),
-                            (progress("crossing", eta_s=True),
-                             [f"{say}'s eta_s is not a whole number of seconds, at least 1"]),
-                            (progress("waiting"), [f"{say}'s stage is not one of waiting_to_canonicalize, "
-                                                   "canonicalizing, queued, crossing, classifying"]),
-                            (progress("crossing", 1), [f"{say} has ahead while crossing"]),
-                            (progress("canonicalizing", 1), [f"{say}'s stage canonicalizing comes after crossing",
-                                                             f"{say} has ahead while canonicalizing"]),
-                            (progress("queued"), [f"{say}'s stage queued comes after crossing",
-                                                  f"{say} is queued without ahead, a whole number at least 1"]),
-                            ({**progress("crossing"), "note": "x", "a": 1}, [f"{say} has unknown keys: a, note"])):
-            with self.subTest(line=line):
-                self.assertEqual(self.failures(PREVIEW, progress("crossing"), line, SEGMENTATION, CLASSIFIED),
-                                 words)
-
-    def test_the_stages_before_the_queue(self):   # OPS-30 D7
-        say = "public /analyze progress: progress line 1"
-        self.assertEqual(self.failures(progress("waiting_to_canonicalize"), PREVIEW, SEGMENTATION, CLASSIFIED),
-                         [f"{say} is waiting_to_canonicalize without ahead, a whole number at least 0"])
-        self.assertEqual(self.failures(progress("waiting_to_canonicalize", -1), PREVIEW, SEGMENTATION, CLASSIFIED),
-                         [f"{say} is waiting_to_canonicalize without ahead, a whole number at least 0"])
-        self.assertEqual(self.failures(progress("queued", 0), PREVIEW, SEGMENTATION, CLASSIFIED),
-                         [f"{say} is queued without ahead, a whole number at least 1"])
-
-    def test_every_failure_of_every_line(self):
-        lines = (progress("classifying"), {**progress("crossing", 1), "eta_s": 0, "x": 1}, progress("nope"),
-                 progress("queued", 1))
-        self.assertEqual(self.failures(*lines, PREVIEW, SEGMENTATION, CLASSIFIED), [
-            "public /analyze progress: progress line 2 has unknown keys: x",
-            "public /analyze progress: progress line 2's stage crossing comes after classifying",
-            "public /analyze progress: progress line 2's eta_s is not a whole number of seconds, at least 1",
-            "public /analyze progress: progress line 2 has ahead while crossing",
-            "public /analyze progress: progress line 3's stage is not one of waiting_to_canonicalize, canonicalizing, "
-            "queued, crossing, classifying",
-            "public /analyze progress: progress line 4's stage queued comes after classifying"])
-
-    def test_the_parts_checked_before_the_lines(self):   # wrong parts: the lines are not read
-        self.assertEqual(self.failures(progress("nope"), SEGMENTATION),
-                         ["public /analyze parts: got 'progress, segmentation', "
-                          "want 'progress... with the preview among them, segmentation, classification'"])
+                    after = None
+                    for line in ap.progress_lines(told, stage, 1, 5):
+                        self.assertEqual(ap.progress_line_problems(line, ap.STAGES, after=after), {})
+                        after = ap.latest_stage(after, line["stage"], ap.STAGES)
 
 
 class ProgressLineProblems(unittest.TestCase):
