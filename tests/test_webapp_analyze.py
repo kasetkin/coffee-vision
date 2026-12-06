@@ -278,7 +278,8 @@ class TestAnalyze(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         parts = _parts(r)
         self.assertEqual([p["part"] for p in parts], ["segmentation", "error"])
-        self.assertEqual(parts[1]["message"], "Something went wrong -- try a different photo.")
+        self.assertEqual(parts[1], {"part": "error", "outcome": "failed",   # OPS-33 D1: with its outcome
+                                    "message": "Something went wrong -- try a different photo."})
         line, = self._log_lines(r)
         self.assertEqual((line["outcome"], line["parts_sent"]), ("error", 2))
         unhandled, = self._log_lines(r, "unhandled exception")

@@ -18,8 +18,9 @@ DIR holds <name>.jxl.probe per example, release_probe's PROBE line of its /analy
 deploy before either host is stopped.
 
 Prints one line per check in verify's own words (`ok    <what>: <got>`, `FAIL  <what>: got '<got>', want '<want>'`)
-and exits 1 on any failure, which rolls a full deploy back (D14), or stops one before it starts (OPS-22 D7). Standard library only: deploy tooling, never in a
-release. Example photos are not fixtures (D16): none is in fixtures.txt or sent to the inference host.
+and exits 1 on any failure, which rolls a full deploy back (D14), or stops one before it starts (OPS-22 D7). Standard
+library only, and the deploying tree's coffeecv/answer_parts.py, which reads what an answer came to (OPS-33): deploy
+tooling, never in a release. Example photos are not fixtures (D16): none is in fixtures.txt or sent to the inference host.
 """
 from __future__ import annotations
 
@@ -35,6 +36,9 @@ import uuid
 from collections.abc import Callable
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # the repo's root: coffeecv/, as answer_check.py's
+from coffeecv import answer_parts  # noqa: E402
+
 LIST = "webapp/static/examples/examples.json"
 TIMEOUT_S = 190   # the front's nginx waits this long for an answer (proxy_read_timeout, OPS-16 D8)
 BUSY_RETRY_S = 3  # as verify's smoke photo
@@ -49,21 +53,26 @@ def expected(example: dict) -> str:
 
 
 def outcome(answer: str) -> str:
-    """What an /analyze answer comes to: a refusal's verdict, else the top-1 country; or what went wrong."""
-    for line in answer.splitlines():
-        try:
-            part = json.loads(line)
-        except ValueError:
-            continue
-        if part.get("part") == "error":
-            return f"error: {part.get('message', '?')}"
-        if part.get("part") == "classification":
-            verdict = part.get("verdict", "")
-            if verdict.startswith("refused"):
-                return verdict
-            ranked = part.get("ranked") or []
-            return ranked[0]["id"] if ranked else f"no ranking ({verdict})"
-    return "no classification"
+    """What an /analyze answer comes to: a refusal's verdict, else the top-1 country; or what went wrong. Its last
+    part, as the answer-parts module reads it (OPS-33). A line that is JSON but not an object, up to the last part,
+    is what went wrong: before OPS-33 it stopped the check, which failed it, so it fails it still (OPS-33 review); a
+    line that is not JSON is read past, as it always was."""
+    parts = answer_parts.read_answer(answer)
+    last = answer_parts.last_part(parts)
+    for i, part in enumerate(parts):
+        if last is not None and part is last.part:
+            break
+        if part.get("part") == answer_parts.NOT_AN_OBJECT:
+            return f"a line that is not a JSON object (line {i + 1})"
+    if last is None:
+        return "no classification"
+    if last.error_outcome is not None:
+        return f"error: {last.part.get('message', '?')}"
+    verdict = last.part.get("verdict", "")
+    if verdict.startswith("refused"):
+        return verdict
+    top = answer_parts.top1(parts)
+    return top if top is not None else f"no ranking ({verdict})"
 
 
 def _git_show(repo: Path, commit: str, path: str) -> bytes | None:

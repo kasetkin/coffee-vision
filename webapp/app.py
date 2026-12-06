@@ -47,6 +47,7 @@ from coffeecv.infer import (_sha, classify_segmented, config_for_checkpoint, PRO
                             inference_tta_for, load_ood_probe, load_ood_reference, probe_path_for,
                             reference_path_for, segment_decoded, sig12, warm_up)
 from coffeecv.litert import gpu_idle_ms, gpu_mapped, gpu_proof, litert_dir_for, load_models  # noqa: E402
+from coffeecv import answer_parts  # noqa: E402 -- the answer's part names and its error line (OPS-33 D1, D3)
 from coffeecv import canonical  # noqa: E402
 from coffeecv import preview  # noqa: E402 -- the preview's size, which the mask is scaled to (ML-37 D15)
 from coffeecv import readback  # noqa: E402
@@ -518,10 +519,12 @@ def _analyze_stream(seg, segmentation: dict):
                                        tta=TTA, probe=probe)
             body, _ = _entry_to_response(entry)   # the status went out with the segmentation
             _log_classify_fields(entry, body)
-            line, ending = {"part": "classification", **body}, "complete"
+            line, ending = {"part": answer_parts.CLASSIFICATION, **body}, "complete"
         except Exception as exc:   # any failure after the 200 is an error line, logged as the handler logs one
             _log_exception(exc)
-            line, ending = {"part": "error", "message": "Something went wrong -- try a different photo."}, "error"
+            # OPS-33 D1: with its error outcome, as the front's error line has
+            line = answer_parts.error_line(answer_parts.FAILED, "Something went wrong -- try a different photo.")
+            ending = "error"
         g.parts_sent = 2
         g.classification_ms = round((time.monotonic() - g.t0) * 1000)
         yield json.dumps(line) + "\n"
@@ -537,8 +540,8 @@ def _segmentation_part(seg) -> dict:
     made and sent it from the same canonical photo (D15). Display only: nothing here is ever trusted back from the
     client.
     """
-    part = {"part": "segmentation", "mask": None if seg.photo_mask is None else _mask_png_b64(seg.photo_mask),
-            "seg_fallback": seg.seg_fallback}
+    part = {"part": answer_parts.SEGMENTATION,
+            "mask": None if seg.photo_mask is None else _mask_png_b64(seg.photo_mask), "seg_fallback": seg.seg_fallback}
     if seg.crop_info is None:
         return {**part, "cropped": False, "box": None, "needs_review": False}
     h, w = seg.photo.shape[:2]

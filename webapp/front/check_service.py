@@ -68,7 +68,6 @@ Only its start-up line goes to stderr, for the journal.
 from __future__ import annotations
 
 import argparse
-import base64
 import contextlib
 import http.client
 import json
@@ -625,8 +624,7 @@ class CheckHandler(BaseHTTPRequestHandler):
         try:
             t = time.monotonic()
             try:
-                line = json.dumps({"part": "preview",
-                                   "jpeg": base64.b64encode(preview.from_canonical(canon)).decode("ascii")}).encode() + b"\n"
+                line = json.dumps(answer_parts.preview_line(preview.from_canonical(canon))).encode() + b"\n"
             except Exception as exc:   # noqa: BLE001 -- the classification is still worth having (D23)
                 self.record["preview_error"] = f"{type(exc).__name__}: {exc}"[:ERROR_CAP]
                 return
@@ -763,7 +761,7 @@ class CheckHandler(BaseHTTPRequestHandler):
         try:
             with self.out_lock:
                 self.relaying = True
-                self.wfile.write(json.dumps({"part": "error", "outcome": outcome, "message": message}).encode() + b"\n")
+                self.wfile.write(json.dumps(answer_parts.error_line(outcome, message)).encode() + b"\n")
                 self.wfile.flush()
         except OSError as exc:
             self.record["error"] = type(exc).__name__

@@ -6,8 +6,9 @@ Plain unittest, stdlib only.
 coffeecv/answer_parts.py holds the answer's vocabulary (GLOSSARY.md "Answer", "Part", "Error outcome"). Three files
 that are not Python keep copies of it, read by a browser or an agent: the page (webapp/static/index.html) its STAGES,
 whose names are the module's after its own uploading, its TIMELINE_STAGES and its TIMELINE_MIN_AHEAD; openapi.json the
-part names, the progress stage enum (and its description), the ahead rule and ErrorPart's outcomes; llms.txt the stage
-names and the error line's outcomes. This one test holds every copy to the module, exactly, and a failure names the
+part names, the progress stage enum (and its description), the ahead rule, ErrorPart's outcomes and its keys; llms.txt
+the stage names, the error line's keys and its outcomes. The error line's keys are the ones the module builds it with,
+its outcome among them, since the front and the host both send one (OPS-33 D1). This one test holds every copy to the module, exactly, and a failure names the
 file, the copy and the words that differ. The tests of what the copies do (the note's words, the page's timeline, the
 agent files' routes and numbers) stay in test_page_queue, test_timeline_schema and test_agent_files.
 """
@@ -65,16 +66,19 @@ def openapi_copies() -> dict[str, object]:
             "ProgressPart.stage's enum": stage["enum"],
             "ProgressPart.stage's description": re.findall(r"([a-z_]+): ", stage["description"]),
             "ProgressPart.ahead's rule": stated_min_ahead(ahead["description"], ahead["minimum"]),
-            "ErrorPart.outcome's enum": sorted(schemas["ErrorPart"]["properties"]["outcome"]["enum"])}
+            "ErrorPart.outcome's enum": sorted(schemas["ErrorPart"]["properties"]["outcome"]["enum"]),
+            "ErrorPart's keys": list(schemas["ErrorPart"]["properties"])}
 
 
 def llms_copies() -> dict[str, object]:
     text = " ".join(LLMS.read_text().split())
     where = "llms.txt"
     stages = between(text, "`stage` goes in this order", "`ahead`", where)
-    error = between(text, '`{"part": "error", "message": ...}`', " failed.", where)
+    line = between(text, '`{"part": "error", ', "}`", where)   # the error line as it is shown
+    error = between(text, '`{"part": "error", ' + line + "}`", " failed.", where)
     keys = {"part", "error", "message", "outcome"}   # the error line's keys and part name, beside its outcomes
     return {"the progress stages": re.findall(r'`"([a-z_]+)"`', stages),
+            "the error line's keys": ["part", *re.findall(r'"([a-z_]+)": ', line)],
             "the error line's outcomes": sorted(set(re.findall(r'"([a-z_]+)"', error)) - keys)}
 
 
@@ -102,6 +106,7 @@ class TheCopiesAreTheModules(unittest.TestCase):
     def test_every_copy_outside_python_is_the_answer_parts_modules(self):
         page, openapi, llms = page_copies(), openapi_copies(), llms_copies()
         stages = list(ap.STAGES)
+        error_keys = list(ap.error_line(ap.FAILED, ""))   # as the front and the host send it (OPS-33 D1)
         found = disagreements([
             ("index.html", "STAGES' names", page["STAGES' names"], [UPLOADING, *stages]),
             ("index.html", "TIMELINE_STAGES", page["TIMELINE_STAGES"], stages),
@@ -111,7 +116,9 @@ class TheCopiesAreTheModules(unittest.TestCase):
             ("openapi.json", "ProgressPart.stage's description", openapi["ProgressPart.stage's description"], stages),
             ("openapi.json", "ProgressPart.ahead's rule", openapi["ProgressPart.ahead's rule"], ap.MIN_AHEAD),
             ("openapi.json", "ErrorPart.outcome's enum", openapi["ErrorPart.outcome's enum"], sorted(ap.ERROR_OUTCOMES)),
+            ("openapi.json", "ErrorPart's keys", openapi["ErrorPart's keys"], error_keys),
             ("llms.txt", "the progress stages", llms["the progress stages"], stages),
+            ("llms.txt", "the error line's keys", llms["the error line's keys"], error_keys),
             ("llms.txt", "the error line's outcomes", llms["the error line's outcomes"], sorted(ap.ERROR_OUTCOMES)),
         ])
         if found:

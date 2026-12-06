@@ -340,5 +340,48 @@ class VerifyReadsTheProgressLines(unittest.TestCase):
         self.assertGreaterEqual(fails, 1, said)
 
 
+class VerifyReadsTheTop1(unittest.TestCase):
+    """verify's own line for the public answer's top-1, run in bash with the real answer_check.py: the answer's last
+    part read through the answer-parts module (OPS-33 D4), held to the staged app's expected answer, which jq still
+    reads, since the probe writes that answer's JSON."""
+
+    SCRIPT = VerifyChecksTheQueue.SCRIPT
+    TOP1 = SCRIPT[SCRIPT.index("      local top1"):SCRIPT.index("      if (( fronts_preview )); then")]
+
+    def verify(self, expected: list[dict], *parts: dict) -> tuple[int, str]:
+        """verify's failures and lines, the staged app answering `expected` and the front `parts`."""
+        with tempfile.TemporaryDirectory() as tmp:
+            body = Path(tmp) / "body"
+            body.write_text(answer(*parts))
+            script = "\n".join([
+                "note() { printf '   %s\\n' \"$*\"; }", "verify() {", "  local fails=0",
+                "  " + VerifyOnEachRelease.CHECK, self.TOP1,
+                '  echo "fails=$fails"', "}", "verify"])
+            run = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True, env={
+                "PATH": "/usr/bin:/bin", "body": str(body), "public_expected": json.dumps({"analyze": {"parts": expected}}),
+                "LOCAL_PY": sys.executable, "DEPLOY_DIR": str(REPO / "webapp/deploy")})
+        return int(re.search(r"^fails=(\d+)$", run.stdout, re.M)[1]), run.stdout
+
+    def test_the_same_top1_passes(self):
+        fails, said = self.verify([SEGMENTATION, CLASSIFIED], PREVIEW, progress("crossing"), SEGMENTATION, CLASSIFIED)
+        self.assertEqual(fails, 0, said)
+        self.assertIn(f"ok    public /analyze top-1: {TOP1}", said)
+
+    def test_a_refusal_is_none_on_both_sides(self):
+        refused = {"part": "classification", "verdict": "refused_ood", "ranked": []}
+        fails, said = self.verify([SEGMENTATION, refused], PREVIEW, SEGMENTATION, refused)
+        self.assertEqual(fails, 0, said)
+        self.assertIn("ok    public /analyze top-1: -", said)
+
+    def test_an_answer_that_ended_in_an_error_fails(self):
+        fails, said = self.verify([SEGMENTATION, CLASSIFIED], PREVIEW, {"part": "error", "outcome": "busy"})
+        self.assertEqual(fails, 1, said)
+        self.assertIn(f"FAIL  public /analyze top-1: got '-', want '{TOP1}'", said)
+
+    def test_the_public_answer_is_read_by_the_module_not_jq(self):
+        self.assertIn('"$LOCAL_PY" "$DEPLOY_DIR/answer_check.py" top1 "$body"', self.TOP1)
+        self.assertNotIn("jq -rs", self.TOP1)
+
+
 if __name__ == "__main__":
     unittest.main()

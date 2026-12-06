@@ -14,7 +14,7 @@
     taken by the owner as recommended (2026-12-06); planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-06; planned, D1&ndash;D5 taken; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-06; planned, D1&ndash;D5 taken; 2026-12-06: P1&ndash;P3 done on branch <code>ops-33-answer-module</code> (merges <code>1e68cc1</code>, <code>143aa52</code>, <code>77c7c91</code>; the review fix <code>d003593</code> on <code>ops-33-review</code>), not merged to <code>main</code>, not released</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Refactor: the answer's rules in one module</span></div>
@@ -124,8 +124,11 @@
   <h2>4. What does not change</h2>
   <ul>
     <li><strong>The front's lines.</strong> Same parts, order, keys and values, byte for byte (R1).</li>
-    <li><strong><code>--verify</code>'s verdicts and words.</strong> Same output on the same recorded answers, as in
-      OPS-32 D8 (R2).</li>
+    <li><strong><code>--verify</code>'s verdicts.</strong> The same verdict on the same recorded answers (R2). Its
+      words are the same on every well-formed answer; on a broken one a line may be worded differently, and a
+      traceback becomes a FAIL line. <em>Amended 2026-12-06 by the owner</em>: this read &ldquo;verdicts and words.
+      Same output on the same recorded answers, as in OPS-32 D8&rdquo;; the owner accepts the words P2 changed on 43
+      broken answers (see Activity).</li>
     <li><strong>Who words a problem.</strong> The module names problems, and <code>answer_check</code> and
       <code>timeline_schema</code> word them (OPS-32 D9). None of <code>--verify</code>'s words ship to the
       front.</li>
@@ -191,7 +194,10 @@
           <code>top1</code> subcommand of <code>answer_check.py</code>? (plan Q1)</td>
         <td>(a) Yes, printing the same <code>-</code> and <code>?</code> as jq; the jq line that names the expected
           answer's host parts stays. (b) No, as in OPS-32's Out of scope.</td>
-        <td>(a), 2026-12-06, as recommended.</td></tr>
+        <td>(a), 2026-12-06, as recommended. <em>Amended 2026-12-06 by the owner:</em> <code>top1</code> prints the
+          same as jq on a well-formed answer only. It reads through the module, so it reads past a line that is not a
+          JSON object, where jq printed nothing, and prints <code>-</code> for a classification after an error, where
+          jq printed its id. Each such answer fails <code>check-parts</code>, so the verdict stays.</td></tr>
       <tr><td class="id">D5</td><td>Is the corpus of recorded answers committed? (plan Q2)</td>
         <td>(a) Yes, under <code>tests/</code>, with one tiny synthetic JPEG standing in for every preview, so no
           visitor's photo and no leak is in it. (b) No: built by a throwaway script, as OPS-32's was.</td>
@@ -233,6 +239,21 @@
       implemented.</div>
     <div><div class="when">2026-12-06</div>The owner takes D1&ndash;D3 as recommended, and the plan's Q1 and Q2 as
       recommended, recorded here as D4 and D5. Triage set to <code>ready-for-agent</code>. Not implemented.</div>
+    <div><div class="when">2026-12-06</div>P1&ndash;P3 done on branch <code>ops-33-answer-module</code> (merges
+      <code>1e68cc1</code>, <code>143aa52</code>, <code>77c7c91</code>), and the code review's fixes
+      (<code>d003593</code>). Not merged to <code>main</code>, not released. <strong>For the owner:</strong> P2 changed
+      <code>--verify</code>'s <em>words</em> on broken answers, where &sect;4 and D4 promise the same words. On the
+      corpus, against <code>main</code>'s code: the public top-1 line on 42 answers (jq stopped on a line that is not
+      a JSON object and printed nothing in 38, and took a classification after an error in 4; <code>answer_check.py
+      top1</code> prints <code>-</code> or an id), the check-preview line on 5 (a traceback before, a FAIL line now),
+      and <code>example_check</code>'s line on 20 (a traceback before; now &ldquo;a line that is not a JSON object
+      (line N)&rdquo; on 19 and &ldquo;no ranking (accepted)&rdquo; on <code>hand_rank_without_id</code>). The
+      verdicts stay: each of the 20 still fails <code>example_check</code> with exit 1 (P2 had let 4 of them pass an
+      example; the review fix restores the failure), the 5 still exit 1, and all 42 fail <code>check-parts</code>,
+      so <code>--verify</code> fails on each as before; 7 of the 42 top-1 lines now print an id where jq printed
+      nothing. Whether these words may change is the owner's to say. See the plan's Activity.</div>
+    <div><div class="when">2026-12-06</div>The owner accepts the changed words. &sect;4 now promises the same
+      verdicts, and the same words only on well-formed answers; D4 is amended to match. No code change.</div>
   </div>
 
   <footer>Related: <a href="ops-0033_plan_answer_module.html">OPS-33 plan</a>,

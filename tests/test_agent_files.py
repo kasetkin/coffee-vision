@@ -4,7 +4,8 @@
 
 webapp/static/llms.txt, openapi.json and .well-known/ard.json describe POST /analyze and GET /queue for LLM agents
 (webapp/README.md, "For agents"). Nothing in the app reads them, so nothing else fails when they drift: this checks
-their form fields, routes, parts and verdicts against webapp/app.py's and the front's source, the queue's numbers (and
+their form fields, routes and verdicts against webapp/app.py's and the front's source, that no part is written there
+with its name spelled out rather than taken from coffeecv/answer_parts.py (OPS-33), the queue's numbers (and
 webapp/README.md's and docs/agents/deploy.md's) against webapp/serving.toml, every URL in them against what the release
 serves, and that every static file ships in the release.
 """
@@ -29,7 +30,6 @@ import check_service  # noqa: E402
 import photo_queue  # noqa: E402
 
 sys.path.insert(0, str(REPO))
-from coffeecv import answer_parts  # noqa: E402
 from webapp import serving  # noqa: E402
 
 LLMS = (STATIC / "llms.txt").read_text()
@@ -57,6 +57,14 @@ def front_routes() -> dict[str, set[str]]:
     return {path: {"get"} for path in re.findall(r'if path == "(/[a-z]+)":', do_get)}
 
 
+def spelled_parts(src: str) -> list[tuple[int, str]]:
+    """Each part `src` writes with its name spelled out: a dict whose "part" is a string literal, by its line."""
+    return [(node.lineno, value.value) for node in ast.walk(ast.parse(src)) if isinstance(node, ast.Dict)
+            for key, value in zip(node.keys, node.values)
+            if isinstance(key, ast.Constant) and key.value == "part"
+            and isinstance(value, ast.Constant) and isinstance(value.value, str)]
+
+
 def site_host() -> str:
     """The publisher every ARD identifier names: the site's host name."""
     return ARD["entries"][0]["identifier"].split(":")[2]
@@ -77,25 +85,23 @@ class AgentFilesMatchApp(unittest.TestCase):
         for field in read:
             self.assertIn(f"`{field}`", LLMS, f"llms.txt does not describe the form field {field}")
 
-    def test_parts_and_verdicts_are_the_apps(self):
+    def test_verdicts_are_the_apps(self):
+        # openapi.json's part names, ErrorPart's outcomes and keys, and llms.txt's error line, are held to
+        # coffeecv/answer_parts.py by tests/test_answer_parts_copies.py (OPS-32 D3), and every part the front and the
+        # host write takes its name from the module (test_no_part_is_spelled_where_it_is_written, OPS-33).
         schemas = OPENAPI["components"]["schemas"]
-        parts = {s["properties"]["part"]["const"] for s in schemas.values() if "part" in s.get("properties", {})}
-        # The front writes the preview line and its own error lines (ML-37 D15, D26); the host the rest.
-        # Its code only, past its docstring, which shows the lines; its progress lines are built by
-        # coffeecv/answer_parts.py's progress_lines, which it calls (OPS-32 D5).
-        front_src = Path(check_service.__file__).read_text()
-        front_src = "\n".join(front_src.splitlines()[ast.parse(front_src).body[0].end_lineno:])
-        built = ({line["part"] for stage in answer_parts.STAGES for line in answer_parts.progress_lines(None, stage, 1, 1)}
-                 if "answer_parts.progress_lines(" in front_src else set())
-        written = set(re.findall(r'"part": "([a-z]+)"', APP_SRC + front_src)) | built
-        self.assertEqual(parts, written)
-        # openapi.json's part names and ErrorPart's outcomes, and llms.txt's outcomes, are held to
-        # coffeecv/answer_parts.py by tests/test_answer_parts_copies.py (OPS-32 D3).
         verdicts = set(re.findall(r'"verdict": "([a-z_]+)"', APP_SRC)) | set(re.findall(r'\["verdict"\] = "([a-z_]+)"',
                                                                                         APP_SRC))
         self.assertEqual(set(schemas["ClassificationPart"]["properties"]["verdict"]["enum"]), verdicts)
         for verdict in verdicts:
             self.assertIn(f"`{verdict}`", LLMS, f"llms.txt does not describe the verdict {verdict}")
+
+    def test_no_part_is_spelled_where_it_is_written(self):
+        # Ticket OPS-33: a part the front or the host writes is built by coffeecv/answer_parts.py, or takes its name
+        # from it, so a part named in the module is named once. release_probe.py keeps its own (OPS-32 D6).
+        spelled = [f"{path.relative_to(REPO)}:{line} {name!r}" for path in sorted((REPO / "webapp").rglob("*.py"))
+                   if path.name != "release_probe.py" for line, name in spelled_parts(path.read_text())]
+        self.assertEqual(spelled, [])
 
 
 class AgentFilesAndPageStateTheFrontsAnswers(unittest.TestCase):
