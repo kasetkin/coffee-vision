@@ -256,6 +256,13 @@
       verdicts, and the same words only on well-formed answers; D4 is amended to match. No code change.</div>
     <div><div class="when">2026-12-06</div>The owner approves the merge. <code>ops-33-answer-module</code> is merged
       to <code>main</code> in <code>b39dab0</code>. Not pushed, not released.</div>
+    <div><div class="when">2026-12-06</div><code>main</code> pushed (<code>ce6fa74</code>). Release of
+      <code>ce6fa74</code> as <code>20261206T1609Z-ce6fa74-&hellip;</code> failed its verify and rolled back: it ran with
+      <code>DOMAIN=kasetkin.com</code>, not the site's <code>coffee.kasetkin.com</code>, so every check through the
+      domain failed its TLS handshake; the checks on the hosts passed (the startup line named <code>ce6fa74</code>).
+      Photo answers were down 49 s; both hosts went back to <code>20261205T1055Z-af35c05</code>. A second try stopped
+      before anything was stopped: the front keeps that release, built with the wrong domain, as
+      <code>previous</code>. <code>deploy.md</code> now names the domain, and the next release is of this commit.</div>
   </div>
 
   <footer>Related: <a href="ops-0033_plan_answer_module.html">OPS-33 plan</a>,
