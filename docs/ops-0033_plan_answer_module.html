@@ -199,7 +199,7 @@
     <code>coverage_report</code> and two <code>test_ship_card</code> tests, as in P1, which need the
     <code>dataset/</code> and <code>outputs/</code> data a fresh worktree does not have.</p>
 
-<h2>5. P3 &mdash; The producers build through the module</h2>
+  <h2>5. P3 &mdash; The producers build through the module</h2>
   <div class="fields">
     <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-06, <code>5ba89bb</code> on branch ops-33-p3</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, D1, D3 (taken)</span></div>
@@ -312,6 +312,26 @@
       recorded answers; the host's error line carries <code>"outcome": "failed"</code> (D1), and no Python file under
       <code>webapp/</code> but the release probe spells a part. openapi.json, llms.txt and ADR 0043 (a dated
       amendment) say so. The corpus is unchanged (966 cases). The host's line goes live at P4.</div>
+    <div><div class="when">2026-12-06</div>The code review's fixes, on branch ops-33-review (<code>d003593</code>).
+      <code>example_check.outcome</code> had read past a line that is JSON but not an object since P2, and so passed
+      one example on 4 broken answers (<code>kenya</code> in <code>hand_raw_array_line</code>,
+      <code>random_212</code> and <code>test_queue_check_048</code>; <code>refused_ood</code> in
+      <code>random_239</code>), where before P2 the line stopped the check and failed <code>--verify</code>. Up to
+      the answer's last part, such a line is now &ldquo;a line that is not a JSON object (line N)&rdquo;, which fails
+      the example and exits 1. The corpus now records <code>example_check</code>'s verdict too (key
+      <code>example_check</code>: the exit code and stdout of its <code>--verify</code> check, the answer held to
+      <code>kenya</code> and to the negative's refusal); against <code>main</code>'s <code>example_check</code>
+      (<code>7dfef6b</code>) the 20 answers it crashed on all still fail with exit 1, and only their words differ.
+      Against <code>main</code>, 43 cases differ, the same 43 as P2's and only in words: <code>example_check</code> on
+      20, check-preview on 5, the deploy's top-1 on 42. <code>hand_rank_without_id</code>'s KeyError is now
+      &ldquo;no ranking (accepted)&rdquo;, which fails it too. The module got <code>top1(parts) -&gt; str |
+      None</code>, the classification's top-1 id, which <code>answer_check.top1</code>,
+      <code>queue_check.top1</code> and <code>example_check.outcome</code> read, each in its own words; and
+      <code>fronts_preview(parts) -&gt; dict | None</code>, the first part that is not a progress line when it is the
+      preview, which <code>check_preview</code> asks instead of a made-up host list and a copied sentinel. Neither
+      changed any other recorded output. <code>docs/inference_path.html</code> names OPS-33, not yet live, and the
+      host's error line's <code>"outcome": "failed"</code>; <code>answer_parts</code> is in <code>LIBRARY</code>'s
+      alphabetical place. The words P2 changed are in the ticket's Activity for the owner.</div>
   </div>
 
   <footer>Related: <a href="ops-0033_ticket_answer_module.html">OPS-33 ticket</a>,

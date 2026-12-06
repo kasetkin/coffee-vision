@@ -5,7 +5,8 @@ classification or its error: a sequence of parts, one JSON object per line (GLOS
 progress lines through progress_lines, its preview line through preview_line, and its error line, as the host writes
 its own, through error_line (OPS-33 D1, D3); --verify (webapp/deploy/answer_check.py) reads an answer through
 read_answer.
-The module reads a whole answer (OPS-33): what it came to (last_part), what is wrong with it against the lines a
+The module reads a whole answer (OPS-33): what it came to (last_part) and its classification's top-1 id (top1), the
+front's preview line (fronts_preview), what is wrong with it against the lines a
 release writes (answer_problems), and what is wrong with a run of progress lines (progress_run_problems, one line's
 being progress_line_problems), which --verify and the timeline's schema (coffeecv/timeline_schema.py), checking the
 progress lines a page kept with its own stage list for its version, both call. This module names problems; each
@@ -82,6 +83,27 @@ def last_part(parts: list[dict]) -> LastPart | None:
     return None
 
 
+def fronts_preview(parts: list) -> dict | None:
+    """The front's preview line in `parts`: the first part that is not a progress line, when it is the preview
+    (OPS-30 D8: the progress lines start at admission and the preview goes out when it is made; a front from before
+    OPS-30 sends it first); None when that part is anything else, or there is none. `parts` may be read_answer's or
+    each line's JSON as it is (check-preview's, OPS-32 D8), where a line that is not an object is not the preview."""
+    first = next((p for p in parts if not (isinstance(p, dict) and p.get("part") == PROGRESS)), None)
+    return first if isinstance(first, dict) and first.get("part") == PREVIEW else None
+
+
+def top1(parts: list[dict]) -> str | None:
+    """The top-1 id of the classification `parts` (read_answer's) end with (last_part): its first ranked entry's id,
+    as the host sent it. None if the answer ends otherwise (an error, or no last part), its ranking is empty or
+    missing, or its first entry is not an object with an id. Each caller says what None means in its own words
+    (OPS-32 D9)."""
+    last = last_part(parts)
+    if last is None or last.error_outcome is not None:
+        return None
+    ranked = last.part.get("ranked") or []
+    return ranked[0].get("id") if isinstance(ranked, list) and ranked and isinstance(ranked[0], dict) else None
+
+
 def progress_lines(told: str | None, stage: str, ahead: int, eta_s: int) -> list[dict]:
     """The progress lines to write when a photo at `stage`, with `ahead` photos ahead and `eta_s` the estimate, is told
     where it is, `told` being the stage it was told last (None before its first line). `ahead` goes in MIN_AHEAD's
@@ -150,7 +172,7 @@ def answer_problems(parts: list[dict], host: list[str], preview: bool, progress:
     queue, OPS-8 D9), the preview among them wherever it was made (OPS-30 D3, D8; first, before OPS-30); then the
     host's, the parts `host` in order. Each problem's kind with its detail, every one found: OUT_OF_PLACE, the parts
     not the front's then the host's; NO_PREVIEW, or PREVIEW_TWICE with how many, among the front's lines; NO_PROGRESS,
-    or PROGRESS_LINES, progress_run_problems of the front's progress lines (by their index among them). None if the
+    or PROGRESS_LINES, progress_run_problems of the front's progress lines (by their index among them). Empty if the
     answer is good. The caller says them in its own words (OPS-32 D9)."""
     names = [p.get("part") for p in parts]
     fronts = {*([PREVIEW] if preview else []), *([PROGRESS] if progress else [])}

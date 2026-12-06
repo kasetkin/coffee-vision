@@ -143,6 +143,13 @@ class ExampleCheck(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("FAIL  example cappuccino: got 'Brazil', want 'refused_ood'", lines)
 
+    def test_an_answer_with_a_line_that_is_not_a_json_object_fails(self):   # as its crash did before OPS-33
+        FakeFront.answers["brazil-grinder"] = "[1]\n" + predicted("Brazil")
+        code, lines = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL  example brazil-grinder: got 'a line that is not a JSON object (line 1)', want 'Brazil'",
+                      lines)
+
     def test_a_file_the_front_serves_other_than_the_commits_fails_and_is_not_posted(self):
         FakeFront.served["examples/indonesia-roasted.jxl"] = b"some other bytes"
         code, lines = self.run_check()
@@ -281,11 +288,17 @@ class Outcome(unittest.TestCase):
         self.assertEqual(example_check.outcome("not json"), "no classification")
 
     def test_its_last_part_as_the_answer_parts_module_reads_it(self):   # OPS-33: these raised before
-        self.assertEqual(example_check.outcome("[]\n3\n" + predicted("Kenya")), "Kenya")   # JSON, not an object
         self.assertEqual(example_check.outcome(part(part="classification", verdict="predicted", ranked=[{"p": 1}])),
                          "no ranking (predicted)")
         self.assertEqual(example_check.outcome(part(part="error", outcome="busy", message="m") + predicted("Kenya")),
                          "error: m")   # nothing after an error is the answer's
+
+    def test_a_line_that_is_json_but_not_an_object_fails_it(self):   # OPS-33 review: a crash failed it before
+        self.assertEqual(example_check.outcome("[]\n3\n" + predicted("Kenya")),
+                         "a line that is not a JSON object (line 1)")
+        self.assertEqual(example_check.outcome(part(part="preview") + "7\n"), "a line that is not a JSON object (line 2)")
+        # Nothing after the last part is the answer's, as before OPS-33; a line that is not JSON is read past.
+        self.assertEqual(example_check.outcome("not json\n" + predicted("Kenya") + "[1]\n"), "Kenya")
 
     def test_offline_is_the_check_services_word_for_it(self):
         sys.path.insert(0, str(REPO / "webapp" / "front"))

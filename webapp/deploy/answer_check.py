@@ -80,13 +80,12 @@ def check_preview(parts: list[dict]) -> tuple[str, list[str]]:
     OPS-30 sends it first), so before the host's lines, a JPEG, at most 1024 px on its long side, and, when the
     segmentation has a mask, the mask's size to the pixel, since the host scaled the mask from the same photo to the
     same long side. Not its pixels: the expected answer is the host's, which has no picture. Its place is the
-    answer-parts module's: among the front's lines (OPS-33 D2), which open the answer. (summary, failures)."""
+    answer-parts module's reading of the front's preview (OPS-33 D2). (summary, failures)."""
     from PIL import Image
 
-    read = [p if isinstance(p, dict) else {"part": answer_parts.NOT_AN_OBJECT} for p in parts]   # as read_answer
-    if answer_parts.NO_PREVIEW in answer_parts.answer_problems(read, [], preview=True, progress=True):   # no host asked
+    line = answer_parts.fronts_preview(parts)
+    if line is None:
         return "", ["the answer's first line after its progress lines is not the preview"]
-    line = next(p for p in parts if p.get("part") == answer_parts.PREVIEW)
     data = base64.b64decode(line.get("jpeg") or "")
     try:
         im = Image.open(io.BytesIO(data))
@@ -138,12 +137,8 @@ def check_parts_cli(answer_file: Path, host: str, preview: bool, progress: bool)
 
 def top1(parts: list[dict]) -> str:
     """What an answer came to, as verify holds it to the staged app's (OPS-33 D4): its classification's top-1, or "-"
-    without one (no ranking, an error, or no last part), its last part read by the answer-parts module."""
-    last = answer_parts.last_part(parts)
-    if last is None or last.error_outcome is not None:
-        return "-"
-    ranked = last.part.get("ranked") or []
-    top = ranked[0].get("id") if ranked else None
+    without one (no ranking, an error, or no last part), as the answer-parts module reads it."""
+    top = answer_parts.top1(parts)
     return "-" if top is None else str(top)
 
 
