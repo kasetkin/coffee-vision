@@ -124,8 +124,11 @@
   <h2>4. What does not change</h2>
   <ul>
     <li><strong>The front's lines.</strong> Same parts, order, keys and values, byte for byte (R1).</li>
-    <li><strong><code>--verify</code>'s verdicts and words.</strong> Same output on the same recorded answers, as in
-      OPS-32 D8 (R2).</li>
+    <li><strong><code>--verify</code>'s verdicts.</strong> The same verdict on the same recorded answers (R2). Its
+      words are the same on every well-formed answer; on a broken one a line may be worded differently, and a
+      traceback becomes a FAIL line. <em>Amended 2026-12-06 by the owner</em>: this read &ldquo;verdicts and words.
+      Same output on the same recorded answers, as in OPS-32 D8&rdquo;; the owner accepts the words P2 changed on 43
+      broken answers (see Activity).</li>
     <li><strong>Who words a problem.</strong> The module names problems, and <code>answer_check</code> and
       <code>timeline_schema</code> word them (OPS-32 D9). None of <code>--verify</code>'s words ship to the
       front.</li>
@@ -191,7 +194,10 @@
           <code>top1</code> subcommand of <code>answer_check.py</code>? (plan Q1)</td>
         <td>(a) Yes, printing the same <code>-</code> and <code>?</code> as jq; the jq line that names the expected
           answer's host parts stays. (b) No, as in OPS-32's Out of scope.</td>
-        <td>(a), 2026-12-06, as recommended.</td></tr>
+        <td>(a), 2026-12-06, as recommended. <em>Amended 2026-12-06 by the owner:</em> <code>top1</code> prints the
+          same as jq on a well-formed answer only. It reads through the module, so it reads past a line that is not a
+          JSON object, where jq printed nothing, and prints <code>-</code> for a classification after an error, where
+          jq printed its id. Each such answer fails <code>check-parts</code>, so the verdict stays.</td></tr>
       <tr><td class="id">D5</td><td>Is the corpus of recorded answers committed? (plan Q2)</td>
         <td>(a) Yes, under <code>tests/</code>, with one tiny synthetic JPEG standing in for every preview, so no
           visitor's photo and no leak is in it. (b) No: built by a throwaway script, as OPS-32's was.</td>
@@ -246,6 +252,8 @@
       example; the review fix restores the failure), the 5 still exit 1, and all 42 fail <code>check-parts</code>,
       so <code>--verify</code> fails on each as before; 7 of the 42 top-1 lines now print an id where jq printed
       nothing. Whether these words may change is the owner's to say. See the plan's Activity.</div>
+    <div><div class="when">2026-12-06</div>The owner accepts the changed words. &sect;4 now promises the same
+      verdicts, and the same words only on well-formed answers; D4 is amended to match. No code change.</div>
   </div>
 
   <footer>Related: <a href="ops-0033_plan_answer_module.html">OPS-33 plan</a>,
