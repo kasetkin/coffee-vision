@@ -1,0 +1,211 @@
+<title>Implementation plan: the answer's one module</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · OPS-33 · coffee-vision · implementation</div>
+  <h1>Implementation plan: the answer's one module</h1>
+  <p class="lede">The order of work for <a href="ops-0033_ticket_answer_module.html">ticket OPS-33</a>. There are
+    three strands: the module's reading side, the deploy's readers moved onto it, and the producers moved onto it.
+    The reading side comes first, because both other strands call it and because it changes no byte on the wire. The
+    first step that changes what the service sends is P3's host error line (D1).</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-06; D1&ndash;D5 taken, Q1&ndash;Q2 answered; not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0033_ticket_answer_module.html"><code>ops-0033_ticket_answer_module.html</code></a> (OPS-33)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-06</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D5 taken 2026-12-06</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>255e474</code>, not from the ticket alone. Three things the ticket does
+      not cover turned up. They are folded in below, and the ones that need a decision are Q1&ndash;Q2 (§2), both answered.</p>
+    <ol>
+      <li><b>OPS-32's corpus of recorded answers was not kept.</b> Its plan records 365 answers and 5,840 check-parts
+        cases, but nothing under <code>analysis/</code> or <code>tests/</code> holds them. P1 builds a corpus again
+        and keeps it (Q2).</li>
+      <li><b><code>check_preview_cli</code> reads the answer with <code>json.loads</code>, not
+        <code>read_answer</code>.</b> On a line that is not JSON it stops with a traceback, which OPS-32 kept on
+        purpose (its D8). P2 keeps that read as it is, and only the preview's place comes from the module, so its
+        output does not change.</li>
+      <li><b>The jq line in <code>deploy_webapp.sh</code> reads the top-1 of two answers</b>: the staged app's
+        expected answer and the public one. OPS-32 left it out. It is the third reader of an answer's last part
+        (Q1).</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 adds the module's reading side. The only caller it moves is <code>timeline_schema</code>, whose verdicts the
+    corpus proves unchanged. P2 moves the deploy's readers and P3 moves the producers. Both depend only on P1, so
+    they can go in either order. P3 is the only phase that can change bytes on the wire, and only through D1. P4 is
+    the release, the owner's step.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The module reads a whole answer: its last part, its order, its progress run</td><td>local</td><td>no: the timeline schema's verdicts are the same on the corpus</td></tr>
+      <tr><td class="id">P2</td><td>The deploy's readers go through it</td><td>local</td><td>no: same output on the corpus</td></tr>
+      <tr><td class="id">P3</td><td>The producers build through it</td><td>local</td><td>the front's lines: no, byte-identical. The host's error line: yes (D1)</td></tr>
+      <tr><td class="id">P4</td><td>Release and <code>--verify</code> <span class="pill sm open">stop</span></td><td>owner</td><td>the host's error line, live</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>Each comes from the code, not from the ticket's decisions. Each has a recommendation, which this plan assumes
+    until it is answered.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">Q1</td><td>Does the jq top-1 in <code>deploy_webapp.sh</code> go through the module, as a
+          <code>top1</code> subcommand of <code>answer_check.py</code>? OPS-32 left it out of scope.</td>
+        <td><span class="pill sm ok">Answered</span> Yes, as recommended (owner, 2026-12-06; ticket D4). It is the third reader of an answer's last part, and the
+          subcommand prints the same <code>-</code> and <code>?</code> that jq does, so the check's line is the same.
+          The other jq line, which names the host's parts in the expected answer, stays: the probe writes that
+          answer's JSON, not an answer's text.</td><td>P2</td></tr>
+      <tr><td class="id">Q2</td><td>Is the corpus of recorded answers committed under <code>tests/</code>, or built
+          by a throwaway script, as OPS-32's was?</td>
+        <td><span class="pill sm ok">Answered</span> Committed, as recommended (owner, 2026-12-06; ticket D5): one small NDJSON-per-case fixture with one tiny
+          synthetic JPEG standing in for every preview, so no visitor's photo and no leak is in it. A later ticket
+          that changes the answer then has its proof ready instead of rebuilding it.</td><td>P1</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; The module reads a whole answer</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">D2, Q2 (answered)</span></div>
+  </div>
+  <p>The module gets three readings, each returning data and none returning words (OPS-32 D9):</p>
+  <ul>
+    <li><b>Its last part:</b> the classification, or the error with its error outcome, where a missing outcome is read
+      as <code>failed</code>, as openapi states.</li>
+    <li><b>The problems with a run of progress lines,</b> each with its line's index, given the stage list and the
+      caller's bounds. The latest-stage loop moves inside.</li>
+    <li><b>The problems with a whole answer,</b> given the front's lines a release writes and the host's: the parts
+      out of place, the preview's place, and each progress line's problems.</li>
+  </ul>
+  <p><code>latest_stage</code> leaves the interface, and its tests become tests of the run check. The exact names are
+    settled in the phase and recorded in its "As run".</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Before any edit, build the corpus (Q2):
+      <ul>
+        <li>every answer in <code>test_answer_check</code>, <code>test_queue_check</code>,
+          <code>test_front_queue</code> and <code>test_front_check_service</code>;</li>
+        <li>a pre-OPS-30 front's answer and one from a front without the queue;</li>
+        <li>about 50 broken answers (parts missing, doubled or out of order, lines that are not JSON, bad progress
+          lines);</li>
+        <li>about 300 random ones;</li>
+        <li>for the timeline schema, the progress lists of <code>test_timeline_schema</code> and random ones at
+          versions 3 and 4.</li>
+      </ul>
+      Record the current output of <code>answer_check</code>, <code>queue_check.top1</code>,
+      <code>example_check.outcome</code> and <code>timeline_schema.validate</code> on it.</span></li>
+    <li><span class="box"></span><span>Add the three readings to <code>coffeecv/answer_parts.py</code>, still
+      standard library only, with tests in <code>tests/test_answer_parts.py</code>.</span></li>
+    <li><span class="box"></span><span><code>timeline_schema._progress</code> calls the run check. Its refusal table
+      stays, and so do <code>at_ms</code> and the count, which are the timeline's own.</span></li>
+    <li><span class="box"></span><span>Checks: the timeline schema's verdicts and words are the same on the corpus;
+      <code>answer_parts.py</code> is still in <code>release_manifest.FRONT_CODE</code> and imports only the standard
+      library; the fast tier is green.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; The deploy's readers go through the module</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1, Q1 (answered)</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>answer_check.check_parts</code> takes the module's check of a whole
+      answer and words its problems. <code>_progress_failures</code> keeps only its words. The output is the same,
+      including the "got / want" line.</span></li>
+    <li><span class="box"></span><span><code>check_preview</code> finds the preview through the module. Its JPEG and
+      mask-size checks stay in <code>answer_check</code>, because they need Pillow and numpy (OPS-32 D7).</span></li>
+    <li><span class="box"></span><span><code>queue_check.top1</code> and <code>example_check.outcome</code> read the
+      last part through the module. <code>example_check</code> imports it as <code>answer_check</code> does, and its
+      docstring's "standard library only" still holds.</span></li>
+    <li><span class="box"></span><span><code>answer_check.py top1</code> replaces the jq line in
+      <code>deploy_webapp.sh</code>, and <code>test_queue_check</code>'s bash excerpts cover it.</span></li>
+    <li><span class="box"></span><span>Checks: the same stdout and exit code on every corpus case and on every host
+      and flag combination <code>deploy_webapp.sh</code> passes; the fast tier is green.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The producers build through the module</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1, D1, D3 (taken)</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Before any edit, record the answers of the front's tests, with
+      <code>eta_s</code> fixed and repeated heartbeats collapsed, as in OPS-32 P2.</span></li>
+    <li><span class="box"></span><span>The module builds the preview line from the JPEG's bytes and the error line
+      from an error outcome and a message, refusing an outcome that is not one of the four (D3). The keys stay in the
+      order the front writes them now.</span></li>
+    <li><span class="box"></span><span>In <code>check_service</code>, <code>send_preview</code> and
+      <code>error_line</code> build through the module.</span></li>
+    <li><span class="box"></span><span>In <code>app.py</code>, the host's error line is built through the module with
+      <code>failed</code> (D1). The segmentation and classification lines take their part names from the module
+      (D3).</span></li>
+    <li><span class="box"></span><span>Update the documents:
+      <ul>
+        <li>openapi's <code>ErrorPart</code>: <code>outcome</code> is always sent, and "Absent" covers older releases
+          only;</li>
+        <li>llms.txt's "or none";</li>
+        <li>a dated amendment to ADR 0043, whose "when the front writes it" no longer holds.</li>
+      </ul>
+      <code>test_answer_parts_copies</code> holds the outcome's presence.</span></li>
+    <li><span class="box"></span><span>Replace <code>test_agent_files</code>' regular expression for
+      <code>"part": "…"</code>:
+      <ul>
+        <li>openapi's part names are held to <code>PARTS</code> (the copies test);</li>
+        <li>a test fails if any Python file under <code>webapp/</code> spells a part as a literal.</li>
+      </ul></span></li>
+    <li><span class="box"></span><span>Checks: the front's recorded answers are byte-identical;
+      <code>test_webapp_analyze</code> reads <code>"outcome": "failed"</code> on the host's error line (it patches
+      <code>classify_segmented</code> to fail); the fast tier is green.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; Release and <code>--verify</code> <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Merge the work branch into <code>main</code> with <code>git merge
+      --no-ff</code> (ADR 0017), at the owner's word.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: release per <code>docs/agents/deploy.md</code>, with
+      <code>--verify</code>. The verify must pass, and <code>coffeecv/answer_parts.py</code> in the front's
+      <code>current</code> must be the merged one.</span></li>
+  </ol>
+
+  <h2>7. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: the timeline schema's verdicts and words are the same on the
+      corpus.</span></li>
+    <li><span class="box"></span><span>P2: <code>answer_check</code>, <code>queue_check</code> and
+      <code>example_check</code> give the same output on every corpus case.</span></li>
+    <li><span class="box"></span><span>P3: the front's answers are byte-identical, and the host's error line carries
+      its outcome.</span></li>
+    <li><span class="box"></span><span>P4: <code>--verify</code> passes on the release.</span></li>
+    <li><span class="box"></span><span>The full suite is green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope". The page's script is not edited, and
+      <code>release_probe.py</code> keeps its literals.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-06</div>Claude reads ticket OPS-33 at <code>255e474</code> and writes this
+      plan. Three findings were not in the ticket; Q1&ndash;Q2 are open for the owner. Not implemented.</div>
+    <div><div class="when">2026-12-06</div>The owner takes the ticket's D1&ndash;D3 and Q1&ndash;Q2 as
+      recommended; Q1 and Q2 are the ticket's D4 and D5. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0033_ticket_answer_module.html">OPS-33 ticket</a>,
+    <a href="ops-0032_plan_answer_parts.html">OPS-32 plan</a>, coffeecv/answer_parts.py,
+    webapp/deploy/answer_check.py, webapp/deploy/queue_check.py, webapp/deploy/example_check.py.</footer>
+</main>

@@ -1,0 +1,243 @@
+<title>The answer's one module: every part built, read and judged through it</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket OPS-33 · coffee-vision · webapp and deploy tooling</div>
+  <h1>The answer's one module: every part built, read and judged through it</h1>
+  <p class="lede">OPS-32 put the answer's words in one module, <code>coffeecv/answer_parts.py</code>, but only one
+    part of five, the progress line, is built through it. The rules for a whole answer are still spread out: the
+    order of its parts, where the preview goes, what its last part means and what an error line without an outcome
+    means. Each is written out in the module's callers, in the page's script and in openapi's prose. This ticket
+    gives the module those rules. Written from the architecture review of 2026-12-06 (its top candidate); D1&ndash;D5
+    taken by the owner as recommended (2026-12-06); planned, not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-06; planned, D1&ndash;D5 taken; not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Refactor: the answer's rules in one module</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">coffeecv/answer_parts.py, coffeecv/timeline_schema.py, webapp/front/check_service.py, webapp/app.py, webapp/deploy/answer_check.py, webapp/deploy/queue_check.py, webapp/deploy/example_check.py, scripts/deploy_webapp.sh, webapp/static/openapi.json, webapp/static/llms.txt, tests</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-06</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">At a release. The front's lines stay byte-identical. The host's error line, sent only when the classification itself fails, gains <code>"outcome": "failed"</code>, and openapi.json and llms.txt say so. The verdicts of <code>--verify</code> do not change.</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D5 taken 2026-12-06</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-06.</strong> "Create plan to fix top recommendation." The top candidate of the
+      architecture review of 2026-12-06 was "Deepen the answer-parts module into the Answer's one module".</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Today the answer-parts module holds the answer's words and the rules for one progress line. Every other rule
+    about an answer lives in the module that needs it:</p>
+  <ul>
+    <li>the order of the front's lines and the host's (<code>answer_check.check_parts</code>);</li>
+    <li>where the preview goes (<code>answer_check.check_preview</code>);</li>
+    <li>the order of a run of progress lines, as a loop over <code>latest_stage</code>, written twice (in
+      <code>answer_check</code> and in <code>timeline_schema</code>);</li>
+    <li>what an answer came to, its classification or its error (<code>queue_check.top1</code>,
+      <code>example_check.outcome</code> and a jq line in <code>deploy_webapp.sh</code>, three ways);</li>
+    <li>what an error line without an outcome means (the page's <code>errorLineOutcome</code> and openapi's prose
+      only).</li>
+  </ul>
+  <p>Four of the five parts are dict literals where they are written.</p>
+  <p>After this ticket the module also does three things.</p>
+  <ul>
+    <li>It reads an answer's last part: its classification, or its error with an error outcome that is always one
+      of the four.</li>
+    <li>It checks a whole answer: the order of its parts for the lines a release writes, the preview's place and
+      every progress line. It names the problems, and each caller words them (OPS-32 D9).</li>
+    <li>It builds the parts whose shape has a rule: the preview line and the error line (D3).</li>
+  </ul>
+  <p>The work splits into the module's reading side, the deploy's readers moved onto it, the producers moved onto
+    it, and the release, which is the owner's step.</p>
+
+  <h2>2. Background</h2>
+  <p>Read from the code at <code>255e474</code>.</p>
+  <ul>
+    <li><strong>Literals where the parts are written.</strong>
+      <ul>
+        <li>The front writes its preview line and its error line as dicts (<code>check_service.py</code>, in
+          <code>send_preview</code> and <code>error_line</code>).</li>
+        <li>The host writes its three lines the same way (<code>app.py</code>, in <code>_analyze_stream</code> and
+          <code>_segmentation_part</code>).</li>
+        <li>The host's error line has no <code>outcome</code>. openapi's <code>ErrorPart</code> says "Absent: the
+          classification itself failed", and llms.txt says "With <code>"failed"</code>, or none, the server
+          failed". ADR 0043 says the error line "carries an <code>outcome</code> when the front writes it".</li>
+      </ul></li>
+    <li><strong>The rule for an absent outcome is written only outside Python.</strong> The page maps it to
+      <code>failed</code> (<code>errorLineOutcome</code>, index.html), and openapi and llms.txt state it in prose. No
+      Python reader knows it.</li>
+    <li><strong>Three readers of an answer's last part.</strong>
+      <ul>
+        <li><code>queue_check.top1</code> reads through <code>read_answer</code> and gives the top-1 or the verdict.</li>
+        <li><code>example_check.outcome</code> parses each line with <code>json.loads</code>, skips a bad line and gives
+          a refusal's verdict or the top-1.</li>
+        <li><code>deploy_webapp.sh</code> takes the top-1 with jq.</li>
+      </ul>
+      Each says "error" in its own words.</li>
+    <li><strong>The run of progress lines is checked twice.</strong> Both <code>answer_check._progress_failures</code>
+      and <code>timeline_schema._progress</code> loop over <code>progress_line_problems</code> and carry the latest
+      stage with <code>latest_stage</code>. Commit 9487f0e, in OPS-32's review, gave them one helper for that step, but
+      not the loop.</li>
+    <li><strong>Why the answer's order left the module.</strong> In OPS-32's review fixes (merged in
+      <code>a8991bc</code>), <code>check_parts</code> moved from the module to <code>answer_check.py</code> because it
+      returned <code>--verify</code>'s words, which should not ship to the front. Only its words had to move. Its rule
+      went with them.</li>
+    <li><strong>A test reads the source to find the parts written.</strong> <code>test_agent_files</code>
+      collects <code>"part": "…"</code> from <code>app.py</code> and <code>check_service.py</code> by regular
+      expression, and adds <code>progress_lines</code>' output if the call is in the source.</li>
+    <li><strong>Out of the module's reach by decision.</strong> <code>release_probe.compare_smoke</code> reads parts
+      with literals, but the probe runs from a release directory and must not import the deploying tree's
+      <code>coffeecv</code> (OPS-32 D6).</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>A new part, or a new rule for an answer, means editing its producer, <code>answer_check</code>,
+          <code>queue_check</code>, <code>example_check</code>, the jq line and the regular expression in
+          <code>test_agent_files</code>.</li>
+        <li>The loop that checks a run of progress lines is written twice.</li>
+        <li>The host's error line and the front's have different shapes, and the rule that joins them is written only in
+          JS and in prose.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>The module builds the preview and error lines and checks a whole answer. Its callers word the problems it
+          names.</li>
+        <li>Every error line carries one of the four error outcomes (D1). The module reads an answer from an older
+          release as <code>failed</code>, as the page does.</li>
+        <li>One reader of an answer's last part, used by every deploy check that needs it.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The front's lines.</strong> Same parts, order, keys and values, byte for byte (R1).</li>
+    <li><strong><code>--verify</code>'s verdicts and words.</strong> Same output on the same recorded answers, as in
+      OPS-32 D8 (R2).</li>
+    <li><strong>Who words a problem.</strong> The module names problems, and <code>answer_check</code> and
+      <code>timeline_schema</code> word them (OPS-32 D9). None of <code>--verify</code>'s words ship to the
+      front.</li>
+    <li><strong>The page.</strong> Its handling of the answer stays as it is, the default for an absent outcome
+      included. Making it a module a test can run is review candidate 4, a later ticket.</li>
+    <li><strong>The timeline.</strong> Its version stays 4, and what it accepts and refuses is unchanged.</li>
+    <li><strong>The release probe.</strong> It keeps its own literals (OPS-32 D6).</li>
+    <li><strong>How <code>--verify</code> tells a release's era.</strong> It still checks for files and reads the host's
+      first line. A release saying what it speaks is review candidate 3.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>The front's lines change by a byte.</strong></td>
+        <td>The preview line's and the error line's keys go in a fixed order. As in OPS-32 P2, the answers from the
+          front's tests are recorded before the change and compared after it.</td></tr>
+      <tr><td class="id">R2</td><td><strong>A deploy check gets stricter or looser.</strong></td>
+        <td>OPS-32's corpus of recorded answers was not kept. P1 builds one again (the tests' answers, a pre-OPS-30
+          front's, one from a front without the queue, broken ones and random ones), keeps it under
+          <code>tests/</code>, and every phase compares old and new output on it.</td></tr>
+      <tr><td class="id">R3</td><td><strong>An API caller reads a missing <code>outcome</code> as its own
+          signal.</strong></td>
+        <td>openapi has said since ML-37 that a missing outcome means the classification failed, and
+          <code>failed</code> is already one of its four outcomes, so a caller that follows openapi sees no change.
+          The key is added, never removed.</td></tr>
+      <tr><td class="id">R4</td><td><strong>A rollback serves a host without the outcome.</strong></td>
+        <td>The module reads a missing outcome as <code>failed</code>. The page, which ships with the host, already
+          does.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Does the host's error line carry <code>"outcome": "failed"</code>?</td>
+        <td>(a) Yes, built through the module. Every error line then has the same shape, openapi's "Absent" sentence
+          is about older releases only, and ADR 0043 gets a dated amendment.
+          (b) No. The wire stays as it is, and the module only reads a missing outcome as <code>failed</code>.
+          Recommended: (a). The rule then lives in the data. The reader still covers a rollback (R4), and the change
+          adds a key the schema already allows.</td>
+        <td>(a), 2026-12-06, as recommended.</td></tr>
+      <tr><td class="id">D2</td><td>Does the order of a whole answer come back into the module?</td>
+        <td>(a) Yes. The module checks an answer given the front's lines a release writes (preview, progress) and the
+          host's. It names what is wrong (the parts out of place, the preview missing or twice, each progress line's
+          problems with its index), and <code>answer_check</code> words them. The latest-stage loop moves inside, and
+          <code>latest_stage</code> leaves the interface.
+          (b) No. Only the last-part reader and the builders move.
+          Recommended: (a). OPS-32's review moved the words, not the rule, and D9 is kept. With (b) the run check
+          stays written twice.</td>
+        <td>(a), 2026-12-06, as recommended.</td></tr>
+      <tr><td class="id">D3</td><td>Which parts does the module build?</td>
+        <td>(a) The preview and error lines, each of which has a rule: the JPEG's encoding, and an outcome from the
+          four. The host's segmentation and classification lines use the module's part names, and their fields stay
+          the host's.
+          (b) All five.
+          Recommended: (a). A builder for the segmentation or the classification would only pass the host's fields
+          through, so it fails the deletion test.</td>
+        <td>(a), 2026-12-06, as recommended.</td></tr>
+      <tr><td class="id">D4</td><td>Does the jq top-1 in <code>deploy_webapp.sh</code> go through the module, as a
+          <code>top1</code> subcommand of <code>answer_check.py</code>? (plan Q1)</td>
+        <td>(a) Yes, printing the same <code>-</code> and <code>?</code> as jq; the jq line that names the expected
+          answer's host parts stays. (b) No, as in OPS-32's Out of scope.</td>
+        <td>(a), 2026-12-06, as recommended.</td></tr>
+      <tr><td class="id">D5</td><td>Is the corpus of recorded answers committed? (plan Q2)</td>
+        <td>(a) Yes, under <code>tests/</code>, with one tiny synthetic JPEG standing in for every preview, so no
+          visitor's photo and no leak is in it. (b) No: built by a throwaway script, as OPS-32's was.</td>
+        <td>(a), 2026-12-06, as recommended.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>The module reads an answer's last part. <code>queue_check</code> and
+      <code>example_check</code> read through it, with the same output on the recorded answers.</span></li>
+    <li><span class="box"></span><span>One check of a run of progress lines, in the module.
+      <code>answer_check</code> and <code>timeline_schema</code> call it, and neither keeps a loop of its own (D2).</span></li>
+    <li><span class="box"></span><span><code>answer_check</code>'s order and preview checks take the module's
+      check of a whole answer, with the same output on the recorded answers (D2).</span></li>
+    <li><span class="box"></span><span>The front's preview and error lines are built by the module and are
+      byte-identical. The host's error line carries its outcome (D1, D3).</span></li>
+    <li><span class="box"></span><span>No Python producer spells a part name as a literal. The regular expression in
+      <code>test_agent_files</code> that collects them is gone.</span></li>
+    <li><span class="box"></span><span>openapi.json and llms.txt describe the error line as it is sent, held by
+      <code>test_answer_parts_copies</code>.</span></li>
+    <li><span class="box"></span><span>The next release's <code>--verify</code> passes.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>The page's answer handling as a module a test can run, and the default it keeps for an absent outcome (review
+      candidate 4).</li>
+    <li>A release saying what it speaks, so that <code>--verify</code> stops checking for files (review candidate 3),
+      and a version on the answer itself (OPS-32's Out of scope).</li>
+    <li>The Queue owning a photo's way (review candidate 2), and a module for the front's log line (candidate 5).</li>
+    <li><code>release_probe.compare_smoke</code>'s literals (OPS-32 D6).</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-06</div>Ticket written from the architecture review of 2026-12-06 (top candidate)
+      and a read of the code at <code>255e474</code>. Plan written. D1&ndash;D3 open, each with a recommendation. Not
+      implemented.</div>
+    <div><div class="when">2026-12-06</div>The owner takes D1&ndash;D3 as recommended, and the plan's Q1 and Q2 as
+      recommended, recorded here as D4 and D5. Triage set to <code>ready-for-agent</code>. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0033_plan_answer_module.html">OPS-33 plan</a>,
+    <a href="ops-0032_ticket_answer_parts.html">OPS-32</a>,
+    <a href="adr/0023-webapp-answers-a-photo-in-one-streamed-request.md">ADR 0023</a>,
+    <a href="adr/0043-the-front-draws-the-preview.md">ADR 0043</a>, coffeecv/answer_parts.py,
+    webapp/deploy/answer_check.py.</footer>
+</main>
