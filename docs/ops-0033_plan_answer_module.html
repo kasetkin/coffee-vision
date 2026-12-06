@@ -74,7 +74,7 @@
 
   <h2>3. P1 &mdash; The module reads a whole answer</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-06, <code>37f0b4a</code> (the corpus) and <code>117f7dd</code> (the readings) on branch ops-33-p1</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">D2, Q2 (answered)</span></div>
   </div>
   <p>The module gets three readings, each returning data and none returning words (OPS-32 D9):</p>
@@ -89,7 +89,7 @@
   <p><code>latest_stage</code> leaves the interface, and its tests become tests of the run check. The exact names are
     settled in the phase and recorded in its "As run".</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Before any edit, build the corpus (Q2):
+    <li><span class="box done"></span><span>Before any edit, build the corpus (Q2):
       <ul>
         <li>every answer in <code>test_answer_check</code>, <code>test_queue_check</code>,
           <code>test_front_queue</code> and <code>test_front_check_service</code>;</li>
@@ -102,14 +102,44 @@
       </ul>
       Record the current output of <code>answer_check</code>, <code>queue_check.top1</code>,
       <code>example_check.outcome</code> and <code>timeline_schema.validate</code> on it.</span></li>
-    <li><span class="box"></span><span>Add the three readings to <code>coffeecv/answer_parts.py</code>, still
+    <li><span class="box done"></span><span>Add the three readings to <code>coffeecv/answer_parts.py</code>, still
       standard library only, with tests in <code>tests/test_answer_parts.py</code>.</span></li>
-    <li><span class="box"></span><span><code>timeline_schema._progress</code> calls the run check. Its refusal table
+    <li><span class="box done"></span><span><code>timeline_schema._progress</code> calls the run check. Its refusal table
       stays, and so do <code>at_ms</code> and the count, which are the timeline's own.</span></li>
-    <li><span class="box"></span><span>Checks: the timeline schema's verdicts and words are the same on the corpus;
+    <li><span class="box done"></span><span>Checks: the timeline schema's verdicts and words are the same on the corpus;
       <code>answer_parts.py</code> is still in <code>release_manifest.FRONT_CODE</code> and imports only the standard
       library; the fast tier is green.</span></li>
   </ol>
+  <p><b>As run (2026-12-06).</b> The names: <code>last_part(parts) -&gt; LastPart | None</code>, where
+    <code>LastPart(part, error_outcome)</code> is the first classification or error line and, for an error, its error
+    outcome (a missing one, or one not among the four, is <code>failed</code>, as the page's
+    <code>errorLineOutcome</code> reads it); <code>progress_run_problems(lines, stages, keys=PROGRESS_KEYS,
+    max_ahead=None, max_eta_s=None) -&gt; {index: problems}</code>, only the bad lines, indexed from 0, a line that is
+    not an object being <code>NOT_AN_OBJECT</code>; and <code>answer_problems(parts, host, preview, progress) -&gt;
+    {kind: detail}</code>, with the kinds <code>OUT_OF_PLACE</code>, <code>NO_PREVIEW</code>,
+    <code>PREVIEW_TWICE</code> (how many), <code>NO_PROGRESS</code> and <code>PROGRESS_LINES</code> (the run's
+    problems), every one found, so the caller picks which to say. <code>progress_line_problems</code> stays public.
+    The corpus is <code>tests/fixtures/answer_corpus/</code>: 502 answers (122 from the tests, the front's as its
+    check service wrote them in its own tests; 80 by hand, among them a pre-OPS-30 front's, one without the queue,
+    one from before ML-37, the error lines with each outcome, none and an unknown one, and about 60 broken one way
+    each; 300 seeded random ones) and 464 timelines (164 from the
+    tests, 300 random at versions 3 and 4), every preview one 8 x 6 synthetic JPEG. <code>outputs.jsonl</code> records
+    <code>check-parts</code> under 2 hosts and 4 flag sets (4,016 cases), <code>check-preview</code>,
+    <code>queue_check.top1</code>, <code>example_check.outcome</code>, the deploy's jq top-1 and
+    <code>timeline_schema.check</code> (the plan's <code>validate</code>). <code>python -m tests.answer_corpus</code>
+    replays it and names each case that changed; <code>tests/test_answer_corpus.py</code> holds it in the fast tier;
+    <code>tests/answer_corpus_build.py</code> built it. All 966 cases were unchanged after the edit. Two things differ
+    from the plan. <code>answer_check._progress_failures</code> moved onto the run check in this phase, not P2, because
+    it was <code>latest_stage</code>'s other caller; its words are unchanged on the corpus. And
+    <code>example_check.outcome</code> raises on 20 cases: <code>AttributeError</code> on a line that is JSON but not
+    an object (<code>hand_raw_array_line</code> and 18 others), <code>KeyError</code> on a ranking whose first entry
+    has no <code>id</code> (<code>hand_rank_without_id</code>). The recording keeps that, so P2, reading through
+    <code>read_answer</code> and <code>last_part</code>, changes those cases' output, and says so when it records
+    them again. A throwaway check also found
+    <code>check_parts</code>'s words rebuilt from <code>answer_problems</code> and <code>queue_check.top1</code>
+    rebuilt from <code>last_part</code> the same on every corpus case. Locally the fast tier's only failures are
+    <code>coverage_report</code> and two <code>test_ship_card</code> tests, which need the <code>dataset/</code> and
+    <code>outputs/</code> data a fresh worktree does not have.</p>
 
   <h2>4. P2 &mdash; The deploy's readers go through the module</h2>
   <div class="fields">
@@ -203,6 +233,11 @@
       plan. Three findings were not in the ticket; Q1&ndash;Q2 are open for the owner. Not implemented.</div>
     <div><div class="when">2026-12-06</div>The owner takes the ticket's D1&ndash;D3 and Q1&ndash;Q2 as
       recommended; Q1 and Q2 are the ticket's D4 and D5. Not implemented.</div>
+    <div><div class="when">2026-12-06</div>P1 done on branch ops-33-p1. The corpus of 502 answers and 464
+      timelines was built and its outputs recorded before any edit (<code>37f0b4a</code>). Then the module got
+      <code>last_part</code>, <code>progress_run_problems</code> and <code>answer_problems</code>, and
+      <code>latest_stage</code> was removed. The timeline schema and <code>answer_check</code>'s progress words call the
+      run check (<code>117f7dd</code>). All 966 cases gave the same output. P2 and P3 can start.</div>
   </div>
 
   <footer>Related: <a href="ops-0033_ticket_answer_module.html">OPS-33 ticket</a>,

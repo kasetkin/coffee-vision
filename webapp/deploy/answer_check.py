@@ -57,13 +57,9 @@ def _progress_failures(lines: list[dict]) -> list[str]:
     with the queue sends at least one."""
     if not lines:
         return ["no progress line"]
-    failures, last = [], None
-    for i, line in enumerate(lines, 1):
-        problems = answer_parts.progress_line_problems(line, answer_parts.STAGES, after=last)
-        failures += [f"progress line {i}{_said(kind, detail, line.get('stage'))}" for kind, detail in problems.items()]
-        if answer_parts.UNKNOWN_STAGE not in problems:
-            last = answer_parts.latest_stage(last, line["stage"], answer_parts.STAGES)
-    return failures
+    return [f"progress line {i + 1}{_said(kind, detail, lines[i].get('stage'))}"
+            for i, problems in answer_parts.progress_run_problems(lines, answer_parts.STAGES).items()
+            for kind, detail in problems.items()]
 
 
 def _said(kind: str, detail, stage) -> str:
