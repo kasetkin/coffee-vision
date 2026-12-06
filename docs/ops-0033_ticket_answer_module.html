@@ -14,7 +14,7 @@
     taken by the owner as recommended (2026-12-06); planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-06; planned, D1&ndash;D5 taken; 2026-12-06: P1&ndash;P3 done on branch <code>ops-33-answer-module</code> (merges <code>1e68cc1</code>, <code>143aa52</code>, <code>77c7c91</code>; the review fix <code>d003593</code> on <code>ops-33-review</code>), reviewed; merged to <code>main</code> in <code>b39dab0</code>; not released</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-06; planned, D1&ndash;D5 taken; 2026-12-06: P1&ndash;P3 done on branch <code>ops-33-answer-module</code> (merges <code>1e68cc1</code>, <code>143aa52</code>, <code>77c7c91</code>; the review fix <code>d003593</code> on <code>ops-33-review</code>), reviewed; merged to <code>main</code> in <code>b39dab0</code>, released <code>20261206T1646Z-f20089d</code> and verified; closing is the owner&rsquo;s</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Refactor: the answer's rules in one module</span></div>
@@ -207,19 +207,19 @@
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>The module reads an answer's last part. <code>queue_check</code> and
+    <li><span class="box done"></span><span>The module reads an answer's last part. <code>queue_check</code> and
       <code>example_check</code> read through it, with the same output on the recorded answers.</span></li>
-    <li><span class="box"></span><span>One check of a run of progress lines, in the module.
+    <li><span class="box done"></span><span>One check of a run of progress lines, in the module.
       <code>answer_check</code> and <code>timeline_schema</code> call it, and neither keeps a loop of its own (D2).</span></li>
-    <li><span class="box"></span><span><code>answer_check</code>'s order and preview checks take the module's
+    <li><span class="box done"></span><span><code>answer_check</code>'s order and preview checks take the module's
       check of a whole answer, with the same output on the recorded answers (D2).</span></li>
-    <li><span class="box"></span><span>The front's preview and error lines are built by the module and are
+    <li><span class="box done"></span><span>The front's preview and error lines are built by the module and are
       byte-identical. The host's error line carries its outcome (D1, D3).</span></li>
-    <li><span class="box"></span><span>No Python producer spells a part name as a literal. The regular expression in
+    <li><span class="box done"></span><span>No Python producer spells a part name as a literal. The regular expression in
       <code>test_agent_files</code> that collects them is gone.</span></li>
-    <li><span class="box"></span><span>openapi.json and llms.txt describe the error line as it is sent, held by
+    <li><span class="box done"></span><span>openapi.json and llms.txt describe the error line as it is sent, held by
       <code>test_answer_parts_copies</code>.</span></li>
-    <li><span class="box"></span><span>The next release's <code>--verify</code> passes.</span></li>
+    <li><span class="box done"></span><span>The next release's <code>--verify</code> passes.</span></li>
   </ul>
 
   <h2>Out of scope</h2>
@@ -263,6 +263,11 @@
       Photo answers were down 49 s; both hosts went back to <code>20261205T1055Z-af35c05</code>. A second try stopped
       before anything was stopped: the front keeps that release, built with the wrong domain, as
       <code>previous</code>. <code>deploy.md</code> now names the domain, and the next release is of this commit.</div>
+    <div><div class="when">2026-12-06</div>Released <code>20261206T1646Z-f20089d</code> (<code>f20089d</code>, with the live model) at the owner's
+      word, with <code>DOMAIN=coffee.kasetkin.com</code>; <code>--verify</code> passed through the domain (0 FAIL),
+      the full suite passed on <code>f20089d</code> first, and both hosts' <code>current</code> hold the merged
+      <code>coffeecv/answer_parts.py</code>. Photo answers were down 45 s. The host's error line now carries
+      <code>"outcome": "failed"</code> (D1). Every acceptance item holds; closing is the owner's.</div>
   </div>
 
   <footer>Related: <a href="ops-0033_plan_answer_module.html">OPS-33 plan</a>,
