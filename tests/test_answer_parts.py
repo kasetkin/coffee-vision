@@ -1,12 +1,12 @@
-"""The answer-parts module (ticket OPS-32 P1, D1, D5, D8, D9). Plain unittest.
+"""The answer-parts module (ticket OPS-32 P1, D1, D5, D8, D9; OPS-33 P1, D2). Plain unittest.
 
     python -m unittest tests.test_answer_parts
 
-coffeecv/answer_parts.py holds an answer's vocabulary (GLOSSARY.md "Answer", "Part", "Error outcome") and four
-functions, which are what these tests hold: reading an answer's text into its parts, building a photo's progress lines,
-naming what is wrong with one progress line against a stage list, and the latest stage so far, which --verify's check
-and the timeline's schema share. Each caller words the problems itself: --verify's words are held in
-tests/test_answer_check.py.
+coffeecv/answer_parts.py holds an answer's vocabulary (GLOSSARY.md "Answer", "Part", "Error outcome") and its
+readings, which are what these tests hold: reading an answer's text into its parts, building a photo's progress lines,
+naming what is wrong with one progress line and with a run of them against a stage list, which --verify's check and the
+timeline's schema share, with a whole answer against the lines a release writes, and reading what an answer came to.
+Each caller words the problems itself: --verify's words are held in tests/test_answer_check.py.
 """
 from __future__ import annotations
 
@@ -45,6 +45,136 @@ class ReadAnswer(unittest.TestCase):
         self.assertEqual(ap.read_answer(""), [])
 
 
+class ProgressRunProblems(unittest.TestCase):
+    """A run of progress lines (OPS-33 D2): each line's problems by its index, its order against the latest stage told
+    before it, for --verify's check and the timeline's schema alike."""
+
+    def test_a_good_run_has_none(self):
+        run = [progress("waiting_to_canonicalize", 2), progress("waiting_to_canonicalize", 0),
+               progress("canonicalizing"), progress("queued", 2), progress("queued", 1), progress("crossing"),
+               progress("classifying"), progress("classifying")]
+        self.assertEqual(ap.progress_run_problems(run, ap.STAGES), {})
+        self.assertEqual(ap.progress_run_problems([], ap.STAGES), {})
+
+    def test_each_bad_line_by_its_index(self):
+        run = [progress("queued", 1), progress("crossing", eta_s=0), progress("classifying"), progress("crossing", 1)]
+        self.assertEqual(ap.progress_run_problems(run, ap.STAGES),
+                         {1: {ap.ETA_S: None}, 3: {ap.OUT_OF_ORDER: "classifying", ap.AHEAD_WHERE_NONE: None}})
+
+    def test_the_order_against_the_latest_stage_so_far(self):   # a line out of order does not move it back
+        run = [progress("crossing"), progress("queued", 1), progress("canonicalizing"), progress("classifying")]
+        self.assertEqual(ap.progress_run_problems(run, ap.STAGES),
+                         {1: {ap.OUT_OF_ORDER: "crossing"}, 2: {ap.OUT_OF_ORDER: "crossing"}})
+
+    def test_a_line_with_an_unknown_stage_does_not_move_it(self):
+        run = [progress("queued", 1), progress("waiting"), progress("crossing"), progress("queued", 1)]
+        self.assertEqual(ap.progress_run_problems(run, ap.STAGES),
+                         {1: {ap.UNKNOWN_STAGE: None}, 3: {ap.OUT_OF_ORDER: "crossing"}})
+
+    def test_a_line_that_is_not_an_object_is_named_so(self):   # a timeline's kept lines are the page's
+        run = [progress("queued", 1), [1], progress("crossing")]
+        self.assertEqual(ap.progress_run_problems(run, ap.STAGES), {1: {ap.NOT_AN_OBJECT: None}})
+
+    def test_the_stages_keys_and_bounds_are_the_callers(self):   # a version-3 timeline's kept lines
+        v3, kept = ("queued", "crossing", "classifying"), ("stage", "ahead", "eta_s", "at_ms")
+        run = [{"stage": "queued", "ahead": 101, "eta_s": 5, "at_ms": 1}, {"stage": "canonicalizing", "eta_s": 5},
+               {"stage": "crossing", "eta_s": 3601, "at_ms": 2}, {"stage": "classifying", "eta_s": 5, "part": "x"}]
+        self.assertEqual(ap.progress_run_problems(run, v3, keys=kept, max_ahead=100, max_eta_s=3600),
+                         {0: {ap.AHEAD_OUT_OF_RANGE: 1}, 1: {ap.UNKNOWN_STAGE: None}, 2: {ap.ETA_S: None},
+                          3: {ap.UNKNOWN_KEYS: ["part"]}})
+
+
+class AnswerProblems(unittest.TestCase):
+    """A whole answer against the lines a release writes (OPS-33 D2): the front's (its preview, its progress lines)
+    then the host's, in order; the preview once among the front's; and the front's progress lines as a run."""
+
+    HOST = ["segmentation", "classification"]
+    SEG, CLS, PREVIEW = {"part": "segmentation"}, {"part": "classification"}, {"part": "preview"}
+
+    def problems(self, parts, preview=True, progress_=True, host=None):
+        return ap.answer_problems(parts, self.HOST if host is None else host, preview=preview, progress=progress_)
+
+    def test_a_good_answer_has_none(self):
+        waited = [progress("canonicalizing"), self.PREVIEW, progress("queued", 1), progress("crossing"),
+                  progress("classifying"), self.SEG, self.CLS]
+        self.assertEqual(self.problems(waited), {})
+        self.assertEqual(self.problems([self.PREVIEW, progress("crossing"), self.SEG, self.CLS]), {})   # pre-OPS-30
+        self.assertEqual(self.problems([self.PREVIEW, self.SEG, self.CLS], progress_=False), {})   # no queue
+        self.assertEqual(self.problems([self.PREVIEW, self.CLS], preview=False, progress_=False,
+                                       host=["preview", "classification"]), {})   # before ML-37: the host's preview
+        self.assertEqual(self.problems([progress("crossing"), self.SEG, self.CLS], preview=False), {})
+
+    def test_parts_out_of_place(self):
+        for parts in ([self.PREVIEW, progress("crossing"), self.CLS, self.SEG],
+                      [self.PREVIEW, progress("crossing"), self.SEG],
+                      [self.PREVIEW, progress("crossing"), self.SEG, progress("classifying"), self.CLS],
+                      [self.PREVIEW, progress("crossing"), {"part": ap.NOT_JSON}, self.SEG, self.CLS],
+                      [self.PREVIEW, progress("crossing"), self.SEG, self.CLS, self.CLS],
+                      [self.PREVIEW, progress("crossing"), {"part": "error", "outcome": "failed"}]):
+            with self.subTest(parts=[p["part"] for p in parts]):
+                self.assertEqual(self.problems(parts), {ap.OUT_OF_PLACE: None})
+
+    def test_the_fronts_lines_only_where_the_release_writes_them(self):
+        self.assertEqual(self.problems([progress("crossing"), self.SEG, self.CLS], progress_=False),
+                         {ap.OUT_OF_PLACE: None, ap.NO_PREVIEW: None})
+        self.assertEqual(self.problems([self.PREVIEW, self.SEG, self.CLS], preview=False, progress_=False),
+                         {ap.OUT_OF_PLACE: None})
+
+    def test_the_preview_once(self):
+        self.assertEqual(self.problems([progress("crossing"), self.SEG, self.CLS]), {ap.NO_PREVIEW: None})
+        self.assertEqual(self.problems([self.PREVIEW, progress("crossing"), self.PREVIEW, self.SEG, self.CLS]),
+                         {ap.PREVIEW_TWICE: 2})
+
+    def test_the_progress_lines(self):
+        self.assertEqual(self.problems([self.PREVIEW, self.SEG, self.CLS]), {ap.NO_PROGRESS: None})
+        parts = [progress("crossing"), self.PREVIEW, progress("queued", 1), progress("classifying", eta_s=0),
+                 self.SEG, self.CLS]
+        self.assertEqual(self.problems(parts),   # indexed among the progress lines, from 0
+                         {ap.PROGRESS_LINES: {1: {ap.OUT_OF_ORDER: "crossing"}, 2: {ap.ETA_S: None}}})
+
+    def test_every_problem_named_together(self):   # the caller chooses which to say
+        parts = [self.PREVIEW, progress("queued"), self.PREVIEW, self.CLS]
+        self.assertEqual(self.problems(parts), {ap.OUT_OF_PLACE: None, ap.PREVIEW_TWICE: 2,
+                                                ap.PROGRESS_LINES: {0: {ap.NO_AHEAD: 1}}})
+
+
+class LastPart(unittest.TestCase):
+    """What an answer came to (OPS-33): the part it ends with, its classification or its error, and the error's error
+    outcome, always one of the four."""
+
+    CLASSIFIED = {"part": "classification", "verdict": "accepted", "ranked": [{"id": "kenya", "p": 0.9}]}
+
+    def test_a_classification(self):
+        last = ap.last_part([progress("crossing"), {"part": "preview"}, {"part": "segmentation"}, self.CLASSIFIED])
+        self.assertEqual(last, ap.LastPart(self.CLASSIFIED, None))
+
+    def test_an_error_with_its_error_outcome(self):
+        for outcome in ("offline", "busy", "failed", "refused"):
+            with self.subTest(outcome=outcome):
+                line = {"part": "error", "outcome": outcome, "message": "m"}
+                self.assertEqual(ap.last_part([progress("queued", 1), line]), ap.LastPart(line, outcome))
+
+    def test_an_error_without_an_outcome_failed(self):   # openapi: the host's, or an older release's
+        line = {"part": "error", "message": "the classification failed"}
+        self.assertEqual(ap.last_part([line]), ap.LastPart(line, "failed"))
+
+    def test_an_error_outcome_not_one_of_the_four_failed(self):   # as the page reads it (errorLineOutcome)
+        for outcome in ("weird", None, 3, "Busy"):
+            with self.subTest(outcome=outcome):
+                line = {"part": "error", "outcome": outcome}
+                self.assertEqual(ap.last_part([line]).error_outcome, "failed")
+
+    def test_the_first_to_end_the_answer(self):   # nothing after it is the answer's
+        error = {"part": "error", "outcome": "busy"}
+        self.assertEqual(ap.last_part([error, self.CLASSIFIED]), ap.LastPart(error, "busy"))
+        self.assertEqual(ap.last_part([self.CLASSIFIED, error]), ap.LastPart(self.CLASSIFIED, None))
+
+    def test_none_without_either(self):
+        for parts in ([], [progress("crossing"), {"part": "preview"}], ap.read_answer("not json\n[1]\n")):
+            with self.subTest(parts=parts):
+                self.assertIsNone(ap.last_part(parts))
+
+
 class ProgressLines(unittest.TestCase):
     """What the front writes when it tells a photo's stage (OPS-8 D8, D9; OPS-30 D7), given the stage it told last."""
 
@@ -80,10 +210,7 @@ class ProgressLines(unittest.TestCase):
         for told in (None, *ap.STAGES):
             for stage in ap.STAGES:
                 with self.subTest(told=told, stage=stage):
-                    after = None
-                    for line in ap.progress_lines(told, stage, 1, 5):
-                        self.assertEqual(ap.progress_line_problems(line, ap.STAGES, after=after), {})
-                        after = ap.latest_stage(after, line["stage"], ap.STAGES)
+                    self.assertEqual(ap.progress_run_problems(ap.progress_lines(told, stage, 1, 5), ap.STAGES), {})
 
 
 class ProgressLineProblems(unittest.TestCase):
@@ -131,14 +258,6 @@ class ProgressLineProblems(unittest.TestCase):
         for after in (None, "waiting_to_canonicalize", "queued"):
             with self.subTest(after=after):
                 self.assertEqual(ap.progress_line_problems(progress("queued", 1), ap.STAGES, after=after), {})
-
-    def test_the_latest_stage_so_far(self):   # what the next line's `after` is
-        self.assertEqual(ap.latest_stage(None, "queued", ap.STAGES), "queued")
-        self.assertEqual(ap.latest_stage("queued", "crossing", ap.STAGES), "crossing")
-        self.assertEqual(ap.latest_stage("crossing", "queued", ap.STAGES), "crossing")   # a line out of order
-        self.assertEqual(ap.latest_stage("crossing", "crossing", ap.STAGES), "crossing")
-        self.assertEqual(ap.latest_stage("classifying", "queued", ("queued", "crossing", "classifying")),
-                         "classifying")
 
     def test_the_stage_list_is_the_callers(self):   # a version-3 timeline's stages
         v3 = ("queued", "crossing", "classifying")

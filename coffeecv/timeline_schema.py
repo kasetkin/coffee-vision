@@ -188,6 +188,7 @@ def check(data: object, examples: frozenset[str] | set[str] | None, versions: tu
 # (`fewest` the stage's fewest ahead). The words never repeat what was sent.
 _ONLY_BEFORE_THE_TURN = "a progress line's ahead is given with, and only with, a stage before the photo's turn"
 _PROGRESS_REFUSALS = {
+    answer_parts.NOT_AN_OBJECT: "a progress line is not an object",
     answer_parts.UNKNOWN_KEYS: "a progress line has an unknown key",
     answer_parts.UNKNOWN_STAGE: "a progress line's stage is not one of the schema's",
     answer_parts.OUT_OF_ORDER: "a progress line's stage comes before one kept before it",
@@ -199,21 +200,19 @@ _PROGRESS_REFUSALS = {
 
 
 def _progress(lines, stages: tuple[str, ...]) -> None:
-    """The progress lines (OPS-8 D8, D9; OPS-30 D7) in the version's `stages`, each held to the answer-parts module's
-    check of one line (OPS-32 D9) within the schema's bounds: known keys, its stage in order, ahead before the photo's
-    turn only, from MIN_AHEAD, and eta_s. at_ms and the count are the timeline's own."""
+    """The progress lines (OPS-8 D8, D9; OPS-30 D7) in the version's `stages`, held to the answer-parts module's check
+    of a run (OPS-32 D9, OPS-33 D2) within the schema's bounds: objects, known keys, each stage in order, ahead before
+    the photo's turn only, from MIN_AHEAD, and eta_s. at_ms and the count are the timeline's own. The first line wrong
+    is refused, for the first of its problems in _PROGRESS_REFUSALS's order."""
     if not isinstance(lines, list) or len(lines) > MAX_PROGRESS:
         raise Invalid(f"progress is not a list of at most {MAX_PROGRESS}")
-    last = None
-    for line in lines:
-        if not isinstance(line, dict):
-            raise Invalid("a progress line is not an object")
-        problems = answer_parts.progress_line_problems(line, stages, after=last, keys=PROGRESS_KEYS,
-                                                       max_ahead=MAX_AHEAD, max_eta_s=MAX_ETA_S)
+    run = answer_parts.progress_run_problems(lines, stages, keys=PROGRESS_KEYS, max_ahead=MAX_AHEAD,
+                                             max_eta_s=MAX_ETA_S)
+    for i, line in enumerate(lines):
+        problems = run.get(i, {})
         for kind, refusal in _PROGRESS_REFUSALS.items():
             if kind in problems:
                 raise Invalid(refusal.format(fewest=problems[kind]))
-        last = answer_parts.latest_stage(last, line["stage"], stages)
         if "at_ms" not in line:
             raise Invalid("a progress line has no at_ms")
         _ms(line["at_ms"], "a progress line's at_ms")
