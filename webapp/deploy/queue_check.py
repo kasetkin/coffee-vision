@@ -57,14 +57,15 @@ def waited(answers: list[str]) -> str:
 
 
 def top1(answer: str) -> str:
-    """An answer's top-1 country, its refusal, its error, or "-" without a classification."""
-    for part in answer_parts.read_answer(answer):
-        if part.get("part") == answer_parts.ERROR:
-            return f"error: {part.get('message', '?')}"
-        if part.get("part") == answer_parts.CLASSIFICATION:
-            ranked = part.get("ranked") or []
-            return ranked[0].get("id", "-") if ranked else part.get("verdict", "-")
-    return "-"
+    """An answer's top-1 country, its refusal, its error, or "-" without a classification: its last part, as the
+    answer-parts module reads it (OPS-33)."""
+    last = answer_parts.last_part(answer_parts.read_answer(answer))
+    if last is None:
+        return "-"
+    if last.error_outcome is not None:
+        return f"error: {last.part.get('message', '?')}"
+    ranked = last.part.get("ranked") or []
+    return ranked[0].get("id", "-") if ranked else last.part.get("verdict", "-")
 
 
 class _Results:

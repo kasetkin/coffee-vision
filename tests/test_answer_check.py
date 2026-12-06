@@ -235,6 +235,11 @@ class TestCheckPreview(unittest.TestCase):
                 self.assertFalse(passed, out)
                 self.assertIn("FAIL: the answer's first line after its progress lines is not the preview", out)
 
+    def test_a_line_that_is_json_but_not_an_object_where_the_preview_goes_fails(self):   # OPS-33: it raised before
+        passed, out = self.run_check([[1], self.preview(), _segmentation(_ellipse()), CLASSIFICATION])
+        self.assertFalse(passed, out)
+        self.assertIn("FAIL: the answer's first line after its progress lines is not the preview", out)
+
     def test_the_preview_after_the_progress_lines_before_it(self):   # OPS-30 D8: the answer opens at admission
         lines = [{"part": "progress", "stage": "canonicalizing", "eta_s": 9},
                  {"part": "progress", "stage": "queued", "ahead": 1, "eta_s": 7}]
@@ -265,6 +270,42 @@ class TestCheckPreview(unittest.TestCase):
         line = {"part": "preview", "jpeg": base64.b64encode(jpeg).decode("ascii")}
         passed, out = self.run_check([line, _segmentation(_ellipse(787, 1024)), CLASSIFICATION])
         self.assertTrue(passed, out)
+
+
+class Top1(unittest.TestCase):
+    """top1 on the command line, as deploy_webapp.sh calls it for the public answer's top-1 (OPS-33 D4): what the
+    answer came to, read through the answer-parts module, printed as jq printed it: the top-1's id, or "-"."""
+
+    def top1(self, *parts) -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            answer = Path(tmp) / "answer.ndjson"
+            answer.write_text(CheckParts.answer(*parts))
+            env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+            run = subprocess.run([sys.executable, str(SCRIPT), "top1", str(answer)],
+                                 capture_output=True, text=True, cwd=tmp, env=env)
+        self.assertEqual(run.stderr, "")
+        return run.returncode, run.stdout
+
+    def test_the_classifications_top1(self):
+        ranked = {"part": "classification", "verdict": "accepted", "ranked": [{"id": "kenya"}, {"id": "peru"}]}
+        self.assertEqual(self.top1(PREVIEW, progress("crossing"), SEGMENTATION, ranked), (0, "kenya\n"))
+
+    def test_none_without_a_ranking(self):   # a refusal: the expected answer's top-1 is "-" too
+        refused = {"part": "classification", "verdict": "refused_ood", "ranked": []}
+        for parts in ((PREVIEW, SEGMENTATION, refused), (PREVIEW, SEGMENTATION, CLASSIFIED),
+                      (PREVIEW, {"part": "classification", "ranked": [{"p": 0.9}]})):
+            with self.subTest(parts=parts):
+                self.assertEqual(self.top1(*parts), (0, "-\n"))
+
+    def test_none_when_the_answer_ends_in_an_error_or_does_not_end(self):   # its last part, as the module reads it
+        ranked = {"part": "classification", "ranked": [{"id": "kenya"}]}
+        for parts in ((PREVIEW, {"part": "error", "outcome": "busy", "message": "m"}, ranked), (PREVIEW,), ()):
+            with self.subTest(parts=parts):
+                self.assertEqual(self.top1(*parts), (0, "-\n"))
+
+    def test_a_line_that_is_not_a_json_object_is_read_past(self):
+        ranked = {"part": "classification", "ranked": [{"id": "kenya"}]}
+        self.assertEqual(self.top1("not json", "[]", "", ranked), (0, "kenya\n"))
 
 
 if __name__ == "__main__":
