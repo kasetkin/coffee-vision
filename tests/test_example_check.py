@@ -280,6 +280,13 @@ class Outcome(unittest.TestCase):
         self.assertEqual(example_check.outcome(part(part="preview")), "no classification")
         self.assertEqual(example_check.outcome("not json"), "no classification")
 
+    def test_its_last_part_as_the_answer_parts_module_reads_it(self):   # OPS-33: these raised before
+        self.assertEqual(example_check.outcome("[]\n3\n" + predicted("Kenya")), "Kenya")   # JSON, not an object
+        self.assertEqual(example_check.outcome(part(part="classification", verdict="predicted", ranked=[{"p": 1}])),
+                         "no ranking (predicted)")
+        self.assertEqual(example_check.outcome(part(part="error", outcome="busy", message="m") + predicted("Kenya")),
+                         "error: m")   # nothing after an error is the answer's
+
     def test_offline_is_the_check_services_word_for_it(self):
         sys.path.insert(0, str(REPO / "webapp" / "front"))
         import check_service

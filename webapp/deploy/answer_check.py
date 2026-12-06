@@ -5,9 +5,12 @@
                                                     # (ML-37 D15, OPS-8 D9, D14)
     python webapp/deploy/answer_check.py check-preview ANSWER.ndjson
                                                     # the front's preview line (ML-37 D15)
+    python webapp/deploy/answer_check.py top1 ANSWER.ndjson
+                                                    # its top-1, or "-" (OPS-33 D4)
 
-ANSWER.ndjson is the answer verify's own photo got, as curl saved it. Each prints its lines in verify's own words, which
-scripts/deploy_webapp.sh notes as they are, and exits 1 on any failure, which rolls a full deploy back. Deploy tooling,
+ANSWER.ndjson is the answer verify's own photo got, as curl saved it. The checks print their lines in verify's own
+words, which scripts/deploy_webapp.sh notes as they are, and exit 1 on any failure, which rolls a full deploy back;
+top1 prints what the answer came to, which deploy_webapp.sh holds to the staged app's (once a jq line). Deploy tooling,
 never in a release: it runs on the deploying machine, with the deploying tree's coffeecv, whose answer-parts module
 (coffeecv/answer_parts.py) reads the answer and holds its words and rules; verify's words for what is wrong are
 this script's (OPS-32 D9). check-preview needs Pillow and numpy as well, and reads the segmentation's mask with
@@ -32,34 +35,28 @@ def check_parts(parts: list[dict], host: list[str], preview: bool, progress: boo
     front's are its preview line when `preview` (ML-37 D15) and, when it has the queue (`progress`, OPS-8 D9), its
     progress lines, the preview among them wherever it was made (OPS-30 D3, D8: from admission, so before the preview
     as well as after it; a front from before OPS-30 sends the preview first, which this reads too), exactly one.
-    (got, want, failures): the parts in verify's words, each progress line as `progress`, and what is wrong. The
-    verdicts and words are release_probe.check_parts's before OPS-32 (D8); the rules are the answer-parts module's."""
-    names = [p.get("part") for p in parts]
-    fronts = {*([answer_parts.PREVIEW] if preview else []), *([answer_parts.PROGRESS] if progress else [])}
+    (got, want, failures): the parts in verify's words, each progress line as `progress`, and what is wrong: the
+    parts, if they are wrong, else each progress line's problems. The verdicts and words are release_probe.check_parts's
+    before OPS-32 (D8); the rules are the answer-parts module's check of a whole answer (OPS-33 D2)."""
     head = ("progress... with the preview among them" if preview and progress
             else "preview" if preview else "progress..." if progress else "")
     want = ", ".join([*([head] if head else []), *host])
-    got = ", ".join(map(str, names))
-    n = 0
-    while n < len(names) and names[n] in fronts:
-        n += 1
-    if names[:n].count(answer_parts.PREVIEW) != (1 if preview else 0) or names[n:] != host:
+    got = ", ".join(str(p.get("part")) for p in parts)
+    problems = answer_parts.answer_problems(parts, host, preview, progress)
+    if problems.keys() & {answer_parts.OUT_OF_PLACE, answer_parts.NO_PREVIEW, answer_parts.PREVIEW_TWICE}:
         return got, want, [f"public /analyze parts: got '{got}', want '{want}'"]
-    if not progress:
-        return got, want, []
-    lines = [p for p in parts[:n] if p.get("part") == answer_parts.PROGRESS]
-    return got, want, [f"public /analyze progress: {f}" for f in _progress_failures(lines)]
+    lines = [p for p in parts if p.get("part") == answer_parts.PROGRESS]   # the front's, its parts being in place
+    return got, want, [f"public /analyze progress: {f}" for f in _progress_failures(problems, lines)]
 
 
-def _progress_failures(lines: list[dict]) -> list[str]:
-    """What is wrong with the front's progress lines (OPS-8 D9, D14), in verify's words: each line's problems, its
-    order against the latest stage told before it. A photo with nothing ahead gets them too, from crossing, so a front
-    with the queue sends at least one."""
-    if not lines:
+def _progress_failures(problems: dict[str, object], lines: list[dict]) -> list[str]:
+    """What answer_problems found wrong with the front's progress lines `lines` (OPS-8 D9, D14), in verify's words:
+    none sent (a photo with nothing ahead gets them too, from crossing), or each line's problems."""
+    if answer_parts.NO_PROGRESS in problems:
         return ["no progress line"]
     return [f"progress line {i + 1}{_said(kind, detail, lines[i].get('stage'))}"
-            for i, problems in answer_parts.progress_run_problems(lines, answer_parts.STAGES).items()
-            for kind, detail in problems.items()]
+            for i, found in problems.get(answer_parts.PROGRESS_LINES, {}).items()
+            for kind, detail in found.items()]
 
 
 def _said(kind: str, detail, stage) -> str:
@@ -82,12 +79,14 @@ def check_preview(parts: list[dict]) -> tuple[str, list[str]]:
     progress lines (OPS-30 D8: they start at admission, and the preview goes out when it is made; a front from before
     OPS-30 sends it first), so before the host's lines, a JPEG, at most 1024 px on its long side, and, when the
     segmentation has a mask, the mask's size to the pixel, since the host scaled the mask from the same photo to the
-    same long side. Not its pixels: the expected answer is the host's, which has no picture. (summary, failures)."""
+    same long side. Not its pixels: the expected answer is the host's, which has no picture. Its place is the
+    answer-parts module's: among the front's lines (OPS-33 D2), which open the answer. (summary, failures)."""
     from PIL import Image
 
-    line = next((p for p in parts if p.get("part") != answer_parts.PROGRESS), None)
-    if line is None or line.get("part") != answer_parts.PREVIEW:
+    read = [p if isinstance(p, dict) else {"part": answer_parts.NOT_AN_OBJECT} for p in parts]   # as read_answer
+    if answer_parts.NO_PREVIEW in answer_parts.answer_problems(read, [], preview=True, progress=True):   # no host asked
         return "", ["the answer's first line after its progress lines is not the preview"]
+    line = next(p for p in parts if p.get("part") == answer_parts.PREVIEW)
     data = base64.b64decode(line.get("jpeg") or "")
     try:
         im = Image.open(io.BytesIO(data))
@@ -137,6 +136,23 @@ def check_parts_cli(answer_file: Path, host: str, preview: bool, progress: bool)
         raise SystemExit(1)
 
 
+def top1(parts: list[dict]) -> str:
+    """What an answer came to, as verify holds it to the staged app's (OPS-33 D4): its classification's top-1, or "-"
+    without one (no ranking, an error, or no last part), its last part read by the answer-parts module."""
+    last = answer_parts.last_part(parts)
+    if last is None or last.error_outcome is not None:
+        return "-"
+    ranked = last.part.get("ranked") or []
+    top = ranked[0].get("id") if ranked else None
+    return "-" if top is None else str(top)
+
+
+def top1_cli(answer_file: Path) -> None:
+    """The top-1 of `answer_file`, /analyze's answer, for deploy_webapp.sh to hold to the staged app's; a line that is
+    not a JSON object is read past, as the module reads it."""
+    print(top1(answer_parts.read_answer(answer_file.read_text())))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -148,8 +164,12 @@ def main() -> None:
     p.add_argument("--preview", action="store_true", help="the front sends its preview line before the host's")
     p.add_argument("--progress", action="store_true",
                    help="the front has the queue: progress lines, the preview among them")
+    p = sub.add_parser("top1", help="an /analyze answer's top-1, or - without one (OPS-33 D4)")
+    p.add_argument("answer", type=Path)
     args = ap.parse_args()
-    if args.cmd == "check-preview":
+    if args.cmd == "top1":
+        top1_cli(args.answer)
+    elif args.cmd == "check-preview":
         check_preview_cli(args.answer)
     else:
         check_parts_cli(args.answer, args.host, args.preview, args.progress)

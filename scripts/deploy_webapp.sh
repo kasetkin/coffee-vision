@@ -1029,7 +1029,9 @@ verify() {   # returns non-zero on a failed check
       (( parts_rc == 0 )) || fails=$((fails + 1))
       local top1
       top1=$(jq -r '.analyze.parts | map(select(.part == "classification"))[0].ranked[0].id // "-"' <<<"$public_expected" 2>/dev/null)
-      check "public /analyze top-1" "$(jq -rs 'map(select(.part == "classification"))[0].ranked[0].id // "-"' < "$body" 2>/dev/null)" "${top1:-?}"
+      # The public answer's top-1 through the answer-parts module, its last part (OPS-33 D4); the expected one is jq's,
+      # since the probe writes that answer's JSON, not an answer's text.
+      check "public /analyze top-1" "$("$LOCAL_PY" "$DEPLOY_DIR/answer_check.py" top1 "$body")" "${top1:-?}"
       if (( fronts_preview )); then
         # ML-37 D15: the front's preview, its first line after its progress lines (OPS-30 D8), a JPEG at the mask's size.
         local preview preview_rc=0
