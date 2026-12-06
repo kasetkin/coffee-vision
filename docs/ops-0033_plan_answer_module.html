@@ -12,7 +12,7 @@
     first step that changes what the service sends is P3's host error line (D1).</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-06; D1&ndash;D5 taken, Q1&ndash;Q2 answered; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-06; D1&ndash;D5 taken, Q1&ndash;Q2 answered; 2026-12-06: P1&ndash;P3 done and reviewed, merged to <code>main</code> in <code>b39dab0</code>; not released</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0033_ticket_answer_module.html"><code>ops-0033_ticket_answer_module.html</code></a> (OPS-33)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -261,11 +261,11 @@
 
   <h2>6. P4 &mdash; Release and <code>--verify</code> <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-06: merged to <code>main</code> in <code>b39dab0</code>; the release is the owner's</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>Merge the work branch into <code>main</code> with <code>git merge
+    <li><span class="box done"></span><span>Merge the work branch into <code>main</code> with <code>git merge
       --no-ff</code> (ADR 0017), at the owner's word.</span></li>
     <li><span class="box"></span><span>Stop for the owner: release per <code>docs/agents/deploy.md</code>, with
       <code>--verify</code>. The verify must pass, and <code>coffeecv/answer_parts.py</code> in the front's
@@ -332,6 +332,9 @@
       changed any other recorded output. <code>docs/inference_path.html</code> names OPS-33, not yet live, and the
       host's error line's <code>"outcome": "failed"</code>; <code>answer_parts</code> is in <code>LIBRARY</code>'s
       alphabetical place. The words P2 changed are in the ticket's Activity for the owner.</div>
+    <div><div class="when">2026-12-06</div>P4's first task: at the owner's word, <code>ops-33-answer-module</code> is
+      merged to <code>main</code> by <code>git merge --no-ff</code> in <code>b39dab0</code> (ADR 0017). Not pushed.
+      The release and its <code>--verify</code> are the owner's.</div>
   </div>
 
   <footer>Related: <a href="ops-0033_ticket_answer_module.html">OPS-33 ticket</a>,
