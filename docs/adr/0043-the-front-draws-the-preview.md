@@ -12,6 +12,8 @@ Amended 2026-12-03 by [ADR 0044](0044-the-front-queues-canonical-photos.md) ([OP
 
 Amended 2026-12-04 by [OPS-30](../ops-0030_ticket_progress_from_upload.html) D3, D6, D8: the front opens the answer when it admits the photo, before canonicalization, so the preview is no longer the first line: `progress` lines come before it, and it goes out as soon as it is made. Canonicalization's refusals (too many pixels, unreadable, failed) become error lines with an `outcome`, as the host's refusals after the preview are; refusals before admission stay HTTP statuses.
 
+Amended 2026-12-06 by [OPS-33](../ops-0033_ticket_answer_module.html) D1, D3: every error line carries its `outcome`, the host's too, which says `failed` when the classification itself fails; the line is built once, by `coffeecv/answer_parts.py`, for the front and the host alike. The Consequences' "when the front writes it" no longer holds. An error line without an `outcome`, from a release before OPS-33, is read as `failed`, as the page always read it.
+
 ## Consequences
 
 - **Amends [ADR 0023](0023-webapp-answers-a-photo-in-one-streamed-request.md):** the answer's first line is the front's preview, not the host's thumbnail with the mask and box; those come in the host's segmentation line after it. The public API's line order changes (`openapi.json`, `llms.txt`), and the error line carries an `outcome` when the front writes it.

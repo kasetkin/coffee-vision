@@ -72,7 +72,7 @@ FRONT_CODE = [
 # weights; the converted model's directory instead.
 LIBRARY = [f"coffeecv/{m}.py" for m in (
     "__init__", "bean_scale", "canonical", "class_list", "colour_declaration", "config", "crop_tray", "geometry", "infer",
-    "jxl_encode",
+    "jxl_encode", "answer_parts",   # answer_parts: the part names and the error line the host writes (OPS-33 D1, D3)
     "jxl_header", "litert", "model_io", "photo_io", "preview", "readback", "sam_loader", "segment_beans", "tone_map",
     "linear_dng")] + [   # preview: the preview's size, which the host scales the mask to (ML-37 review P5)
     # Ticket ML-19 P9: the host reads canonical photos only (coffeecv.canonical), which reads both files (OPS-18 D13;

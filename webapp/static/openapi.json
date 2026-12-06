@@ -186,11 +186,11 @@
         "required": ["part", "message"],
         "properties": {
           "part": {"const": "error"},
-          "message": {"type": "string", "description": "A short reason."},
           "outcome": {
             "enum": ["busy", "offline", "failed", "refused"],
-            "description": "Present when the server did not answer after the 200 went out: refused (the photo could not be converted: more pixels than its limit, or not decodable; the message says which, do not send it again), busy (send the photo again, asking GET /queue first), offline (the classifier is down, or the server is being updated while the photo waited; try again in a few minutes) or failed. Absent: the classification itself failed."
-          }
+            "description": "Why the answer ended without a classification, always sent: refused (the photo could not be converted: more pixels than its limit, or not decodable; the message says which, do not send it again), busy (send the photo again, asking GET /queue first), offline (the classifier is down, or the server is being updated while the photo waited; try again in a few minutes) or failed (the server failed, the classification itself included). Absent only from an older server's answer: read it as failed."
+          },
+          "message": {"type": "string", "description": "A short reason."}
         }
       },
       "QueueStatus": {

@@ -10,6 +10,7 @@ Each caller words the problems itself: --verify's words are held in tests/test_a
 """
 from __future__ import annotations
 
+import json
 import unittest
 
 from coffeecv import answer_parts as ap
@@ -277,6 +278,41 @@ class ProgressLineProblems(unittest.TestCase):
         self.assertEqual(ap.progress_line_problems({**line, "eta_s": 3601}, ap.STAGES, keys=kept, max_eta_s=3600),
                          {ap.ETA_S: None})
         self.assertEqual(ap.progress_line_problems(progress("queued", 10**6, 10**6), ap.STAGES), {})   # no bounds
+
+
+class PreviewLine(unittest.TestCase):
+    """The front's preview line (ML-37 D15, D24; OPS-33 D3): the picture's JPEG bytes, base64."""
+
+    def test_the_jpeg_in_base64_in_the_order_the_front_writes_it(self):   # the answer's bytes stay (R1)
+        self.assertEqual(json.dumps(ap.preview_line(b"\xff\xd8\xff\xe0 a jpeg\xff\xd9")),
+                         '{"part": "preview", "jpeg": "/9j/4CBhIGpwZWf/2Q=="}')
+
+    def test_an_answer_with_it_has_its_preview(self):
+        parts = [progress("canonicalizing"), ap.preview_line(b"\xff\xd8\xff\xd9"), progress("queued", 1),
+                 {"part": "segmentation"}, {"part": "classification"}]
+        self.assertEqual(ap.answer_problems(parts, ["segmentation", "classification"], preview=True, progress=True),
+                         {})
+
+
+class ErrorLine(unittest.TestCase):
+    """The line that ends an answer without a classification (ML-37 D26; OPS-33 D1, D3): always with its error
+    outcome, the front's and the host's alike."""
+
+    def test_its_outcome_and_message_in_the_order_the_front_writes_them(self):   # the answer's bytes stay (R1)
+        line = ap.error_line("busy", "The service is busy -- try again in a minute.")
+        self.assertEqual(json.dumps(line), '{"part": "error", "outcome": "busy", '
+                                           '"message": "The service is busy -- try again in a minute."}')
+
+    def test_each_error_outcome_reads_back_as_itself(self):
+        for outcome in ("offline", "busy", "failed", "refused"):
+            with self.subTest(outcome=outcome):
+                self.assertEqual(ap.last_part([ap.error_line(outcome, "m")]).error_outcome, outcome)
+
+    def test_an_outcome_not_one_of_the_four_is_refused(self):
+        for outcome in ("error", "Busy", "", None):
+            with self.subTest(outcome=outcome):
+                with self.assertRaises(ValueError):
+                    ap.error_line(outcome, "m")
 
 
 if __name__ == "__main__":
