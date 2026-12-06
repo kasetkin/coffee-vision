@@ -14,7 +14,7 @@
     taken by the owner as recommended (2026-12-06); planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-06; planned, D1&ndash;D5 taken; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-06; planned, D1&ndash;D5 taken; 2026-12-06: P1&ndash;P3 done on branch <code>ops-33-answer-module</code> (merges <code>1e68cc1</code>, <code>143aa52</code>, <code>77c7c91</code>; the review fix <code>d003593</code> on <code>ops-33-review</code>), not merged to <code>main</code>, not released</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Refactor: the answer's rules in one module</span></div>
@@ -233,6 +233,19 @@
       implemented.</div>
     <div><div class="when">2026-12-06</div>The owner takes D1&ndash;D3 as recommended, and the plan's Q1 and Q2 as
       recommended, recorded here as D4 and D5. Triage set to <code>ready-for-agent</code>. Not implemented.</div>
+    <div><div class="when">2026-12-06</div>P1&ndash;P3 done on branch <code>ops-33-answer-module</code> (merges
+      <code>1e68cc1</code>, <code>143aa52</code>, <code>77c7c91</code>), and the code review's fixes
+      (<code>d003593</code>). Not merged to <code>main</code>, not released. <strong>For the owner:</strong> P2 changed
+      <code>--verify</code>'s <em>words</em> on broken answers, where &sect;4 and D4 promise the same words. On the
+      corpus, against <code>main</code>'s code: the public top-1 line on 42 answers (jq stopped on a line that is not
+      a JSON object and printed nothing in 38, and took a classification after an error in 4; <code>answer_check.py
+      top1</code> prints <code>-</code> or an id), the check-preview line on 5 (a traceback before, a FAIL line now),
+      and <code>example_check</code>'s line on 20 (a traceback before; now &ldquo;a line that is not a JSON object
+      (line N)&rdquo; on 19 and &ldquo;no ranking (accepted)&rdquo; on <code>hand_rank_without_id</code>). The
+      verdicts stay: each of the 20 still fails <code>example_check</code> with exit 1 (P2 had let 4 of them pass an
+      example; the review fix restores the failure), the 5 still exit 1, and all 42 fail <code>check-parts</code>,
+      so <code>--verify</code> fails on each as before; 7 of the 42 top-1 lines now print an id where jq printed
+      nothing. Whether these words may change is the owner's to say. See the plan's Activity.</div>
   </div>
 
   <footer>Related: <a href="ops-0033_plan_answer_module.html">OPS-33 plan</a>,
