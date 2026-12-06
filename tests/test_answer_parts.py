@@ -176,6 +176,51 @@ class LastPart(unittest.TestCase):
                 self.assertIsNone(ap.last_part(parts))
 
 
+class FrontsPreview(unittest.TestCase):
+    """The front's preview line (OPS-33 review): the first part that is not a progress line, when it is the preview
+    (OPS-30 D8: after the progress lines since admission; first before OPS-30)."""
+
+    PREVIEW = {"part": "preview", "jpeg": "x"}
+
+    def test_the_first_part_after_the_progress_lines(self):
+        for parts in ([self.PREVIEW, {"part": "segmentation"}],
+                      [progress("canonicalizing"), self.PREVIEW, progress("queued", 1), {"part": "segmentation"}]):
+            with self.subTest(parts=parts):
+                self.assertIs(ap.fronts_preview(parts), self.PREVIEW)
+
+    def test_none_when_that_part_is_not_the_preview(self):
+        for parts in ([], [progress("crossing")], [{"part": "segmentation"}, self.PREVIEW],
+                      [progress("crossing"), {"part": "classification"}, self.PREVIEW]):
+            with self.subTest(parts=parts):
+                self.assertIsNone(ap.fronts_preview(parts))
+
+    def test_a_line_that_is_not_an_object_is_not_the_preview(self):   # check-preview reads with json.loads (OPS-32 D8)
+        self.assertIsNone(ap.fronts_preview([[1], self.PREVIEW]))
+        self.assertIsNone(ap.fronts_preview(ap.read_answer('[1]\n{"part": "preview"}\n')))
+
+
+class Top1(unittest.TestCase):
+    """The classification's top-1 id (OPS-33 review): the one reading of it that --verify's checks word their own way."""
+
+    def classified(self, **kw) -> list[dict]:
+        return [progress("crossing"), {"part": "classification", "verdict": "accepted", **kw}]
+
+    def test_the_first_ranked_entrys_id(self):
+        self.assertEqual(ap.top1(self.classified(ranked=[{"id": "kenya", "p": 0.9}, {"id": "peru", "p": 0.1}])),
+                         "kenya")
+
+    def test_none_without_a_classification(self):
+        error = {"part": "error", "outcome": "busy", "message": "m"}
+        for parts in ([], [progress("crossing")], [error], [error, *self.classified(ranked=[{"id": "kenya"}])]):
+            with self.subTest(parts=parts):
+                self.assertIsNone(ap.top1(parts))
+
+    def test_none_without_a_ranked_id(self):
+        for kw in ({}, {"ranked": []}, {"ranked": None}, {"ranked": [{"p": 1}]}, {"ranked": [3]}):
+            with self.subTest(**kw):
+                self.assertIsNone(ap.top1(self.classified(**kw)))
+
+
 class ProgressLines(unittest.TestCase):
     """What the front writes when it tells a photo's stage (OPS-8 D8, D9; OPS-30 D7), given the stage it told last."""
 

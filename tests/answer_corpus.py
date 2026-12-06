@@ -13,7 +13,9 @@ tests/fixtures/answer_corpus/ holds three files, one JSON object per line, built
 
 An answer's output is answer_check.py's check-parts, on the command line's path, for every host and flag pair
 scripts/deploy_webapp.sh can pass ("<host> <flags>": [exit code, stdout]); its check-preview the same way, or the
-exception that stops it; queue_check.top1; example_check.outcome; and the public answer's top-1 that deploy_webapp.sh
+exception that stops it; queue_check.top1; example_check.outcome, and example_check's verdict ("example_check": [exit
+code, stdout] of its --verify check with the answer held to a bean photo's country and to the negative's refusal,
+since the OPS-33 review); and the public answer's top-1 that deploy_webapp.sh
 holds to the staged app's ("jq_top1": [exit code, stdout]): jq's until OPS-33 P2, answer_check.py top1's since (D4),
 the key kept so that every other case's recording stands. A timeline's is "ok" or its refusal.
 tests/test_answer_corpus.py holds the replay to the recording.
@@ -27,6 +29,7 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
 CORPUS = REPO / "tests" / "fixtures" / "answer_corpus"
@@ -67,12 +70,30 @@ def _run(fn, *args) -> list:
 
 
 def _call(fn, *args):
-    """What a function returns, or ["raises", the exception's type]: example_check.outcome stops on a line that is
-    JSON but not an object."""
+    """What a function returns, or ["raises", the exception's type]: example_check.outcome stopped on a line that is
+    JSON but not an object until OPS-33 P2."""
     try:
         return fn(*args)
     except Exception as exc:  # noqa: BLE001
         return ["raises", type(exc).__name__]
+
+
+# The examples example_check's verdict holds every answer to (OPS-16 D14): a bean photo's country, the one the
+# corpus's good classification ranks first, and the negative's refusal.
+EXAMPLES = ({"name": "bean", "country": "kenya"}, {"name": "negative", "country": None})
+
+
+def example_check_output(module, text: str) -> list:
+    """[exit code, stdout] of `module`'s (example_check's) --verify check, check(), with both EXAMPLES served as the
+    release's files and answered `text`; ["raises", the exception's type] if it stops on one, which exits 1 and fails
+    the deploy as a FAIL does (deploy_webapp.sh's examples_rc)."""
+    def run() -> None:
+        with mock.patch.object(module, "_examples", lambda *a: [dict(e) for e in EXAMPLES]), \
+                mock.patch.object(module, "_request", lambda req: (200, b"jxl")), \
+                mock.patch.object(module, "_git_show", lambda *a: b"jxl"), \
+                mock.patch.object(module, "_post", lambda *a: (200, text.encode())):
+            sys.exit(module.check("https://domain", "commit", REPO, lambda line: print(line)))
+    return _run(run)
 
 
 def answer_output(text: str) -> dict:
@@ -85,6 +106,7 @@ def answer_output(text: str) -> dict:
                "check_preview": _run(answer_check.check_preview_cli, path),
                "queue_top1": _call(queue_check.top1, text),
                "example_outcome": _call(example_check.outcome, text),
+               "example_check": example_check_output(example_check, text),
                "jq_top1": _run(answer_check.top1_cli, path)}
     return out
 

@@ -289,7 +289,7 @@
     <span>segmenter: EfficientViT-SAM XL0 + xl0_v8 decoder</span>
     <span>classifier: DINOv3 ViT-B/16, frozen, + linear head</span>
     <span>runtime: LiteRT on the host's GPU, no torch</span>
-    <span>as of 2026-11-28 (ML-16: xl0_v7r_s123; ML-19: canonical photos; ML-21: the decode threaded; OPS-22: the front's own canonical photo; ML-29: colour declarations, HDR tone-mapped, JPEG XL extra channels, gain maps, its model trained on them; ML-31: JPEG XL LinearRaw DNGs; 2026-11-26, ML-37 P1&ndash;P4: the preview made at the front, the host's segmentation line, OPS-25's trial ended; the models' two resizes give float; ML-37 P8: its model, the head refitted on the linear store's crops; live with ML-37's release; 2026-12-03, ML-40: the XL0-v8 segmenter and its threshold, by the card's serving block; 2026-12-03, OPS-8: the front's queue, its progress lines and GET /queue, the limits in serving.toml, live with OPS-8's release; 2026-12-04, OPS-30 P2: the answer opened at admission, progress lines through the canonicalization, its refusals error lines, not yet live; 2026-12-04, OPS-31 P1: the OOD refusal&rsquo;s message &ldquo;Likely not coffee beans&rdquo;, not yet live)</span>
+    <span>as of 2026-11-28 (ML-16: xl0_v7r_s123; ML-19: canonical photos; ML-21: the decode threaded; OPS-22: the front's own canonical photo; ML-29: colour declarations, HDR tone-mapped, JPEG XL extra channels, gain maps, its model trained on them; ML-31: JPEG XL LinearRaw DNGs; 2026-11-26, ML-37 P1&ndash;P4: the preview made at the front, the host's segmentation line, OPS-25's trial ended; the models' two resizes give float; ML-37 P8: its model, the head refitted on the linear store's crops; live with ML-37's release; 2026-12-03, ML-40: the XL0-v8 segmenter and its threshold, by the card's serving block; 2026-12-03, OPS-8: the front's queue, its progress lines and GET /queue, the limits in serving.toml, live with OPS-8's release; 2026-12-04, OPS-30 P2: the answer opened at admission, progress lines through the canonicalization, its refusals error lines, not yet live; 2026-12-04, OPS-31 P1: the OOD refusal&rsquo;s message &ldquo;Likely not coffee beans&rdquo;, not yet live; 2026-12-06, OPS-33: the host's error line carries <code>"outcome": "failed"</code> and its lines take their part names from <code>coffeecv/answer_parts.py</code>, not yet live)</span>
   </div>
 
   <div class="callout">
@@ -589,7 +589,7 @@
     <div class="card-head">
       <span class="card-num">1</span>
       <h3>One request, two lines from the host after the front's preview</h3>
-      <span class="file">webapp/app.py &middot; analyze(), _analyze_stream()</span>
+      <span class="file">webapp/app.py &middot; analyze(), _analyze_stream() &middot; coffeecv/answer_parts.py &middot; error_line()</span>
     </div>
     <p>The page uploads the photo once and reads the answer as <code>application/x-ndjson</code>, one JSON object per
       line (ticket OPS-7, ADR 0023). The photo is decoded and segmented before the response starts, so a photo that
@@ -599,8 +599,11 @@
       photo, and whether the D18 fallback fired. No picture: the front sent the preview, the same model picture, before
       the photo crossed (D15), and the page draws the mask and box over it. The classification follows as the second
       line. A failure after the 200 cannot change the status, so it becomes an
-      <code>error</code> part; a photo whose pitch cannot be measured becomes a <code>refused_unreadable</code>
-      classification part. "Use full photo instead" on the page re-sends the photo with <code>skip_crop=1</code>: the
+      <code>error</code> part carrying <code>"outcome": "failed"</code>, as the front's error lines carry theirs (ticket
+      OPS-33 D1; before OPS-33 it had no outcome, which openapi says means failed). The host builds it with
+      <code>coffeecv/answer_parts.py</code>'s <code>error_line</code> and takes the parts' names from that module,
+      which ships to the host with <code>app.py</code> (<code>release_manifest.LIBRARY</code>). A photo whose pitch cannot
+      be measured becomes a <code>refused_unreadable</code> classification part. "Use full photo instead" on the page re-sends the photo with <code>skip_crop=1</code>: the
       segmenter does not run, the whole photo is classified, and the segmentation has no mask and no box. The server never
       takes a box from the client.</p>
     <p>OPS-25's trial of wide-gamut previews, a third line after the classification, ended with ML-37 (D4): the preview
@@ -612,7 +615,7 @@ seg = segment_decoded(photo, cfg, skip_crop=skip_crop, segmenter=segmenter)
 <span class="k">yield</span> json.dumps(_segmentation_part(seg)) + <span class="s">"\n"</span>   <span class="c"># line 1: mask and box (ML-37 D24)</span>
 entry = classify_segmented(seg, cfg, class_ids, class_labels, classifier, ref,
                            n_patches=40, tta=TTA, probe=probe)
-<span class="k">yield</span> json.dumps({<span class="s">"part"</span>: <span class="s">"classification"</span>, **body}) + <span class="s">"\n"</span>   <span class="c"># line 2</span></pre>
+<span class="k">yield</span> json.dumps({<span class="s">"part"</span>: answer_parts.CLASSIFICATION, **body}) + <span class="s">"\n"</span>   <span class="c"># line 2; on a failure, answer_parts.error_line(FAILED, ...)</span></pre>
   </div>
 
   <div class="card">
@@ -698,6 +701,6 @@ ranked = sorted(zip(class_ids, mean), key=<span class="k">lambda</span> t: -t[1]
   </div>
 
   <footer>
-    webapp/app.py &middot; coffeecv/infer.py &middot; coffeecv/photo_io.py &middot; coffeecv/segment_beans.py &middot; coffeecv/bean_scale.py &middot; coffeecv/geometry.py &middot; coffeecv/model_io.py &middot; coffeecv/litert.py
+    webapp/app.py &middot; coffeecv/infer.py &middot; coffeecv/photo_io.py &middot; coffeecv/segment_beans.py &middot; coffeecv/bean_scale.py &middot; coffeecv/geometry.py &middot; coffeecv/model_io.py &middot; coffeecv/litert.py &middot; coffeecv/answer_parts.py
   </footer>
 </main>
