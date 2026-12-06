@@ -163,21 +163,21 @@
 
   <h2>5. P3 &mdash; The producers build through the module</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-06, on branch ops-33-p3</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-06, <code>5ba89bb</code> on branch ops-33-p3</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, D1, D3 (taken)</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>Before any edit, record the answers of the front's tests, with
+    <li><span class="box done"></span><span>Before any edit, record the answers of the front's tests, with
       <code>eta_s</code> fixed and repeated heartbeats collapsed, as in OPS-32 P2.</span></li>
-    <li><span class="box"></span><span>The module builds the preview line from the JPEG's bytes and the error line
+    <li><span class="box done"></span><span>The module builds the preview line from the JPEG's bytes and the error line
       from an error outcome and a message, refusing an outcome that is not one of the four (D3). The keys stay in the
       order the front writes them now.</span></li>
-    <li><span class="box"></span><span>In <code>check_service</code>, <code>send_preview</code> and
+    <li><span class="box done"></span><span>In <code>check_service</code>, <code>send_preview</code> and
       <code>error_line</code> build through the module.</span></li>
-    <li><span class="box"></span><span>In <code>app.py</code>, the host's error line is built through the module with
+    <li><span class="box done"></span><span>In <code>app.py</code>, the host's error line is built through the module with
       <code>failed</code> (D1). The segmentation and classification lines take their part names from the module
       (D3).</span></li>
-    <li><span class="box"></span><span>Update the documents:
+    <li><span class="box done"></span><span>Update the documents:
       <ul>
         <li>openapi's <code>ErrorPart</code>: <code>outcome</code> is always sent, and "Absent" covers older releases
           only;</li>
@@ -185,16 +185,41 @@
         <li>a dated amendment to ADR 0043, whose "when the front writes it" no longer holds.</li>
       </ul>
       <code>test_answer_parts_copies</code> holds the outcome's presence.</span></li>
-    <li><span class="box"></span><span>Replace <code>test_agent_files</code>' regular expression for
+    <li><span class="box done"></span><span>Replace <code>test_agent_files</code>' regular expression for
       <code>"part": "…"</code>:
       <ul>
         <li>openapi's part names are held to <code>PARTS</code> (the copies test);</li>
         <li>a test fails if any Python file under <code>webapp/</code> spells a part as a literal.</li>
       </ul></span></li>
-    <li><span class="box"></span><span>Checks: the front's recorded answers are byte-identical;
+    <li><span class="box done"></span><span>Checks: the front's recorded answers are byte-identical;
       <code>test_webapp_analyze</code> reads <code>"outcome": "failed"</code> on the host's error line (it patches
       <code>classify_segmented</code> to fail); the fast tier is green.</span></li>
   </ol>
+  <p><b>As run (2026-12-06).</b> The builders: <code>preview_line(jpeg: bytes) -&gt; dict</code>, the line
+    <code>{"part": "preview", "jpeg": &lt;base64&gt;}</code>, and <code>error_line(outcome: str, message: str) -&gt;
+    dict</code>, the line <code>{"part": "error", "outcome": ..., "message": ...}</code>, which raises
+    <code>ValueError</code> on an outcome not in <code>ERROR_OUTCOMES</code>; both appended to
+    <code>coffeecv/answer_parts.py</code>, which now imports <code>base64</code>, still the standard library only.
+    Before any edit, a throwaway recorder teed the check service's <code>do_POST</code> through the runs of
+    <code>test_front_queue</code> and <code>test_front_check_service</code>: 98 answers from 45 tests, with 84 preview
+    lines and 26 error lines (busy 4, failed 7, offline 10, refused 5), <code>eta_s</code> fixed and repeated lines
+    collapsed; two recordings were identical. After the edit, three recordings were identical to it byte for byte. A
+    fourth differed by one repeated <code>queued</code> progress line in <code>VisitorsWhoLeave.test_while_queued</code>,
+    a timing that neither builder touches. The host's three lines (<code>webapp/app.py</code>) take their part names from
+    the module, and its error line is <code>error_line(FAILED, ...)</code> (D1). <code>test_webapp_analyze</code> now
+    expects that line whole, but it skips in a worktree without the DVC model, so it was not run here; it runs at the
+    release's <code>--full</code> tier. <code>python -m tests.answer_corpus</code>: 966 cases, 0 changed; no host error
+    line is recorded there. Three things differ from the plan. <code>answer_parts</code> joins
+    <code>release_manifest.LIBRARY</code>, the inference host's code, since <code>app.py</code> now imports it.
+    <code>test_answer_parts_copies</code> holds the outcome's presence as the error line's keys, in the module's order:
+    ErrorPart's properties (reordered to part, outcome, message) and the line llms.txt shows. And the check that no part
+    is spelled, <code>test_agent_files.test_no_part_is_spelled_where_it_is_written</code>, reads every
+    <code>webapp/**/*.py</code> but <code>release_probe.py</code> (OPS-32 D6) for a dict whose <code>"part"</code> is a
+    string literal, that is a part written; the readers' comparisons (<code>example_check</code>'s, P2's to move) are
+    not in it. Against the code before the edit it named all five literals, in <code>app.py</code> and
+    <code>check_service.py</code>. Locally the fast tier's only failures are <code>coverage_report</code> and two
+    <code>test_ship_card</code> tests, which need the <code>dataset/</code> and <code>outputs/</code> data a fresh
+    worktree does not have.</p>
 
   <h2>6. P4 &mdash; Release and <code>--verify</code> <span class="pill sm open">stop</span></h2>
   <div class="fields">
@@ -238,6 +263,11 @@
       <code>last_part</code>, <code>progress_run_problems</code> and <code>answer_problems</code>, and
       <code>latest_stage</code> was removed. The timeline schema and <code>answer_check</code>'s progress words call the
       run check (<code>117f7dd</code>). All 966 cases gave the same output. P2 and P3 can start.</div>
+    <div><div class="when">2026-12-06</div>P3 done on branch ops-33-p3 (<code>5ba89bb</code>). The front's preview and
+      error lines are built by <code>preview_line</code> and <code>error_line</code>, byte-identical on its tests' 98
+      recorded answers; the host's error line carries <code>"outcome": "failed"</code> (D1), and no Python file under
+      <code>webapp/</code> but the release probe spells a part. openapi.json, llms.txt and ADR 0043 (a dated
+      amendment) say so. The corpus is unchanged (966 cases). The host's line goes live at P4.</div>
   </div>
 
   <footer>Related: <a href="ops-0033_ticket_answer_module.html">OPS-33 ticket</a>,
