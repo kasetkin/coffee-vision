@@ -2,7 +2,9 @@
 
 An answer (GLOSSARY.md "Answer") is what the front streams back for one admitted photo, from its admission to its
 classification or its error: a sequence of parts, one JSON object per line (GLOSSARY.md "Part"). The front writes its
-progress lines through progress_lines; --verify (webapp/deploy/answer_check.py) reads an answer through read_answer.
+progress lines through progress_lines, its preview line through preview_line, and its error line, as the host writes
+its own, through error_line (OPS-33 D1, D3); --verify (webapp/deploy/answer_check.py) reads an answer through
+read_answer.
 The module reads a whole answer (OPS-33): what it came to (last_part), what is wrong with it against the lines a
 release writes (answer_problems), and what is wrong with a run of progress lines (progress_run_problems, one line's
 being progress_line_problems), which --verify and the timeline's schema (coffeecv/timeline_schema.py), checking the
@@ -12,6 +14,7 @@ FRONT_CODE). The copies outside Python (the page's lists, openapi.json, llms.txt
 """
 from __future__ import annotations
 
+import base64
 import json
 from typing import NamedTuple
 
@@ -174,3 +177,18 @@ def answer_problems(parts: list[dict], host: list[str], preview: bool, progress:
 
 def _whole_from(x, fewest: int, most: int | None) -> bool:
     return isinstance(x, int) and not isinstance(x, bool) and x >= fewest and (most is None or x <= most)
+
+
+def error_line(outcome: str, message: str) -> dict:
+    """The line that ends an answer without a classification (ML-37 D26), the front's and the host's alike (OPS-33 D1,
+    D3): `outcome`, one of ERROR_OUTCOMES, and what to say, its keys in the order the front writes them (R1). Refuses
+    (ValueError) an outcome not one of the four, which last_part would read as FAILED."""
+    if outcome not in ERROR_OUTCOMES:
+        raise ValueError(f"not an error outcome: {outcome!r}")
+    return {"part": ERROR, "outcome": outcome, "message": message}
+
+
+def preview_line(jpeg: bytes) -> dict:
+    """The front's preview line (ML-37 D15, D24; OPS-33 D3): the picture's JPEG bytes, base64 (ASCII), its keys in the
+    order the front writes them (R1)."""
+    return {"part": PREVIEW, "jpeg": base64.b64encode(jpeg).decode("ascii")}

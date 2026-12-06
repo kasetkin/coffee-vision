@@ -56,11 +56,10 @@ be read. The last line is always the result or an error; an agent can skip every
    - `refused_ood`: the photo does not look like coffee beans the model knows. There is no country to report.
    - `refused_unreadable`: the photo could not be read as beans.
 
-   Or `{"part": "error", "message": ...}` in place of the lines still to come. With `"outcome": "refused"`, the photo
-   could not be converted: over its megapixel limit, or not decodable; `message` says which, and sending it again
-   will not help. With `"busy"` or `"offline"`, the classifier could not take the photo after the `200`: as the
-   `503`s below (offline too when the server is updated while the photo waits). With `"failed"`, or none, the server
-   failed.
+   Or `{"part": "error", "outcome": ..., "message": ...}` in place of the lines still to come. With `"refused"`, the
+   photo could not be converted: over its megapixel limit, or not decodable; `message` says which, and sending it
+   again will not help. With `"busy"` or `"offline"`, the classifier could not take the photo after the `200`: as the
+   `503`s below (offline too when the server is updated while the photo waits). With `"failed"` the server failed.
 
 Keep the connection open until the last line: a caller that closes it is taken out of the queue, and its photo is
 not classified.
