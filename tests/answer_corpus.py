@@ -13,8 +13,10 @@ tests/fixtures/answer_corpus/ holds three files, one JSON object per line, built
 
 An answer's output is answer_check.py's check-parts, on the command line's path, for every host and flag pair
 scripts/deploy_webapp.sh can pass ("<host> <flags>": [exit code, stdout]); its check-preview the same way, or the
-exception that stops it; queue_check.top1; example_check.outcome; and deploy_webapp.sh's jq top-1 ("jq_top1", when jq
-is installed). A timeline's is "ok" or its refusal. tests/test_answer_corpus.py holds the replay to the recording.
+exception that stops it; queue_check.top1; example_check.outcome; and the public answer's top-1 that deploy_webapp.sh
+holds to the staged app's ("jq_top1": [exit code, stdout]): jq's until OPS-33 P2, answer_check.py top1's since (D4),
+the key kept so that every other case's recording stands. A timeline's is "ok" or its refusal.
+tests/test_answer_corpus.py holds the replay to the recording.
 """
 from __future__ import annotations
 
@@ -22,8 +24,6 @@ import contextlib
 import io
 import json
 import re
-import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -42,8 +42,6 @@ from coffeecv import timeline_schema  # noqa: E402
 # front with the queue), and the ones it does not, so that a looser or stricter check shows either way.
 HOSTS = ("segmentation, classification", "preview, classification")
 FLAGS = ((), ("--preview",), ("--progress",), ("--preview", "--progress"))
-# deploy_webapp.sh's top-1 of the public answer (OPS-33 D4 moves it into answer_check.py).
-JQ_TOP1 = 'map(select(.part == "classification"))[0].ranked[0].id // "-"'
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -77,7 +75,7 @@ def _call(fn, *args):
         return ["raises", type(exc).__name__]
 
 
-def answer_output(text: str, jq: str | None) -> dict:
+def answer_output(text: str) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "answer.ndjson"
         path.write_text(text)
@@ -86,10 +84,8 @@ def answer_output(text: str, jq: str | None) -> dict:
                    for host in HOSTS for flags in FLAGS},
                "check_preview": _run(answer_check.check_preview_cli, path),
                "queue_top1": _call(queue_check.top1, text),
-               "example_outcome": _call(example_check.outcome, text)}
-        if jq:
-            run = subprocess.run([jq, "-rs", JQ_TOP1], input=text, capture_output=True, text=True)
-            out["jq_top1"] = [run.returncode, run.stdout if run.returncode == 0 else ""]
+               "example_outcome": _call(example_check.outcome, text),
+               "jq_top1": _run(answer_check.top1_cli, path)}
     return out
 
 
@@ -101,10 +97,9 @@ def timeline_output(data: object, versions: list[int]) -> str:
     return "ok"
 
 
-def replay(jq: bool = True) -> dict[str, dict]:
+def replay() -> dict[str, dict]:
     """Every case's output now, by name."""
-    jq_path = shutil.which("jq") if jq else None
-    outputs = {row["name"]: answer_output(row["answer"], jq_path) for row in read_jsonl(ANSWERS)}
+    outputs = {row["name"]: answer_output(row["answer"]) for row in read_jsonl(ANSWERS)}
     outputs.update({row["name"]: {"check": timeline_output(row["timeline"], row["versions"])}
                     for row in read_jsonl(TIMELINES)})
     return outputs
@@ -115,16 +110,8 @@ def recorded() -> dict[str, dict]:
 
 
 def changed(now: dict[str, dict], then: dict[str, dict]) -> list[str]:
-    """The cases whose output differs, jq's left out where either side has none (jq not installed)."""
-    names = []
-    for name in sorted(set(now) | set(then)):
-        a, b = dict(now.get(name, {})), dict(then.get(name, {}))
-        if "jq_top1" not in a or "jq_top1" not in b:
-            a.pop("jq_top1", None)
-            b.pop("jq_top1", None)
-        if a != b or name not in now or name not in then:
-            names.append(name)
-    return names
+    """The cases whose output differs."""
+    return [name for name in sorted(set(now) | set(then)) if now.get(name) != then.get(name)]
 
 
 def main() -> None:

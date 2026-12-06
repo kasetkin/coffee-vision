@@ -143,25 +143,63 @@
 
   <h2>4. P2 &mdash; The deploy's readers go through the module</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-06, <code>f865ddc</code> on branch ops-33-p2</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, Q1 (answered)</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>answer_check.check_parts</code> takes the module's check of a whole
+    <li><span class="box done"></span><span><code>answer_check.check_parts</code> takes the module's check of a whole
       answer and words its problems. <code>_progress_failures</code> keeps only its words. The output is the same,
       including the "got / want" line.</span></li>
-    <li><span class="box"></span><span><code>check_preview</code> finds the preview through the module. Its JPEG and
+    <li><span class="box done"></span><span><code>check_preview</code> finds the preview through the module. Its JPEG and
       mask-size checks stay in <code>answer_check</code>, because they need Pillow and numpy (OPS-32 D7).</span></li>
-    <li><span class="box"></span><span><code>queue_check.top1</code> and <code>example_check.outcome</code> read the
+    <li><span class="box done"></span><span><code>queue_check.top1</code> and <code>example_check.outcome</code> read the
       last part through the module. <code>example_check</code> imports it as <code>answer_check</code> does, and its
       docstring's "standard library only" still holds.</span></li>
-    <li><span class="box"></span><span><code>answer_check.py top1</code> replaces the jq line in
+    <li><span class="box done"></span><span><code>answer_check.py top1</code> replaces the jq line in
       <code>deploy_webapp.sh</code>, and <code>test_queue_check</code>'s bash excerpts cover it.</span></li>
-    <li><span class="box"></span><span>Checks: the same stdout and exit code on every corpus case and on every host
+    <li><span class="box done"></span><span>Checks: the same stdout and exit code on every corpus case and on every host
       and flag combination <code>deploy_webapp.sh</code> passes; the fast tier is green.</span></li>
   </ol>
 
-  <h2>5. P3 &mdash; The producers build through the module</h2>
+  
+  <p><b>As run (2026-12-06).</b> <code>check_parts</code> says the "got / want" line when
+    <code>answer_problems</code> finds <code>OUT_OF_PLACE</code>, <code>NO_PREVIEW</code> or
+    <code>PREVIEW_TWICE</code>, else <code>_progress_failures(problems, lines)</code> words <code>NO_PROGRESS</code>
+    and <code>PROGRESS_LINES</code>. <code>check_preview</code> asks <code>answer_problems(parts, [], preview=True,
+    progress=True)</code> for <code>NO_PREVIEW</code>, which is the same rule as "the first line after the progress
+    lines" (the preview is among the front's opening lines exactly when it is the first that is not progress), so
+    nothing was added to <code>answer_parts.py</code>. <code>check-preview</code> still reads with
+    <code>json.loads</code> (OPS-32 D8). <code>answer_check.py top1 ANSWER</code> prints the classification's top-1, or
+    <code>-</code> when the last part is an error, there is none, or there is no ranking. It always exits 0, and
+    <code>deploy_webapp.sh</code> runs it for the public answer only. The expected answer's top-1 stays a jq line,
+    because the probe writes that answer's JSON. <code>test_queue_check</code>'s <code>VerifyReadsTheTop1</code>
+    runs that bash. The corpus replays the new top-1 under its old key <code>jq_top1</code>, so that every other case's
+    recording stands.
+    Two things differ from the plan. These 43 cases were recorded again, all of them broken answers.</p>
+  <ul>
+      <li><code>example_check.outcome</code>: P1's 20 crashes now give a reading. <code>hand_rank_without_id</code>
+        gives <code>no ranking (accepted)</code>. The other 19 skip a line that is JSON but not an object:
+        <code>no classification</code> in 11, <code>kenya</code> in 3, <code>no ranking (x)</code> in 2,
+        <code>error: m</code> in 2 and <code>refused_ood</code> in 1.</li>
+      <li><code>check-preview</code>, 5 cases: a line that is JSON but not an object where the preview goes now gives
+        the "not the preview" <code>FAIL</code> instead of an <code>AttributeError</code> (random_059, 148, 239, 245,
+        268). It exits 1 either way.</li>
+      <li>The deploy's top-1, 42 cases, which differ from jq's. In 38, jq stopped on a line that is not a JSON object
+        and printed nothing (exit 5). <code>top1</code> reads past such a line, as <code>read_answer</code> does, and
+        prints <code>-</code> or the id. In 4, an error came before a classification
+        (<code>hand_error_then_classification</code>, random_038, 190, 286). jq took the classification after it.
+        <code>last_part</code> ends the answer at the error, so <code>top1</code> prints <code>-</code>. The plan's
+        "prints the same as jq" holds on every well-formed answer, but not on these.</li>
+  </ul>
+  <p>Every case in the last two groups fails <code>check-parts</code> under all 8 host and flag sets, so verify's
+    verdict is the same. Only the words of the top-1 or preview line change. Of the 43, only
+    <code>hand_rank_without_id</code> passes <code>check-parts</code> anywhere, and only its
+    <code>example_outcome</code> changed. The commit message's "every one" is wrong about this one case.
+    Every other case of the 966 is unchanged. Locally the fast tier's only failures are
+    <code>coverage_report</code> and two <code>test_ship_card</code> tests, as in P1, which need the
+    <code>dataset/</code> and <code>outputs/</code> data a fresh worktree does not have.</p>
+
+<h2>5. P3 &mdash; The producers build through the module</h2>
   <div class="fields">
     <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-06, <code>5ba89bb</code> on branch ops-33-p3</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, D1, D3 (taken)</span></div>
@@ -263,6 +301,12 @@
       <code>last_part</code>, <code>progress_run_problems</code> and <code>answer_problems</code>, and
       <code>latest_stage</code> was removed. The timeline schema and <code>answer_check</code>'s progress words call the
       run check (<code>117f7dd</code>). All 966 cases gave the same output. P2 and P3 can start.</div>
+    <div><div class="when">2026-12-06</div>P2 done on branch ops-33-p2 (<code>f865ddc</code>).
+      <code>answer_check</code>'s parts and preview checks call <code>answer_problems</code>.
+      <code>queue_check.top1</code> and <code>example_check.outcome</code> read <code>last_part</code>.
+      <code>answer_check.py top1</code> replaces <code>deploy_webapp.sh</code>'s jq top-1 of the public answer. 43
+      broken answers were recorded again: example_check's 20 crashes, check-preview's 5 crashes, and 42 top-1s that
+      differ from jq's. None of them changes verify's verdict. See P2's As run.</div>
     <div><div class="when">2026-12-06</div>P3 done on branch ops-33-p3 (<code>5ba89bb</code>). The front's preview and
       error lines are built by <code>preview_line</code> and <code>error_line</code>, byte-identical on its tests' 98
       recorded answers; the host's error line carries <code>"outcome": "failed"</code> (D1), and no Python file under
