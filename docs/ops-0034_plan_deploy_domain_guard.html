@@ -12,7 +12,7 @@
     first deploy with the three variables unset.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; D1&ndash;D3 decided 2026-12-07; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07; D1&ndash;D3 decided 2026-12-07; 2026-12-07: P1, P2 done, P3&rsquo;s runbook done, the code review&rsquo;s fixes in, all on <code>ops-34-domain-guard</code> (<code>31e5451</code>); P3&rsquo;s release is the owner&rsquo;s</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0034_ticket_deploy_domain_guard.html"><code>ops-0034_ticket_deploy_domain_guard.html</code></a> (OPS-34)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -75,7 +75,7 @@
 
   <h2>3. P1 &mdash; the deploy takes its domain and certificate from the front</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-07: <code>8f106aa</code> (<code>front_values</code>, <code>DOMAIN_CHANGE=1</code>, the header, the rehearsal) on <code>ops-34-p1</code>; the rehearsal passed</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D2 answered 2026-12-07</span></span></div>
   </div>
   <p>One function reads, on the front as the deploy user, <code>server_name</code>, <code>ssl_certificate</code> and
@@ -100,7 +100,7 @@
 
   <h2>4. P2 &mdash; the preflight probes the domain before anything stops</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, <code>24b8f50</code> (the probe, its tests, the rehearsal's step) and the commit of this As run on branch ops-34-p2</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D3 answered 2026-12-07</span></span></div>
   </div>
   <p>In <code>front_preflight</code>, one request to <code>https://$DOMAIN/</code>, with the deploy's
@@ -109,21 +109,52 @@
     <code>verify</code> does for a new release; a failed handshake stops the run, and a page that differs is a note (D3). With <code>PUBLIC_URL=</code> the
     probe is skipped, as every check through the domain is.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>The probe in <code>front_preflight</code>, its outcome as D3 says, and its skip
+    <li><span class="box done"></span><span>The probe in <code>front_preflight</code>, its outcome as D3 says, and its skip
       with <code>PUBLIC_URL=</code>.</span></li>
-    <li><span class="box"></span><span>Against both hosts, read-only: <code>DOMAIN=kasetkin.com</code> with
+    <li><span class="box done"></span><span>Against both hosts, read-only: <code>DOMAIN=kasetkin.com</code> with
       <code>--stage-only</code> stops in the preflight with nothing built or stopped (with P1 merged, run it with the
       override of D2 so the probe, not P1's refusal, is what stops it); the log is quoted in As run.</span></li>
-    <li><span class="box"></span><span>Checks: the rehearsal passes, its probe skipped; the fast tier passes.</span></li>
+    <li><span class="box done"></span><span>Checks: the rehearsal passes, its probe skipped; the fast tier passes.</span></li>
   </ol>
+  <p><b>As run (2026-12-07).</b> <code>probe_domain</code>, the last step of <code>front_preflight</code>, sends one
+    <code>GET $PUBLIC_URL/</code> with the marker. The handshake counts as complete when curl's
+    <code>time_appconnect</code> is above 0. Otherwise the run stops, so a refused connection, a server with no TLS and a
+    certificate curl does not trust all stop. After a good handshake, a status other than 200, a failed transfer, a
+    page that differs from the front's current <code>index.html</code>, or a front with no current release is a
+    <code>NOTE</code> line. The front's page is read only after a good handshake. <code>tests/test_deploy_domain_probe.py</code>
+    (fast tier, 0.6 s) drives the sourced function against local HTTPS servers, one case per outcome. The rehearsal
+    passed with every deploy's probe skipped (<code>PUBLIC_URL=</code>). It gained one step: a <code>--stage-only</code>
+    with <code>PUBLIC_URL=https://127.0.0.1:$FRONT_PORT</code>, where nothing listens, stops in the front's preflight
+    (curl exit 7). No <code>== Build</code> appears, and both services keep running.</p>
+  <p>Then against both hosts, with <code>DEPLOY_SKIP_CHECK=1</code> (the full check needs the ref checked out and
+    tests nothing the preflight runs) and the certificate's paths from <code>docs/agents/deploy.md</code>, since P1 is
+    not on this branch. A plain <code>curl</code> to <code>https://kasetkin.com/</code> first failed its handshake
+    (exit 35):</p>
+  <pre>DEPLOY_SKIP_CHECK=1 DOMAIN=kasetkin.com TLS_CERT=... TLS_KEY=... scripts/deploy_webapp.sh --stage-only origin/main dino3b16_segxl0v7r_country_aug8_ml37lin_s123
+
+== Full check SKIPPED (DEPLOY_SKIP_CHECK=1)
+
+== Preflight (webappremote, read-only)
+   MemAvailable 3 GB (need 5, checked by make_room before the release runs here), free on /opt/coffee-cv 51 GB (need 10), uv 0.12.19, Python /opt/coffee-cv/python/cpython-3.12.14-linux-x86_64-gnu/bin/python3.12
+   sweep before: SWEEP_PIDS= SWEEP_LOG= SWEEP_LOG_SIZE=
+   nginx site listens on &lt;tailnet address&gt;:12346 (the host's tailnet address unless INFERENCE_ADDR is set)
+
+== Preflight the front (webproxy-deploy, read-only)
+   free on /opt/coffee-cv 3991 MB (need 200), uv 0.12.19, Python /opt/coffee-cv/python/cpython-3.12.14-linux-x86_64-gnu/bin/python3.12
+   domain probe: curl: (35) TLS connect error: error:0A000410:SSL routines::ssl/tls alert handshake failure
+
+DEPLOY FAILED: the domain's TLS handshake failed: https://kasetkin.com/ (curl exit 35). A wrong DOMAIN, or one the proxy hands to another target (OPS-33); nothing built, staged or stopped</pre>
+  <p>Exit 1. Afterwards <code>coffee-cv-web</code> and <code>coffee-cv-front</code> were both <code>active</code>, and
+    both hosts' <code>current</code> still pointed at <code>20261206T1646Z-f20089d</code>. The tailnet address is left
+    out of the quote above.</p>
 
   <h2>5. P3 &mdash; the runbook, then a release with the variables unset <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-07: the runbook done, <code>057dd71</code> on <code>ops-34-p3</code>; next, the owner's release</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, P2</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>docs/agents/deploy.md</code>: say that the deploy reads the three values
+    <li><span class="box done"></span><span><code>docs/agents/deploy.md</code>: say that the deploy reads the three values
       from the front, and when they are still needed (a fresh front, a change of domain); remove the copy of the
       domain and the certificate's paths.</span></li>
     <li><span class="box"></span><span>Stop for the owner: merge to <code>main</code> with <code>--no-ff</code>, push,
@@ -140,6 +171,14 @@
     <li><span class="box"></span><span>P3: a release with the variables unset passes <code>--verify</code>.</span></li>
     <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
   </ul>
+  <p><b>Where the probe is tested (the code review, 2026-12-07).</b> <code>tests/test_deploy_domain_probe.py</code>
+    drives every branch of the probe through <code>front_preflight</code>, sourced, against a stand-in front set up as
+    <code>setup_front.sh</code> leaves it (uv stubbed) and local HTTP and HTTPS servers given as
+    <code>PUBLIC_URL</code>. Not through the CLI: a deploy reaches <code>front_preflight</code> only past the ref's
+    guard, the full check and the inference host's preflight, which only the local rehearsal stands up, at about half
+    an hour a run; the rehearsal runs the probe's stop through the CLI. <code>tests/test_deploy_front_values.py</code>
+    runs its refusal of an unreadable live site through the CLI's <code>--verify</code>, and its other branches
+    through <code>front_values</code>, sourced.</p>
   <h3>Explicitly not in this change</h3>
   <ul>
     <li>Everything in the ticket's "Out of scope".</li>
@@ -153,6 +192,49 @@
       owner; D2 and D3 open, their recommendations assumed. Not implemented.</div>
     <div><div class="when">2026-12-07</div>The owner answers D2 (a) and D3 (c), the plan's assumptions; P1 and P2 are
       unblocked. Not implemented.</div>
+    <div><div class="when">2026-12-07</div>Claude starts P1 and P2 in parallel, on <code>ops-34-p1</code> and
+      <code>ops-34-p2</code>, each to join the integration branch <code>ops-34-domain-guard</code>.</div>
+    <div><div class="when">2026-12-07</div>Claude finishes P1 on <code>ops-34-p1</code>, <code>8f106aa</code>:
+      <code>front_values</code> reads the three values from the front's <code>current/front.nginx.conf</code> before a
+      deploy, <code>--stage-only</code>, <code>--verify</code> and <code>--rollback</code>, then derives
+      <code>PUBLIC_URL</code>; a given value that differs stops the run before the full check and the preflight,
+      unless <code>DOMAIN_CHANGE=1</code>. It reads all three alike, so a different certificate path is refused too, as
+      D2 names. The rehearsal passed: a fresh front refused with the three unset, deploy 1 with them given,
+      <code>--verify</code>, deploy 2 and <code>--rollback</code> with them unset and the log naming the front's,
+      another domain and another certificate path refused with nothing built or stopped, <code>DOMAIN_CHANGE=1</code>
+      let through. It ran on ports 2800x in its scratch copy, since P2's rehearsal held 1800x. The fast tier: every
+      step passes but two <code>test_ship_card</code> tests, which need <code>outputs/frozen_head/s123/model.pt</code>,
+      missing from the main checkout too; unrelated. Not released.</div>
+    <div><div class="when">2026-12-07</div>Claude completes P2 on <code>ops-34-p2</code> (<code>24b8f50</code> and this
+      update). The preflight probes the domain: a failed handshake stops the run and any other outcome is a note. The
+      new tests and the rehearsal pass. Against both hosts, <code>DOMAIN=kasetkin.com --stage-only</code> stopped in the
+      front's preflight with nothing built, staged or stopped (As run). The ticket's Status is left to the
+      owner.</div>
+    <div><div class="when">2026-12-07</div>Claude does P3's runbook on <code>ops-34-p3</code>, <code>057dd71</code>:
+      <code>docs/agents/deploy.md</code> says a deploy, <code>--stage-only</code>, <code>--verify</code> and
+      <code>--rollback</code> read the domain and the certificate's paths from the front's live release, refuse a
+      different one unless <code>DOMAIN_CHANGE=1</code>, and probe the domain in the preflight; they are set by hand
+      only for a fresh front or a change. Its copy of the domain and the paths is gone; OPS-33's lesson stays, without
+      the value. <code>webapp/README.md</code>'s Deploying section the same; the script's header already said it (P1).
+      Next, the owner's release with the three unset.</div>
+    <div><div class="when">2026-12-07</div>Claude fixes the code review's findings on <code>ops-34-review</code>,
+      branched from <code>ops-34-domain-guard</code> at <code>0831719</code>: <code>1431d9e</code> and
+      <code>ef79220</code>. (1) <code>front_values</code> stops, naming the file and the key, when the front's
+      <code>current/front.nginx.conf</code> exists but a value cannot be read unambiguously (none, two tokens, quoted,
+      server blocks that disagree); it had read as a fresh front and let any value through. (2) The rehearsal runs a
+      <code>--verify</code> after deploy 1 with the front's own three values given, which passes, and
+      <code>tests/test_deploy_front_values.py</code> covers that case with the rest of <code>front_values</code>. (3) The
+      stops in <code>front_preflight</code>, <code>render_production</code> and <code>verify</code> say the front has no
+      live release to read the values from, so on a fresh front the caller sets all three; the rehearsal's refusal
+      matches <code>front_preflight</code>'s text only. (4) <code>verify</code> and <code>probe_domain</code> share
+      <code>public_page</code>, <code>page_sha</code> and the prelude's <code>index_sha</code>; verify checks the same
+      things (<code>tests/test_timeline_check.py</code>'s marker scan now starts at <code>PROBE=</code> to cover
+      <code>public_page</code>). (5) The probe's tests drive <code>front_preflight</code>; why not the CLI is under
+      Verification. (6) A caller-given <code>http://</code> <code>PUBLIC_URL</code> is held to its connection, not a
+      TLS handshake, with three tests. (7) <code>--rollback</code> says <code>front_values</code> reads the values
+      before the switch and <code>verify</code> after it uses them. The rehearsal passed on <code>ef79220</code>; the
+      fast tier passes but for <code>coverage_report</code> and two <code>test_ship_card</code> tests, which need
+      <code>dataset/</code> and <code>outputs/</code>, absent from a worktree.</div>
   </div>
 
   <footer>Related: <a href="ops-0034_ticket_deploy_domain_guard.html">OPS-34 ticket</a>,

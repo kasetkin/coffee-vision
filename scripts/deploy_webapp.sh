@@ -10,15 +10,24 @@
 #   scripts/deploy_webapp.sh --rollback                      switch both hosts back to `previous`
 # A deploy before it stops anything, and --verify, check the front's and the host's model picture of one JPEG XL:
 # at most 1 level apart (ML-37 D22, OPS-27), or the deploy stops, and verify fails (check_model_picture).
+# A deploy's preflight sends one request to the domain before anything is built: a failed TLS handshake stops it, a
+# page that is not the front's current release's is a note (OPS-34 D3, probe_domain); PUBLIC_URL= skips it. For a
+# caller-given http:// PUBLIC_URL, a failed connection stops it.
 #
 # Runs locally and drives both hosts over SSH. <git-ref> must resolve to a commit on origin/main. <model> is a name
 # under models/ (e.g. dino3b16_segxl0v3_country_aug8_s123). Environment (defaults in brackets):
 #   HOST [webappremote: the inference host]  APP_USER [HOST's SSH user]  APP_ROOT [/opt/coffee-cv]
-#   SERVICE_USER [coffee-cv]  DOMAIN [required to deploy or verify: the public site's host name]
+#   SERVICE_USER [coffee-cv]  DOMAIN [the front's live one: the public site's host name; see below]
 #   INFERENCE_ADDR [the host's own `tailscale ip -4`]  INFERENCE_PORT [12346: its nginx's plain-HTTP port]
 #   FRONT_HOST [webproxy-deploy: the front]  FRONT_USER [its SSH user]  FRONT_APP_ROOT [/opt/coffee-cv]
 #   FRONT_SERVICE_USER [coffee-cv-front]  FRONT_PORT [12347: the front site's loopback TLS port, the stream map's]
-#   CHECK_PORT [8100: the check service's]  TLS_CERT, TLS_KEY [required to deploy: the front's certificate files]
+#   CHECK_PORT [8100: the check service's]  TLS_CERT, TLS_KEY [the front's live ones: its certificate files]
+#   DOMAIN_CHANGE [unset; 1 lets a DOMAIN, TLS_CERT or TLS_KEY other than the front's live one through]
+#     A deploy, --stage-only, --verify and --rollback first read DOMAIN, TLS_CERT and TLS_KEY from the site the front's
+#     live release rendered (current/front.nginx.conf; ticket OPS-34 D1) and log each value and where it came from. An
+#     unset one takes the front's; a given one that differs stops the run before anything is built or stopped, unless
+#     DOMAIN_CHANGE=1 (D2). A front with no live release has nothing to read: then all three are required to deploy.
+#     A live site whose value cannot be read unambiguously stops the run, naming the file and the key.
 #   FRONT_LOG_DIR [/var/log/coffee-cv-front: the check service's log, which verify reads for its timeline]
 #   DEPLOY_SKIP_CHECK [unset; 1 skips check.sh]
 #   DEPLOY_MODEL_PICTURE_MAX_TILES [unset: model_picture.py's MAX_TILES, 2000: the most differing 16 px tiles the
@@ -70,8 +79,9 @@ FRONT_LOG_DIR=${FRONT_LOG_DIR:-/var/log/coffee-cv-front}   # the unit's LogsDire
 TLS_CERT=${TLS_CERT:-}
 TLS_KEY=${TLS_KEY:-}
 FRONT_MIN_FREE_MB=${FRONT_MIN_FREE_MB:-200}   # a front release is a few hundred KB and its venv; the proxy is full
-# The public site is the front, on the proxy in front of the host (ticket OPS-15), so no port.
-PUBLIC_URL=${PUBLIC_URL-${DOMAIN:+https://$DOMAIN}}
+# The public site is the front, on the proxy in front of the host (ticket OPS-15), so no port. Derived from DOMAIN by
+# front_values, once it has read the front's (ticket OPS-34), unless given.
+PUBLIC_URL=${PUBLIC_URL-}
 # Prefix for /etc and /run -- empty on the VM; a scratch directory in the local rehearsal.
 SYSTEM_ROOT=${SYSTEM_ROOT:-}
 PORT=${PORT:-8000}
@@ -127,6 +137,9 @@ capped() {
 }
 managed_python() {   # managed_python <uv python subcommand> ...: only uv's own CPythons, under $APP_ROOT/python
   UV_PYTHON_INSTALL_DIR="$APP_ROOT/python" UV_PYTHON_PREFERENCE=only-managed "$UV_BIN" python "$@"
+}
+index_sha() {   # index_sha <release dir>: its page's sha256, the public page's to hold to (page_sha); empty with none
+  if [[ -f "$1/webapp/static/index.html" ]]; then sha256sum < "$1/webapp/static/index.html" | cut -c1-64; fi
 }
 sweep_state() {
   local pids log="" size=""
@@ -203,6 +216,62 @@ to_fe() { HOST=$FRONT_HOST to_vm "$@"; }
 # no release yet, and a flip or a rollback, then a reload, switches the site with the code (OPS-9's goal).
 site_include() { printf 'include %s/current/%s.nginx*.conf;' "$1" "$2"; }   # site_include <app root> inference|front
 
+# ------------------------------------------------------------------------------ the site's domain and certificate
+# front_values (ticket OPS-34 D1, D2): DOMAIN, TLS_CERT and TLS_KEY as the front's live release rendered them into its
+# site, current/front.nginx.conf's server_name, ssl_certificate and ssl_certificate_key, read as the front's deploy
+# user. An unset variable takes the front's value; a given one that differs stops the run, naming both, unless
+# DOMAIN_CHANGE=1. A front with no live release has nothing to read, and the given values stand (front_preflight
+# requires all three). A live site whose value cannot be read unambiguously (no such line, more than one token, a
+# quoted value, or server blocks that disagree) stops the run, naming the file and the key: taken for a front with no
+# live release, it would let any given value through. Then PUBLIC_URL, from the domain, unless the caller gave one,
+# empty or not. Called first by every mode that uses the values: a deploy, --stage-only, --verify and --rollback.
+front_values() {
+  say "The site's domain and certificate ($FRONT_HOST's live release, read-only)"
+  local out file name key live given
+  out=$(fe '
+    f="$APP_ROOT/current/front.nginx.conf"
+    if [[ -f "$f" ]]; then
+      echo "FILE=$f"
+      grep -E "^[[:space:]]*(server_name|ssl_certificate|ssl_certificate_key)[[:space:]]" "$f" | sed "s/^/LINE /" || true
+    fi') || die "could not read the front's live site on $FRONT_HOST"
+  file=$(kv FILE "$out")
+  for name in DOMAIN TLS_CERT TLS_KEY; do
+    live="" given=${!name}
+    if [[ -n "$file" ]]; then
+      case $name in DOMAIN) key=server_name ;; TLS_CERT) key=ssl_certificate ;; *) key=ssl_certificate_key ;; esac
+      live=$(site_value "$key" "$out") \
+        || die "$file: its $key cannot be read unambiguously (one unquoted value, the same in every server block; found: $(awk -v k="$key" '$1 == "LINE" && $2 == k { $1 = ""; sub(/^ /, ""); printf "%s%s", s, $0; s = " | " }' <<<"$out")); nothing built, staged or stopped"
+    fi
+    if [[ -z "$live" ]]; then
+      if [[ -n "$given" ]]; then note "$name=$given (given: the front has no live release that names it)"
+      else note "$name is not set, and the front has no live release that names it"; fi
+    elif [[ -z "$given" ]]; then
+      printf -v "$name" '%s' "$live"
+      note "$name=$live (the front's live release)"
+    elif [[ "$given" == "$live" ]]; then
+      note "$name=$given (given, the same as the front's live release)"
+    elif [[ "${DOMAIN_CHANGE:-}" == 1 ]]; then
+      note "$name=$given (given, DOMAIN_CHANGE=1: the front's live release has $live)"
+    else
+      die "$name=$given differs from the front's live $live: unset $name to take the front's, or set DOMAIN_CHANGE=1 to change it on purpose (ticket OPS-34 D2)"
+    fi
+  done
+  [[ -n "$PUBLIC_URL_GIVEN" ]] || PUBLIC_URL=${DOMAIN:+https://$DOMAIN}
+}
+# What a check that needs a value front_values could not read tells the caller.
+FRESH_FRONT="on a fresh front the caller sets all three, DOMAIN, TLS_CERT and TLS_KEY (ticket OPS-34 D1)"
+# site_value <directive> <front_values' LINE lines>: prints the directive's value when every line that sets it holds one
+# unquoted token and all agree; returns non-zero otherwise, none found included.
+site_value() {
+  awk -v k="$1" '
+    $1 == "LINE" && $2 == k {
+      n++; line = $0; sub(/^LINE[ \t]+[^ \t]+[ \t]+/, "", line)
+      if (line !~ /^[^;"\047 \t]+;[ \t]*(#.*)?$/) bad = 1
+      v = line; sub(/;.*/, "", v); if (!(v in seen)) { seen[v] = 1; distinct++ }
+    }
+    END { if (n == 0 || bad || distinct != 1) exit 1; print v }' <<<"$2"
+}
+
 # ---------------------------------------------------------------------------------- preflight / proof
 preflight() {
   say "Preflight ($HOST, read-only)"
@@ -230,8 +299,9 @@ preflight() {
 
 front_preflight() {   # the front: read-only, before anything is built or stopped
   say "Preflight the front ($FRONT_HOST, read-only)"
-  [[ -n "$DOMAIN" ]] || die "DOMAIN is not set (the public host name, for the front's site)"
-  [[ -n "$TLS_CERT" && -n "$TLS_KEY" ]] || die "TLS_CERT and TLS_KEY are not set (the front's certificate and key paths)"
+  [[ -n "$DOMAIN" ]] || die "DOMAIN is not set, and the front has no live release to read it from (the public host name, for the front's site): $FRESH_FRONT"
+  [[ -n "$TLS_CERT" && -n "$TLS_KEY" ]] \
+    || die "TLS_CERT and TLS_KEY are not set, and the front has no live release to read them from (the front's certificate and key paths): $FRESH_FRONT"
   local out free uv py include unit
   out=$(fe '
     echo "FREE_KB=$(df -Pk "$APP_ROOT" | awk "NR==2 {print \$4}")"
@@ -246,6 +316,45 @@ front_preflight() {   # the front: read-only, before anything is built or stoppe
   [[ "$uv" == "$UV_VERSION" && -n "$py" ]] || die "the front has no uv $UV_VERSION and Python $PY_VERSION: $setup"
   [[ "$include" == "$(site_include "$FRONT_APP_ROOT" front)" ]] || die "the front's nginx does not include the release's site: $setup"
   [[ "$unit" == installed ]] || die "the front has no coffee-cv-front.service: $setup"
+  probe_domain
+}
+
+# The domain, probed before anything is built or stopped (ticket OPS-34 D3): one request to the public page, with the
+# deploy's marker. A TLS handshake that does not complete stops the run (OPS-33: a wrong DOMAIN, which the proxy's
+# stream {} block hands to another target, got through to the flip). A page that is not the front's current release's,
+# after a good handshake, is a note, as is any failure past the handshake: a deploy meant to mend a broken site must
+# run (R3). The page is held to the front's current release, as verify holds it to the new one, since a 200 alone
+# could come from another target (R2). PUBLIC_URL= skips it, as every check through the domain. A caller-given http://
+# PUBLIC_URL has no handshake (curl's time_appconnect stays 0): there a connection that fails stops the run, and
+# anything after it is a note.
+probe_domain() {
+  if [[ -z "$PUBLIC_URL" ]]; then note "domain probe SKIPPED (PUBLIC_URL is empty)"; return 0; fi
+  local body err out rc=0 code reached timer done_what want got
+  if [[ "$PUBLIC_URL" == https://* ]]; then timer=time_appconnect done_what="completed its TLS handshake"
+  else timer=time_connect done_what=connected; fi
+  body=$(mktemp); err=$(mktemp)
+  out=$(public_page "$body" -S -w "%{http_code} %{$timer}" --connect-timeout 10 --max-time 60 2>"$err") || rc=$?
+  read -r code reached <<<"$out"
+  if ! awk -v t="${reached:-0}" 'BEGIN { exit !(t > 0) }'; then
+    note "domain probe: $(tr '\n' ' ' <"$err")"
+    rm -f "$body" "$err"
+    [[ "$timer" == time_appconnect ]] \
+      || die "the domain's connection failed: $PUBLIC_URL/ (curl exit $rc). A wrong DOMAIN or PUBLIC_URL; nothing built, staged or stopped"
+    die "the domain's TLS handshake failed: $PUBLIC_URL/ (curl exit $rc). A wrong DOMAIN, or one the proxy hands to another target (OPS-33); nothing built, staged or stopped"
+  fi
+  want=$(fe 'index_sha "$(readlink -f "$APP_ROOT/current" || true)"') \
+    || { rm -f "$body" "$err"; die "could not read the front's current page"; }
+  got=$(page_sha "$body")
+  rm -f "$body" "$err"
+  if (( rc != 0 )) || [[ "$code" != 200 ]]; then
+    note "NOTE  domain probe: $PUBLIC_URL/ $done_what, then answered ${code:-nothing} (curl exit $rc): not a stop (OPS-34 D3)"
+  elif [[ -z "$want" ]]; then
+    note "NOTE  domain probe: $PUBLIC_URL/ answers 200, and the front has no current release to hold its page to (sha256 ${got:0:16})"
+  elif [[ "$got" != "$want" ]]; then
+    note "NOTE  domain probe: $PUBLIC_URL/ answers 200, but its page (sha256 ${got:0:16}) is not the front's current release's (${want:0:16}): not a stop (OPS-34 D3)"
+  else
+    note "ok    domain probe: $PUBLIC_URL/ answers 200, the front's current release's page (sha256 ${got:0:16})"
+  fi
 }
 
 postflight() {
@@ -652,7 +761,7 @@ smoke() {   # smoke <release id>: the release, in production's own sandbox, on p
 # ------------------------------------------------------------------------------ production files + flip
 render_production() {   # the inference host's unit, if it changed; keeps a site from before OPS-15 for a revert
   say "Render production files"
-  [[ -n "$DOMAIN" ]] || die "DOMAIN is not set (the public host name, for the checks after the flip)"
+  [[ -n "$DOMAIN" ]] || die "DOMAIN is not set, and the front has no live release to read it from (the public host name, for the checks after the flip): $FRESH_FRONT"
   local unit out
   serving_values "$SHA" inference-unit
   unit=$(render "$SHA" webapp/deploy/coffee-cv-web.service.template SERVICE_USER="$SERVICE_USER" \
@@ -795,6 +904,11 @@ VERIFY_ORIGIN=https://verify.invalid
 # Every request verify sends through the domain carries this (ticket OPS-3 D14): the front's access log and the check
 # service's log keep it, and the reading script (coffeecv/timelines.py) leaves these requests out of the counts.
 PROBE=(-H "X-Coffee-CV-Probe: verify")
+# The public page, as verify and the preflight's probe_domain (ticket OPS-34) both read it: public_page <body file>
+# <extra curl args...> fetches the domain's page, with the marker, into the file and prints the -w output; page_sha
+# <file> is the sha256 held to index_sha's (the prelude's) of a release's index.html.
+public_page() { local body=$1; shift; curl -s -o "$body" "$@" "${PROBE[@]}" "$PUBLIC_URL/"; }
+page_sha() { sha256sum < "$1" | cut -c1-64; }
 
 header_values() {   # header_values <name> <curl -D file>: the last answer's values of that header joined by ", ", or -
   awk -v n="$(tr '[:upper:]' '[:lower:]' <<<"$1")" '
@@ -901,7 +1015,7 @@ check_model_picture() {   # check_model_picture <release id, or current> <JPEG X
 
 verify() {   # returns non-zero on a failed check
   say "Verify what current serves"
-  [[ -n "$PUBLIC_URL" || -n "$PUBLIC_URL_GIVEN" ]] || die "DOMAIN is not set -- the public checks need it (DOMAIN=... $0 --verify)"
+  [[ -n "$PUBLIC_URL" || -n "$PUBLIC_URL_GIVEN" ]] || die "DOMAIN is not set, and the front has no live release to read it from (the public checks need it): $FRESH_FRONT"
   local out fails=0
   out=$(vm '
     cur=$(readlink -f "$APP_ROOT/current")
@@ -931,7 +1045,7 @@ verify() {   # returns non-zero on a failed check
   front=$(fe '
     cur=$(readlink -f "$APP_ROOT/current")
     echo "CURRENT=$(basename "$cur")"
-    echo "INDEX_SHA=$(sha256sum < "$cur/webapp/static/index.html" | cut -c1-64)"
+    echo "INDEX_SHA=$(index_sha "$cur")"
     echo "TIMELINES=$([[ -f "$cur/coffeecv/timeline_schema.py" ]] && echo 1)"   # a release from OPS-3 on
     echo "TIMELINE_VERSION=$(sed -n "s/^VERSION = \([0-9]*\)$/\1/p" "$cur/coffeecv/timeline_schema.py" 2>/dev/null)"
     echo "QUEUE=$([[ -f "$cur/webapp/front/photo_queue.py" ]] && echo 1)"   # a release from OPS-8 on
@@ -983,9 +1097,9 @@ verify() {   # returns non-zero on a failed check
   else
     local body code
     body=$(mktemp)
-    code=$(curl -s -o "$body" -w '%{http_code}' "${PROBE[@]}" "$PUBLIC_URL/")
+    code=$(public_page "$body" -w '%{http_code}')
     check "public GET /" "$code" 200
-    check "public page = the release's index.html" "$(sha256sum < "$body" | cut -c1-64)" "$(kv INDEX_SHA "$front")"
+    check "public page = the release's index.html" "$(page_sha "$body")" "$(kv INDEX_SHA "$front")"
     local photo want times hdr
     photo="$REPO/$(fixtures smoke)"
     hdr=$(mktemp)
@@ -1241,8 +1355,11 @@ trap 'exit 130' INT TERM
 MODE=deploy
 case "${1:-}" in
   --bootstrap) bootstrap; exit 0 ;;
-  --verify)    verify || die "verification failed"; exit 0 ;;
+  --verify)    front_values; verify || die "verification failed"; exit 0 ;;
   --rollback)
+    # front_values reads the values from the front's live release before the switch, not from the previous one it
+    # switches to; verify, after the switch, uses them (and PUBLIC_URL from them).
+    front_values
     say "Rollback both hosts"
     rollback_links vm || die "rollback refused on the inference host"
     rollback_links fe || { rollback_links vm; die "rollback refused on the front; the inference host is switched back"; }
@@ -1261,6 +1378,7 @@ esac
 [[ $# -eq 2 ]] || usage
 REF=$1 MODEL=$2
 
+front_values
 guard "$REF"
 preflight
 front_preflight
@@ -1301,7 +1419,7 @@ postflight
 if [[ -z "$ENABLED" ]]; then
   say "Deployed $ID -- coffee-cv-web is NOT enabled, so nothing serves /analyze yet. To serve it:"
   note "sudo systemctl enable --now coffee-cv-web     (on $HOST)"
-  note "DOMAIN=$DOMAIN scripts/deploy_webapp.sh --verify   (here)"
+  note "scripts/deploy_webapp.sh --verify   (here)"
 else
   say "Deployed and verified $ID"
 fi
