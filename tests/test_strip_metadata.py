@@ -137,6 +137,19 @@ class TestImports(unittest.TestCase):
         self.assertRegex(sm.pixel_digest(GALAXY_200MP), r"^[0-9a-f]{64}$")
 
 
+class TestIsDenied(unittest.TestCase):
+    """ML-41 D5: exiftool files C2PA's salt tags under family-0 JUMBF but family-1 Jpeg2000; the box is denied
+    whatever the family-1 group, while a genuine Jpeg2000 tag stays compared."""
+
+    def test_the_c2pa_salt_tags_are_denied(self):
+        for key in ("JUMBF:Jpeg2000:C2PAHashDataSalt", "JUMBF:Jpeg2000:C2PAActionsV2Salt"):
+            self.assertTrue(sm.is_denied(key), key)
+
+    def test_a_family_0_jpeg2000_tag_is_not_denied(self):
+        self.assertFalse(sm.is_denied("Jpeg2000:Jpeg2000:ImageHeaderBox"))
+        self.assertTrue(sm.is_compared("Jpeg2000:Jpeg2000:ImageHeaderBox"))
+
+
 @unittest.skipUnless(HAVE_EXIFTOOL, "exiftool is not installed (libimage-exiftool-perl)")
 class TestStrip(unittest.TestCase):
     def setUp(self):

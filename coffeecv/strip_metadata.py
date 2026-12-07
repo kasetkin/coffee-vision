@@ -4,7 +4,8 @@
     python -m coffeecv.strip_metadata DIR... --dry-run [--report FILE]   # what would go; nothing is written
 
 D13.1 as a deny list: GPS (EXIF, XMP and any GPS* tag), maker notes (Sony face info, Apple, Google HDR+
-maker note), C2PA/JUMBF (its signing certificate carries a device-stable id), extended XMP, embedded
+maker note), C2PA/JUMBF (its signing certificate carries a device-stable id; denied whatever family-1 group exiftool files
+a tag under, as its salt tags sit under Jpeg2000, ML-41 D5), extended XMP, embedded
 thumbnails and previews, device and lens serial numbers, owner/artist fields, and a Samsung JPEG's (or
 JPEG XL DNG's, ML-31) SEF trailer (MCC_Data, the network's country; Image_UTC_Data), cut from the file's end as exiftool cannot
 delete it (samsung_trailer_start, 2026-10-23). Everything else stays,
@@ -201,7 +202,7 @@ def is_denied(key: str) -> bool:
     fam0, fam1, tag = _parts(key)
     if fam0 in VOLATILE_GROUPS - {"Composite"} or fam1 in VOLATILE_GROUPS - {"Composite"}:
         return False
-    return (fam0 == "MakerNotes" or fam1 in DENY_GROUPS or tag in DENY_TAGS
+    return (fam0 in ("MakerNotes", "JUMBF") or fam1 in DENY_GROUPS or tag in DENY_TAGS
             or bool(_DENY_TAG_RE.search(tag)))
 
 

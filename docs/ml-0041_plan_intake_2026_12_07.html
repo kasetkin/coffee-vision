@@ -66,7 +66,7 @@
 
   <h2>3. P1 &mdash; Branch and the strip's audit (D5)</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, this commit</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D5 decided</span></span></div>
   </div>
   <p><code>is_denied</code> (<code>coffeecv/strip_metadata.py</code>) denies a tag whose family-0 group is
@@ -223,6 +223,11 @@
   <div class="log">
     <div><div class="when">2026-12-07</div>Claude reads ticket ML-41 at <code>ef7853f</code> and writes this plan.
       3 findings not in the ticket, none needing a decision; no questions open. Not implemented.</div>
+    <div><div class="when">2026-12-07</div>Claude does P1 on <code>ml41-p1</code>: <code>is_denied</code> denies a family-0
+      <code>JUMBF</code> tag (the two C2PA salt tags, filed under <code>Jpeg2000</code>), a family-0 <code>Jpeg2000</code>
+      tag still compared; red first, then green; the module docstring's C2PA line says so. The strip's tests: 41 run, OK
+      (7 skipped). Dry run of this code on the 85 copies: 85 checked, 85 would be stripped, 0 failing. What exiftool
+      deletes is unchanged.</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41 ticket</a>,
