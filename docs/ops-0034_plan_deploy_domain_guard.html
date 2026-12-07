@@ -12,12 +12,12 @@
     first deploy with the three variables unset.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; D1 decided, D2 and D3 open (recommendations assumed below); not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; D1&ndash;D3 decided 2026-12-07; not implemented</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0034_ticket_deploy_domain_guard.html"><code>ops-0034_ticket_deploy_domain_guard.html</code></a> (OPS-34)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-07</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">D2 (P1), D3 (P2)</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
 
   <div class="callout info">
@@ -56,8 +56,7 @@
   </table></div>
 
   <h2>2. Questions for the owner</h2>
-  <p>None beyond the ticket's. This plan assumes the recommendations below for the ticket's open decisions until they
-    are answered.</p>
+  <p>None beyond the ticket's. Its three decisions, as they bind this plan:</p>
   <div class="table-wrap"><table>
     <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
     <tbody>
@@ -65,11 +64,11 @@
         <td><span class="pill sm ok">Answered</span> (a), the front's <code>current/front.nginx.conf</code>; the owner,
           2026-12-07, with no private local file.</td><td>P1</td></tr>
       <tr><td class="id">D2</td><td>How does a caller change the domain or the certificate's paths on purpose? (ticket D2)</td>
-        <td><span class="pill sm open">Open</span> (a), one <code>DOMAIN_CHANGE=1</code> for all three: a change is
-          rare, and one name is easy to give from the stop message.</td><td>P1</td></tr>
+        <td><span class="pill sm ok">Answered</span> (a), one <code>DOMAIN_CHANGE=1</code> for all three; the owner,
+          2026-12-07.</td><td>P1</td></tr>
       <tr><td class="id">D3</td><td>What does the probe check, and does a failure stop the run? (ticket D3)</td>
-        <td><span class="pill sm open">Open</span> (c): a failed TLS handshake stops; a page that is not the front's
-          current release, after a good handshake, is a note, so a deploy meant to mend a broken site can run (R3).</td>
+        <td><span class="pill sm ok">Answered</span> (c): a failed TLS handshake stops; a page that is not the front's
+          current release, after a good handshake, is a note (R3); the owner, 2026-12-07.</td>
         <td>P2</td></tr>
     </tbody>
   </table></div>
@@ -77,19 +76,19 @@
   <h2>3. P1 &mdash; the deploy takes its domain and certificate from the front</h2>
   <div class="fields">
     <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">D2</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D2 answered 2026-12-07</span></span></div>
   </div>
   <p>One function reads, on the front as the deploy user, <code>server_name</code>, <code>ssl_certificate</code> and
     <code>ssl_certificate_key</code> from <code>current/front.nginx.conf</code>, and the script calls it before
     <code>PUBLIC_URL</code> is derived, for every mode that uses the values. An unset variable takes the front's value;
-    a given <code>DOMAIN</code> that differs stops the run, naming both, unless the override of D2 is set. A front with
+    a given <code>DOMAIN</code> that differs stops the run, naming both, unless <code>DOMAIN_CHANGE=1</code> is set (D2). A front with
     no <code>current</code> release has nothing to read, and the three variables stay required, as today. A
     <code>PUBLIC_URL</code> the caller gave, empty or not, is left as given.</p>
   <ol class="tasks">
     <li><span class="box"></span><span>The function, and its call before <code>PUBLIC_URL</code> is derived, for
       deploy, <code>--stage-only</code>, <code>--verify</code> and <code>--rollback</code>; the log names each value and
       where it came from (the caller or the front).</span></li>
-    <li><span class="box"></span><span>The refusal of a different domain, and the override of D2, named in the stop
+    <li><span class="box"></span><span>The refusal of a different domain, and <code>DOMAIN_CHANGE=1</code> (D2), named in the stop
       message.</span></li>
     <li><span class="box"></span><span>The script's header, Environment: the three variables default to the front's
       live values.</span></li>
@@ -102,12 +101,12 @@
   <h2>4. P2 &mdash; the preflight probes the domain before anything stops</h2>
   <div class="fields">
     <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">D3</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D3 answered 2026-12-07</span></span></div>
   </div>
   <p>In <code>front_preflight</code>, one request to <code>https://$DOMAIN/</code>, with the deploy's
     <code>X-Coffee-CV-Probe: verify</code> marker so the analytics leave it out. The TLS handshake must complete, and
     the page's sha256 is compared with the front's <code>current/webapp/static/index.html</code>, as
-    <code>verify</code> does for a new release; a failure stops or notes as D3 says. With <code>PUBLIC_URL=</code> the
+    <code>verify</code> does for a new release; a failed handshake stops the run, and a page that differs is a note (D3). With <code>PUBLIC_URL=</code> the
     probe is skipped, as every check through the domain is.</p>
   <ol class="tasks">
     <li><span class="box"></span><span>The probe in <code>front_preflight</code>, its outcome as D3 says, and its skip
@@ -152,6 +151,8 @@
     <div><div class="when">2026-12-07</div>Claude reads ticket OPS-34 at <code>e4bd58f</code> and writes this plan,
       phases P1&ndash;P3 as the owner approved them. Four findings not in the ticket, folded in. D1 decided by the
       owner; D2 and D3 open, their recommendations assumed. Not implemented.</div>
+    <div><div class="when">2026-12-07</div>The owner answers D2 (a) and D3 (c), the plan's assumptions; P1 and P2 are
+      unblocked. Not implemented.</div>
   </div>
 
   <footer>Related: <a href="ops-0034_ticket_deploy_domain_guard.html">OPS-34 ticket</a>,
