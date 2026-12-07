@@ -166,7 +166,7 @@
 
   <h2>8. P6 &mdash; Checks and the crop review <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-07: <code>check.sh --full</code> run and the review items written; stops for the owner's crop review (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
   </div>
   <ol class="tasks">
@@ -320,6 +320,23 @@
       <code>seg_ml40_predict@xl0_v8_{s42,s123,s7}</code> (the segmenter dataset's file and <code>data/canonical</code>
       changed): left as they are, not run, frozen or edited, <code>seg_ml40_refine</code> being a segmenter training run
       outside ML-41, its handling waiting on the owner. Not pushed.</div>
+    <div><div class="when">2026-12-07</div>P6 up to its stop, after the commit freezing <code>seg_ml40_refine</code> and
+      <code>seg_ml40_predict</code> (D8, D9). <code>dvc status</code>: &ldquo;Data and pipelines are up to date&rdquo;
+      apart from the frozen-stage warnings. <code>scripts/check.sh --full</code>: the static checks ok;
+      <code>unittest</code> 1,690 tests, 2 failures. (1) <code>test_patch_samples</code>
+      <code>test_every_country_once_or_twice</code>, the known one: Nicaragua has no crop on the sample sheet (D10, P7).
+      (2) <code>test_strip_metadata.TestPool.test_a_ctrl_c_leaves_every_stripped_photo_with_its_row</code>
+      (<code>0 != 130</code>): the run was started as a background job, whose shell has SIGINT ignored; run alone in the
+      foreground it passes twice (4.8 s); not a change of ML-41. The items:
+      <code>analysis/ml19/p6_review_items.py --before ef7853f --new-only --session random_date_raccoon --session
+      tasty_coffee --session random_income --out outputs/intake_2026-12-07/review</code> (<code>ef7853f</code> and
+      <code>c51c7e3</code> have the same <code>dvc.lock</code>): 51 items (45 + 3 + 3; the plan's 48 left
+      <code>random_income</code>'s 3 out), 51 masks, every mask's sha256 equal to the one the script recorded from the
+      stage's output; 2 of them D18 fallbacks (no mask crop: <code>42__...131248_Pixel_9_Pro_Nicaragua</code>, area
+      0.0068, and <code>49__tasty_coffee...153309_Pixel_9_Pro_Ethiopia_Yirgacheffe</code>, empty). The owner's review,
+      one by one (D7):
+      <code>python -m coffeecv.review_masks --items outputs/intake_2026-12-07/review/items.csv --name
+      ml41_new_crops_2026-12-07 --canonical</code>. Not run by Claude. P7 follows the review.</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41 ticket</a>,
