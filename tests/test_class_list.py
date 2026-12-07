@@ -44,7 +44,7 @@ ML27_TXT = D15.replace("002;Kenya,Nyeri;AA\n", "002;Kenya,Nyeri,Gatomboya;AA\n")
 CLASSES_TXT = ML27_TXT.replace("018;CostaRica;\n", "018;CostaRica,CentralValley,Sabanilla;LaMirella\n")
 # 019, Nicaragua, a new country (the owner, 2026-12-07, ML-41): the eleventh class of the next classifier fitted.
 # Kept out of CLASSES_TXT, which the ten-country tests and the shipped frozen lists read.
-DATASET_TXT = CLASSES_TXT + "019;Nicaragua,NuevaSegovia,Dipilto;Macucane\n"
+LIVE_DATASET_CLASSES_TXT = CLASSES_TXT + "019;Nicaragua,NuevaSegovia,Dipilto;Macucane\n"
 # An old-format frozen list, word for word: allrigs_cam_s123's (the same bytes as allrigs_dino3b16_s123's), from
 # the 10-class models retired on 2026-10-06. Archived experiments' configs still name lists in this format.
 OLD_FORMAT = """\
@@ -107,7 +107,7 @@ class TestClassList(unittest.TestCase):
     def test_dataset_classes_txt_is_d15_and_the_coffees_since(self):
         """Ticket ML-3 P4 wrote D15 to dataset/classes.txt, word for word (before it, the old ten-line list); a
         coffee joins with a line of its own after it."""
-        self.assertEqual((REPO_ROOT / "dataset" / "classes.txt").read_text(), DATASET_TXT)
+        self.assertEqual((REPO_ROOT / "dataset" / "classes.txt").read_text(), LIVE_DATASET_CLASSES_TXT)
 
     def test_a_coffee_of_unknown_region_joins_its_country(self):
         path = self.write(CLASSES_TXT)

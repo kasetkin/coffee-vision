@@ -150,6 +150,27 @@ class TestIsDenied(unittest.TestCase):
         self.assertTrue(sm.is_compared("Jpeg2000:Jpeg2000:ImageHeaderBox"))
 
 
+class TestAuditOnAC2paPixelJpeg(unittest.TestCase):
+    """ML-41 D5 at the audit the dry run fails a photo by (`compare`), fed the tag KEYS exiftool listed on a real C2PA
+    Pixel JPEG (class 005, 2026-12-04) before and after the strip. The fixture holds names only, no values."""
+
+    FIXTURE = Path(__file__).parent / "fixtures" / "c2pa_pixel_jpeg_tag_keys.json"
+
+    def listings(self):
+        keys = json.loads(self.FIXTURE.read_text())
+        # compare() needs values: the same placeholder for a key before and after, so only presence is audited.
+        return ({k: "v" for k in keys["before"]}, {k: "v" for k in keys["after"]})
+
+    def test_the_salt_tags_are_in_the_listing_and_go_without_a_problem(self):
+        before, after = self.listings()
+        salts = {"JUMBF:Jpeg2000:C2PAHashDataSalt", "JUMBF:Jpeg2000:C2PAActionsV2Salt"}
+        self.assertLessEqual(salts, set(before))
+        self.assertFalse(salts & set(after))
+        removed, problems = sm.compare(before, after, ".jpg")
+        self.assertEqual(problems, [])
+        self.assertLessEqual(salts, set(removed))
+
+
 @unittest.skipUnless(HAVE_EXIFTOOL, "exiftool is not installed (libimage-exiftool-perl)")
 class TestStrip(unittest.TestCase):
     def setUp(self):

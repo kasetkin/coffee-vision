@@ -139,6 +139,7 @@ stages:
   # ML-8 four stages, merge_segcam_{pixel,sony,oneplus,iphone}, merged one pool per camera model
   # (data/segcropped/cam_*, in git history and the DVC cache); until ML-3 P2b the tray heuristic's merge_cam_*.
   merge_segpool:
+    # ML-41 D2: random_income joins --sessions (the one-line command's own comment).
     cmd: python -m coffeecv.merge_rig --root data/segcropped --name pool --sessions 2026-08-07__box_pictures_all_classes 2026-08-09__pixel_cam 2026-08-09__sony_cam 2026-08-25__iphone 2026-08-25__oneplus 2026-08-27__oneplus_flash 2026-08-30__oneplus 2026-08-30__pixel 2026-08-30__sony 2026-09-11__oneplus 2026-09-11__pixel 2026-09-11__sony 2026-09-24__oneplus 2026-09-24__pixel 2026-09-24__sony random_date_raccoon massimo tasty_coffee random_income 2026-10-21__new_green --exclude labels/ml3/pool_exclude.csv
     deps:
       - data/segcropped/2026-08-07__box_pictures_all_classes

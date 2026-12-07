@@ -140,7 +140,7 @@
   </div>
   <ol class="tasks">
     <li><span class="box"></span><span><code>python -m coffeecv.seg_dataset build</code>, then <code>counts</code>:
-      the 48 new pool photos in full (whole folders), the 32 segmenter positives and the 2 OOD negatives added;
+      the 51 new pool photos in full (whole folders; corrected from 48, which left out <code>random_income</code>'s 3, as the Activity records), the 32 segmenter positives and the 2 OOD negatives added;
       nothing moved or dropped (append-only, ML-5 D11).</span></li>
     <li><span class="box"></span><span>Each Nicaragua twin pair in one group, so in one split (ADR 0029).</span></li>
     <li><span class="box"></span><span><code>test_seg_dataset</code>'s pinned counts follow. Commit.</span></li>
@@ -173,7 +173,7 @@
     <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
     <li><span class="box"></span><span>The items: <code>analysis/ml19/p6_review_items.py --before ef7853f --new-only
       --session random_date_raccoon --session tasty_coffee --session random_income --out
-      outputs/intake_2026-12-07/review</code>; 48 new, each mask checked against the stage's hash.</span></li>
+      outputs/intake_2026-12-07/review</code>; 51 new (corrected from 48, <code>random_income</code>'s 3 included, as the Activity records), each mask checked against the stage's hash.</span></li>
     <li><span class="box"></span><span>Stop for the owner: the crop review (<code>python -m coffeecv.review_masks
       --items outputs/intake_2026-12-07/review/items.csv --name ml41_new_crops_2026-12-07 --canonical</code>), every
       new photo one by one (D7).</span></li>
@@ -372,6 +372,17 @@
       steps, the suite run in the foreground in parts (it takes about 19 minutes; <code>test_strip_metadata</code> on its
       own in the foreground, for its Ctrl-C test): the static checks ok, <code>unittest</code> full tier 1,690 tests, OK
       (5 skipped). <code>python -m coffeecv.leak_check</code> clean. Not pushed.</div>
+    <div><div class="when">2026-12-07</div>Claude fixes four code-review findings on <code>ml41-intake-2026-12-07</code>,
+      <code>coffeecv/</code> untouched (what the strip deletes is as it was). (1) D5's test on a real C2PA photo:
+      <code>TestAuditOnAC2paPixelJpeg</code> feeds <code>compare</code>, the audit the dry run fails a photo by, the tag
+      keys exiftool listed on a class 005 Pixel JPEG (<code>20261204_142010</code>) before and after the real strip
+      (198 and 146 keys; <code>tests/fixtures/c2pa_pixel_jpeg_tag_keys.json</code>, names only, a placeholder for every
+      value); no problems, and both salt tags in the removed list. Red with the earlier family-1-only rule (the two
+      "tag lost" problems), green with D5's. (2) <code>dvc.yaml</code>: a comment naming ML-41 D2 above
+      <code>merge_segpool</code>'s <code>cmd</code>, which holds the <code>--sessions</code> line (P3's entry said it had none).
+      (3) The ticket's summary brought up to date (P1&ndash;P7 done, P8 waits); this plan's P4 and P6 texts say 51, not 48
+      (<code>random_income</code>'s 3 included), as the Activity already records. (4) <code>tests/test_class_list.py</code>:
+      <code>DATASET_TXT</code> renamed <code>LIVE_DATASET_CLASSES_TXT</code>. Not pushed.</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41 ticket</a>,
