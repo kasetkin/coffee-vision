@@ -1,0 +1,160 @@
+<title>Implementation plan: the deploy's domain from the front, checked before anything stops</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · OPS-34 · coffee-vision · implementation</div>
+  <h1>Implementation plan: the deploy's domain from the front, checked before anything stops</h1>
+  <p class="lede">The order of work for <a href="ops-0034_ticket_deploy_domain_guard.html">ticket OPS-34</a>. Two
+    strands, either first: P1 gives every mode of the script the front's domain and certificate's paths and refuses a
+    different domain; P2 probes the domain in the preflight. P3 updates the runbook and is the owner's release, the
+    first deploy with the three variables unset.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; D1 decided, D2 and D3 open (recommendations assumed below); not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0034_ticket_deploy_domain_guard.html"><code>ops-0034_ticket_deploy_domain_guard.html</code></a> (OPS-34)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-07</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">D2 (P1), D3 (P2)</span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>e4bd58f</code>, not from the ticket alone. Four things the ticket does
+      not cover turned up. They are folded in below; none needs a new decision.</p>
+    <ol>
+      <li><b><code>PUBLIC_URL</code> is set when the script loads.</b> <code>deploy_webapp.sh</code> line 74 derives it
+        from <code>DOMAIN</code> before any function runs, so a default set inside <code>front_preflight</code> would
+        come too late. Folded into P1: the front's values are read first, and <code>PUBLIC_URL</code> is derived
+        after them.</li>
+      <li><b><code>--verify</code> and <code>--rollback</code> never run <code>front_preflight</code>.</b> Both use the
+        domain (<code>verify</code>, line 904). Folded into P1: one function, called by every mode that needs the
+        values (deploy, <code>--stage-only</code>, <code>--verify</code>, <code>--rollback</code>), before the mode
+        runs.</li>
+      <li><b><code>verify</code> already holds the page to a release.</b> It compares the public page with the sha256
+        of the front's <code>current/webapp/static/index.html</code>. Folded into P2: the probe reuses that
+        comparison, held to the front's current release, which answers the ticket's R2.</li>
+      <li><b>The local rehearsal reaches no domain.</b> It runs with <code>DOMAIN=rehearsal.invalid PUBLIC_URL=</code>,
+        so it can rehearse P1 (its deploy 1 leaves a front release to read) but not P2's probe. Folded into P2: a
+        deploy with a wrong domain and <code>--stage-only</code> stops in the preflight, before anything is built or
+        stopped, so it is safe to run against the real hosts.</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 and P2 are independent: P1 decides where the values come from, P2 what the preflight does with the domain.
+    Both edit <code>front_preflight</code>, so the second to merge resolves a conflict there, but neither needs the
+    other's behaviour. P3 needs both, and ends with the owner's release.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The front's values as defaults; a different domain refused</td><td>local, the rehearsal</td><td>no: what is rendered is the same</td></tr>
+      <tr><td class="id">P2</td><td>The preflight probes the domain</td><td>local, then a read-only run against both hosts</td><td>no</td></tr>
+      <tr><td class="id">P3</td><td>The runbook; a release with the variables unset <span class="pill sm open">stop</span></td><td>local, then the owner's release</td><td>no: the site is rendered from the same values</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>None beyond the ticket's. This plan assumes the recommendations below for the ticket's open decisions until they
+    are answered.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Where do the defaults come from? (ticket D1)</td>
+        <td><span class="pill sm ok">Answered</span> (a), the front's <code>current/front.nginx.conf</code>; the owner,
+          2026-12-07, with no private local file.</td><td>P1</td></tr>
+      <tr><td class="id">D2</td><td>How does a caller change the domain or the certificate's paths on purpose? (ticket D2)</td>
+        <td><span class="pill sm open">Open</span> (a), one <code>DOMAIN_CHANGE=1</code> for all three: a change is
+          rare, and one name is easy to give from the stop message.</td><td>P1</td></tr>
+      <tr><td class="id">D3</td><td>What does the probe check, and does a failure stop the run? (ticket D3)</td>
+        <td><span class="pill sm open">Open</span> (c): a failed TLS handshake stops; a page that is not the front's
+          current release, after a good handshake, is a note, so a deploy meant to mend a broken site can run (R3).</td>
+        <td>P2</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; the deploy takes its domain and certificate from the front</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">D2</span></div>
+  </div>
+  <p>One function reads, on the front as the deploy user, <code>server_name</code>, <code>ssl_certificate</code> and
+    <code>ssl_certificate_key</code> from <code>current/front.nginx.conf</code>, and the script calls it before
+    <code>PUBLIC_URL</code> is derived, for every mode that uses the values. An unset variable takes the front's value;
+    a given <code>DOMAIN</code> that differs stops the run, naming both, unless the override of D2 is set. A front with
+    no <code>current</code> release has nothing to read, and the three variables stay required, as today. A
+    <code>PUBLIC_URL</code> the caller gave, empty or not, is left as given.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The function, and its call before <code>PUBLIC_URL</code> is derived, for
+      deploy, <code>--stage-only</code>, <code>--verify</code> and <code>--rollback</code>; the log names each value and
+      where it came from (the caller or the front).</span></li>
+    <li><span class="box"></span><span>The refusal of a different domain, and the override of D2, named in the stop
+      message.</span></li>
+    <li><span class="box"></span><span>The script's header, Environment: the three variables default to the front's
+      live values.</span></li>
+    <li><span class="box"></span><span><code>scripts/rehearse_deploy_local.sh</code>: deploy 1 with the three variables
+      set (a fresh front), deploy 2 and its <code>--rollback</code> with them unset, and a refused call with another
+      domain; the header's "Last passed" line.</span></li>
+    <li><span class="box"></span><span>Checks: the rehearsal passes; the fast tier passes.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; the preflight probes the domain before anything stops</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">D3</span></div>
+  </div>
+  <p>In <code>front_preflight</code>, one request to <code>https://$DOMAIN/</code>, with the deploy's
+    <code>X-Coffee-CV-Probe: verify</code> marker so the analytics leave it out. The TLS handshake must complete, and
+    the page's sha256 is compared with the front's <code>current/webapp/static/index.html</code>, as
+    <code>verify</code> does for a new release; a failure stops or notes as D3 says. With <code>PUBLIC_URL=</code> the
+    probe is skipped, as every check through the domain is.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The probe in <code>front_preflight</code>, its outcome as D3 says, and its skip
+      with <code>PUBLIC_URL=</code>.</span></li>
+    <li><span class="box"></span><span>Against both hosts, read-only: <code>DOMAIN=kasetkin.com</code> with
+      <code>--stage-only</code> stops in the preflight with nothing built or stopped (with P1 merged, run it with the
+      override of D2 so the probe, not P1's refusal, is what stops it); the log is quoted in As run.</span></li>
+    <li><span class="box"></span><span>Checks: the rehearsal passes, its probe skipped; the fast tier passes.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; the runbook, then a release with the variables unset <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1, P2</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>docs/agents/deploy.md</code>: say that the deploy reads the three values
+      from the front, and when they are still needed (a fresh front, a change of domain); remove the copy of the
+      domain and the certificate's paths.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: merge to <code>main</code> with <code>--no-ff</code>, push,
+      and release with <code>DOMAIN</code>, <code>TLS_CERT</code> and <code>TLS_KEY</code> unset; <code>--verify</code>
+      passes, and the log names the front's values.</span></li>
+  </ol>
+
+  <h2>6. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: the rehearsal deploys and rolls back with the variables unset, and refuses
+      another domain.</span></li>
+    <li><span class="box"></span><span>P2: a wrong domain stops <code>--stage-only</code> in the preflight on the real
+      hosts, nothing built or stopped.</span></li>
+    <li><span class="box"></span><span>P3: a release with the variables unset passes <code>--verify</code>.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope".</li>
+    <li>A private local file for the domain: the owner kept D1 (a), 2026-12-07.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-07</div>Claude reads ticket OPS-34 at <code>e4bd58f</code> and writes this plan,
+      phases P1&ndash;P3 as the owner approved them. Four findings not in the ticket, folded in. D1 decided by the
+      owner; D2 and D3 open, their recommendations assumed. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0034_ticket_deploy_domain_guard.html">OPS-34 ticket</a>,
+    <a href="ops-0033_plan_answer_module.html">OPS-33 plan</a> (the failed release), <code>scripts/deploy_webapp.sh</code>,
+    <code>scripts/rehearse_deploy_local.sh</code>, <code>docs/agents/deploy.md</code>.</footer>
+</main>

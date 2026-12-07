@@ -14,7 +14,7 @@
     2026-12-07 from the retrospective of OPS-33's session; decisions open; not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; D1 decided, D2 and D3 open; planned 2026-12-07 (<a href="ops-0034_plan_deploy_domain_guard.html">plan</a>, P1&ndash;P3); not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Deploy: a guard in the preflight</span></div>
@@ -122,7 +122,9 @@
       <tr><td class="id">D1</td><td>Where do the defaults come from?</td>
         <td>(a) the front's <code>current/front.nginx.conf</code>, read in <code>front_preflight</code> as the deploy
           user (b) a file checked into the repo (c) no defaults: only the check against the front's values</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-07. A private git-ignored file was considered and not taken: the domain is public, and a
+          local file is missing in worktrees and fresh clones and can drift from what the front serves. The values are
+          read before <code>PUBLIC_URL</code> is derived, for every mode (plan P1).</td></tr>
       <tr><td class="id">D2</td><td>How does a caller change the domain or the certificate's paths on purpose?</td>
         <td>(a) <code>DOMAIN_CHANGE=1</code> (one override for all three) (b) one override per value (c) by hand,
           outside the script</td>
@@ -162,6 +164,9 @@
     <div><div class="when">2026-12-07</div>Ticket written from the retrospective of OPS-33's session (its first
       finding), <code>scripts/deploy_webapp.sh</code> at <code>0f00c19</code> and OPS-33's Activity. Decisions open.
       Not planned, not implemented.</div>
+    <div><div class="when">2026-12-07</div>The owner decides D1: (a), the front's <code>current/front.nginx.conf</code>,
+      with no private local file. Plan written, P1&ndash;P3 as the owner approved them; D2 and D3 open, the plan assuming
+      (a) and (c). Not implemented.</div>
   </div>
 
   <footer>Related: <a href="ops-0033_ticket_answer_module.html">OPS-33</a> (the failed release),
