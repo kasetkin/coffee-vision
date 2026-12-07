@@ -182,21 +182,23 @@ log's `top1_class` holds a country key. Only a release from before ML-3 would sh
 
 ## Deploying
 
-Everything is `scripts/deploy_webapp.sh`, run from your workstation; it drives both hosts over SSH. Set
-`DOMAIN` to the public host name, and `TLS_CERT` and `TLS_KEY` to the front's certificate files on the proxy. The
-inference host is the SSH alias `webappremote` (`HOST`; the deploy user `APP_USER` is its SSH user); its nginx
-listens in plain HTTP on its tailnet address, port 12346 (`INFERENCE_PORT`), only. The front is the alias
+Everything is `scripts/deploy_webapp.sh`, run from your workstation; it drives both hosts over SSH. It reads
+`DOMAIN`, the public host name, and `TLS_CERT` and `TLS_KEY`, the front's certificate files on the proxy, from the
+front's live release (ticket OPS-34), and refuses a given one that differs unless `DOMAIN_CHANGE=1`; set them by hand
+only for a fresh front or a change of domain or certificate path. The inference host is the SSH alias
+`webappremote` (`HOST`; the deploy user `APP_USER` is its SSH user); its nginx listens in plain HTTP on its tailnet address, port 12346 (`INFERENCE_PORT`), only. The front is the alias
 `webproxy-deploy` (`FRONT_HOST`, the deploy user `coffee-deploy`, whose sudo there covers only the check service,
 `nginx -t` and nginx's reload); the site is `https://<DOMAIN>/`. Day-to-day notes: `docs/agents/deploy.md`.
 
 ```
 DOMAIN=... webapp/deploy/setup_front.sh > setup_front_root.sh  # the front's root setup: the owner runs it there by hand
 scripts/deploy_webapp.sh --bootstrap                        # once per inference host: coffee-cv user, /opt/coffee-cv, uv, Python, log dir, logrotate
-DOMAIN=... TLS_CERT=... TLS_KEY=... scripts/deploy_webapp.sh <sha> <model>   # e.g. <sha> dino3b16_segxl0v3_country_aug8_s123
+scripts/deploy_webapp.sh <sha> <model>                      # e.g. <sha> dino3b16_segxl0v3_country_aug8_s123
+DOMAIN=... TLS_CERT=... TLS_KEY=... scripts/deploy_webapp.sh <sha> <model>   # a fresh front's first deploy only
 scripts/deploy_webapp.sh --stage-only <sha> <model>         # everything up to the flip, then stop
 scripts/deploy_webapp.sh --compare <release-id>             # the release on the host vs PyTorch here, 12 photos, ML-7 D7's bars
-DOMAIN=... scripts/deploy_webapp.sh --verify                # what `current` serves on both hosts + the public site
-DOMAIN=... scripts/deploy_webapp.sh --rollback              # current <-> previous on both hosts, restart, verify
+scripts/deploy_webapp.sh --verify                           # what `current` serves on both hosts + the public site
+scripts/deploy_webapp.sh --rollback                         # current <-> previous on both hosts, restart, verify
 ```
 
 **The host's GPU is a deploy dependency** (ticket ML-7, ADR 0019). A release whose converted model runs on the
@@ -352,10 +354,10 @@ Three things are deliberately never committed, and never named in this file
 either -- see `webapp/deploy/coffee-cv-front.nginx.conf.template`,
 `setup_front.sh` and `scripts/deploy_webapp.sh` for exactly how each is handled:
 
-- **The domain.** Passed as `DOMAIN=...` to `scripts/deploy_webapp.sh`; the
-  nginx config template uses a placeholder everywhere the domain would
-  appear. Worth noting privately (e.g. your own shell history) since it's not
-  written anywhere in this repo.
+- **The domain.** Read by `scripts/deploy_webapp.sh` from the front's live
+  release, or passed as `DOMAIN=...` for a fresh front or a change of domain
+  (ticket OPS-34); the nginx config template uses a placeholder everywhere the
+  domain would appear.
 - **The DNS record.** Point your domain's A record at the proxy, the front,
   yourself -- not something a script here can do for you. The proxy's
   `stream {}` block hands the domain's TLS sessions to the front's site on
@@ -363,7 +365,7 @@ either -- see `webapp/deploy/coffee-cv-front.nginx.conf.template`,
 - **The TLS cert/key.** On the front only: the inference host has none (it
   speaks plain HTTP on the tailnet). They are the proxy's own files, which its
   other sites use too; the deploy takes their paths as `TLS_CERT` and `TLS_KEY`
-  and writes them only into the rendered site. With Porkbun's files,
+  (from the front's live release, as the domain) and writes them only into the rendered site. With Porkbun's files,
   `TLS_CERT` is `domain.cert.pem` (Porkbun's bundle already concatenates the
   leaf + intermediate chain into this one file, confirmed by counting `BEGIN
   CERTIFICATE` blocks -- no separate fullchain build step needed) and
