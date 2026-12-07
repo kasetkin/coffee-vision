@@ -1,11 +1,14 @@
 """scripts/deploy_webapp.sh's domain probe (ticket OPS-34, plan P2): front_preflight sends one request to the public
 page before anything is built or stopped. A TLS handshake that does not complete stops the run; a page that is not
-the front's current release's, after a good handshake, is a note (D3, R2, R3). PUBLIC_URL= skips it. Plain unittest.
+the front's current release's, after a good handshake, is a note (D3, R2, R3). A caller-given http:// PUBLIC_URL has no
+handshake: a connection that fails stops, anything after it is a note. PUBLIC_URL= skips it. Plain unittest.
 
     python -m unittest tests.test_deploy_domain_probe -v
 
-The deploy script is sourced, not run, and probe_domain called as front_preflight calls it, with FRONT_HOST=local
-against a scratch root, as tests/test_deploy_model_picture.py does. The domain is a local HTTPS server on 127.0.0.1
+The deploy script is sourced, not run, and front_preflight called as the deploy calls it, with FRONT_HOST=local
+against a scratch root set up as setup_front.sh leaves the front (uv stubbed), as tests/test_deploy_model_picture.py
+does. Not the CLI: a deploy reaches front_preflight only past the ref's guard, the full check and the inference host's
+preflight, which the local rehearsal stands up (and runs the probe's stop through) at half an hour a run. The domain is a local HTTPS server on 127.0.0.1
 with a self-signed certificate that curl trusts through CURL_CA_BUNDLE; a certificate curl does not trust stands for a
 domain the proxy hands to another target (OPS-33, 2026-12-06), and a plain-HTTP server for one that speaks no TLS.
 """
@@ -70,6 +73,10 @@ class Site:
     def url(self) -> str:
         return f"https://127.0.0.1:{self.server.server_address[1]}"
 
+    @property
+    def http_url(self) -> str:
+        return f"http://127.0.0.1:{self.server.server_address[1]}"
+
     def close(self) -> None:
         self.server.shutdown()
         self.server.server_close()
@@ -85,6 +92,20 @@ class ProbeDomain(unittest.TestCase):
         (release / "webapp" / "static").mkdir(parents=True)
         (release / "webapp" / "static" / "index.html").write_bytes(INDEX)
         (self.fe_root / "current").symlink_to(release)
+        # The front as setup_front.sh leaves it, which front_preflight checks before its probe: uv and its Python, the
+        # nginx include of the release's site, and the check service's unit.
+        self.fe_system = self.tmp / "fe-sys"
+        conf_d = self.fe_system / "etc" / "nginx" / "conf.d"
+        conf_d.mkdir(parents=True)
+        (conf_d / "coffee-cv-front.conf").write_text(f"include {self.fe_root}/current/front.nginx*.conf;\n")
+        (self.fe_system / "etc" / "systemd" / "system").mkdir(parents=True)
+        (self.fe_system / "etc" / "systemd" / "system" / "coffee-cv-front.service").write_text("[Unit]\n")
+        self.uv = self.tmp / "uv"
+        version = next(line.split("=")[1] for line in SCRIPT.read_text().splitlines()
+                       if line.startswith("UV_VERSION="))
+        self.uv.write_text(f'#!/usr/bin/env bash\n[[ "$1" == --version ]] && echo "uv {version}" && exit 0\n'
+                           'echo /opt/python/bin/python3.12\n')
+        self.uv.chmod(0o755)
 
     def site(self, page: bytes = INDEX, tls: bool = True, cert: Path | None = None, key: Path | None = None,
              status: int = 200) -> Site:
@@ -93,11 +114,16 @@ class ProbeDomain(unittest.TestCase):
         return s
 
     def probe(self, public_url: str) -> subprocess.CompletedProcess:
+        """front_preflight, with the domain at public_url."""
         env = {**os.environ, "HOST": "local", "FRONT_HOST": "local", "FRONT_APP_ROOT": str(self.fe_root),
-               "APP_USER": "test", "FRONT_USER": "test", "DOMAIN": "probe.invalid", "PUBLIC_URL": public_url,
-               "CURL_CA_BUNDLE": str(self.cert), "DEPLOY_SCRATCH": str(self.tmp / "scratch")}
-        return subprocess.run(["bash", "-c", 'source "$1"; probe_domain', "_", str(SCRIPT)], env=env, cwd=self.tmp,
-                              capture_output=True, text=True, timeout=60)
+               "FRONT_SYSTEM_ROOT": str(self.fe_system), "UV_BIN": str(self.uv), "FRONT_MIN_FREE_MB": "1",
+               "APP_USER": "test", "FRONT_USER": "test", "DOMAIN": "probe.invalid", "TLS_CERT": "/c.pem",
+               "TLS_KEY": "/k.pem", "PUBLIC_URL": public_url, "CURL_CA_BUNDLE": str(self.cert),
+               "DEPLOY_SCRATCH": str(self.tmp / "scratch")}
+        r = subprocess.run(["bash", "-c", 'source "$1"; front_preflight', "_", str(SCRIPT)], env=env, cwd=self.tmp,
+                           capture_output=True, text=True, timeout=60)
+        self.assertNotIn("setup_front.sh", r.stderr, "the stand-in front is not one front_preflight takes")
+        return r
 
     def test_a_failed_handshake_stops_the_run(self):
         """A server that speaks no TLS, and one whose certificate curl does not trust (another target's)."""
@@ -150,6 +176,28 @@ class ProbeDomain(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("NOTE  domain probe:", r.stdout)
         self.assertIn("no current release", r.stdout)
+
+    def test_a_plain_http_url_that_answers_passes(self):
+        """A caller-given http:// URL has no TLS handshake to complete: its connection is what must succeed."""
+        s = self.site(tls=False)
+        r = self.probe(s.http_url)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"ok    domain probe: {s.http_url}/ answers 200, the front's current release's page", r.stdout)
+
+    def test_a_plain_http_url_after_its_connection_is_a_note(self):
+        s = self.site(b"bad gateway\n", tls=False, status=502)
+        r = self.probe(s.http_url)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"NOTE  domain probe: {s.http_url}/ connected, then answered 502", r.stdout)
+
+    def test_a_plain_http_url_that_does_not_connect_stops_the_run(self):
+        s = self.site(tls=False)
+        url = s.http_url
+        s.close()
+        r = self.probe(url)
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"the domain's connection failed: {url}/", r.stderr)
+        self.assertIn("nothing built, staged or stopped", r.stderr)
 
     def test_an_empty_public_url_skips_the_probe(self):
         r = self.probe("")
