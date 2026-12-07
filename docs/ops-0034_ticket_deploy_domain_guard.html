@@ -14,7 +14,7 @@
     2026-12-07 from the retrospective of OPS-33's session; decisions open; not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07; D1&ndash;D3 decided 2026-12-07; planned 2026-12-07 (<a href="ops-0034_plan_deploy_domain_guard.html">plan</a>, P1&ndash;P3); 2026-12-07: P1, P2 and P3&rsquo;s runbook done and reviewed on <code>ops-34-domain-guard</code> (<code>31e5451</code>), merged to <code>main</code> in <code>2d49f99</code> and pushed; the release with the three variables unset (P3) next</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07; D1&ndash;D3 decided 2026-12-07; planned 2026-12-07 (<a href="ops-0034_plan_deploy_domain_guard.html">plan</a>, P1&ndash;P3); 2026-12-07: P1, P2 and P3&rsquo;s runbook done and reviewed on <code>ops-34-domain-guard</code> (<code>31e5451</code>), merged to <code>main</code> in <code>2d49f99</code>; released <code>20261207T1120Z-37508f1</code> with the three variables unset, verified; closing the owner&rsquo;s</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Deploy: a guard in the preflight</span></div>
@@ -182,6 +182,10 @@
       owner&rsquo;s merge, push and release with the three variables unset (P3) are next.</div>
     <div><div class="when">2026-12-07</div>At the owner&rsquo;s request, <code>ops-34-domain-guard</code> merged to <code>main</code>
       by <code>--no-ff</code> in <code>2d49f99</code> and pushed; the pre-push fast tier passed. Not released.</div>
+    <div><div class="when">2026-12-07</div>Released <code>20261207T1120Z-37508f1</code> at the owner&rsquo;s request, with <code>DOMAIN</code>,
+      <code>TLS_CERT</code> and <code>TLS_KEY</code> unset: read from the front&rsquo;s live release and named in the log; the
+      probe passed; the deploy verified, photo answers down 46 s; a standalone <code>--verify</code> with the three unset
+      passed. Every item of Scope and acceptance is met; closing is the owner&rsquo;s.</div>
   </div>
 
   <footer>Related: <a href="ops-0033_ticket_answer_module.html">OPS-33</a> (the failed release),
