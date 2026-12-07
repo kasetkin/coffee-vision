@@ -1,0 +1,290 @@
+<title>The owner's 85 files of 2026-11-23 to 2026-12-06: class 019 Nicaragua, a new folder random_income, the first C2PA photos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket ML-41 · coffee-vision · new photos</div>
+  <h1>The owner's 85 files of 2026-11-23 to 2026-12-06 stripped and in the dataset, with class 019 Nicaragua</h1>
+  <p class="lede">The owner added class 019 (<code>019;Nicaragua,NuevaSegovia,Dipilto;Macucane</code>) to
+    <code>classes.txt</code> and new photos to the dataset. A scan finds 85 new files: 82 in five tracked folders and 3
+    in a new, untracked folder <code>random_income</code>. Nicaragua is a new country, so it is a new class to
+    the classifier; its 12 photos sit in a folder the loader does not read (<code>random_date_raccoon/Nicaragua</code>).
+    The strip's dry run fails 11 Pixel JPEGs that carry C2PA, a first in this dataset; the cause is found and a fix tested.
+    Written 2026-12-07 from the files. The owner decided D1&ndash;D7 the same day: the Nicaragua folder becomes
+    class 019's; <code>random_income</code> stays a session of its own, its photos in classes 005, 014 and 019; the
+    Samsung names kept; the strip's audit fixed; the shop's names kept; every new crop reviewed. Planned, not
+    implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07 at <code>ef7853f</code>; the files analysed (scan, exiftool, the strip's dry run, the duplicate check, a canonicalization of each new phone, <code>dvc status</code>); D1&ndash;D7 decided 2026-12-07; planned (P1&ndash;P8); not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">dataset/classes.txt, dataset/random_date_raccoon
+      (classes 001, 005, 013, the new 019), dataset/tasty_coffee (class 008), dataset/random_income (new),
+      dataset/segmenter_positives and its manifest and README, dataset/ood_negatives/user_realworld, and their .dvc;
+      coffeecv/strip_metadata.py (D5); labels/ml3/strip_manifest.csv, labels/ml5/seg_dataset.yaml, dvc.yaml
+      (canonicalize and segcrop foreach, merge_segpool's sessions, if D2 keeps the new folder)</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-07</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D7 decided 2026-12-07</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-07.</strong> "I've added new class to the classes.txt and also I've added new
+      photos to the dataset. Create new ticket for intake."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>85 files are new since the folders' <code>.dvc</code> listings, found by comparing every folder in
+    <code>dataset/</code> with its recorded <code>.dir</code> by md5 (ML-38's <code>tmp/ml38_scan/scan.py</code>; output
+    <code>tmp/intake_2026_12_07/scan.txt</code>). Nothing was removed or changed in any tracked folder:</p>
+  <ul>
+    <li><code>random_date_raccoon</code>, 666 &rarr; 711 files (45 new):
+      <ul>
+        <li><code>Nicaragua/</code>, a new folder, 2026-11-23 and 2026-11-27: 7 Pixel 9 Pro JPEGs and 5 DNGs. Not a
+          <code>class_NNN__</code> folder, so no reader takes it as class 019 (D1).</li>
+        <li><code>class_001__Ethiopia_Sidamo</code>, 2026-11-30 and 2026-12-01: 18 JPEGs, 10 Pixel 9 Pro, 5 OnePlus 7
+          Pro, 3 G8441.</li>
+        <li><code>class_005__Guatemala_Tata</code>, 2026-12-04: 8 Pixel 9 Pro and 4 G8441 JPEGs.</li>
+        <li><code>class_013__Brazil_SulDeMinas</code>, 2026-12-01: 3 Pixel 9 Pro JPEGs.</li>
+      </ul></li>
+    <li><code>tasty_coffee/class_008__Ethiopia_Yirgacheffe</code>, 2026-12-02, 89 &rarr; 92 files: 3 Pixel 9 Pro
+      JPEGs.</li>
+    <li><code>segmenter_positives</code>, 2026-11-29, 313 &rarr; 345 files: 32 Pixel 9 Pro JPEGs named
+      <code>&hellip;_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg</code>, a coffee shop's beans: roasted beans in
+      clear hoppers and jars, green beans in display bins, some with the origin written on the lid (D6).</li>
+    <li><code>ood_negatives/user_realworld</code>, 2026-12-05, 500 &rarr; 502 files: 2 iPhone 17 Pro HEICs of snowy
+      pine branches, already in the folder's <code>&hellip;_ood_negative</code> naming.</li>
+    <li><code>random_income</code>, new and untracked (no <code>.dvc</code>, no class folders), 3 files: an iPhone 17
+      Pro HEIC of beans in a clear jar (<code>&hellip;_Guatemala.HEIC</code>, 2026-12-05) and two Samsung SM-S921B
+      JPEGs of beans in an open bag (<code>&hellip;_Colombia_&lt;name&gt;.jpg</code> and
+      <code>&hellip;_Nicaragua_&lt;name&gt;.jpg</code>, 2026-12-06) (D2&ndash;D4).</li>
+  </ul>
+  <p>The work: settle where class 019 and <code>random_income</code>'s photos live and what they are named
+    (D1&ndash;D4, D6); let the strip take C2PA (D5); then the strip with its manifest rows, the
+    <code>segmenter_positives</code> manifest rows and README batch entry, DVC, the incremental stages
+    (<a href="adr/0037-folder-stages-process-only-new-photos.md">ADR 0037</a>), the segmenter dataset and the owner's
+    crop review (D7), as <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38</a>.</p>
+
+  <h2>2. Background</h2>
+  <p><strong>Class 019.</strong> <code>classes.txt</code> is in D15's format, one class per country
+    (<code>coffeecv/class_list.py</code>). Nicaragua is in no earlier line, so <code>load_classes</code> now gives 11
+    countries, not 10: the next classifier fitted gains an output. The live model is not touched: it reads its own frozen
+    <code>.classes.txt</code>. <code>coffeecv.coverage_report</code> fails today, as <code>scripts/check.sh</code> will:</p>
+  <ul>
+    <li>"class_019 &hellip; is declared in classes.txt but has no photos", and "is in no training capture dir (pool)
+      &mdash; training would refuse to start". The 12 photos are in <code>random_date_raccoon/Nicaragua</code>, which
+      <code>dataset.CLASS_DIR_RE</code> (<code>^class_(\d+)__</code>) does not match.</li>
+    <li>"session 'random_income' is on disk but not in dvc.yaml's segcrop foreach".</li>
+  </ul>
+  <p>So the <code>classes.txt</code> line and its photos must land in one commit. Class 019 would start with 12 or 13
+    photos (13, D3), against 3 each for 016 and 017 (classes of their own folder only; as countries, they join Ethiopia and Peru).</p>
+
+  <p><strong>The files</strong> (exiftool on copies in <code>tmp/intake_2026_12_07/new_all/</code>):</p>
+  <ul>
+    <li><strong>Pixel 9 Pro</strong>: 41 JPEGs and 5 DNGs, phones and formats taken in before. The 11 JPEGs of
+      2026-12-02 and 2026-12-04 (class 005's 8, class 008's 3) carry a C2PA manifest (JUMBF), which no earlier photo
+      in the dataset had.</li>
+    <li><strong>OnePlus 7 Pro</strong> (5), <strong>Sony G8441</strong> (7): as in ML-35 and ML-38.</li>
+    <li><strong>iPhone 17 Pro</strong>, new to the dataset: 3 HEICs, 5712&times;4284, Display P3, Apple gain map
+      (version 0.2.0.0), Orientation 90&deg;.</li>
+    <li><strong>Samsung SM-S921B</strong>, new to the dataset: 2 JPEGs, 1920&times;1080, Orientation 90&deg;, no ICC
+      profile, no GPS and no maker notes. Small and bare for a phone camera's own file; they may have been sent
+      through an app that re-encodes (a guess, not checked).</li>
+  </ul>
+  <p>One file of each new phone, and a C2PA Pixel JPEG, canonicalize with the store's settings (iPhone HEICs about 20 s
+    each). Every size is under the 60 MP keep limit.</p>
+
+  <p><strong>What the strip removes</strong> (<code>strip_metadata --dry-run --jobs 8</code> on the copies, report
+    <code>tmp/intake_2026_12_07/dryrun.txt</code>): 85 checked, 74 would be stripped, <strong>11 failing</strong>.</p>
+  <ul>
+    <li>GPS (813 tags), the JPEG thumbnail (IFD1, 618), maker notes (Apple 174, Sony 154), Google's HDR+ note
+      (68 <code>XMP-GCamera</code>, 68 <code>XMP-xmpNote</code>), C2PA (33 JUMBF, 231 CBOR), 5 IFD0 tags.</li>
+    <li>The 11 failures are the 11 C2PA JPEGs, each "tag lost: <code>JUMBF:Jpeg2000:C2PAHashDataSalt</code>" and
+      "<code>&hellip;C2PAActionsV2Salt</code>". exiftool lists these two inside the JUMBF box under family-1 group
+      <code>Jpeg2000</code>. <code>is_denied</code> (<code>strip_metadata.py</code>) tests only the family-1 group
+      against <code>DENY_GROUPS</code> (<code>JUMBF</code>, <code>CBOR</code>, &hellip;), so these two count as
+      ordinary tags: <code>-jumbf:all=</code> removes them, and the "every other tag survives" check fails the photo.
+      The strip works; its audit is wrong.</li>
+    <li>Tested in memory, nothing written: with every tag whose family-0 group is <code>JUMBF</code> denied, all 11
+      pass every check, pixels included (D5).</li>
+    <li>Notes: 5 RAW previews and 2 HEIF thumbnails as the strip reports them. ML-38's strip removed the Pixel DNGs'
+      IFD0 preview, so the result is read after the strip, not taken from the dry run.</li>
+  </ul>
+
+  <p><strong>The duplicate check</strong> (<code>find_duplicates</code>, threshold 0.97, look at 0.85, all 85
+    against all 3,150 photos in <code>dataset/</code>; report <code>tmp/intake_2026_12_07/dup/all.txt</code>):</p>
+  <ul>
+    <li>No new photo is a copy of an earlier one, or near one: every pair at or above 0.85 is either a file and its
+      own original or a RAW and JPEG twin within the batch.</li>
+    <li>The 5 Nicaragua twins: 103229/103231 (0.90), 103313/103315 (0.97), 103319/103322 (0.97), 131248/131250
+      (0.97), 131302/131305 (1.00). Each DNG is 2 or 3 s after its JPEG and has its own stem, so no crop is
+      overwritten and no rename is needed. <a href="adr/0029-segmenter-dataset-groups-shots-3-s-apart.md">ADR 0029</a>'s
+      3 s rule puts each pair in one group. Both are kept, as ML-28 D2 and ML-38 D1.</li>
+    <li>A gap: <code>find_duplicates</code> skips pairs whose aspect ratios differ, so the two 16:9 Samsung photos
+      were compared only with other 16:9 photos.</li>
+  </ul>
+
+  <p><strong>The store</strong> (<code>dvc status</code> at <code>ef7853f</code>, the files in place): the five
+    <code>.dvc</code> files and <code>canonicalize@</code> each of the four tracked parents changed, as expected;
+    nothing else. <code>random_income</code> is in no stage.</p>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li><code>classes.txt</code> declares class 019 (uncommitted); no folder holds its photos;
+          <code>coverage_report</code> fails.</li>
+        <li>85 files not in DVC and not stripped: GPS, thumbnails, maker notes and C2PA are in them.</li>
+        <li><code>random_income</code> untracked, outside every stage, with no class folders.</li>
+        <li>The strip would fail the 11 C2PA photos.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>Class 019's photos in a <code>class_019__&hellip;</code> folder, committed with its
+          <code>classes.txt</code> line; <code>coverage_report</code> passes.</li>
+        <li>The strip's audit denying every JUMBF tag, with a test; every kept file stripped, every check passing,
+          with its manifest row.</li>
+        <li><code>random_income</code>'s photos where D2 puts them, named as D4 decides; every folder in DVC.</li>
+        <li>Their canonical photos, crops and masks in the store, only the new photos' outputs added; the segmenter
+          dataset with them; the owner's crop review recorded; pushed at the owner's word.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The live model.</strong> Nothing here retrains or ships; it reads its frozen class list.</li>
+    <li><strong>The strip's rules</strong> (<a href="adr/0013-strip-private-photo-metadata.md">ADR 0013</a>): C2PA is
+      already deny-listed and already deleted. D5 corrects the audit, not what is removed.</li>
+    <li><strong>Canonicalization and the accepted formats.</strong> HEIC and JPEG are accepted; both new phones
+      canonicalize.</li>
+    <li><strong>Every earlier photo's stage outputs.</strong> ADR 0037: a re-run adds the new photos' outputs only.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>A third person's first name reaches the public repo.</strong></td>
+        <td>Both Samsung files end in a first name (Section 1). The strip manifest, the segmenter dataset and
+          <code>dvc.lock</code> listings name photos, and git keeps history. Proposed: rename before the strip
+          (D4). The owner kept the names (D4 (b), 2026-12-07): the risk is accepted.</td></tr>
+      <tr><td class="id">R2</td><td><strong>Class 019 trains on 12 or 13 photos from few sessions.</strong></td>
+        <td>Classes 016 and 017 have 3 each and fold into a country; Nicaragua does not. Mitigation: the next training
+          ticket weighs it; here only the data goes in.</td></tr>
+      <tr><td class="id">R3</td><td><strong>A stage re-run changes outputs of photos already in the store.</strong></td>
+        <td>ML-35's to ML-38's re-runs left every earlier output byte-identical. Mitigation: compare every listing with
+          <code>dvc.lock</code> at this ticket's base before anything is pushed.</td></tr>
+      <tr><td class="id">R4</td><td><strong>The D5 fix denies more than C2PA.</strong></td>
+        <td>Denying family-1 <code>Jpeg2000</code> would also hit a real JPEG 2000 file's own tags. Mitigation:
+          deny on family-0 <code>JUMBF</code> only, with a test that a non-JUMBF <code>Jpeg2000</code> tag is still
+          compared.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td><code>random_date_raccoon/Nicaragua/</code>'s 12 files: are they class 019's
+          Macucane, and what is the folder called?</td>
+        <td>(a) renamed <code>class_019__Nicaragua_Macucane</code>, as the folder's other classes
+          (<code>class_005__Guatemala_Tata</code>) (recommended) (b) another name or class the owner gives</td>
+        <td>(a), 2026-12-07: "all as recommended". The folder becomes <code>class_019__Nicaragua_Macucane</code>.</td></tr>
+      <tr><td class="id">D2</td><td><code>random_income</code>, a new folder: where do its 3 photos go?</td>
+        <td>(a) kept as a session of its own, with <code>class_NNN__</code> subfolders, its own <code>.dvc</code>, in
+          <code>canonicalize</code>'s and <code>segcrop</code>'s foreach and <code>merge_segpool</code>'s sessions,
+          and in the segmenter dataset in full, as ML-25 D3 did for <code>massimo</code> and
+          <code>tasty_coffee</code>: it keeps two new phones and another photographer apart (recommended) (b) moved
+          into <code>random_date_raccoon</code>'s class folders, and the folder dropped</td>
+        <td>(a), 2026-12-07: "all as recommended". <code>random_income</code> is a session of its own, with class
+          folders, its own <code>.dvc</code> and its stages, and goes into the segmenter dataset in full.</td></tr>
+      <tr><td class="id">D3</td><td>Which class is each <code>random_income</code> photo?</td>
+        <td>The Guatemala HEIC: 005 (Acatenango, TataNahual), the only Guatemala class? The Colombia JPEG: 003
+          (Huila, PinkBourbon), 014 (Antioquia, Excelso) or a new line? The Nicaragua JPEG: 019 (Macucane) or a new
+          line? (The classifier's class is the country either way; the folder id is the record.)</td>
+        <td>2026-12-07: the Guatemala HEIC (<code>20261205_120405_iPhone_17_Pro_Guatemala.HEIC</code>) is class 005; the
+          Colombia JPEG (<code>20261206_195455_SM-S921B_Colombia_&hellip;</code>) is class 014; the Nicaragua JPEG
+          (<code>20261206_200159_SM-S921B_Nicaragua_&hellip;</code>) is class 019. So <code>random_income</code> gets
+          <code>class_005__Guatemala_Tata</code>, <code>class_014__Colombia_Excelso</code> and
+          <code>class_019__Nicaragua_Macucane</code>, named as in <code>random_date_raccoon</code>, and class 019
+          starts with 13 photos.</td></tr>
+      <tr><td class="id">D4</td><td>The first name at the end of the two SM-S921B file names?</td>
+        <td>(a) dropped by a rename before the strip, e.g. <code>20261206_195455_SM-S921B_Colombia.jpg</code>, so no
+          record names it (recommended, R1) (b) kept</td>
+        <td>(b), 2026-12-07: "keep name in Samsung files". R1 accepted by the owner.</td></tr>
+      <tr><td class="id">D5</td><td>The strip's audit and C2PA's two <code>Jpeg2000</code>-group tags?</td>
+        <td>(a) <code>is_denied</code> denies every tag whose family-0 group is <code>JUMBF</code>, with a test on a
+          C2PA JPEG; the 11 photos then stripped as the others (recommended; tested in memory, all 11 pass) (b) the 11
+          photos left out of this intake</td>
+        <td>(a), 2026-12-07: "D5 as recommended".</td></tr>
+      <tr><td class="id">D6</td><td>The 32 <code>segmenter_positive_ArabicaLLC</code> names? The folder's other
+          names end in an origin (<code>_Brazil</code>, <code>_Colombia</code>) or <code>XXXX</code> (ML-38 D2).</td>
+        <td>(a) kept, the manifest rows naming the place and what each shows (recommended: one shop's many coffees, no
+          single origin) (b) renamed to an origin per photo, where a lid gives one</td>
+        <td>(a), 2026-12-07: "D6 keep as recommended".</td></tr>
+      <tr><td class="id">D7</td><td>The crop review of the new pool photos (45, plus <code>random_income</code>'s 3 if
+          D2 puts them in the pool)?</td>
+        <td>(a) every new photo one by one, as ML-38 D7 amended (recommended) (b) only the D18 fallbacks</td>
+        <td>(a), 2026-12-07: "D7 as recommended".</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box done"></span><span>The 85 files found and analysed: formats, metadata, the strip's dry run,
+      the duplicate check, a canonicalization of each new phone, <code>dvc status</code>.</span></li>
+    <li><span class="box"></span><span>D1, D2 and D4 applied before the strip: folders and names as decided, no two
+      photos of a folder sharing a stem.</span></li>
+    <li><span class="box"></span><span>The strip's audit fixed as D5 decides, with its test; the kept files stripped,
+      every check passing, with their manifest rows; no private tag left by a second look.</span></li>
+    <li><span class="box"></span><span>The <code>segmenter_positives</code> manifest rows and README batch entry; the
+      OOD pair's manifest rows and README paragraph.</span></li>
+    <li><span class="box"></span><span>Every folder in DVC; <code>classes.txt</code> committed with class 019's
+      photos; <code>coverage_report</code> passing.</span></li>
+    <li><span class="box"></span><span>The incremental stages re-run, only the new photos' outputs added; the
+      segmenter dataset with the new photos; the owner's crop review, as D7 decides.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
+    <li><span class="box"></span><span>Pushed to git and DVC at the owner's word, by explicit targets, and the objects
+      checked on the remote (<code>docs/agents/dvc.md</code>).</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Training a classifier with Nicaragua, and whether 12 or 13 photos are enough for it (R2).</li>
+    <li>Labelling the new photos' masks or fine-tuning the segmenter on them.</li>
+    <li><code>find_duplicates</code> comparing across aspect ratios.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-07</div>Ticket written at <code>ef7853f</code>. Sources: a scan of every
+      <code>dataset/</code> folder against its <code>.dvc</code> listing; exiftool, the strip's dry run, the duplicate
+      check and canonicalization on copies (<code>tmp/intake_2026_12_07/</code>); <code>coverage_report</code>;
+      <code>dvc status</code>; a look at a sample of the photos. The C2PA failure traced to <code>is_denied</code>
+      and a fix tested in memory. Nothing in <code>dataset/</code> or <code>coffeecv/</code> changed. D1&ndash;D7
+      open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-07</div>The owner decided D1&ndash;D7: D1, D2, D5, D6 and D7 as recommended; D3
+      gives the classes of <code>random_income</code>'s three photos (005, 014, 019); D4 keeps the Samsung file names
+      as they are, against the recommendation, so R1 is accepted. Nothing blocks the work. Not planned, not
+      implemented.</div>
+    <div><div class="when">2026-12-07</div>The plan written
+      (<a href="ml-0041_plan_intake_2026_12_07.html">ml-0041_plan_intake_2026_12_07.html</a>), P1&ndash;P8, no questions
+      open. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38</a> (the last intake),
+    <a href="ml-0025_ticket_intake_2026_11_10.html">ML-25</a> (D3: new whole folders; classes 016 to 018),
+    <a href="ml-0028_ticket_intake_2026_11_13.html">ML-28</a> (twins kept),
+    <a href="ml-0003_ticket_country_classes.html">ML-3</a> (D15: one class per country; D13: the strip),
+    <a href="adr/0013-strip-private-photo-metadata.md">ADR 0013</a>,
+    <a href="adr/0029-segmenter-dataset-groups-shots-3-s-apart.md">ADR 0029</a>,
+    <a href="adr/0037-folder-stages-process-only-new-photos.md">ADR 0037</a>.</footer>
+</main>

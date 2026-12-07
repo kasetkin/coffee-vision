@@ -1,0 +1,232 @@
+<title>Implementation plan: the 2026-12-07 intake, class 019 and random_income</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · ML-41 · coffee-vision · implementation</div>
+  <h1>Implementation plan: the 2026-12-07 intake, class 019 and random_income</h1>
+  <p class="lede">The order of work for <a href="ml-0041_ticket_intake_2026_12_07.html">ticket ML-41</a>. ML-38's
+    intake, with two things before it: the strip's audit learns C2PA (D5), test-first, and the folders take their
+    decided shape (D1&ndash;D3) before anything records a path. Then the strip, the manifests and DVC, with
+    <code>classes.txt</code> in the same commit; <code>random_income</code> into the stages and the segmenter dataset
+    as a whole folder (D2); the store re-run; the owner's crop review, one photo at a time (D7); and the push at the
+    owner's word. The first step that changes a number is P4's segmenter dataset.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; no questions open; not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0041_ticket_intake_2026_12_07.html"><code>ml-0041_ticket_intake_2026_12_07.html</code></a> (ML-41)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-07</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D7 decided 2026-12-07</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>ef7853f</code>, not from the ticket alone. Three things the ticket does
+      not cover turned up. They are folded in below; none needs a decision.</p>
+    <ol>
+      <li><b>A new session is named in five places.</b> <code>random_income</code> must join
+        <code>canonicalize</code>'s and <code>segcrop</code>'s foreach, <code>merge_segpool</code>'s
+        <code>--sessions</code> and its deps (<code>dvc.yaml</code>), and <code>seg_dataset.whole_folders</code>
+        (<code>params.yaml</code>). <code>seg_dataset.Params.same_build</code> compares seed and split only, so a new
+        whole folder appends without a refusal (P3, P4).</li>
+      <li><b>The kept Samsung names pass the leak check.</b> A strip manifest row naming one, staged on its own, is
+        clean (<code>leak_check --staged</code>, 2026-12-07), so D4 blocks no commit.</li>
+      <li><b>D5's fix is a test of <code>is_denied</code> alone.</b> The key exiftool gives is
+        <code>JUMBF:Jpeg2000:C2PAHashDataSalt</code>: family 0 <code>JUMBF</code>, family 1 <code>Jpeg2000</code>.
+        Denying family-0 <code>JUMBF</code> is the whole change; a family-0 <code>Jpeg2000</code> tag (a JPEG 2000
+        file's own) stays compared (ticket R4).</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>The strip fix comes first: without it P2 fails 11 photos. The renames and moves come before the strip because
+    the strip writes each photo's path into <code>labels/ml3/strip_manifest.csv</code>. <code>classes.txt</code> is
+    committed with the photos in P2, since <code>coverage_report</code> fails on either alone. The stage wiring (P3)
+    comes before the segmenter dataset (P4), which comes before the store re-run (P5), because
+    <code>seg_ml19_predict</code> predicts on the test split. P1&ndash;P3 change no earlier output; P5 adds only the
+    new photos' outputs. Nothing is pushed until P8, at the owner's word.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>Branch; the strip's audit denies JUMBF, test-first (D5)</td><td>local</td><td>no: the 74 that passed still pass</td></tr>
+      <tr><td class="id">P2</td><td>Folders (D1&ndash;D3); strip, manifests, <code>classes.txt</code>, <code>dvc add</code></td><td>local</td><td>no: 85 added, none removed or changed</td></tr>
+      <tr><td class="id">P3</td><td><code>random_income</code> in <code>dvc.yaml</code> and <code>params.yaml</code></td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P4</td><td>The segmenter dataset</td><td>local</td><td>its counts; no photo moved</td></tr>
+      <tr><td class="id">P5</td><td>The store re-run</td><td>local</td><td>the new photos' outputs; the pool's count</td></tr>
+      <tr><td class="id">P6</td><td><code>check.sh --full</code>; the crop review items <span class="pill sm open">stop</span></td><td>local, owner</td><td>no</td></tr>
+      <tr><td class="id">P7</td><td>The review applied; <code>merge_segpool</code> re-run</td><td>local</td><td>the pool's count</td></tr>
+      <tr><td class="id">P8</td><td>Merge and push <span class="pill sm open">stop</span></td><td>owner, remote</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>None: the read of the code raised nothing the ticket's D1&ndash;D7 do not settle.</p>
+
+  <h2>3. P1 &mdash; Branch and the strip's audit (D5)</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D5 decided</span></span></div>
+  </div>
+  <p><code>is_denied</code> (<code>coffeecv/strip_metadata.py</code>) denies a tag whose family-0 group is
+    <code>JUMBF</code>, as it already does for <code>MakerNotes</code>. What exiftool deletes is unchanged
+    (<code>-jumbf:all=</code>); only the audit's reading of the two salt tags changes.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Branch <code>ml41-intake-2026-12-07</code> from <code>main</code>.</span></li>
+    <li><span class="box"></span><span>Red: tests in <code>tests/test_strip_metadata.py</code> that
+      <code>is_denied("JUMBF:Jpeg2000:C2PAHashDataSalt")</code> and <code>&hellip;C2PAActionsV2Salt</code> are true,
+      and that a family-0 <code>Jpeg2000</code> tag is not denied (R4). Then green.</span></li>
+    <li><span class="box"></span><span>The module docstring's C2PA line says the JUMBF box is denied whatever group
+      exiftool files its tags under.</span></li>
+    <li><span class="box"></span><span>Checks: the dry run on the 85 copies (<code>tmp/intake_2026_12_07/new_all</code>)
+      checks 85, 85 would be stripped, 0 failing; the strip's tests green. Commit <code>ML-41 P1: ...</code>.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; Folders, strip, manifests and DVC</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+  </div>
+  <p>The files are moved in the working tree before anything records them. The Samsung names (D4) and the
+    <code>ArabicaLLC</code> names (D6) are kept; the Nicaragua twins keep their own stems.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>D1: <code>random_date_raccoon/Nicaragua/</code> renamed
+      <code>class_019__Nicaragua_Macucane</code>.</span></li>
+    <li><span class="box"></span><span>D2, D3: <code>random_income</code>'s three photos into
+      <code>class_005__Guatemala_Tata</code> (the iPhone HEIC), <code>class_014__Colombia_Excelso</code> (the
+      Samsung Colombia JPEG) and <code>class_019__Nicaragua_Macucane</code> (the Samsung Nicaragua JPEG), each
+      file's name unchanged.</span></li>
+    <li><span class="box"></span><span>Checks before the strip: 85 new files, each with the sha256 it was found with;
+      no two photos of a folder share a stem; <code>coverage_report</code> finds class 019's 13 photos.</span></li>
+    <li><span class="box"></span><span><code>strip_metadata</code> on the five folders (the photos already in the
+      manifest left alone): every check passing, 85 rows in <code>labels/ml3/strip_manifest.csv</code>; the gain
+      maps kept. The DNGs' preview and the HEICs' thumbnail read after the strip and reported in the ticket.</span></li>
+    <li><span class="box"></span><span>A second look (exiftool, all groups) on every stripped file: no deny-listed
+      tag, C2PA included; a second <code>--dry-run</code> finds each folder clean.</span></li>
+    <li><span class="box"></span><span>The 32 <code>segmenter_positives</code> manifest rows (batch
+      <code>2026-12-07</code>; notes naming the shop and what each shows, D6) and a README batch entry; the OOD
+      pair's two rows in <code>user_realworld.manifest.csv</code> and README paragraph, as ML-38.</span></li>
+    <li><span class="box"></span><span><code>dvc add</code> of <code>random_date_raccoon</code>,
+      <code>tasty_coffee</code>, <code>segmenter_positives</code>, <code>ood_negatives/user_realworld</code> and the
+      new <code>random_income</code>. Against each listing at <code>ef7853f</code>: random_date_raccoon 666 &rarr;
+      711, tasty_coffee 89 &rarr; 92, segmenter_positives 313 &rarr; 345, user_realworld 500 &rarr; 502,
+      random_income 3; none removed or changed.</span></li>
+    <li><span class="box"></span><span>Checks: <code>leak_check</code> passes at the commit; <code>git status</code>
+      shows no photo (<code>random_income</code>'s <code>.gitignore</code> written by DVC). Commit
+      <code>ML-41 P2: ...</code> with <code>dataset/classes.txt</code>. Not pushed.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; random_income in the stages</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>dvc.yaml</code>: <code>random_income</code> after
+      <code>tasty_coffee</code> in <code>canonicalize</code>'s and <code>segcrop</code>'s foreach, in
+      <code>merge_segpool</code>'s <code>--sessions</code>, and <code>data/segcropped/random_income</code> in its
+      deps, each with a comment naming ML-41 D2.</span></li>
+    <li><span class="box"></span><span><code>params.yaml</code>: <code>random_income</code> in
+      <code>seg_dataset.whole_folders</code> (D2, as ML-25 D3).</span></li>
+    <li><span class="box"></span><span>Checks: <code>coverage_report</code> passes; <code>dvc status</code> names the
+      new stages and the changed ones, nothing else. Commit.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; The segmenter dataset</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>python -m coffeecv.seg_dataset build</code>, then <code>counts</code>:
+      the 48 new pool photos in full (whole folders), the 32 segmenter positives and the 2 OOD negatives added;
+      nothing moved or dropped (append-only, ML-5 D11).</span></li>
+    <li><span class="box"></span><span>Each Nicaragua twin pair in one group, so in one split (ADR 0029).</span></li>
+    <li><span class="box"></span><span><code>test_seg_dataset</code>'s pinned counts follow. Commit.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; The store re-run</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
+  </div>
+  <p>One stage at a time by <code>dvc repro -s</code>, the stages <code>dvc status</code> names and no other:
+    <code>canonicalize@</code> each changed folder and <code>@random_income</code>, <code>segcrop@</code>
+    <code>random_date_raccoon</code>, <code>tasty_coffee</code> and <code>random_income</code>,
+    <code>seg_ml19_predict@xl0_v7r_s123</code> if the test split grew, and <code>merge_segpool</code>.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The stages run, none failing; <code>dvc status</code> up to date.</span></li>
+    <li><span class="box"></span><span>Ticket R3: every output's listing against <code>dvc.lock</code> at
+      <code>ef7853f</code>, file by file: only the new photos' canonical photos, crops and masks added, and the
+      reports and manifests that count them; every earlier file byte-identical.</span></li>
+    <li><span class="box"></span><span>The D18 fallbacks among the new photos listed (an empty mask: the crop is the
+      whole frame). Commit <code>dvc.lock</code>.</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; Checks and the crop review <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
+    <li><span class="box"></span><span>The items: <code>analysis/ml19/p6_review_items.py --before ef7853f --new-only
+      --session random_date_raccoon --session tasty_coffee --session random_income --out
+      outputs/intake_2026-12-07/review</code>; 48 new, each mask checked against the stage's hash.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the crop review (<code>python -m coffeecv.review_masks
+      --items outputs/intake_2026-12-07/review/items.csv --name ml41_new_crops_2026-12-07 --canonical</code>), every
+      new photo one by one (D7).</span></li>
+  </ol>
+
+  <h2>9. P7 &mdash; The review applied</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P6</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Each decline into <code>labels/ml3/pool_exclude.csv</code>, as ML-38 P7;
+      <code>merge_segpool</code> re-run; the pool's count before and after in the ticket's Activity.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green. Commit.</span></li>
+  </ol>
+
+  <h2>10. P8 &mdash; Merge and push <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P7</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: the merge into <code>main</code> by <code>git merge
+      --no-ff ml41-intake-2026-12-07</code> (ADR 0017) and the git push, at the owner's word.</span></li>
+    <li><span class="box"></span><span>DVC push by explicit targets (the five <code>dataset/</code>
+      <code>.dvc</code> files and the stages P5 and P7 ran), then every object HEAD names checked on the remote
+      (<code>docs/agents/dvc.md</code>).</span></li>
+  </ol>
+
+  <h2>11. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: 85 of 85 pass the strip's dry run; a non-JUMBF <code>Jpeg2000</code> tag
+      still compared.</span></li>
+    <li><span class="box"></span><span>P2: 85 added, none removed or changed; no private tag left; class 019 has 13
+      photos.</span></li>
+    <li><span class="box"></span><span>P4, P5: no listed photo moved; every earlier output byte-identical.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope": training with Nicaragua, labelling the new masks,
+      <code>find_duplicates</code> across aspect ratios.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-07</div>Claude reads ticket ML-41 at <code>ef7853f</code> and writes this plan.
+      3 findings not in the ticket, none needing a decision; no questions open. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41 ticket</a>,
+    <a href="ml-0038_plan_intake_2026_11_28.html">ML-38 plan</a> (the last intake's order),
+    <a href="ml-0025_ticket_intake_2026_11_10.html">ML-25</a> (D3: whole folders),
+    <code>coffeecv/strip_metadata.py</code>, <code>dvc.yaml</code>, <code>params.yaml</code>.</footer>
+</main>
