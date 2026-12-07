@@ -14,7 +14,12 @@
 # Since OPS-15 P4 the deploy builds a front release too, from the commit's front templates and its check service's
 # unit, so REHEARSE_PREV_REF must also be from OPS-15 P4 on.
 #
-# Last passed 2026-12-03 (OPS-8 P6: both hosts' sites and yappy's unit rendered from webapp/serving.toml, the front's
+# Last passed 2026-12-07 (OPS-34 P2: a --stage-only whose domain fails its TLS handshake stops in the front's preflight,
+# nothing built, both services running; every other step skips the probe with PUBLIC_URL=), with
+# REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone
+# whose main was branch ops-34-p2 (deploy 1) plus an empty commit (deploy 2), the source's ignored files under models/
+# and models_pretrained/ and the fixtures' photos linked in file by file.
+# Before that, passed 2026-12-03 (OPS-8 P6: both hosts' sites and yappy's unit rendered from webapp/serving.toml, the front's
 # gate 12 and its GET /queue; verify's queue check skipped with the public checks, as always here), with
 # REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone
 # whose main was branch ops-8-request-queue's P6 work (deploy 1) plus an empty commit (deploy 2), the source's ignored
