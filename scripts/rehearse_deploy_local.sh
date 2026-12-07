@@ -21,6 +21,12 @@
 # whose main was branch ops-34-p1's work (deploy 1) plus an empty commit (deploy 2), the source's ignored files under
 # models/ and models_pretrained/ and the fixtures' photos linked in file by file, and its five ports moved from 1800x to
 # 2800x, since another rehearsal held them.
+# Before that, passed 2026-12-07 (OPS-34 P2, on its own branch before P1 joined it: a --stage-only whose domain fails
+# its TLS handshake stops in the front's preflight, nothing built, both services running; every other step skips the
+# probe with PUBLIC_URL=), with
+# REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone
+# whose main was branch ops-34-p2 (deploy 1) plus an empty commit (deploy 2), the source's ignored files under models/
+# and models_pretrained/ and the fixtures' photos linked in file by file.
 # Before that, passed 2026-12-03 (OPS-8 P6: both hosts' sites and yappy's unit rendered from webapp/serving.toml, the front's
 # gate 12 and its GET /queue; verify's queue check skipped with the public checks, as always here), with
 # REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone
@@ -375,6 +381,16 @@ grep -q "FAIL: model picture: the model pictures differ by up to 2 levels" "$R/e
 both_on "*-${SHA:0:7}-$MODEL" "after the model picture's refusal"
 both_active "after the model picture's refusal"
 echo "   stopped before make_room, both services running"
+
+step "refusal: the domain fails its TLS handshake -> --stage-only stops in the front's preflight, nothing built or stopped"
+# Ticket OPS-34 D3: the only probe this rehearsal makes, at an address where nothing listens (no nginx runs here); every
+# other step skips it with PUBLIC_URL=.
+expect_fail "the domain's TLS handshake failed" env PUBLIC_URL="https://127.0.0.1:$FRONT_PORT" "$D" --stage-only "$SHA" "$MODEL"
+! grep -q "^== Build" "$R/expect_fail.log" || { echo "the deploy built a release past a failed probe"; exit 1; }
+! grep -q "Stop the live service" "$R/expect_fail.log" || { echo "the live service was stopped"; exit 1; }
+both_on "*-${SHA:0:7}-$MODEL" "after the probe's refusal"
+both_active "after the probe's refusal"
+echo "   stopped in the front's preflight, nothing built, both services running"
 
 step "refusal: a domain other than the front's -> --stage-only stops before anything is built or stopped"
 expect_fail "DOMAIN=elsewhere.invalid differs from the front's live rehearsal.invalid" \

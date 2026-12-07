@@ -10,6 +10,8 @@
 #   scripts/deploy_webapp.sh --rollback                      switch both hosts back to `previous`
 # A deploy before it stops anything, and --verify, check the front's and the host's model picture of one JPEG XL:
 # at most 1 level apart (ML-37 D22, OPS-27), or the deploy stops, and verify fails (check_model_picture).
+# A deploy's preflight sends one request to the domain before anything is built: a failed TLS handshake stops it, a
+# page that is not the front's current release's is a note (OPS-34 D3, probe_domain); PUBLIC_URL= skips it.
 #
 # Runs locally and drives both hosts over SSH. <git-ref> must resolve to a commit on origin/main. <model> is a name
 # under models/ (e.g. dino3b16_segxl0v3_country_aug8_s123). Environment (defaults in brackets):
@@ -289,6 +291,41 @@ front_preflight() {   # the front: read-only, before anything is built or stoppe
   [[ "$uv" == "$UV_VERSION" && -n "$py" ]] || die "the front has no uv $UV_VERSION and Python $PY_VERSION: $setup"
   [[ "$include" == "$(site_include "$FRONT_APP_ROOT" front)" ]] || die "the front's nginx does not include the release's site: $setup"
   [[ "$unit" == installed ]] || die "the front has no coffee-cv-front.service: $setup"
+  probe_domain
+}
+
+# The domain, probed before anything is built or stopped (ticket OPS-34 D3): one request to the public page, with the
+# deploy's marker. A TLS handshake that does not complete stops the run (OPS-33: a wrong DOMAIN, which the proxy's
+# stream {} block hands to another target, got through to the flip). A page that is not the front's current release's,
+# after a good handshake, is a note, as is any failure past the handshake: a deploy meant to mend a broken site must
+# run (R3). The page is held to the front's current release, as verify holds it to the new one, since a 200 alone
+# could come from another target (R2). PUBLIC_URL= skips it, as every check through the domain.
+probe_domain() {
+  if [[ -z "$PUBLIC_URL" ]]; then note "domain probe SKIPPED (PUBLIC_URL is empty)"; return 0; fi
+  local body err out rc=0 code appconnect want got
+  body=$(mktemp); err=$(mktemp)
+  out=$(curl -sS -o "$body" -w '%{http_code} %{time_appconnect}' --connect-timeout 10 --max-time 60 "${PROBE[@]}" \
+          "$PUBLIC_URL/" 2>"$err") || rc=$?
+  read -r code appconnect <<<"$out"
+  if ! awk -v t="${appconnect:-0}" 'BEGIN { exit !(t > 0) }'; then
+    note "domain probe: $(tr '\n' ' ' <"$err")"
+    rm -f "$body" "$err"
+    die "the domain's TLS handshake failed: $PUBLIC_URL/ (curl exit $rc). A wrong DOMAIN, or one the proxy hands to another target (OPS-33); nothing built, staged or stopped"
+  fi
+  want=$(fe 'cur=$(readlink -f "$APP_ROOT/current" || true)
+    if [[ -f "$cur/webapp/static/index.html" ]]; then sha256sum < "$cur/webapp/static/index.html" | cut -c1-64; fi') \
+    || { rm -f "$body" "$err"; die "could not read the front's current page"; }
+  got=$(sha256sum < "$body" | cut -c1-64)
+  rm -f "$body" "$err"
+  if (( rc != 0 )) || [[ "$code" != 200 ]]; then
+    note "NOTE  domain probe: $PUBLIC_URL/ completed its TLS handshake, then answered ${code:-nothing} (curl exit $rc): not a stop (OPS-34 D3)"
+  elif [[ -z "$want" ]]; then
+    note "NOTE  domain probe: $PUBLIC_URL/ answers 200, and the front has no current release to hold its page to (sha256 ${got:0:16})"
+  elif [[ "$got" != "$want" ]]; then
+    note "NOTE  domain probe: $PUBLIC_URL/ answers 200, but its page (sha256 ${got:0:16}) is not the front's current release's (${want:0:16}): not a stop (OPS-34 D3)"
+  else
+    note "ok    domain probe: $PUBLIC_URL/ answers 200, the front's current release's page (sha256 ${got:0:16})"
+  fi
 }
 
 postflight() {

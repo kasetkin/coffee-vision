@@ -100,7 +100,7 @@
 
   <h2>4. P2 &mdash; the preflight probes the domain before anything stops</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-07 on <code>ops-34-p2</code></span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, <code>24b8f50</code> (the probe, its tests, the rehearsal's step) and the commit of this As run on branch ops-34-p2</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D3 answered 2026-12-07</span></span></div>
   </div>
   <p>In <code>front_preflight</code>, one request to <code>https://$DOMAIN/</code>, with the deploy's
@@ -109,13 +109,44 @@
     <code>verify</code> does for a new release; a failed handshake stops the run, and a page that differs is a note (D3). With <code>PUBLIC_URL=</code> the
     probe is skipped, as every check through the domain is.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>The probe in <code>front_preflight</code>, its outcome as D3 says, and its skip
+    <li><span class="box done"></span><span>The probe in <code>front_preflight</code>, its outcome as D3 says, and its skip
       with <code>PUBLIC_URL=</code>.</span></li>
-    <li><span class="box"></span><span>Against both hosts, read-only: <code>DOMAIN=kasetkin.com</code> with
+    <li><span class="box done"></span><span>Against both hosts, read-only: <code>DOMAIN=kasetkin.com</code> with
       <code>--stage-only</code> stops in the preflight with nothing built or stopped (with P1 merged, run it with the
       override of D2 so the probe, not P1's refusal, is what stops it); the log is quoted in As run.</span></li>
-    <li><span class="box"></span><span>Checks: the rehearsal passes, its probe skipped; the fast tier passes.</span></li>
+    <li><span class="box done"></span><span>Checks: the rehearsal passes, its probe skipped; the fast tier passes.</span></li>
   </ol>
+  <p><b>As run (2026-12-07).</b> <code>probe_domain</code>, the last step of <code>front_preflight</code>, sends one
+    <code>GET $PUBLIC_URL/</code> with the marker. The handshake counts as complete when curl's
+    <code>time_appconnect</code> is above 0. Otherwise the run stops, so a refused connection, a server with no TLS and a
+    certificate curl does not trust all stop. After a good handshake, a status other than 200, a failed transfer, a
+    page that differs from the front's current <code>index.html</code>, or a front with no current release is a
+    <code>NOTE</code> line. The front's page is read only after a good handshake. <code>tests/test_deploy_domain_probe.py</code>
+    (fast tier, 0.6 s) drives the sourced function against local HTTPS servers, one case per outcome. The rehearsal
+    passed with every deploy's probe skipped (<code>PUBLIC_URL=</code>). It gained one step: a <code>--stage-only</code>
+    with <code>PUBLIC_URL=https://127.0.0.1:$FRONT_PORT</code>, where nothing listens, stops in the front's preflight
+    (curl exit 7). No <code>== Build</code> appears, and both services keep running.</p>
+  <p>Then against both hosts, with <code>DEPLOY_SKIP_CHECK=1</code> (the full check needs the ref checked out and
+    tests nothing the preflight runs) and the certificate's paths from <code>docs/agents/deploy.md</code>, since P1 is
+    not on this branch. A plain <code>curl</code> to <code>https://kasetkin.com/</code> first failed its handshake
+    (exit 35):</p>
+  <pre>DEPLOY_SKIP_CHECK=1 DOMAIN=kasetkin.com TLS_CERT=... TLS_KEY=... scripts/deploy_webapp.sh --stage-only origin/main dino3b16_segxl0v7r_country_aug8_ml37lin_s123
+
+== Full check SKIPPED (DEPLOY_SKIP_CHECK=1)
+
+== Preflight (webappremote, read-only)
+   MemAvailable 3 GB (need 5, checked by make_room before the release runs here), free on /opt/coffee-cv 51 GB (need 10), uv 0.12.19, Python /opt/coffee-cv/python/cpython-3.12.14-linux-x86_64-gnu/bin/python3.12
+   sweep before: SWEEP_PIDS= SWEEP_LOG= SWEEP_LOG_SIZE=
+   nginx site listens on &lt;tailnet address&gt;:12346 (the host's tailnet address unless INFERENCE_ADDR is set)
+
+== Preflight the front (webproxy-deploy, read-only)
+   free on /opt/coffee-cv 3991 MB (need 200), uv 0.12.19, Python /opt/coffee-cv/python/cpython-3.12.14-linux-x86_64-gnu/bin/python3.12
+   domain probe: curl: (35) TLS connect error: error:0A000410:SSL routines::ssl/tls alert handshake failure
+
+DEPLOY FAILED: the domain's TLS handshake failed: https://kasetkin.com/ (curl exit 35). A wrong DOMAIN, or one the proxy hands to another target (OPS-33); nothing built, staged or stopped</pre>
+  <p>Exit 1. Afterwards <code>coffee-cv-web</code> and <code>coffee-cv-front</code> were both <code>active</code>, and
+    both hosts' <code>current</code> still pointed at <code>20261206T1646Z-f20089d</code>. The tailnet address is left
+    out of the quote above.</p>
 
   <h2>5. P3 &mdash; the runbook, then a release with the variables unset <span class="pill sm open">stop</span></h2>
   <div class="fields">
@@ -166,6 +197,11 @@
       let through. It ran on ports 2800x in its scratch copy, since P2's rehearsal held 1800x. The fast tier: every
       step passes but two <code>test_ship_card</code> tests, which need <code>outputs/frozen_head/s123/model.pt</code>,
       missing from the main checkout too; unrelated. Not released.</div>
+    <div><div class="when">2026-12-07</div>Claude completes P2 on <code>ops-34-p2</code> (<code>24b8f50</code> and this
+      update). The preflight probes the domain: a failed handshake stops the run and any other outcome is a note. The
+      new tests and the rehearsal pass. Against both hosts, <code>DOMAIN=kasetkin.com --stage-only</code> stopped in the
+      front's preflight with nothing built, staged or stopped (As run). The ticket's Status is left to the
+      owner.</div>
   </div>
 
   <footer>Related: <a href="ops-0034_ticket_deploy_domain_guard.html">OPS-34 ticket</a>,
