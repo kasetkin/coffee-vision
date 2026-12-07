@@ -14,7 +14,13 @@
 # Since OPS-15 P4 the deploy builds a front release too, from the commit's front templates and its check service's
 # unit, so REHEARSE_PREV_REF must also be from OPS-15 P4 on.
 #
-# Last passed 2026-12-07 (OPS-34 P1: deploy 1 with DOMAIN, TLS_CERT and TLS_KEY given to a fresh front, and refused
+# Last passed 2026-12-07 (OPS-34's code review, on ops-34-review at ef79220: P1 and P2 merged, with the review's
+# fixes; a fresh front's refusal now front_preflight's own; a --verify after deploy 1 given the front's own DOMAIN,
+# TLS_CERT and TLS_KEY passes; every other step as P1's and P2's below), with
+# REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone
+# whose main was ef79220 (deploy 1) plus an empty commit (deploy 2), the source's ignored files under models/ and
+# models_pretrained/ and the fixtures' photos linked in file by file.
+# Before that, passed 2026-12-07 (OPS-34 P1: deploy 1 with DOMAIN, TLS_CERT and TLS_KEY given to a fresh front, and refused
 # without them; --verify, deploy 2 and --rollback with them unset, taking the front's live values; another domain or
 # certificate path refused before anything is built or stopped, and let through by DOMAIN_CHANGE=1), with
 # REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone
@@ -278,7 +284,9 @@ expect_fail "no copy in the working tree or the DVC cache has md5" env "${FRONT_
 rm -r "$C/models/$MODEL.pt" "$C/.dvc/cache"; mv "$C/.dvc/cache.off" "$C/.dvc/cache"
 
 step "refusal: a fresh front, and DOMAIN, TLS_CERT and TLS_KEY unset -> nothing to read them from"
-expect_fail "DOMAIN is not set" "$D" --stage-only "$SHA" "$MODEL"
+# front_preflight's refusal, not front_values' own note that the front names none.
+expect_fail "DOMAIN is not set, and the front has no live release to read it from (the public host name, for the front's site)" \
+  "$D" --stage-only "$SHA" "$MODEL"
 ! grep -q "^== Build" "$R/expect_fail.log" || { echo "the release was built with no domain"; exit 1; }
 
 step "deploy 1: $MODEL at ${PREV_SHA:0:7} (service disabled: flip, no restart; the front fresh, so its values given)"
@@ -303,6 +311,13 @@ from_front() {   # from_front <log>: the run took all three values from the fron
 }
 "$D" --verify | tee "$R/verify1.log"
 from_front "$R/verify1.log"
+
+step "--verify with DOMAIN, TLS_CERT and TLS_KEY given, the front's own -> passes (the old way, ticket OPS-34)"
+env "${FRONT_VALUES[@]}" "$D" --verify | tee "$R/verify_given.log"
+for v in "${FRONT_VALUES[@]}"; do
+  grep -qF -- "$v (given, the same as the front's live release)" "$R/verify_given.log" \
+    || { echo "the run did not hold the given $v to the front's"; exit 1; }
+done
 
 # A failure on either host after the flip puts both back (ticket OPS-15 D14): nginx -t failing on each in turn.
 for host_root in "$R/sys" "$R/sys-front"; do

@@ -121,7 +121,8 @@ class VerifyMarksItsRequests(unittest.TestCase):
     leaves it out; and verify checks its timeline."""
 
     SCRIPT = (REPO / "scripts" / "deploy_webapp.sh").read_text()
-    VERIFY = SCRIPT[SCRIPT.index("verify_cors() {"):SCRIPT.index("on_verify_failure() {")]
+    # From the marker on: public_page, which verify and the preflight's probe (OPS-34) fetch the page with, then verify.
+    VERIFY = SCRIPT[SCRIPT.index("PROBE=(-H"):SCRIPT.index("on_verify_failure() {")]
 
     def test_every_curl_through_the_domain_carries_the_marker(self):
         commands = self.VERIFY.replace("\\\n", " ").splitlines()   # a command continued over lines is one
