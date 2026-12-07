@@ -258,6 +258,8 @@ seg_dataset:
     - random_date_raccoon
     - massimo
     - tasty_coffee
+    # ML-41 D2: whole, as ML-25 D3.
+    - random_income
 
 # Ticket ML-5 P6/P10 (D22): in the blind paired review of XL0-v1 and XL0-v2 test masks, which model's mask is on
 # the left is drawn per photo from this seed (coffeecv/seg_review.py paired). 2210 is no other seed here.
