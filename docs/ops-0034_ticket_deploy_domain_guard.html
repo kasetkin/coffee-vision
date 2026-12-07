@@ -1,0 +1,170 @@
+<title>The deploy reads its domain from the front and stops on a wrong one before anything stops</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket OPS-34 · coffee-vision · deploy tooling</div>
+  <h1>The deploy reads its domain from the front and stops on a wrong one before anything stops</h1>
+  <p class="lede"><code>scripts/deploy_webapp.sh</code> takes <code>DOMAIN</code>, <code>TLS_CERT</code> and
+    <code>TLS_KEY</code> from the caller and first uses the domain after the flip. In OPS-33's release a wrong domain
+    got through staging, the smoke test and the flip, failed every check through the domain, and rolled back: photo
+    answers were down 49 s, and the rolled-back release blocked the retry. This ticket makes the front's live release
+    the source of those three values and checks the domain in the preflight, while nothing is stopped yet. Written
+    2026-12-07 from the retrospective of OPS-33's session; decisions open; not planned, not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Deploy: a guard in the preflight</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">scripts/deploy_webapp.sh (front_preflight, the header's Environment), scripts/rehearse_deploy_local.sh, docs/agents/deploy.md</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-07</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">None to what is served. A deploy, and <code>--verify</code>, may then run without <code>DOMAIN</code>, <code>TLS_CERT</code> and <code>TLS_KEY</code>, and a deploy with a wrong domain stops in the preflight.</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-07.</strong> "Create a ticket" for the retrospective's first finding: a wrong
+      <code>DOMAIN</code> reached production, and no check stopped it before the flip.</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Today a deploy needs the caller to know three values that the front already holds: the front's live release has
+    rendered them into <code>current/front.nginx.conf</code> (<code>server_name</code>, <code>ssl_certificate</code>,
+    <code>ssl_certificate_key</code>). After this ticket:</p>
+  <ul>
+    <li><strong>Read from the front.</strong> <code>front_preflight</code> reads the three values from the front's
+      <code>current/front.nginx.conf</code>; an unset variable takes the front's value, and the run's log names it.</li>
+    <li><strong>A different value stops the run.</strong> A <code>DOMAIN</code> that differs from the front's stops the
+      preflight with both names, unless the caller says the domain is changing (D2).</li>
+    <li><strong>The domain is probed first.</strong> Before anything is built or stopped, one request to
+      <code>https://$DOMAIN/</code> must complete its TLS handshake and get the front's current page (D3). A failed
+      probe stops the run with nothing stopped.</li>
+    <li><strong>The runbook drops its copy.</strong> <code>docs/agents/deploy.md</code> no longer spells out the domain
+      and certificate paths; it says where the script reads them.</li>
+  </ul>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>The failed release, 2026-12-06</strong> (OPS-33 P4, its ticket's Activity). The session had no
+      written domain, took <code>kasetkin.com</code> from the certificate's path, and deployed <code>ce6fa74</code>
+      with it. Staging, the smoke and the checks on the hosts passed; every check through the domain failed its TLS
+      handshake, since the proxy's <code>stream {}</code> block hands that name to another target; the script
+      rolled both hosts back. Photo answers were down 49 s.</li>
+    <li><strong>The blocked retry.</strong> The rollback left the front's <code>ce6fa74</code> release, built with the
+      wrong domain, as its <code>previous</code>, and the script will not overwrite a release the front runs or
+      keeps. The retry with the right domain stopped in staging. The way out was a new commit (<code>f20089d</code>)
+      with a new release ID, deployed instead of the merge.</li>
+    <li><strong>Where the values are used.</strong> <code>DOMAIN</code> is checked as set at
+      <code>front_preflight</code> (<code>deploy_webapp.sh</code> line 233), rendered into the front's site in
+      <code>build_front</code> (line 380) and first used over the network in <code>verify</code>, after the flip.
+      <code>TLS_CERT</code> and <code>TLS_KEY</code> only render the site
+      (<code>coffee-cv-front.nginx.conf.template</code>, lines 46-50).</li>
+    <li><strong>The session's own fix</strong> (<code>f20089d</code>) wrote <code>DOMAIN=coffee.kasetkin.com</code>
+      and the certificate paths into <code>docs/agents/deploy.md</code>, inside its first item: a copy of a value
+      the front holds.</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>The caller sets <code>DOMAIN</code>, <code>TLS_CERT</code> and <code>TLS_KEY</code> by hand, from the
+          runbook.</li>
+        <li>A wrong domain is found after the flip, by <code>verify</code>, and costs an outage, a rollback and a
+          release ID.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>The three values default to the front's live ones; a given value is held to them.</li>
+        <li>A wrong or unreachable domain stops the preflight, with nothing built, staged or stopped.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>What is served.</strong> The front's site is rendered from the same three values as before.</li>
+    <li><strong>The outage of a good deploy</strong> (ADR 0026). The guard runs before <code>make_room</code> and adds
+      only the probe's request to the preflight.</li>
+    <li><strong>A fresh front.</strong> <code>setup_front.sh</code> still takes <code>DOMAIN</code> by hand: a front
+      with no <code>current</code> release has nothing to read, and the deploy then requires all three variables, as
+      today.</li>
+    <li><strong><code>PUBLIC_URL=</code></strong> still skips the checks through the domain, the probe's included.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>The guard blocks a planned change of domain or certificate.</strong></td>
+        <td>A renewal changes the certificate's files, not usually their paths; a new domain is rare and the
+          owner's. Mitigation: the override of D2, named in the stop message.</td></tr>
+      <tr><td class="id">R2</td><td><strong>The probe passes on a site that is not ours.</strong></td>
+        <td>A 200 alone could come from another target behind the <code>stream {}</code> block. Mitigation: D3 holds
+          the page to the front's current release, as <code>--verify</code> holds it to the new one.</td></tr>
+      <tr><td class="id">R3</td><td><strong>The live site is down when a deploy runs to fix it.</strong></td>
+        <td>The probe would then stop the deploy that is meant to fix the site. Mitigation: D3's option for a probe
+          failure past the handshake to be a note, not a stop.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Where do the defaults come from?</td>
+        <td>(a) the front's <code>current/front.nginx.conf</code>, read in <code>front_preflight</code> as the deploy
+          user (b) a file checked into the repo (c) no defaults: only the check against the front's values</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D2</td><td>How does a caller change the domain or the certificate's paths on purpose?</td>
+        <td>(a) <code>DOMAIN_CHANGE=1</code> (one override for all three) (b) one override per value (c) by hand,
+          outside the script</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D3</td><td>What does the preflight's probe check, and does a failure stop the run?</td>
+        <td>(a) the TLS handshake only, a stop (b) the handshake and the page being the front's current release, both
+          stops (c) as (b), but a page check that fails after a good handshake is a note</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>A deploy and <code>--verify</code> with <code>DOMAIN</code>,
+      <code>TLS_CERT</code> and <code>TLS_KEY</code> unset take the front's values, and the log names them.</span></li>
+    <li><span class="box"></span><span>A deploy with a <code>DOMAIN</code> other than the front's stops in the
+      preflight, naming both, with nothing built, staged or stopped; the override of D2 lets it through.</span></li>
+    <li><span class="box"></span><span>A deploy whose domain fails the probe of D3 stops in the preflight with nothing
+      stopped.</span></li>
+    <li><span class="box"></span><span><code>scripts/rehearse_deploy_local.sh</code> rehearses the three cases: unset,
+      a wrong domain, the right one.</span></li>
+    <li><span class="box"></span><span><code>docs/agents/deploy.md</code> and the script's header say where the values
+      come from; the runbook's copy of the domain and the certificate's paths is gone.</span></li>
+    <li><span class="box"></span><span>A real release runs with the three variables unset, and <code>--verify</code>
+      passes.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Changing how a rolled-back release with the same ID is restaged (the blocked retry of 2026-12-06): with the
+      domain checked first, that release cannot be built with a wrong domain.</li>
+    <li>The proxy's <code>stream {}</code> block, which is the owner's, by hand.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-07</div>Ticket written from the retrospective of OPS-33's session (its first
+      finding), <code>scripts/deploy_webapp.sh</code> at <code>0f00c19</code> and OPS-33's Activity. Decisions open.
+      Not planned, not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0033_ticket_answer_module.html">OPS-33</a> (the failed release),
+    <a href="ops-0015_ticket_front_and_inference_host.html">OPS-15</a> (two hosts),
+    <a href="adr/0026-a-deploy-stops-the-live-service.md">ADR 0026</a>, <code>docs/agents/deploy.md</code>.</footer>
+</main>

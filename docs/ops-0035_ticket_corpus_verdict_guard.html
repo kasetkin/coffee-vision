@@ -1,0 +1,148 @@
+<title>Re-recording the answer corpus keeps every verdict unless a case is named</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket OPS-35 · coffee-vision · deploy checks' tests</div>
+  <h1>Re-recording the answer corpus keeps every verdict unless a case is named</h1>
+  <p class="lede"><code>python -m tests.answer_corpus --record</code> overwrites every recorded output, verdicts
+    included. In OPS-33, P2 re-recorded 43 outputs and reported no change of pass/fail; 4 recorded cases had in fact
+    gone from FAIL to pass in <code>example_check</code>, a looser deploy check that only the Spec review caught. This
+    ticket makes <code>--record</code> refuse a changed verdict unless the case is named, so the corpus holds the
+    promise OPS-33's amended §4 makes. Written 2026-12-07 from the retrospective of OPS-33's session; decisions open;
+    not planned, not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Tests: a guard on recording</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">tests/answer_corpus.py, tests/test_answer_corpus.py</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-07</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-07.</strong> "Create a ticket" for the retrospective's second finding:
+      re-recording the answer corpus can hide a looser deploy check.</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>The corpus (OPS-33 D5) records, for each of 966 cases, what the deploy's checks and the timeline schema make of
+    it. Replay compares the whole output, so it cannot tell a change of words from a change of verdict, and
+    <code>--record</code> accepts both alike. After this ticket, <code>--record</code> compares the new output with
+    the recorded one before it writes:</p>
+  <ul>
+    <li><strong>Words may change on a broken answer.</strong> A case whose new output keeps every verdict is written.</li>
+    <li><strong>A verdict may not change silently.</strong> If any case's verdict changes (D1), nothing is written, and
+      each such case is listed with its old and new verdict.</li>
+    <li><strong>A well-formed answer keeps its output.</strong> On a case that passes <code>check-parts</code>, any change
+      at all is a verdict change (OPS-33 §4 as amended 2026-12-06: the words stay the same on well-formed answers).</li>
+    <li><strong>An intended change is named.</strong> The cases are listed on the command line (D2), and the tool
+      writes only if the named cases are exactly the ones whose verdict changed.</li>
+  </ul>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>The output's shape</strong> (<code>tests/answer_corpus.py</code>, <code>answer_output</code>):
+      <code>check_parts</code> (one <code>[exit code, stdout]</code> per host and flags), <code>check_preview</code>,
+      <code>example_check</code> and <code>jq_top1</code> (each <code>[exit code, stdout]</code>, or
+      <code>["raises", type]</code>), <code>queue_top1</code> and <code>example_outcome</code> (values); a timeline's
+      <code>check</code> is <code>"ok"</code> or <code>"refused: ..."</code>.</li>
+    <li><strong>What happened in OPS-33.</strong> P2 re-recorded 43 outputs and reported "no <code>--verify</code>
+      pass/fail result changes". The Spec review found that a broken example answer, which used to crash
+      <code>example_check</code> and so fail <code>--verify</code>, was now read past, and 4 recorded cases passed.
+      The review's fix (<code>d003593</code>) added <code>example_check</code>'s verdict to the corpus, but
+      <code>--record</code> would still overwrite it.</li>
+    <li><strong>The promise</strong> (OPS-33 §4, amended by the owner 2026-12-06): <code>--verify</code> gives the same
+      pass/fail on the recorded answers; its words stay the same on well-formed answers only.</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li><code>--record</code> overwrites every output; a flip from FAIL to pass looks like any other re-recording.</li>
+        <li>Whether a verdict changed is a claim in a report, checked by a reviewer.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li><code>--record</code> refuses a changed verdict that is not named, and lists it.</li>
+        <li>A named verdict change is visible in the command and in the commit that records it.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>Replay.</strong> <code>python -m tests.answer_corpus</code> and <code>tests/test_answer_corpus.py</code>
+      still fail on any changed output.</li>
+    <li><strong>The corpus's files.</strong> <code>answers.jsonl</code>, <code>timelines.jsonl</code> and
+      <code>outputs.jsonl</code> keep their shape; no recorded output changes.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>A verdict is defined too narrowly, and a real loosening slips through as
+        "words".</strong></td>
+        <td>A top-1's value is what the deploy compares with the expected country, so it is a verdict too. Mitigation:
+          D1 counts it, and any change on a well-formed answer counts.</td></tr>
+      <tr><td class="id">R2</td><td><strong>Naming cases becomes a habit that bypasses the guard.</strong></td>
+        <td>A new list of names in a commit is for the reviewer to question. Mitigation: the tool prints each named
+          case's old and new verdict, for the commit message.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>What is a case's verdict?</td>
+        <td>(a) every exit code, a <code>"raises"</code> counted as a fail, a timeline's ok or refused, and the top-1
+          values (<code>jq_top1</code>'s stdout, <code>queue_top1</code>, <code>example_outcome</code>) (b) the exit
+          codes and the timeline's only</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D2</td><td>How is an intended verdict change named?</td>
+        <td>(a) <code>--record --accept-verdict-change NAME...</code> (b) a file of accepted names, committed with the
+          recording</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span><code>--record</code> refuses, writing nothing, when an unnamed case changes its
+      verdict (D1), and lists each such case with its old and new verdict.</span></li>
+    <li><span class="box"></span><span><code>--record</code> refuses any change on a case that passes
+      <code>check-parts</code>, unless named.</span></li>
+    <li><span class="box"></span><span><code>--record</code> writes when only the words of broken answers change, and
+      when the named cases (D2) are exactly those whose verdict changed.</span></li>
+    <li><span class="box"></span><span>A test reproduces OPS-33 P2's loosening: <code>example_check</code> reading past
+      a non-object line makes <code>--record</code> refuse, naming the cases.</span></li>
+    <li><span class="box"></span><span>The module's docstring and <code>tests/test_answer_corpus.py</code>'s say how to
+      record a change and how to name a verdict change.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>New cases in the corpus, or a new check recorded in it.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-07</div>Ticket written from the retrospective of OPS-33's session (its second
+      finding), <code>tests/answer_corpus.py</code> at <code>0f00c19</code> and OPS-33's review. Decisions open. Not
+      planned, not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0033_ticket_answer_module.html">OPS-33</a> (§4, D5, the review),
+    <code>tests/answer_corpus.py</code>, <code>tests/test_answer_corpus.py</code>.</footer>
+</main>

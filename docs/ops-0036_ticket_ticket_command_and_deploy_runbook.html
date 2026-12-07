@@ -1,0 +1,146 @@
+<title>A command for a ticket's Status, Activity and ticks; the deploy runbook split into procedure and history</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket OPS-36 · coffee-vision · agent tooling and runbooks</div>
+  <h1>A command for a ticket's Status, Activity and ticks; the deploy runbook split into procedure and history</h1>
+  <p class="lede">Recording OPS-33's merge, release and close took about twelve tool calls: <code>grep</code> and
+    <code>sed</code> to find the HTML's shape again, then one-off Python edits. And
+    <code>docs/agents/deploy.md</code> is 18.6 KB in 21 lines, with the procedure buried in the history of each
+    check. That is part of why OPS-33's deploy ran with a wrong domain. This ticket adds a small command for the
+    ticket edits that every phase makes, and splits the runbook. Written 2026-12-07 from the retrospective of OPS-33's
+    session; decisions open; not planned, not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Tooling and docs: agents' upkeep of tickets and the deploy runbook</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">a new coffeecv module beside ticket_board and ticket_check, docs/agents/issue-tracker.md, docs/agents/deploy.md, a new reference file under docs/agents/</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-07</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">the runbook part goes after OPS-34, which changes what it says about <code>DOMAIN</code></span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-07.</strong> "Create a ticket" for the retrospective's fifth finding: ticket and
+      plan updates are hand-written edits, and <code>deploy.md</code> has grown too long.</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Two parts, done in either order:</p>
+  <ul>
+    <li><strong>P-a, the ticket command.</strong> <code>python -m coffeecv.ticket</code> (name: D1) makes the edits each
+      phase makes to a ticket or plan: set the Status pill and its dated line, set a phase's Status, append a dated
+      Activity entry, tick a Scope or Verification item. It finds the file by ID (<code>OPS-33</code>,
+      <code>OPS-33 P4</code>), edits the HTML in place, and fails, writing nothing, when its target is not exactly one
+      element. <code>docs/agents/issue-tracker.md</code> points to it.</li>
+    <li><strong>P-b, the runbook split.</strong> <code>docs/agents/deploy.md</code> keeps the procedure an agent follows
+      on every deploy: the hosts, the variables, the command, what "deployed" means, rollback. The history of each check
+      (which ticket added it, measured numbers, old releases' exceptions) moves to a reference file that
+      <code>deploy.md</code> points to, read when a check fails or changes.</li>
+  </ul>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>The ticket edits in OPS-33's session.</strong> At the merge, the release and the close, the session
+      read the HTML's shape again (the Status field, the <code>box</code> spans, the Activity list), then wrote Python
+      with <code>assert t.count(a) == 1</code> per edit. One Activity entry said "Not pushed" because it was written
+      before the push. The conventions are in <code>docs/agents/issue-tracker.md</code>; <code>ticket_check</code>
+      and <code>ticket_board</code> check and read tickets, and nothing writes them.</li>
+    <li><strong>The runbook's size</strong> (at <code>0f00c19</code>): 21 lines, 18.6 KB. Line 15, "'Deployed' means
+      verified on the live site", is about 5,500 characters, most of it a history of <code>--verify</code>'s checks
+      from OPS-3 to OPS-32. Line 5 (two hosts, about 1,600 characters) is where OPS-33 added the domain.
+      <code>CLAUDE.md</code> sends every deploy and every claim that something is live to this file.</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>Each Status, Activity or tick edit is a hand-written replace, after reading the file's shape.</li>
+        <li>An agent about to deploy reads 18.6 KB, mostly history, to find the steps.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>One command call per edit, checked to touch one element.</li>
+        <li><code>deploy.md</code> is the procedure; the history is one pointer away.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The ticket conventions</strong> (<code>docs/agents/issue-tracker.md</code>) and the templates. The
+      command writes what they already say.</li>
+    <li><strong>The board</strong> (ADR 0039): still generated by the pre-commit hook.</li>
+    <li><strong>What the runbook says.</strong> The split moves text; no rule or fact is dropped.</li>
+    <li><strong>Writing a ticket's sections.</strong> Summary, Decisions and the rest stay prose, written by hand.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>Older tickets, from before the templates, have no per-phase fields or
+        Triage row.</strong></td>
+        <td>issue-tracker.md says to leave them as they are. Mitigation: the command fails on a missing target, naming
+          it, rather than adding one.</td></tr>
+      <tr><td class="id">R2</td><td><strong>The split hides a rule a deploy needs.</strong></td>
+        <td>The history explains rules that still bind (for example a release from before OPS-8 is a note, not a
+          failure). Mitigation: each rule stays in <code>deploy.md</code> as one line; only its history and numbers
+          move.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>The command's name and verbs?</td>
+        <td>(a) <code>python -m coffeecv.ticket status|phase|activity|tick</code> (b) verbs added to
+          <code>ticket_check</code></td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D2</td><td>Where does the deploy history go?</td>
+        <td>(a) <code>docs/agents/deploy-history.md</code>, pointed to from <code>deploy.md</code> (b) into the tickets
+          that made each change, <code>deploy.md</code> linking them</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>The command sets a ticket's Status, a plan phase's Status, appends a dated
+      Activity entry and ticks an item, each by ID; each edit fails, writing nothing, unless its target is exactly one
+      element.</span></li>
+    <li><span class="box"></span><span>Tests cover each verb on a ticket and a plan from the templates, and the failure
+      on a missing target; <code>ticket_check</code> passes on every file the command writes.</span></li>
+    <li><span class="box"></span><span><code>docs/agents/issue-tracker.md</code> points to the command.</span></li>
+    <li><span class="box"></span><span><code>docs/agents/deploy.md</code> holds the procedure, one line per rule, and
+      points to the history (D2); every fact in the old file is in one of the two.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Writing a new ticket or plan from the templates.</li>
+    <li>Splitting the other runbooks in <code>docs/agents/</code>.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-07</div>Ticket written from the retrospective of OPS-33's session (its fifth
+      finding) and <code>docs/agents/deploy.md</code> at <code>0f00c19</code>. Decisions open. Not planned, not
+      implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0033_ticket_answer_module.html">OPS-33</a>,
+    <a href="ops-0034_ticket_deploy_domain_guard.html">OPS-34</a>,
+    <a href="adr/0039-the-ticket-board-is-generated-at-every-commit.md">ADR 0039</a>,
+    <code>docs/agents/issue-tracker.md</code>, <code>docs/agents/deploy.md</code>.</footer>
+</main>
