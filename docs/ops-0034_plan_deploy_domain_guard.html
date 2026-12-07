@@ -75,7 +75,7 @@
 
   <h2>3. P1 &mdash; the deploy takes its domain and certificate from the front</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-07 on <code>ops-34-p1</code></span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-07: <code>8f106aa</code> (<code>front_values</code>, <code>DOMAIN_CHANGE=1</code>, the header, the rehearsal) on <code>ops-34-p1</code>; the rehearsal passed</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D2 answered 2026-12-07</span></span></div>
   </div>
   <p>One function reads, on the front as the deploy user, <code>server_name</code>, <code>ssl_certificate</code> and
@@ -186,6 +186,17 @@ DEPLOY FAILED: the domain's TLS handshake failed: https://kasetkin.com/ (curl ex
       unblocked. Not implemented.</div>
     <div><div class="when">2026-12-07</div>Claude starts P1 and P2 in parallel, on <code>ops-34-p1</code> and
       <code>ops-34-p2</code>, each to join the integration branch <code>ops-34-domain-guard</code>.</div>
+    <div><div class="when">2026-12-07</div>Claude finishes P1 on <code>ops-34-p1</code>, <code>8f106aa</code>:
+      <code>front_values</code> reads the three values from the front's <code>current/front.nginx.conf</code> before a
+      deploy, <code>--stage-only</code>, <code>--verify</code> and <code>--rollback</code>, then derives
+      <code>PUBLIC_URL</code>; a given value that differs stops the run before the full check and the preflight,
+      unless <code>DOMAIN_CHANGE=1</code>. It reads all three alike, so a different certificate path is refused too, as
+      D2 names. The rehearsal passed: a fresh front refused with the three unset, deploy 1 with them given,
+      <code>--verify</code>, deploy 2 and <code>--rollback</code> with them unset and the log naming the front's,
+      another domain and another certificate path refused with nothing built or stopped, <code>DOMAIN_CHANGE=1</code>
+      let through. It ran on ports 2800x in its scratch copy, since P2's rehearsal held 1800x. The fast tier: every
+      step passes but two <code>test_ship_card</code> tests, which need <code>outputs/frozen_head/s123/model.pt</code>,
+      missing from the main checkout too; unrelated. Not released.</div>
     <div><div class="when">2026-12-07</div>Claude completes P2 on <code>ops-34-p2</code> (<code>24b8f50</code> and this
       update). The preflight probes the domain: a failed handshake stops the run and any other outcome is a note. The
       new tests and the rehearsal pass. Against both hosts, <code>DOMAIN=kasetkin.com --stage-only</code> stopped in the

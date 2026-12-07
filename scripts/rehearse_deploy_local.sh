@@ -14,8 +14,16 @@
 # Since OPS-15 P4 the deploy builds a front release too, from the commit's front templates and its check service's
 # unit, so REHEARSE_PREV_REF must also be from OPS-15 P4 on.
 #
-# Last passed 2026-12-07 (OPS-34 P2: a --stage-only whose domain fails its TLS handshake stops in the front's preflight,
-# nothing built, both services running; every other step skips the probe with PUBLIC_URL=), with
+# Last passed 2026-12-07 (OPS-34 P1: deploy 1 with DOMAIN, TLS_CERT and TLS_KEY given to a fresh front, and refused
+# without them; --verify, deploy 2 and --rollback with them unset, taking the front's live values; another domain or
+# certificate path refused before anything is built or stopped, and let through by DOMAIN_CHANGE=1), with
+# REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone
+# whose main was branch ops-34-p1's work (deploy 1) plus an empty commit (deploy 2), the source's ignored files under
+# models/ and models_pretrained/ and the fixtures' photos linked in file by file, and its five ports moved from 1800x to
+# 2800x, since another rehearsal held them.
+# Before that, passed 2026-12-07 (OPS-34 P2, on its own branch before P1 joined it: a --stage-only whose domain fails
+# its TLS handshake stops in the front's preflight, nothing built, both services running; every other step skips the
+# probe with PUBLIC_URL=), with
 # REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone
 # whose main was branch ops-34-p2 (deploy 1) plus an empty commit (deploy 2), the source's ignored files under models/
 # and models_pretrained/ and the fixtures' photos linked in file by file.
@@ -191,7 +199,7 @@ chmod +x "$S"/*
 
 # ------------------------------------------------------------------------------------------ the runs
 export HOST=local APP_ROOT="$R/opt/coffee-cv" APP_USER="$(id -un)" SERVICE_USER="$(id -un)"
-export SYSTEM_ROOT="$R/sys" LOG_ROOT="$R/log/coffee-cv" DOMAIN=rehearsal.invalid PUBLIC_URL=
+export SYSTEM_ROOT="$R/sys" LOG_ROOT="$R/log/coffee-cv" PUBLIC_URL=
 export UV_BIN="${UV_BIN:-$(command -v uv)}"   # the releases' Python: uv-managed, installed by --bootstrap
 export TORCH_PY="${TORCH_PY:-$(command -v python)}" LOCAL_PY="${LOCAL_PY:-python3}"
 export STUB_PATH="$S" STUB_STATE="$R/state" DEPLOY_SCRATCH="$R/scratch"
@@ -202,7 +210,11 @@ export INFERENCE_ADDR=127.0.0.1 INFERENCE_PORT=18002
 # are never opened.
 FA="$R/opt-front/coffee-cv"
 export FRONT_HOST=local FRONT_APP_ROOT="$FA" FRONT_SYSTEM_ROOT="$R/sys-front" FRONT_USER="$(id -un)"
-export FRONT_SERVICE_USER="$(id -un)" CHECK_PORT=18003 FRONT_PORT=18004 TLS_CERT="$R/tls/cert.pem" TLS_KEY="$R/tls/key.pem"
+export FRONT_SERVICE_USER="$(id -un)" CHECK_PORT=18003 FRONT_PORT=18004
+# The site's domain and certificate (ticket OPS-34 D1): given only while the front has no live release to read them
+# from, so up to deploy 1; every later run takes the front's. No nginx runs, so the paths are never opened.
+unset DOMAIN TLS_CERT TLS_KEY DOMAIN_CHANGE
+FRONT_VALUES=(DOMAIN=rehearsal.invalid TLS_CERT="$R/tls/cert.pem" TLS_KEY="$R/tls/key.pem")
 # The check service's log (ticket OPS-3), where the systemctl stub makes its LogsDirectory=.
 export FRONT_LOG_DIR="$R/log/coffee-cv-front"
 # The rehearsal tests the deploy machinery on a scratch clone without the data, not the code: skip the
@@ -252,7 +264,7 @@ echo "   $FA, its unit and its conf.d include"
 
 step "refusal: a commit that is not on origin/main"
 git -C "$C" -c user.name=rehearsal -c user.email=rehearsal@invalid commit -q --allow-empty -m "local only"
-expect_fail "is not on origin/main" "$D" --stage-only HEAD "$MODEL"
+expect_fail "is not on origin/main" env "${FRONT_VALUES[@]}" "$D" --stage-only HEAD "$MODEL"
 
 step "refusal: a .pt whose md5 does not match its .pt.dvc"
 # A stand-in cache without the .pt's object, but with the LiteRT export's listing and manifest, which the release's
@@ -262,24 +274,35 @@ lit=$(git -C "$C" show "$SHA:dvc.lock" | awk -v p="models/$MODEL.litert" '$0 ~ "
 for md5 in "$lit" $(jq -r '.[] | select(.relpath == "manifest.json") | .md5' "$C/.dvc/cache.off/files/md5/${lit:0:2}/${lit:2}"); do
   install -D -m 0644 "$C/.dvc/cache.off/files/md5/${md5:0:2}/${md5:2}" "$C/.dvc/cache/files/md5/${md5:0:2}/${md5:2}"
 done
-expect_fail "no copy in the working tree or the DVC cache has md5" "$D" --stage-only "$SHA" "$MODEL"
+expect_fail "no copy in the working tree or the DVC cache has md5" env "${FRONT_VALUES[@]}" "$D" --stage-only "$SHA" "$MODEL"
 rm -r "$C/models/$MODEL.pt" "$C/.dvc/cache"; mv "$C/.dvc/cache.off" "$C/.dvc/cache"
 
-step "deploy 1: $MODEL at ${PREV_SHA:0:7} (service disabled: flip, no restart)"
+step "refusal: a fresh front, and DOMAIN, TLS_CERT and TLS_KEY unset -> nothing to read them from"
+expect_fail "DOMAIN is not set" "$D" --stage-only "$SHA" "$MODEL"
+! grep -q "^== Build" "$R/expect_fail.log" || { echo "the release was built with no domain"; exit 1; }
+
+step "deploy 1: $MODEL at ${PREV_SHA:0:7} (service disabled: flip, no restart; the front fresh, so its values given)"
 # The site a deploy from before OPS-15 rendered into conf.d: kept for a rollback to a release that carries none.
 OLD_SITE="# the inference host's site from before OPS-15 (rehearsal)"
 printf '%s\n' "$OLD_SITE" > "$SYSTEM_ROOT/etc/nginx/conf.d/coffee-cv.conf"
-"$D" "$PREV_SHA" "$MODEL"
+env "${FRONT_VALUES[@]}" "$D" "$PREV_SHA" "$MODEL"
 [[ "$(readlink "$APP_ROOT/current")" == releases/*-"${PREV_SHA:0:7}-$MODEL" ]] || { echo "current not flipped"; exit 1; }
 
 both_on "*-${PREV_SHA:0:7}-$MODEL" "deploy 1"
 [[ "$(cat "$SYSTEM_ROOT/etc/nginx/conf.d/coffee-cv.conf.pre-ops15")" == "$OLD_SITE" ]] \
   || { echo "deploy 1 did not keep the site from before OPS-15"; exit 1; }
 
-step "enable both services (the owner's Phase B), then --verify"
+step "enable both services (the owner's Phase B), then --verify with the front's values"
 PATH="$S:$PATH" systemctl enable --now coffee-cv-web
 PATH="$S:$PATH" SYSTEM_ROOT="$R/sys-front" systemctl enable --now coffee-cv-front
-"$D" --verify
+from_front() {   # from_front <log>: the run took all three values from the front's live release, and named them
+  local v
+  for v in "DOMAIN=rehearsal.invalid" "TLS_CERT=$R/tls/cert.pem" "TLS_KEY=$R/tls/key.pem"; do
+    grep -qF -- "$v (the front's live release)" "$1" || { echo "the run did not take $v from the front"; exit 1; }
+  done
+}
+"$D" --verify | tee "$R/verify1.log"
+from_front "$R/verify1.log"
 
 # A failure on either host after the flip puts both back (ticket OPS-15 D14): nginx -t failing on each in turn.
 for host_root in "$R/sys" "$R/sys-front"; do
@@ -302,6 +325,11 @@ mkdir -p "$old" && touch "$old.expected.json" "$old.smoke.txt"
 "$D" "$SHA" "$MODEL" | tee "$R/deploy2.log"
 grep -q "Stop the live service" "$R/deploy2.log" || { echo "deploy 2 did not stop the live service"; exit 1; }
 both_on "*-${SHA:0:7}-$MODEL" "deploy 2"
+from_front "$R/deploy2.log"
+# What is served is rendered from the same values (ticket OPS-34, "What does not change").
+diff <(grep -E '^ *(server_name|ssl_certificate|ssl_certificate_key) ' "$FA/current/front.nginx.conf") \
+     <(grep -E '^ *(server_name|ssl_certificate|ssl_certificate_key) ' "$FA/previous/front.nginx.conf") \
+  || { echo "deploy 2's site does not carry deploy 1's domain and certificate"; exit 1; }
 both_active "after deploy 2"
 ls "$APP_ROOT/releases" "$FA/releases"
 # The prune keeps this machine's staged trees of the releases the host keeps, and only those.
@@ -364,6 +392,21 @@ both_on "*-${SHA:0:7}-$MODEL" "after the probe's refusal"
 both_active "after the probe's refusal"
 echo "   stopped in the front's preflight, nothing built, both services running"
 
+step "refusal: a domain other than the front's -> --stage-only stops before anything is built or stopped"
+expect_fail "DOMAIN=elsewhere.invalid differs from the front's live rehearsal.invalid" \
+  env DOMAIN=elsewhere.invalid "$D" --stage-only "$SHA" "$MODEL"
+grep -q "DOMAIN_CHANGE=1" "$R/expect_fail.log" || { echo "the refusal does not name DOMAIN_CHANGE=1"; exit 1; }
+! grep -qE "^== (Full check|Preflight|Build)" "$R/expect_fail.log" || { echo "the run went on past the refusal"; exit 1; }
+both_on "*-${SHA:0:7}-$MODEL" "after the refused domain"
+both_active "after the refused domain"
+expect_fail "TLS_CERT=$R/tls/other.pem differs from the front's live" env TLS_CERT="$R/tls/other.pem" "$D" --verify
+echo "   refused before the preflight, both services running"
+
+step "DOMAIN_CHANGE=1 lets another domain through (D2): --verify, its public checks skipped as always here"
+env DOMAIN_CHANGE=1 DOMAIN=elsewhere.invalid "$D" --verify | tee "$R/change.log"
+grep -qF "DOMAIN=elsewhere.invalid (given, DOMAIN_CHANGE=1: the front's live release has rehearsal.invalid)" "$R/change.log" \
+  || { echo "the run did not name the change of domain"; exit 1; }
+
 step "refusal: a redeploy of the live release fails after the flip -> both hosts stay on it"
 expect_fail "nginx -t rejected a release's site" env STUB_NGINX_FAIL="$R/sys-front" "$D" "$SHA" "$MODEL"
 both_on "*-${SHA:0:7}-$MODEL" "after the failed redeploy"
@@ -372,8 +415,9 @@ both_on "*-${SHA:0:7}-$MODEL" "after the failed redeploy"
 both_active "after the failed redeploy"
 echo "   both hosts still on deploy 2, previous still deploy 1"
 
-step "--rollback to ${PREV_SHA:0:7}, and back: both hosts"
-"$D" --rollback
+step "--rollback to ${PREV_SHA:0:7}, and back: both hosts, with the front's values"
+"$D" --rollback | tee "$R/rollback.log"
+from_front "$R/rollback.log"
 both_on "*-${PREV_SHA:0:7}-$MODEL" "the rollback"
 "$D" --rollback
 both_on "*-${SHA:0:7}-$MODEL" "the roll-forward"
