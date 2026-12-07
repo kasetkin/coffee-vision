@@ -148,7 +148,7 @@
 
   <h2>7. P5 &mdash; The store re-run</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, this commit (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
   </div>
   <p>One stage at a time by <code>dvc repro -s</code>, the stages <code>dvc status</code> names and no other:
@@ -292,6 +292,34 @@
       (313/1052/634 &rarr; 345/1135/636, the drawn 313 &rarr; 345, with the day's line in its history comment):
       56 run, OK. <code>seg_ml19_predict</code>'s test split grew, 506 &rarr; 539 photos (the stage's deps name the file), as
       <code>seg_ml40_predict</code>'s, so P5 re-runs it. <code>dvc repro</code> not run.</div>
+    <div><div class="when">2026-12-07</div>Claude does P5 on <code>ml41-intake-2026-12-07</code> (13:29&ndash;14:05 UTC),
+      one stage at a time by <code>dvc repro -s</code>, <code>dvc status</code> re-read after each: <code>canonicalize@</code>
+      random_date_raccoon (45 new, 666 kept), tasty_coffee (3, 89), random_income (3, a first run), segmenter_positives
+      (32, 313) and ood_negatives (a full rebuild of 636, "a recorded listing is not in the cache": its input is a folder
+      of three <code>.dvc</code> files, as in ML-28 and ML-38); <code>segcrop@</code> random_date_raccoon (45 new),
+      tasty_coffee (3) and random_income (3, a first run); <code>seg_ml19_predict@xl0_v7r_s123</code> (33 new masks, 506
+      kept: the test split's 539); <code>merge_segpool</code>. None failing. R3, every output listing against
+      <code>dvc.lock</code> at <code>c51c7e3</code> (the ticket's commit; <code>dvc.lock</code> as at <code>ef7853f</code>),
+      file by file: no file removed, every earlier photo's canonical photo, crop and mask byte-identical (same md5);
+      ood_negatives' 634 earlier canonical photos rebuilt byte-identical. Added per output: <code>data/canonical</code>
+      random_date_raccoon 666 &rarr; 711 (45), tasty_coffee 89 &rarr; 92 (3), random_income 3, segmenter_positives
+      313 &rarr; 345 (32), ood_negatives 634 &rarr; 636 (2); <code>data/segcropped</code> random_date_raccoon 1,333 &rarr;
+      1,423 files (45 crops, 44 masks, class 019's report), tasty_coffee 181 &rarr; 186 (3 crops, 2 masks),
+      random_income 10 (3 crops, 3 masks, 3 reports, the manifest); <code>data/seg_masks_ml19/xl0_v7r_s123</code>
+      507 &rarr; 540 (33 masks); the pool 3,899 &rarr; 3,999 files (51 crops, 49 masks), 1,949 &rarr; 2,000 photos,
+      18 &rarr; 19 classes, 20 sessions, 58 excluded as before. Changed besides, only the files that count the new photos,
+      each read old against new: random_date_raccoon's reports of classes 001, 005 and 013 and tasty_coffee's of 008
+      (entries added, none changed or removed), the two sessions' <code>segcrop_manifest.json</code> (images 666 &rarr; 711,
+      classes 9 &rarr; 10, fallbacks 9 &rarr; 10; images 89 &rarr; 92, fallbacks 0 &rarr; 1),
+      <code>seg_ml19_predict</code>'s <code>index.csv</code> (its 506 rows kept, 33 added) and the pool's
+      <code>merge_manifest.json</code>. Two D18 fallbacks among the 51 new pool photos, no mask written, the crop the
+      whole frame: class 019's <code>20261127_131248_Pixel_9_Pro_Nicaragua</code> (the JPEG of a twin pair; area 0.0068;
+      its DNG twin <code>131250</code> is masked) and class 008's <code>20261202_153309_Pixel_9_Pro_Ethiopia_Yirgacheffe</code>
+      (tasty_coffee; empty). Of the other 49 masks, 22 cover the whole frame (area at least 0.999); the least is 0.10.
+      <code>dvc status</code> after the run names only <code>seg_ml40_refine@xl0_v8_{s42,s123,s7}</code> and
+      <code>seg_ml40_predict@xl0_v8_{s42,s123,s7}</code> (the segmenter dataset's file and <code>data/canonical</code>
+      changed): left as they are, not run, frozen or edited, <code>seg_ml40_refine</code> being a segmenter training run
+      outside ML-41, its handling waiting on the owner. Not pushed.</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41 ticket</a>,
