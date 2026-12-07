@@ -349,6 +349,16 @@ both_on "*-${SHA:0:7}-$MODEL" "after the model picture's refusal"
 both_active "after the model picture's refusal"
 echo "   stopped before make_room, both services running"
 
+step "refusal: the domain fails its TLS handshake -> --stage-only stops in the front's preflight, nothing built or stopped"
+# Ticket OPS-34 D3: the only probe this rehearsal makes, at an address where nothing listens (no nginx runs here); every
+# other step skips it with PUBLIC_URL=.
+expect_fail "the domain's TLS handshake failed" env PUBLIC_URL="https://127.0.0.1:$FRONT_PORT" "$D" --stage-only "$SHA" "$MODEL"
+! grep -q "^== Build" "$R/expect_fail.log" || { echo "the deploy built a release past a failed probe"; exit 1; }
+! grep -q "Stop the live service" "$R/expect_fail.log" || { echo "the live service was stopped"; exit 1; }
+both_on "*-${SHA:0:7}-$MODEL" "after the probe's refusal"
+both_active "after the probe's refusal"
+echo "   stopped in the front's preflight, nothing built, both services running"
+
 step "refusal: a redeploy of the live release fails after the flip -> both hosts stay on it"
 expect_fail "nginx -t rejected a release's site" env STUB_NGINX_FAIL="$R/sys-front" "$D" "$SHA" "$MODEL"
 both_on "*-${SHA:0:7}-$MODEL" "after the failed redeploy"
