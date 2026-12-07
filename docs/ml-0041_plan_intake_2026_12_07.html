@@ -14,7 +14,7 @@
     owner's word. The first step that changes a number is P4's segmenter dataset.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07; no questions open; P1&ndash;P4 done 2026-12-07; not pushed</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07; no questions open; P1&ndash;P5 done 2026-12-07; P6&ndash;P7 done 2026-12-07 (the review, D11's removal, the declines applied, D10's sample crop); P8 waits for the owner's word to push; not pushed</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0041_ticket_intake_2026_12_07.html"><code>ml-0041_ticket_intake_2026_12_07.html</code></a> (ML-41)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -166,7 +166,7 @@
 
   <h2>8. P6 &mdash; Checks and the crop review <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-07: <code>check.sh --full</code> run and the review items written; stops for the owner's crop review (Activity)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07: the owner's review of all 51, seven declines (<code>a1f116e</code>; Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
   </div>
   <ol class="tasks">
@@ -181,7 +181,7 @@
 
   <h2>9. P7 &mdash; The review applied</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, this commit: six declines applied, the seventh photo removed from the dataset (ticket D11), the sample sheet's Nicaragua crop (D10)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P6</span></div>
   </div>
   <ol class="tasks">
@@ -337,6 +337,41 @@
       one by one (D7):
       <code>python -m coffeecv.review_masks --items outputs/intake_2026-12-07/review/items.csv --name
       ml41_new_crops_2026-12-07 --canonical</code>. Not run by Claude. P7 follows the review.</div>
+    <div><div class="when">2026-12-07</div>P6 done: the owner judged all 51 items one by one
+      (<code>labels/ml2/review/ml41_new_crops_2026-12-07.decisions.jsonl</code>, committed in <code>a1f116e</code>):
+      44 accepted, 7 declined, six of class 019's (<code>20261123_103313</code>, <code>103319</code>,
+      <code>20261127_131248</code> (the fallback), <code>131250</code>, <code>131302</code>, <code>131305</code>) and
+      tasty_coffee's fallback <code>20261202_153309</code>. The owner then removed the last from the dataset (ticket
+      D11).</div>
+    <div><div class="when">2026-12-07</div>P7 done. D11: the photo deleted from <code>dataset/tasty_coffee</code> and
+      <code>dvc add</code>ed (92 &rarr; 91); its entry dropped from <code>labels/ml5/seg_dataset.yaml</code> by hand,
+      the one exception to its append-only rule, for a photo listed on this branch only (test split; 2,127 &rarr; 2,126;
+      <code>seg_dataset build</code> after it adds nothing, pool 1,135 &rarr; 1,134 in <code>test_seg_dataset</code>).
+      <code>analysis/ml3/mask_review.py</code> reads the review (<code>ML41_FALLBACKS</code>: <code>131248</code> and
+      <code>153309</code>; <code>REMOVED</code> gains <code>153309</code>, which keeps it out of the file);
+      <code>exclude</code> adds the six Nicaragua declines, five "mask declined" and <code>131248</code> "D18 fallback
+      with background" (58 &rarr; 64, <code>test_seg_parity</code> follows). <code>dvc repro -s</code> of
+      <code>canonicalize@tasty_coffee</code>, <code>segcrop@tasty_coffee</code>,
+      <code>seg_ml19_predict@xl0_v7r_s123</code> (the photo was in the test split) and <code>merge_segpool</code>,
+      <code>dvc status</code> re-read after each; it named these and nothing else. Every output against
+      <code>a48a849</code>'s <code>dvc.lock</code>, file by file: <code>data/canonical/tasty_coffee</code> 92 &rarr; 91
+      (the removed photo's file), <code>data/segcropped/tasty_coffee</code> 186 &rarr; 185 (its crop; class 008's
+      report loses its entry, the manifest's images 92 &rarr; 91 and fallbacks 1 &rarr; 0),
+      <code>data/seg_masks_ml19/xl0_v7r_s123</code> 540 &rarr; 539 (its mask; <code>index.csv</code> loses its row),
+      the pool 3,999 &rarr; 3,987 files (the removed photo's crop and the six declines' 6 crops and 5 masks; the
+      manifest's counts and its excluded list follow), 2,000 &rarr; 1,993 photos; the other 100 outputs
+      byte-identical. <code>dvc status</code> up to date (frozen-stage warnings aside). D10: the README sample sheet's
+      Nicaragua line in <code>docs/patch_samples.txt</code>, roasted (every class 019 photo is roasted), from the seven
+      accepted: <code>random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103229_Pixel_9_Pro_Nicaragua</code>,
+      the JPEG with the largest crop, evenly lit, its mask whole beans with no background (the DNGs are twins of the
+      JPEGs; <code>103130</code> is dark with background at its edges; <code>random_income</code>'s crop is 568&times;439).
+      <code>python -m coffeecv.patch_samples</code> redraws <code>docs/patch_samples.png</code>, 11 countries, 17
+      patches; the committed sheet was last drawn 2026-10-21, before the list's 2026-11-04 change, so the redraw also
+      brings in that change (Vietnam's roasted patch gone, as the list says) and the canonical-photo crops'
+      colours. <code>test_patch_samples</code>, its real-data tier included: 7 run, OK. <code>scripts/check.sh --full</code>'s
+      steps, the suite run in the foreground in parts (it takes about 19 minutes; <code>test_strip_metadata</code> on its
+      own in the foreground, for its Ctrl-C test): the static checks ok, <code>unittest</code> full tier 1,690 tests, OK
+      (5 skipped). <code>python -m coffeecv.leak_check</code> clean. Not pushed.</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41 ticket</a>,

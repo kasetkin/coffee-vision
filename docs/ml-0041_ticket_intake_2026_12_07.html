@@ -17,7 +17,7 @@
     implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07 at <code>ef7853f</code>; the files analysed (scan, exiftool, the strip's dry run, the duplicate check, a canonicalization of each new phone, <code>dvc status</code>); D1&ndash;D10 decided 2026-12-07; planned (P1&ndash;P8); P1&ndash;P5 done 2026-12-07 (the strip, <code>random_income</code>, the segmenter dataset, the store re-run); not pushed</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07 at <code>ef7853f</code>; the files analysed (scan, exiftool, the strip's dry run, the duplicate check, a canonicalization of each new phone, <code>dvc status</code>); D1&ndash;D11 decided 2026-12-07 (D11: one photo removed); planned (P1&ndash;P8); P1&ndash;P5 done 2026-12-07 (the strip, <code>random_income</code>, the segmenter dataset, the store re-run); <code>scripts/check.sh --full</code> green; the crop review done 2026-12-07 (<code>a1f116e</code>), its declines applied, one photo removed, the sample sheet's Nicaragua crop picked (P6&ndash;P7); P8, the merge and push, waits for the owner's word; not pushed</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -29,7 +29,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-07</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D7 decided 2026-12-07</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D11 decided 2026-12-07</span></span></div>
   </div>
 
   <div class="callout info">
@@ -243,6 +243,13 @@
       <tr><td class="id">D10</td><td>The README sample sheet's Nicaragua crop (<code>tests/test_patch_samples.py::test_every_country_once_or_twice</code> fails since class 019).</td>
         <td>(a) picked by Claude from the crops the owner accepts in the D7 review, in P7</td>
         <td>(a), 2026-12-07.</td></tr>
+      <tr><td class="id">D11</td><td>The owner, after the crop review (2026-12-07): one of the 85 photos,
+          <code>tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261202_153309_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg</code>
+          (a D18 fallback, declined in the review), should not have come in.</td>
+        <td>(a) remove it from the dataset: the file, its segmenter dataset entry (listed on this branch only, so the
+          append-only file never held it on <code>main</code>) and its outputs, as ML-38 D10 (b) keep it, excluded
+          from the pool</td>
+        <td>(a), 2026-12-07: "remove 20261202_153309 file from the dataset, it was a mistake to add it here".</td></tr>
     </tbody>
   </table></div>
 
@@ -311,6 +318,21 @@
       a possible follow-up outside ML-41, not done here: <code>canonicalize@ood_negatives</code> rebuilt in full again
       because <code>dataset/ood_negatives</code>'s recorded listing is not in the local cache (P5 found its 634 earlier
       outputs byte-identical).</div>
+    <div><div class="when">2026-12-07</div>The crop review done, all 51 judged one by one
+      (<code>labels/ml2/review/ml41_new_crops_2026-12-07.decisions.jsonl</code>, <code>a1f116e</code>): 44 accepted,
+      7 declined: six of class 019's Nicaragua photos (<code>20261123_103313</code>, <code>103319</code>,
+      <code>20261127_131248</code>, its DNG twin <code>131250</code>, <code>131302</code>, its DNG twin
+      <code>131305</code>) and tasty_coffee's fallback <code>20261202_153309</code>. Then D11: the owner removed
+      <code>20261202_153309_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg</code> from the dataset. Its file is gone from
+      <code>tasty_coffee</code> (92 &rarr; 91), its entry from <code>labels/ml5/seg_dataset.yaml</code> (test, a
+      group of its own; 2,127 &rarr; 2,126, a rebuild after adds nothing), and its canonical photo, crop and test mask
+      by the incremental re-run; its strip manifest row stays, as the rows of every photo removed before. The six
+      Nicaragua declines join <code>labels/ml3/pool_exclude.csv</code> (58 &rarr; 64) and leave the pool: 2,000
+      &rarr; 1,993 photos, class 019 13 &rarr; 7 (6 in <code>random_date_raccoon</code>, 1 in
+      <code>random_income</code>). D10: the README sample sheet's Nicaragua patch is roasted, from the accepted
+      <code>random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103229_Pixel_9_Pro_Nicaragua</code>;
+      <code>docs/patch_samples.png</code> redrawn. Not pushed; the photo's object stays in the local cache only
+      (ADR 0028), and no target pushed at P8 names it.</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38</a> (the last intake),

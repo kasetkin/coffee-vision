@@ -463,8 +463,9 @@ class CommittedFile(unittest.TestCase):
         # of the 131 from the dataset, its entry dropped (ML-38 D10).
         # 2026-12-07 the owner's 85 photos in random_date_raccoon (45), tasty_coffee (3), the new random_income
         # (3, a whole folder), 32 segmenter positives with the pool draw's 32, and 2 user_realworld negatives (ML-41).
+        # The same day the owner removed one of tasty_coffee's 3 from the dataset, its entry dropped (ML-41 D11).
         self.assertEqual(by_source(self.photos),
-                         {"segmenter_positive": 345, "pool": 1135, "negative": 636, "internet_positive": 11})
+                         {"segmenter_positive": 345, "pool": 1134, "negative": 636, "internet_positive": 11})
         whole = RunConfig.from_params_yaml().seg_dataset["whole_folders"]
         drawn = [e for e in self.photos if e["source"] == "pool" and e["folder"] not in whole]
         self.assertEqual(len(drawn), 345)

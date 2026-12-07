@@ -12405,12 +12405,6 @@ photos:
   folder: tasty_coffee
   split: test
   group: dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261110_115055_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg
-- path: dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261202_153309_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg
-  sha256: f243b15ac6ddec2c3241f2731a19b65b511d7308eeebbe5411d77c15a9e8b091
-  source: pool
-  folder: tasty_coffee
-  split: test
-  group: dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261202_153309_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg
 - path: dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261202_153321_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg
   sha256: b50040fba3bdc4b06e7a0c637cf7470b1525f047928c4b8033fcc970f0ad7dd3
   source: pool

@@ -1671,19 +1671,19 @@ stages:
       nfiles: 10
     - path: data/segcropped/tasty_coffee
       hash: md5
-      md5: 604d9caf87ff6a231e0bce0cda7546a1.dir
-      size: 731652407
-      nfiles: 186
+      md5: c4f7717272e7cb523f6b99e89b5f4b3a.dir
+      size: 723958698
+      nfiles: 185
     - path: labels/ml3/pool_exclude.csv
       hash: md5
-      md5: 5adfa245f9875abf7c495680d10ad44d
-      size: 6188
+      md5: 25805c14bd9960c6a320e6044706fef5
+      size: 6845
     outs:
     - path: data/segcropped/pool
       hash: md5
-      md5: 7d6d36c8f4e358de16386ee3c423f8fb.dir
-      size: 15009481834
-      nfiles: 3999
+      md5: a7d2d494a0dfa6b8487856ce70ea879e.dir
+      size: 14978551133
+      nfiles: 3987
   litert_export@dino3b16_segxl0v3_country_aug8_s123:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
       models/dino3b16_segxl0v3_country_aug8_s123.pt --profile gpu_split && 
@@ -5363,13 +5363,13 @@ stages:
       size: 13467
     - path: data/canonical
       hash: md5
-      md5: fc707eafc01f8c68338fc212c4c9121e.dir
-      size: 7458740655
-      nfiles: 3051
+      md5: b5f9a61cac5921b94fed2c0eea31edf7.dir
+      size: 7457241328
+      nfiles: 3050
     - path: labels/ml5/seg_dataset.yaml
       hash: md5
-      md5: 7d3cbd617f3d39add8e525d24f216930
-      size: 675941
+      md5: 9917e74c42ef583171d79e58d9d26288
+      size: 675585
     - path: models/seg/xl0_v7r_s123.pt
       hash: md5
       md5: 33f460a8fba55e7cea9e56157cb97b39
@@ -5390,9 +5390,9 @@ stages:
     outs:
     - path: data/seg_masks_ml19/xl0_v7r_s123
       hash: md5
-      md5: e1e179c8dd6b36c29f4ec7d374f3a77d.dir
-      size: 4928525
-      nfiles: 540
+      md5: e1702a592e0964b62bdfcb49fb130988.dir
+      size: 4926412
+      nfiles: 539
   litert_export@dino3b16_segxl0v7r_country_aug8_s42:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
       models/dino3b16_segxl0v7r_country_aug8_s42.pt --profile gpu_split && 
@@ -5541,15 +5541,15 @@ stages:
       size: 13467
     - path: dataset/tasty_coffee
       hash: md5
-      md5: f03ce7172eb9dd7e49404e0edd21d561.dir
-      size: 865379181
-      nfiles: 92
+      md5: 78386b6a77500ae0491b3fdb5f2a8e56.dir
+      size: 863353867
+      nfiles: 91
     outs:
     - path: data/canonical/tasty_coffee
       hash: md5
-      md5: e77b3f2bc3abd7ed5c551cd1833b7459.dir
-      size: 251712633
-      nfiles: 92
+      md5: 03498b9cf2951b257241368b868cb1af.dir
+      size: 250213306
+      nfiles: 91
   segcrop@massimo:
     cmd: python -m coffeecv.segcrop_session --session massimo --threads 4
     deps:
@@ -5682,9 +5682,9 @@ stages:
       size: 13467
     - path: data/canonical/tasty_coffee
       hash: md5
-      md5: e77b3f2bc3abd7ed5c551cd1833b7459.dir
-      size: 251712633
-      nfiles: 92
+      md5: 03498b9cf2951b257241368b868cb1af.dir
+      size: 250213306
+      nfiles: 91
     - path: models/seg/xl0_v7r_s123.pt
       hash: md5
       md5: 33f460a8fba55e7cea9e56157cb97b39
@@ -5713,9 +5713,9 @@ stages:
     outs:
     - path: data/segcropped/tasty_coffee
       hash: md5
-      md5: 604d9caf87ff6a231e0bce0cda7546a1.dir
-      size: 731652407
-      nfiles: 186
+      md5: c4f7717272e7cb523f6b99e89b5f4b3a.dir
+      size: 723958698
+      nfiles: 185
   litert_export@dino3b16_segxl0v7r_country_aug8_ml27_s42:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
       models/dino3b16_segxl0v7r_country_aug8_ml27_s42.pt --profile gpu_split && 
