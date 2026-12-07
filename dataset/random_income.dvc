@@ -1,0 +1,6 @@
+outs:
+- md5: bb0c95abb3c7bdc6c7c6a3ea3786684e.dir
+  size: 5311446
+  nfiles: 3
+  hash: md5
+  path: random_income

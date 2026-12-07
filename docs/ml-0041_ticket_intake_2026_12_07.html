@@ -17,7 +17,7 @@
     implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07 at <code>ef7853f</code>; the files analysed (scan, exiftool, the strip's dry run, the duplicate check, a canonicalization of each new phone, <code>dvc status</code>); D1&ndash;D7 decided 2026-12-07; planned (P1&ndash;P8); not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07 at <code>ef7853f</code>; the files analysed (scan, exiftool, the strip's dry run, the duplicate check, a canonicalization of each new phone, <code>dvc status</code>); D1&ndash;D7 decided 2026-12-07; planned (P1&ndash;P8); the strip's audit fixed, the folders moved, the strip and <code>dvc add</code> of the five folders done 2026-12-07 (plan P1&ndash;P2); not pushed</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -278,6 +278,23 @@
     <div><div class="when">2026-12-07</div>The plan written
       (<a href="ml-0041_plan_intake_2026_12_07.html">ml-0041_plan_intake_2026_12_07.html</a>), P1&ndash;P8, no questions
       open. Not implemented.</div>
+    <div><div class="when">2026-12-07</div>P1 and P2 done on branch <code>ml41-intake-2026-12-07</code>. The strip's
+      audit denies family-0 <code>JUMBF</code> tags (D5). The Nicaragua folder is
+      <code>random_date_raccoon/class_019__Nicaragua_Macucane</code> (D1); <code>random_income</code>'s photos are in
+      its <code>class_005__Guatemala_Tata</code>, <code>class_014__Colombia_Excelso</code> and
+      <code>class_019__Nicaragua_Macucane</code> (D2, D3), the Samsung names kept (D4): class 019 has 13 photos. All
+      85 stripped, 0 failing, 85 rows in <code>labels/ml3/strip_manifest.csv</code>, the 11 C2PA JPEGs among them;
+      a second look finds no deny-listed tag. <strong>Read after the strip</strong>, as Section 2 said it would be:
+      the 5 Pixel DNGs' IFD0 preview is removed (<code>PreviewImageLength</code> 0; only the zero-length pointer stays,
+      which is what the strip's "RAW preview image stays" note counts), as on every earlier Pixel DNG; of the 3 iPhone
+      HEICs, 2 keep a HEIF thumbnail item (<code>thmb</code>), which exiftool cannot remove
+      (<code>20261205_094905_iPhone_17_Pro_ood_negative.HEIC</code> and
+      <code>20261205_120405_iPhone_17_Pro_Guatemala.HEIC</code>), and <code>20261205_094833</code> has none. The 71
+      gain maps kept. The 32 segmenter positives' manifest rows (D6) and README entry; the OOD pair's rows and
+      README paragraph (seed 20261207: holdout). <code>dvc add</code> of the five folders: 85 added, none removed or
+      changed. <code>classes.txt</code> committed with the photos. <code>coverage_report</code> still fails on
+      <code>random_income</code> missing from <code>dvc.yaml</code>'s <code>segcrop</code> foreach until P3. Not
+      pushed.</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38</a> (the last intake),

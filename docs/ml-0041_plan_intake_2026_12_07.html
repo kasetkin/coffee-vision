@@ -14,7 +14,7 @@
     owner's word. The first step that changes a number is P4's segmenter dataset.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; no questions open; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07; no questions open; P1&ndash;P2 done 2026-12-07; not pushed</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0041_ticket_intake_2026_12_07.html"><code>ml-0041_ticket_intake_2026_12_07.html</code></a> (ML-41)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -85,7 +85,7 @@
 
   <h2>4. P2 &mdash; Folders, strip, manifests and DVC</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, <code>ML-41 P2</code>'s commit; <code>coverage_report</code> still fails on <code>random_income</code> until P3 (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <p>The files are moved in the working tree before anything records them. The Samsung names (D4) and the
@@ -228,6 +228,38 @@
       tag still compared; red first, then green; the module docstring's C2PA line says so. The strip's tests: 41 run, OK
       (7 skipped). Dry run of this code on the 85 copies: 85 checked, 85 would be stripped, 0 failing. What exiftool
       deletes is unchanged.</div>
+    <div><div class="when">2026-12-07</div>Claude does P2 on <code>ml41-intake-2026-12-07</code>. The 85 files' sha256
+      matched their copies in <code>tmp/intake_2026_12_07/new_all</code> (<code>new_list.txt</code> holds paths only).
+      <code>random_date_raccoon/Nicaragua/</code> renamed <code>class_019__Nicaragua_Macucane</code> (D1);
+      <code>random_income</code>'s three photos moved, names unchanged, into <code>class_005__Guatemala_Tata</code>,
+      <code>class_014__Colombia_Excelso</code> and <code>class_019__Nicaragua_Macucane</code> (D2, D3; D4's names
+      kept). After the moves every sha256 unchanged, no two photos of a folder share a stem, and
+      <code>coverage_report</code> finds class 019's 13 photos (12 + 1). <code>strip_metadata --jobs 8</code> on the
+      five folders: 85 checked, 85 stripped, 0 failing, 85 manifest rows (each <code>sha256_before</code> the found
+      hash, each <code>sha256_after</code> the file's); the 11 C2PA JPEGs among them. The 71 gain maps kept. Read
+      after the strip: the 5 Pixel DNGs' IFD0 preview is gone (<code>PreviewImageLength</code> 0, as in ML-38;
+      the report's "RAW preview stays" note is the zero-length pointer); 2 of the 3 HEICs keep a HEIF
+      <code>thmb</code> item (Section 2's "2 HEIF thumbnails"). A second look (exiftool <code>-a -G0:1 -ee -u</code>,
+      every file, through <code>is_denied</code>): no deny-listed tag, no JUMBF or CBOR tag, but the DNGs' two
+      zero-length preview pointers, accepted in a RAW (<code>ACCEPTED_IN_RAW</code>); a second <code>--dry-run</code>
+      of the 85: 0 would be stripped, 0 failing. The 32 segmenter positives' rows (batch <code>2026-12-07</code>,
+      notes naming the shop and what each shows, D6) and README entry; the OOD pair's rows and README paragraph,
+      one group (32 s), seed 20261207 (0.956): holdout. <code>dvc add</code> of the five folders, against HEAD's
+      listings: random_date_raccoon 666 &rarr; 711, tasty_coffee 89 &rarr; 92, segmenter_positives 313 &rarr; 345,
+      user_realworld 500 &rarr; 502, random_income 3; each added set the new files exactly, none removed or
+      changed; <code>/random_income</code> in <code>dataset/.gitignore</code>. Not as Section 1 reads:
+      <code>coverage_report</code> still fails at this commit, on one line, "session 'random_income' is on disk but
+      not in dvc.yaml's segcrop foreach": P3's wiring. Not in this plan: <code>tests/test_class_list.py</code> pins
+      <code>dataset/classes.txt</code> word for word, so it gains the 019 line (<code>DATASET_TXT</code>), as ML-25's
+      commit did for 018; the ten-country tests and the frozen lists keep reading <code>CLASSES_TXT</code>.
+      <code>test_seg_dataset</code> fails on the 48 new pool photos and the rebuild until P4 builds the segmenter
+      dataset. <strong>Not foreseen, open:</strong> the eleventh country fails two more tests at this commit, in no
+      phase of this plan. <code>test_patch_samples</code>' committed list must name every country of
+      <code>classes.txt</code> once or twice, and no Nicaragua crop exists before P5. <code>test_ship_card</code>'s two
+      tests ship exp271 (ten countries) against the live <code>dataset/classes.txt</code>, and
+      <code>fit_frozen_head.ship</code> rightly refuses a head whose list the file no longer matches; the tests need
+      a list of their own. Full suite: these 3, the 49 of <code>test_seg_dataset</code> (P4) and the ticket board (the
+      hook writes it), nothing else. Not pushed.</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41 ticket</a>,

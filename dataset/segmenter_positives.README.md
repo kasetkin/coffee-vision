@@ -3,7 +3,7 @@
 Positives the owner chose for the segmenter because their setup differs from the pools: framing,
 container, distance (GLOSSARY.md, "Segmenter positive"). Ticket ML-5 (D1) repurposed and renamed this folder
 on 2026-10-08; it was `dataset/ood_positives/`, the OOD guard's "never seen" positives, until then.
-**There is no "never seen" claim any more**: 52 of the 313 photos are byte copies of photos in other
+**There is no "never seen" claim any more**: 52 of the 345 photos are byte copies of photos in other
 `dataset/` folders, 49 of them pool photos. Two more were until 2026-11-03, `PXL_20261007_043818022.jpg` and
 `PIC_20260830_200224.JPG`: as example photos (OPS-16, ADR 0032) they left this folder and every set, their
 originals now in `dataset/example_photos/` (ML-16 D3).
@@ -31,6 +31,21 @@ are in git history (`554a2a4`). The guard-era `split` (dev/holdout) and `scenari
 assigns its own split (D13), and the tags only meant something for the guard's calibration. The old values
 stay in git history (`dataset/ood_positives.manifest.csv` before ML-5 P2), and ML-2's frozen
 `labels/ml2/photo_lists.yaml` still lists the dev photos under their old paths.
+
+## 2026-12-07: 32 photos of a coffee shop's beans, the shop's name kept
+
+- **New photos** (batch `2026-12-07`, ticket ML-41): 32 Pixel 9 Pro JPEGs shot 2026-11-29 from 09:12:47 to 09:26:07,
+  named `20261129_<time>_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg`: one coffee shop's beans, not one origin. 3
+  show roasted beans in clear jars through the glass; 29 show green beans in the shop's display bins through their
+  clear lids, 14 of them a whole bin with its origin lettered on the lid (Colombia Huila and Quindio farms, Peru
+  Cajamarca, Indonesia Gayo, Myanmar, the house blend and its decaf) and 15 close up, most through the lid's glare
+  and lettering. 12 MP, each with an Ultra HDR gain map. The owner kept the shop's name in place of an origin
+  (ML-41 D6); each row's `notes` names the shop and what the photo shows.
+- **No copies**: none duplicates a photo under `dataset/` by SHA-256 or by content (`coffeecv.find_duplicates`,
+  threshold 0.97, look at 0.85: no pair at 0.85 or above).
+- **Metadata** (ticket ML-3, D13): all 32 carried private tags (EXIF GPS, Google's HDR+ XMP, the EXIF thumbnail) and
+  were stripped with `coffeecv.strip_metadata`, 0 checks failing; rows in `labels/ml3/strip_manifest.csv`. A second
+  `--dry-run` finds all 32 clean. The gain maps kept.
 
 ## 2026-11-28: a Pixel JPEG and its DNG, origin not given
 

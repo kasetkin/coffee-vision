@@ -122,6 +122,12 @@ columns held.
   Stripped the same way (EXIF GPS, the HDR+ XMP, the EXIF thumbnail, the DNG's IFD0 preview). One group, seed
   20261128 (`random.Random(20261128).random()` 0.461, under 0.6): dev.
 
+  Two more on 2026-12-07, shot 2026-12-05 09:48:33 and 09:49:05: 2 iPhone 17 Pro HEICs of snow-laden pine branches
+  over a snow-covered path, no beans, already in this folder's naming. The first HEICs of an iPhone 17 Pro here
+  (Display P3, Apple's gain map). Stripped the same way (Apple's maker notes); one of the two keeps its HEIF
+  thumbnail item, which exiftool cannot remove (ticket ML-41). 32 s apart, so one group under the 120 s rule;
+  seed 20261207 (`random.Random(20261207).random()` 0.956, not under 0.6): holdout.
+
   **This batch's holdout no longer means "unseen by every model"** (ticket ML-6 D1, from
   2026-10-12). The segmenter dataset (`labels/ml5/seg_dataset.yaml`) ignores the manifest's
   `split` column (ML-5 D16) and splits all 479 photos 60/15/25 itself, so about 120 holdout
