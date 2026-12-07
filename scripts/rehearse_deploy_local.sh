@@ -14,7 +14,13 @@
 # Since OPS-15 P4 the deploy builds a front release too, from the commit's front templates and its check service's
 # unit, so REHEARSE_PREV_REF must also be from OPS-15 P4 on.
 #
-# Last passed 2026-12-07 (OPS-34 P1: deploy 1 with DOMAIN, TLS_CERT and TLS_KEY given to a fresh front, and refused
+# Last passed 2026-12-07 (OPS-34's code review, on ops-34-review at ef79220: P1 and P2 merged, with the review's
+# fixes; a fresh front's refusal now front_preflight's own; a --verify after deploy 1 given the front's own DOMAIN,
+# TLS_CERT and TLS_KEY passes; every other step as P1's and P2's below), with
+# REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone
+# whose main was ef79220 (deploy 1) plus an empty commit (deploy 2), the source's ignored files under models/ and
+# models_pretrained/ and the fixtures' photos linked in file by file.
+# Before that, passed 2026-12-07 (OPS-34 P1: deploy 1 with DOMAIN, TLS_CERT and TLS_KEY given to a fresh front, and refused
 # without them; --verify, deploy 2 and --rollback with them unset, taking the front's live values; another domain or
 # certificate path refused before anything is built or stopped, and let through by DOMAIN_CHANGE=1), with
 # REHEARSE_MODEL=dino3b16_segxl0v7r_country_aug8_ml37lin_s123 and REHEARSE_PREV_REF=origin/main~1, from a scratch clone

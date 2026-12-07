@@ -171,6 +171,14 @@ DEPLOY FAILED: the domain's TLS handshake failed: https://kasetkin.com/ (curl ex
     <li><span class="box"></span><span>P3: a release with the variables unset passes <code>--verify</code>.</span></li>
     <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
   </ul>
+  <p><b>Where the probe is tested (the code review, 2026-12-07).</b> <code>tests/test_deploy_domain_probe.py</code>
+    drives every branch of the probe through <code>front_preflight</code>, sourced, against a stand-in front set up as
+    <code>setup_front.sh</code> leaves it (uv stubbed) and local HTTP and HTTPS servers given as
+    <code>PUBLIC_URL</code>. Not through the CLI: a deploy reaches <code>front_preflight</code> only past the ref's
+    guard, the full check and the inference host's preflight, which only the local rehearsal stands up, at about half
+    an hour a run; the rehearsal runs the probe's stop through the CLI. <code>tests/test_deploy_front_values.py</code>
+    runs its refusal of an unreadable live site through the CLI's <code>--verify</code>, and its other branches
+    through <code>front_values</code>, sourced.</p>
   <h3>Explicitly not in this change</h3>
   <ul>
     <li>Everything in the ticket's "Out of scope".</li>
@@ -209,6 +217,24 @@ DEPLOY FAILED: the domain's TLS handshake failed: https://kasetkin.com/ (curl ex
       only for a fresh front or a change. Its copy of the domain and the paths is gone; OPS-33's lesson stays, without
       the value. <code>webapp/README.md</code>'s Deploying section the same; the script's header already said it (P1).
       Next, the owner's release with the three unset.</div>
+    <div><div class="when">2026-12-07</div>Claude fixes the code review's findings on <code>ops-34-review</code>,
+      branched from <code>ops-34-domain-guard</code> at <code>0831719</code>: <code>1431d9e</code> and
+      <code>ef79220</code>. (1) <code>front_values</code> stops, naming the file and the key, when the front's
+      <code>current/front.nginx.conf</code> exists but a value cannot be read unambiguously (none, two tokens, quoted,
+      server blocks that disagree); it had read as a fresh front and let any value through. (2) The rehearsal runs a
+      <code>--verify</code> after deploy 1 with the front's own three values given, which passes, and
+      <code>tests/test_deploy_front_values.py</code> covers that case with the rest of <code>front_values</code>. (3) The
+      stops in <code>front_preflight</code>, <code>render_production</code> and <code>verify</code> say the front has no
+      live release to read the values from, so on a fresh front the caller sets all three; the rehearsal's refusal
+      matches <code>front_preflight</code>'s text only. (4) <code>verify</code> and <code>probe_domain</code> share
+      <code>public_page</code>, <code>page_sha</code> and the prelude's <code>index_sha</code>; verify checks the same
+      things (<code>tests/test_timeline_check.py</code>'s marker scan now starts at <code>PROBE=</code> to cover
+      <code>public_page</code>). (5) The probe's tests drive <code>front_preflight</code>; why not the CLI is under
+      Verification. (6) A caller-given <code>http://</code> <code>PUBLIC_URL</code> is held to its connection, not a
+      TLS handshake, with three tests. (7) <code>--rollback</code> says <code>front_values</code> reads the values
+      before the switch and <code>verify</code> after it uses them. The rehearsal passed on <code>ef79220</code>; the
+      fast tier passes but for <code>coverage_report</code> and two <code>test_ship_card</code> tests, which need
+      <code>dataset/</code> and <code>outputs/</code>, absent from a worktree.</div>
   </div>
 
   <footer>Related: <a href="ops-0034_ticket_deploy_domain_guard.html">OPS-34 ticket</a>,
