@@ -75,7 +75,7 @@
 
   <h2>3. P1 &mdash; the deploy takes its domain and certificate from the front</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-07 on <code>ops-34-p1</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D2 answered 2026-12-07</span></span></div>
   </div>
   <p>One function reads, on the front as the deploy user, <code>server_name</code>, <code>ssl_certificate</code> and
@@ -100,7 +100,7 @@
 
   <h2>4. P2 &mdash; the preflight probes the domain before anything stops</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-07 on <code>ops-34-p2</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D3 answered 2026-12-07</span></span></div>
   </div>
   <p>In <code>front_preflight</code>, one request to <code>https://$DOMAIN/</code>, with the deploy's
@@ -153,6 +153,8 @@
       owner; D2 and D3 open, their recommendations assumed. Not implemented.</div>
     <div><div class="when">2026-12-07</div>The owner answers D2 (a) and D3 (c), the plan's assumptions; P1 and P2 are
       unblocked. Not implemented.</div>
+    <div><div class="when">2026-12-07</div>Claude starts P1 and P2 in parallel, on <code>ops-34-p1</code> and
+      <code>ops-34-p2</code>, each to join the integration branch <code>ops-34-domain-guard</code>.</div>
   </div>
 
   <footer>Related: <a href="ops-0034_ticket_deploy_domain_guard.html">OPS-34 ticket</a>,
