@@ -269,6 +269,13 @@
       <code>canonicalize@</code> <code>random_date_raccoon</code>, <code>tasty_coffee</code>, <code>random_income</code>,
       <code>segmenter_positives</code>, <code>ood_negatives</code>, and <code>segcrop@random_income</code> and
       <code>merge_segpool</code>; nothing else (frozen-stage warnings aside). <code>dvc repro</code> not run (P5).</div>
+    <div><div class="when">2026-12-07</div>Claude fixes the <code>test_ship_card</code> failure P2's entry recorded, in its
+      own commit (tests only, <code>coffeecv/</code> untouched): the two <code>TestShipCard</code> tests ship exp271 with
+      <code>EXPERIMENTS_DIR</code> patched to a temp copy of exp270&ndash;272 whose exp271 config names a temp copy of
+      exp271's own class list (the ten countries frozen beside its shipped head,
+      <code>models/dino3b16_segxl0v3_country_aug8_s123.classes.txt</code>), so they no longer read the live
+      <code>dataset/classes.txt</code>. <code>ship()</code>'s refusal is as it was.
+      <code>test_ship_card</code> and <code>test_class_list</code>: 17 run, OK.</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41 ticket</a>,
