@@ -905,8 +905,8 @@ VERIFY_ORIGIN=https://verify.invalid
 # service's log keep it, and the reading script (coffeecv/timelines.py) leaves these requests out of the counts.
 PROBE=(-H "X-Coffee-CV-Probe: verify")
 # The public page, as verify and the preflight's probe_domain (ticket OPS-34) both read it: public_page <body file>
-# <curl args...> fetches $PUBLIC_URL/ with the marker into the file and prints curl's -w output; page_sha <file> is the
-# sha256 held to index_sha's (the prelude's) of a release's index.html.
+# <extra curl args...> fetches the domain's page, with the marker, into the file and prints the -w output; page_sha
+# <file> is the sha256 held to index_sha's (the prelude's) of a release's index.html.
 public_page() { local body=$1; shift; curl -s -o "$body" "$@" "${PROBE[@]}" "$PUBLIC_URL/"; }
 page_sha() { sha256sum < "$1" | cut -c1-64; }
 
