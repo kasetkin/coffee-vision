@@ -331,8 +331,8 @@
       <code>analysis/ml19/p6_review_items.py --before ef7853f --new-only --session random_date_raccoon --session
       tasty_coffee --session random_income --out outputs/intake_2026-12-07/review</code> (<code>ef7853f</code> and
       <code>c51c7e3</code> have the same <code>dvc.lock</code>): 51 items (45 + 3 + 3; the plan's 48 left
-      <code>random_income</code>'s 3 out), 51 masks, every mask's sha256 equal to the one the script recorded from the
-      stage's output; 2 of them D18 fallbacks (no mask crop: <code>42__...131248_Pixel_9_Pro_Nicaragua</code>, area
+      <code>random_income</code>'s 3 out), 51 masks, each checked by the script against the stage's <code>mask_sha256</code> (a hash
+      of the mask's bits, not of the PNG's bytes; the script stops on a mismatch, none); 2 of them D18 fallbacks (no mask crop: <code>42__...131248_Pixel_9_Pro_Nicaragua</code>, area
       0.0068, and <code>49__tasty_coffee...153309_Pixel_9_Pro_Ethiopia_Yirgacheffe</code>, empty). The owner's review,
       one by one (D7):
       <code>python -m coffeecv.review_masks --items outputs/intake_2026-12-07/review/items.csv --name
