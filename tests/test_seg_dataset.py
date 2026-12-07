@@ -461,11 +461,13 @@ class CommittedFile(unittest.TestCase):
         # photos in random_date_raccoon (131) and tasty_coffee (9), a segmenter positive's RAW and JPEG twins and the
         # pool draw's 2, and a user_realworld negative's twins (ML-38). 2026-11-29 the owner removed one
         # of the 131 from the dataset, its entry dropped (ML-38 D10).
+        # 2026-12-07 the owner's 85 photos in random_date_raccoon (45), tasty_coffee (3), the new random_income
+        # (3, a whole folder), 32 segmenter positives with the pool draw's 32, and 2 user_realworld negatives (ML-41).
         self.assertEqual(by_source(self.photos),
-                         {"segmenter_positive": 313, "pool": 1052, "negative": 634, "internet_positive": 11})
+                         {"segmenter_positive": 345, "pool": 1135, "negative": 636, "internet_positive": 11})
         whole = RunConfig.from_params_yaml().seg_dataset["whole_folders"]
         drawn = [e for e in self.photos if e["source"] == "pool" and e["folder"] not in whole]
-        self.assertEqual(len(drawn), 313)
+        self.assertEqual(len(drawn), 345)
 
     def test_each_of_the_owners_split_units_is_one_group(self):
         group = {e["path"]: e["group"] for e in self.photos}

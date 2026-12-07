@@ -14,7 +14,7 @@
     owner's word. The first step that changes a number is P4's segmenter dataset.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07; no questions open; P1&ndash;P3 done 2026-12-07; not pushed</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07; no questions open; P1&ndash;P4 done 2026-12-07; not pushed</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0041_ticket_intake_2026_12_07.html"><code>ml-0041_ticket_intake_2026_12_07.html</code></a> (ML-41)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -135,7 +135,7 @@
 
   <h2>6. P4 &mdash; The segmenter dataset</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, this commit (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <ol class="tasks">
@@ -276,6 +276,22 @@
       <code>models/dino3b16_segxl0v3_country_aug8_s123.classes.txt</code>), so they no longer read the live
       <code>dataset/classes.txt</code>. <code>ship()</code>'s refusal is as it was.
       <code>test_ship_card</code> and <code>test_class_list</code>: 17 run, OK.</div>
+    <div><div class="when">2026-12-07</div>Claude does P4 on <code>ml41-intake-2026-12-07</code>:
+      <code>python -m coffeecv.seg_dataset build</code>: 2,010 &rarr; 2,127 photos, 117 added; seed 511 and the split
+      shares as listed (<code>whole_folders</code> now carries <code>random_income</code>, which the build accepts, as the plan
+      said). Per split, train / validation / test: segmenter_positive 189/47/77 (313) &rarr; 207/52/86 (345);
+      pool 632/158/262 (1,052) &rarr; 681/170/284 (1,135); negative 382/88/164 (634) &rarr; 382/88/166 (636);
+      internet_positive 7/1/3 (11), unchanged; all 1,210/294/506 &rarr; 1,277/311/539. Not as Section 1 and the P4 text count it: the
+      whole folders add 51 pool photos, not 48 (random_date_raccoon 45, tasty_coffee 3, random_income 3; the 48 is the first
+      two folders), and the pool grew by 83, the other 32 being the draw from the other folders that keeps the pool
+      as large as the segmenter positives (ML-5 D12): 345 drawn, 345 positives, as the committed-file test pins. Added: 32 segmenter
+      positives, 2 OOD negatives (user_realworld 500 &rarr; 502). Old against new, photo by photo: 2,010 listed, none dropped, none
+      with a changed split, group, sha256 or folder; the 117 are all new paths. The 5 Nicaragua twin pairs
+      (103229/103231, 103313/103315, 103319/103322, 131248/131250, 131302/131305): each in one group and one split
+      (test, validation, train, test, train). <code>tests/test_seg_dataset.py</code>'s pinned counts follow
+      (313/1052/634 &rarr; 345/1135/636, the drawn 313 &rarr; 345, with the day's line in its history comment):
+      56 run, OK. <code>seg_ml19_predict</code>'s test split grew, 506 &rarr; 539 photos (the stage's deps name the file), as
+      <code>seg_ml40_predict</code>'s, so P5 re-runs it. <code>dvc repro</code> not run.</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41 ticket</a>,
