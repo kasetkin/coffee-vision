@@ -14,11 +14,16 @@
 # Runs locally and drives both hosts over SSH. <git-ref> must resolve to a commit on origin/main. <model> is a name
 # under models/ (e.g. dino3b16_segxl0v3_country_aug8_s123). Environment (defaults in brackets):
 #   HOST [webappremote: the inference host]  APP_USER [HOST's SSH user]  APP_ROOT [/opt/coffee-cv]
-#   SERVICE_USER [coffee-cv]  DOMAIN [required to deploy or verify: the public site's host name]
+#   SERVICE_USER [coffee-cv]  DOMAIN [the front's live one: the public site's host name; see below]
 #   INFERENCE_ADDR [the host's own `tailscale ip -4`]  INFERENCE_PORT [12346: its nginx's plain-HTTP port]
 #   FRONT_HOST [webproxy-deploy: the front]  FRONT_USER [its SSH user]  FRONT_APP_ROOT [/opt/coffee-cv]
 #   FRONT_SERVICE_USER [coffee-cv-front]  FRONT_PORT [12347: the front site's loopback TLS port, the stream map's]
-#   CHECK_PORT [8100: the check service's]  TLS_CERT, TLS_KEY [required to deploy: the front's certificate files]
+#   CHECK_PORT [8100: the check service's]  TLS_CERT, TLS_KEY [the front's live ones: its certificate files]
+#   DOMAIN_CHANGE [unset; 1 lets a DOMAIN, TLS_CERT or TLS_KEY other than the front's live one through]
+#     A deploy, --stage-only, --verify and --rollback first read DOMAIN, TLS_CERT and TLS_KEY from the site the front's
+#     live release rendered (current/front.nginx.conf; ticket OPS-34 D1) and log each value and where it came from. An
+#     unset one takes the front's; a given one that differs stops the run before anything is built or stopped, unless
+#     DOMAIN_CHANGE=1 (D2). A front with no live release has nothing to read: then all three are required to deploy.
 #   FRONT_LOG_DIR [/var/log/coffee-cv-front: the check service's log, which verify reads for its timeline]
 #   DEPLOY_SKIP_CHECK [unset; 1 skips check.sh]
 #   DEPLOY_MODEL_PICTURE_MAX_TILES [unset: model_picture.py's MAX_TILES, 2000: the most differing 16 px tiles the
@@ -70,8 +75,9 @@ FRONT_LOG_DIR=${FRONT_LOG_DIR:-/var/log/coffee-cv-front}   # the unit's LogsDire
 TLS_CERT=${TLS_CERT:-}
 TLS_KEY=${TLS_KEY:-}
 FRONT_MIN_FREE_MB=${FRONT_MIN_FREE_MB:-200}   # a front release is a few hundred KB and its venv; the proxy is full
-# The public site is the front, on the proxy in front of the host (ticket OPS-15), so no port.
-PUBLIC_URL=${PUBLIC_URL-${DOMAIN:+https://$DOMAIN}}
+# The public site is the front, on the proxy in front of the host (ticket OPS-15), so no port. Derived from DOMAIN by
+# front_values, once it has read the front's (ticket OPS-34), unless given.
+PUBLIC_URL=${PUBLIC_URL-}
 # Prefix for /etc and /run -- empty on the VM; a scratch directory in the local rehearsal.
 SYSTEM_ROOT=${SYSTEM_ROOT:-}
 PORT=${PORT:-8000}
@@ -202,6 +208,43 @@ to_fe() { HOST=$FRONT_HOST to_vm "$@"; }
 # What each host's conf.d file holds: the site of the release `current` points at. A glob, so the line is valid with
 # no release yet, and a flip or a rollback, then a reload, switches the site with the code (OPS-9's goal).
 site_include() { printf 'include %s/current/%s.nginx*.conf;' "$1" "$2"; }   # site_include <app root> inference|front
+
+# ------------------------------------------------------------------------------ the site's domain and certificate
+# front_values (ticket OPS-34 D1, D2): DOMAIN, TLS_CERT and TLS_KEY as the front's live release rendered them into its
+# site, current/front.nginx.conf's server_name, ssl_certificate and ssl_certificate_key, read as the front's deploy
+# user. An unset variable takes the front's value; a given one that differs stops the run, naming both, unless
+# DOMAIN_CHANGE=1. A front with no live release has nothing to read, and the given values stand (front_preflight
+# requires all three). Then PUBLIC_URL, from the domain, unless the caller gave one, empty or not. Called first by
+# every mode that uses the values: a deploy, --stage-only, --verify and --rollback.
+front_values() {
+  say "The site's domain and certificate ($FRONT_HOST's live release, read-only)"
+  local out name live given
+  out=$(fe '
+    f="$APP_ROOT/current/front.nginx.conf"
+    val() { sed -n "s/^[[:space:]]*$1[[:space:]]\{1,\}\([^;[:space:]]*\);.*/\1/p" "$f" | head -1; }
+    if [[ -f "$f" ]]; then
+      echo "DOMAIN=$(val server_name)"
+      echo "TLS_CERT=$(val ssl_certificate)"
+      echo "TLS_KEY=$(val ssl_certificate_key)"
+    fi') || die "could not read the front's live site on $FRONT_HOST"
+  for name in DOMAIN TLS_CERT TLS_KEY; do
+    live=$(kv "$name" "$out"); given=${!name}
+    if [[ -z "$live" ]]; then
+      if [[ -n "$given" ]]; then note "$name=$given (given: the front has no live release that names it)"
+      else note "$name is not set, and the front has no live release that names it"; fi
+    elif [[ -z "$given" ]]; then
+      printf -v "$name" '%s' "$live"
+      note "$name=$live (the front's live release)"
+    elif [[ "$given" == "$live" ]]; then
+      note "$name=$given (given, the same as the front's live release)"
+    elif [[ "${DOMAIN_CHANGE:-}" == 1 ]]; then
+      note "$name=$given (given, DOMAIN_CHANGE=1: the front's live release has $live)"
+    else
+      die "$name=$given differs from the front's live $live: unset $name to take the front's, or set DOMAIN_CHANGE=1 to change it on purpose (ticket OPS-34 D2)"
+    fi
+  done
+  [[ -n "$PUBLIC_URL_GIVEN" ]] || PUBLIC_URL=${DOMAIN:+https://$DOMAIN}
+}
 
 # ---------------------------------------------------------------------------------- preflight / proof
 preflight() {
@@ -1241,8 +1284,9 @@ trap 'exit 130' INT TERM
 MODE=deploy
 case "${1:-}" in
   --bootstrap) bootstrap; exit 0 ;;
-  --verify)    verify || die "verification failed"; exit 0 ;;
+  --verify)    front_values; verify || die "verification failed"; exit 0 ;;
   --rollback)
+    front_values
     say "Rollback both hosts"
     rollback_links vm || die "rollback refused on the inference host"
     rollback_links fe || { rollback_links vm; die "rollback refused on the front; the inference host is switched back"; }
@@ -1261,6 +1305,7 @@ esac
 [[ $# -eq 2 ]] || usage
 REF=$1 MODEL=$2
 
+front_values
 guard "$REF"
 preflight
 front_preflight
@@ -1301,7 +1346,7 @@ postflight
 if [[ -z "$ENABLED" ]]; then
   say "Deployed $ID -- coffee-cv-web is NOT enabled, so nothing serves /analyze yet. To serve it:"
   note "sudo systemctl enable --now coffee-cv-web     (on $HOST)"
-  note "DOMAIN=$DOMAIN scripts/deploy_webapp.sh --verify   (here)"
+  note "scripts/deploy_webapp.sh --verify   (here)"
 else
   say "Deployed and verified $ID"
 fi
