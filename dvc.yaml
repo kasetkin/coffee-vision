@@ -526,6 +526,8 @@ stages:
   # pass18 (every training and validation positive owner-accepted; test1 is never named here, D11), training frames
   # held as float16 of serving's resize (D8). None is in NAMED_SEGMENTERS; the one the owner adopts is copied to
   # xl0_v8 by its own stage (P8). Run one at a time: each run deletes the others' resume slots.
+  # Frozen 2026-12-07 (ML-41 D8): the record of the fine-tunes behind xl0_v8, made before data/canonical and the
+  # segmenter dataset grew; retraining is out of ML-41's scope.
   seg_ml40_refine:
     foreach:
       xl0_v8_s42:
@@ -535,6 +537,7 @@ stages:
       xl0_v8_s7:
         seed: 7
     do:
+      frozen: true
       cmd: python -m coffeecv.seg_finetune train --labels pass18 --seed ${item.seed} --name ${key}
         --init models/seg/xl0_v7r_s123.pt --lr 2e-5 --threads 8
       deps:
@@ -649,6 +652,8 @@ stages:
 
   # Ticket ML-40 P6 (D6, D7): each XL0-v8 candidate's masks of every test photo of the segmenter dataset, positives
   # and negatives, as seg_ml19_predict computes xl0_v7r_s123's, for analysis/ml40/p6_compare.py and the paired pages.
+  # Frozen 2026-12-07 (ML-41 D9): ML-40's record of the candidates' test masks; ML-40 is closed, and the segmenter
+  # dataset has grown since.
   seg_ml40_predict:
     foreach:
       xl0_v8_s42:
@@ -658,6 +663,7 @@ stages:
       xl0_v8_s7:
         model: ${seg_ft.weights}:models/seg/xl0_v8_s7.pt
     do:
+      frozen: true
       cmd: python -m coffeecv.seg_predict ${item.model} --split test --threads 4 --out data/seg_masks_ml40/${key}
       deps:
         - coffeecv/seg_predict.py

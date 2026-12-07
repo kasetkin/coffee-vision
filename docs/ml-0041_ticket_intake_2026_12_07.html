@@ -17,7 +17,7 @@
     implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07 at <code>ef7853f</code>; the files analysed (scan, exiftool, the strip's dry run, the duplicate check, a canonicalization of each new phone, <code>dvc status</code>); D1&ndash;D7 decided 2026-12-07; planned (P1&ndash;P8); the strip's audit fixed, the folders moved, the strip and <code>dvc add</code> of the five folders done 2026-12-07 (plan P1&ndash;P2); not pushed</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07 at <code>ef7853f</code>; the files analysed (scan, exiftool, the strip's dry run, the duplicate check, a canonicalization of each new phone, <code>dvc status</code>); D1&ndash;D10 decided 2026-12-07; planned (P1&ndash;P8); P1&ndash;P5 done 2026-12-07 (the strip, <code>random_income</code>, the segmenter dataset, the store re-run); not pushed</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -234,6 +234,15 @@
           D2 puts them in the pool)?</td>
         <td>(a) every new photo one by one, as ML-38 D7 amended (recommended) (b) only the D18 fallbacks</td>
         <td>(a), 2026-12-07: "D7 as recommended".</td></tr>
+      <tr><td class="id">D8</td><td>The ML-40 fine-tunes' stages <code>seg_ml40_refine@xl0_v8_{s42,s123,s7}</code>: the grown segmenter dataset (P4) makes them out of date.</td>
+        <td>(a) frozen, the record of the fine-tunes behind xl0_v8, as <code>seg_ml16_refine</code> (ML-16) (b) retrained on the grown data (out of ML-41's scope)</td>
+        <td>(a), 2026-12-07.</td></tr>
+      <tr><td class="id">D9</td><td>ML-40's <code>seg_ml40_predict@xl0_v8_{s42,s123,s7}</code>, out of date for the same reason.</td>
+        <td>(a) re-run on the grown test split (b) frozen, ML-40's record of the candidates' test masks, as <code>seg_ml9_predict</code> (ML-40 is closed)</td>
+        <td>(b), 2026-12-07.</td></tr>
+      <tr><td class="id">D10</td><td>The README sample sheet's Nicaragua crop (<code>tests/test_patch_samples.py::test_every_country_once_or_twice</code> fails since class 019).</td>
+        <td>(a) picked by Claude from the crops the owner accepts in the D7 review, in P7</td>
+        <td>(a), 2026-12-07.</td></tr>
     </tbody>
   </table></div>
 
@@ -295,6 +304,13 @@
       changed. <code>classes.txt</code> committed with the photos. <code>coverage_report</code> still fails on
       <code>random_income</code> missing from <code>dvc.yaml</code>'s <code>segcrop</code> foreach until P3. Not
       pushed.</div>
+    <div><div class="when">2026-12-07</div>The owner decided D8&ndash;D10 after P4 found that the grown segmenter
+      dataset makes ML-40's stages out of date: <code>seg_ml40_refine</code> and <code>seg_ml40_predict</code>
+      (<code>@xl0_v8_{s42,s123,s7}</code>) frozen in <code>dvc.yaml</code> (<code>frozen: true</code>) and listed in
+      <code>docs/agents/dvc.md</code>; the Nicaragua crop of the README sample sheet is picked in P7 (D10). Also noted,
+      a possible follow-up outside ML-41, not done here: <code>canonicalize@ood_negatives</code> rebuilt in full again
+      because <code>dataset/ood_negatives</code>'s recorded listing is not in the local cache (P5 found its 634 earlier
+      outputs byte-identical).</div>
   </div>
 
   <footer>Related: <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38</a> (the last intake),
