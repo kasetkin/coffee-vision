@@ -1,5 +1,7 @@
 """The ship card's all-seeds summary (ticket ML-3 P8), against the archived country fits exp261-263."""
+import contextlib
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,10 +36,36 @@ class TestSeedSummary(unittest.TestCase):
             seed_summary(262, [258, 262, 263], config(262))
 
 
+# exp271's own class list: the one frozen beside the head it shipped (infer.classes_path_for), ten countries. The live
+# dataset/classes.txt grows with every new country (ML-41's class 019), and ship() rightly refuses a head whose list
+# the file no longer matches, so these tests ship exp271 against this list, not the live one.
+EXP271_CLASSES = fit_frozen_head.REPO_ROOT / "models" / "dino3b16_segxl0v3_country_aug8_s123.classes.txt"
+
+
+@contextlib.contextmanager
+def exp271_with_its_own_class_list():
+    """EXPERIMENTS_DIR patched to a copy of exp270-272 whose exp271 config names a temp copy of its own class list."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        classes = root / "classes.txt"
+        shutil.copy2(EXP271_CLASSES, classes)
+        for exp in (270, 271, 272):
+            [src] = list(EXPERIMENTS_DIR.glob(f"exp{exp}__*"))
+            dst = root / "experiments" / src.name
+            shutil.copytree(src, dst, symlinks=True)
+        [cfg_path] = (root / "experiments").glob("exp271__*/config.json")
+        cfg = json.loads(cfg_path.read_text())
+        cfg["classes_file"] = str(classes)                  # REPO_ROOT / an absolute path is that path
+        cfg_path.write_text(json.dumps(cfg))
+        with mock.patch.object(fit_frozen_head, "EXPERIMENTS_DIR", root / "experiments"):
+            yield
+
+
 class TestShipCard(unittest.TestCase):
     def test_the_shipper_writes_the_headline(self):
         # Ticket ML-8: ship() wrote ML-3's comparison as every card's headline; it is the shipper's, as why_this_one.
         with (tempfile.TemporaryDirectory(dir=fit_frozen_head.REPO_ROOT / "outputs") as tmp,   # ship logs repo paths
+              exp271_with_its_own_class_list(),
               mock.patch.object(fit_frozen_head, "MODELS_DIR", Path(tmp))):
             fit_frozen_head.ship(271, "t", [270, 271, 272])
             card = json.loads((Path(tmp) / "t.json").read_text())
@@ -48,6 +76,7 @@ class TestShipCard(unittest.TestCase):
     def test_the_unaugmented_head_ships_by_its_arm(self):
         # Ticket ML-8 P7's option: an augmented run's other head, named by fit_frozen_head.Arm.
         with (tempfile.TemporaryDirectory(dir=fit_frozen_head.REPO_ROOT / "outputs") as tmp,
+              exp271_with_its_own_class_list(),
               mock.patch.object(fit_frozen_head, "MODELS_DIR", Path(tmp))):
             fit_frozen_head.ship(271, "t", [270, 271, 272], fit_frozen_head.Arm.UNAUGMENTED)
             card = json.loads((Path(tmp) / "t.json").read_text())

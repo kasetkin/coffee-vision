@@ -14,7 +14,7 @@
     owner's word. The first step that changes a number is P4's segmenter dataset.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-07; no questions open; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-07; no questions open; P1&ndash;P5 done 2026-12-07; P6&ndash;P7 done 2026-12-07 (the review, D11's removal, the declines applied, D10's sample crop); P8 waits for the owner's word to push; not pushed</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0041_ticket_intake_2026_12_07.html"><code>ml-0041_ticket_intake_2026_12_07.html</code></a> (ML-41)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -66,7 +66,7 @@
 
   <h2>3. P1 &mdash; Branch and the strip's audit (D5)</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, this commit</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D5 decided</span></span></div>
   </div>
   <p><code>is_denied</code> (<code>coffeecv/strip_metadata.py</code>) denies a tag whose family-0 group is
@@ -85,7 +85,7 @@
 
   <h2>4. P2 &mdash; Folders, strip, manifests and DVC</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, <code>ML-41 P2</code>'s commit; <code>coverage_report</code> still fails on <code>random_income</code> until P3 (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <p>The files are moved in the working tree before anything records them. The Samsung names (D4) and the
@@ -119,7 +119,7 @@
 
   <h2>5. P3 &mdash; random_income in the stages</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, <code>ML-41 P3</code>'s first commit (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <ol class="tasks">
@@ -135,12 +135,12 @@
 
   <h2>6. P4 &mdash; The segmenter dataset</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, this commit (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <ol class="tasks">
     <li><span class="box"></span><span><code>python -m coffeecv.seg_dataset build</code>, then <code>counts</code>:
-      the 48 new pool photos in full (whole folders), the 32 segmenter positives and the 2 OOD negatives added;
+      the 51 new pool photos in full (whole folders; corrected from 48, which left out <code>random_income</code>'s 3, as the Activity records), the 32 segmenter positives and the 2 OOD negatives added;
       nothing moved or dropped (append-only, ML-5 D11).</span></li>
     <li><span class="box"></span><span>Each Nicaragua twin pair in one group, so in one split (ADR 0029).</span></li>
     <li><span class="box"></span><span><code>test_seg_dataset</code>'s pinned counts follow. Commit.</span></li>
@@ -148,7 +148,7 @@
 
   <h2>7. P5 &mdash; The store re-run</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, this commit (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
   </div>
   <p>One stage at a time by <code>dvc repro -s</code>, the stages <code>dvc status</code> names and no other:
@@ -166,14 +166,14 @@
 
   <h2>8. P6 &mdash; Checks and the crop review <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07: the owner's review of all 51, seven declines (<code>a1f116e</code>; Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
   </div>
   <ol class="tasks">
     <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
     <li><span class="box"></span><span>The items: <code>analysis/ml19/p6_review_items.py --before ef7853f --new-only
       --session random_date_raccoon --session tasty_coffee --session random_income --out
-      outputs/intake_2026-12-07/review</code>; 48 new, each mask checked against the stage's hash.</span></li>
+      outputs/intake_2026-12-07/review</code>; 51 new (corrected from 48, <code>random_income</code>'s 3 included, as the Activity records), each mask checked against the stage's hash.</span></li>
     <li><span class="box"></span><span>Stop for the owner: the crop review (<code>python -m coffeecv.review_masks
       --items outputs/intake_2026-12-07/review/items.csv --name ml41_new_crops_2026-12-07 --canonical</code>), every
       new photo one by one (D7).</span></li>
@@ -181,7 +181,7 @@
 
   <h2>9. P7 &mdash; The review applied</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-07, this commit: six declines applied, the seventh photo removed from the dataset (ticket D11), the sample sheet's Nicaragua crop (D10)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P6</span></div>
   </div>
   <ol class="tasks">
@@ -223,6 +223,166 @@
   <div class="log">
     <div><div class="when">2026-12-07</div>Claude reads ticket ML-41 at <code>ef7853f</code> and writes this plan.
       3 findings not in the ticket, none needing a decision; no questions open. Not implemented.</div>
+    <div><div class="when">2026-12-07</div>Claude does P1 on <code>ml41-p1</code>: <code>is_denied</code> denies a family-0
+      <code>JUMBF</code> tag (the two C2PA salt tags, filed under <code>Jpeg2000</code>), a family-0 <code>Jpeg2000</code>
+      tag still compared; red first, then green; the module docstring's C2PA line says so. The strip's tests: 41 run, OK
+      (7 skipped). Dry run of this code on the 85 copies: 85 checked, 85 would be stripped, 0 failing. What exiftool
+      deletes is unchanged.</div>
+    <div><div class="when">2026-12-07</div>Claude does P2 on <code>ml41-intake-2026-12-07</code>. The 85 files' sha256
+      matched their copies in <code>tmp/intake_2026_12_07/new_all</code> (<code>new_list.txt</code> holds paths only).
+      <code>random_date_raccoon/Nicaragua/</code> renamed <code>class_019__Nicaragua_Macucane</code> (D1);
+      <code>random_income</code>'s three photos moved, names unchanged, into <code>class_005__Guatemala_Tata</code>,
+      <code>class_014__Colombia_Excelso</code> and <code>class_019__Nicaragua_Macucane</code> (D2, D3; D4's names
+      kept). After the moves every sha256 unchanged, no two photos of a folder share a stem, and
+      <code>coverage_report</code> finds class 019's 13 photos (12 + 1). <code>strip_metadata --jobs 8</code> on the
+      five folders: 85 checked, 85 stripped, 0 failing, 85 manifest rows (each <code>sha256_before</code> the found
+      hash, each <code>sha256_after</code> the file's); the 11 C2PA JPEGs among them. The 71 gain maps kept. Read
+      after the strip: the 5 Pixel DNGs' IFD0 preview is gone (<code>PreviewImageLength</code> 0, as in ML-38;
+      the report's "RAW preview stays" note is the zero-length pointer); 2 of the 3 HEICs keep a HEIF
+      <code>thmb</code> item (Section 2's "2 HEIF thumbnails"). A second look (exiftool <code>-a -G0:1 -ee -u</code>,
+      every file, through <code>is_denied</code>): no deny-listed tag, no JUMBF or CBOR tag, but the DNGs' two
+      zero-length preview pointers, accepted in a RAW (<code>ACCEPTED_IN_RAW</code>); a second <code>--dry-run</code>
+      of the 85: 0 would be stripped, 0 failing. The 32 segmenter positives' rows (batch <code>2026-12-07</code>,
+      notes naming the shop and what each shows, D6) and README entry; the OOD pair's rows and README paragraph,
+      one group (32 s), seed 20261207 (0.956): holdout. <code>dvc add</code> of the five folders, against HEAD's
+      listings: random_date_raccoon 666 &rarr; 711, tasty_coffee 89 &rarr; 92, segmenter_positives 313 &rarr; 345,
+      user_realworld 500 &rarr; 502, random_income 3; each added set the new files exactly, none removed or
+      changed; <code>/random_income</code> in <code>dataset/.gitignore</code>. Not as Section 1 reads:
+      <code>coverage_report</code> still fails at this commit, on one line, "session 'random_income' is on disk but
+      not in dvc.yaml's segcrop foreach": P3's wiring. Not in this plan: <code>tests/test_class_list.py</code> pins
+      <code>dataset/classes.txt</code> word for word, so it gains the 019 line (<code>DATASET_TXT</code>), as ML-25's
+      commit did for 018; the ten-country tests and the frozen lists keep reading <code>CLASSES_TXT</code>.
+      <code>test_seg_dataset</code> fails on the 48 new pool photos and the rebuild until P4 builds the segmenter
+      dataset. <strong>Not foreseen, open:</strong> the eleventh country fails two more tests at this commit, in no
+      phase of this plan. <code>test_patch_samples</code>' committed list must name every country of
+      <code>classes.txt</code> once or twice, and no Nicaragua crop exists before P5. <code>test_ship_card</code>'s two
+      tests ship exp271 (ten countries) against the live <code>dataset/classes.txt</code>, and
+      <code>fit_frozen_head.ship</code> rightly refuses a head whose list the file no longer matches; the tests need
+      a list of their own. Full suite: these 3, the 49 of <code>test_seg_dataset</code> (P4) and the ticket board (the
+      hook writes it), nothing else. Not pushed.</div>
+    <div><div class="when">2026-12-07</div>Claude does P3 on <code>ml41-intake-2026-12-07</code>:
+      <code>random_income</code> after <code>tasty_coffee</code> in <code>canonicalize</code>'s and <code>segcrop</code>'s
+      foreach, in <code>merge_segpool</code>'s <code>--sessions</code> and (as <code>data/segcropped/random_income</code>)
+      its deps, each with a comment naming ML-41 D2 (the <code>--sessions</code> line, one command, has none); in
+      <code>params.yaml</code>'s <code>seg_dataset.whole_folders</code>. <code>coverage_report</code>: OK, 23 warnings, no
+      errors (class 019 is on narrow sessions only, a warning like 018's). <code>dvc status</code> names
+      <code>canonicalize@</code> <code>random_date_raccoon</code>, <code>tasty_coffee</code>, <code>random_income</code>,
+      <code>segmenter_positives</code>, <code>ood_negatives</code>, and <code>segcrop@random_income</code> and
+      <code>merge_segpool</code>; nothing else (frozen-stage warnings aside). <code>dvc repro</code> not run (P5).</div>
+    <div><div class="when">2026-12-07</div>Claude fixes the <code>test_ship_card</code> failure P2's entry recorded, in its
+      own commit (tests only, <code>coffeecv/</code> untouched): the two <code>TestShipCard</code> tests ship exp271 with
+      <code>EXPERIMENTS_DIR</code> patched to a temp copy of exp270&ndash;272 whose exp271 config names a temp copy of
+      exp271's own class list (the ten countries frozen beside its shipped head,
+      <code>models/dino3b16_segxl0v3_country_aug8_s123.classes.txt</code>), so they no longer read the live
+      <code>dataset/classes.txt</code>. <code>ship()</code>'s refusal is as it was.
+      <code>test_ship_card</code> and <code>test_class_list</code>: 17 run, OK.</div>
+    <div><div class="when">2026-12-07</div>Claude does P4 on <code>ml41-intake-2026-12-07</code>:
+      <code>python -m coffeecv.seg_dataset build</code>: 2,010 &rarr; 2,127 photos, 117 added; seed 511 and the split
+      shares as listed (<code>whole_folders</code> now carries <code>random_income</code>, which the build accepts, as the plan
+      said). Per split, train / validation / test: segmenter_positive 189/47/77 (313) &rarr; 207/52/86 (345);
+      pool 632/158/262 (1,052) &rarr; 681/170/284 (1,135); negative 382/88/164 (634) &rarr; 382/88/166 (636);
+      internet_positive 7/1/3 (11), unchanged; all 1,210/294/506 &rarr; 1,277/311/539. Not as Section 1 and the P4 text count it: the
+      whole folders add 51 pool photos, not 48 (random_date_raccoon 45, tasty_coffee 3, random_income 3; the 48 is the first
+      two folders), and the pool grew by 83, the other 32 being the draw from the other folders that keeps the pool
+      as large as the segmenter positives (ML-5 D12): 345 drawn, 345 positives, as the committed-file test pins. Added: 32 segmenter
+      positives, 2 OOD negatives (user_realworld 500 &rarr; 502). Old against new, photo by photo: 2,010 listed, none dropped, none
+      with a changed split, group, sha256 or folder; the 117 are all new paths. The 5 Nicaragua twin pairs
+      (103229/103231, 103313/103315, 103319/103322, 131248/131250, 131302/131305): each in one group and one split
+      (test, validation, train, test, train). <code>tests/test_seg_dataset.py</code>'s pinned counts follow
+      (313/1052/634 &rarr; 345/1135/636, the drawn 313 &rarr; 345, with the day's line in its history comment):
+      56 run, OK. <code>seg_ml19_predict</code>'s test split grew, 506 &rarr; 539 photos (the stage's deps name the file), as
+      <code>seg_ml40_predict</code>'s, so P5 re-runs it. <code>dvc repro</code> not run.</div>
+    <div><div class="when">2026-12-07</div>Claude does P5 on <code>ml41-intake-2026-12-07</code> (13:29&ndash;14:05 UTC),
+      one stage at a time by <code>dvc repro -s</code>, <code>dvc status</code> re-read after each: <code>canonicalize@</code>
+      random_date_raccoon (45 new, 666 kept), tasty_coffee (3, 89), random_income (3, a first run), segmenter_positives
+      (32, 313) and ood_negatives (a full rebuild of 636, "a recorded listing is not in the cache": its input is a folder
+      of three <code>.dvc</code> files, as in ML-28 and ML-38); <code>segcrop@</code> random_date_raccoon (45 new),
+      tasty_coffee (3) and random_income (3, a first run); <code>seg_ml19_predict@xl0_v7r_s123</code> (33 new masks, 506
+      kept: the test split's 539); <code>merge_segpool</code>. None failing. R3, every output listing against
+      <code>dvc.lock</code> at <code>c51c7e3</code> (the ticket's commit; <code>dvc.lock</code> as at <code>ef7853f</code>),
+      file by file: no file removed, every earlier photo's canonical photo, crop and mask byte-identical (same md5);
+      ood_negatives' 634 earlier canonical photos rebuilt byte-identical. Added per output: <code>data/canonical</code>
+      random_date_raccoon 666 &rarr; 711 (45), tasty_coffee 89 &rarr; 92 (3), random_income 3, segmenter_positives
+      313 &rarr; 345 (32), ood_negatives 634 &rarr; 636 (2); <code>data/segcropped</code> random_date_raccoon 1,333 &rarr;
+      1,423 files (45 crops, 44 masks, class 019's report), tasty_coffee 181 &rarr; 186 (3 crops, 2 masks),
+      random_income 10 (3 crops, 3 masks, 3 reports, the manifest); <code>data/seg_masks_ml19/xl0_v7r_s123</code>
+      507 &rarr; 540 (33 masks); the pool 3,899 &rarr; 3,999 files (51 crops, 49 masks), 1,949 &rarr; 2,000 photos,
+      18 &rarr; 19 classes, 20 sessions, 58 excluded as before. Changed besides, only the files that count the new photos,
+      each read old against new: random_date_raccoon's reports of classes 001, 005 and 013 and tasty_coffee's of 008
+      (entries added, none changed or removed), the two sessions' <code>segcrop_manifest.json</code> (images 666 &rarr; 711,
+      classes 9 &rarr; 10, fallbacks 9 &rarr; 10; images 89 &rarr; 92, fallbacks 0 &rarr; 1),
+      <code>seg_ml19_predict</code>'s <code>index.csv</code> (its 506 rows kept, 33 added) and the pool's
+      <code>merge_manifest.json</code>. Two D18 fallbacks among the 51 new pool photos, no mask written, the crop the
+      whole frame: class 019's <code>20261127_131248_Pixel_9_Pro_Nicaragua</code> (the JPEG of a twin pair; area 0.0068;
+      its DNG twin <code>131250</code> is masked) and class 008's <code>20261202_153309_Pixel_9_Pro_Ethiopia_Yirgacheffe</code>
+      (tasty_coffee; empty). Of the other 49 masks, 22 cover the whole frame (area at least 0.999); the least is 0.10.
+      <code>dvc status</code> after the run names only <code>seg_ml40_refine@xl0_v8_{s42,s123,s7}</code> and
+      <code>seg_ml40_predict@xl0_v8_{s42,s123,s7}</code> (the segmenter dataset's file and <code>data/canonical</code>
+      changed): left as they are, not run, frozen or edited, <code>seg_ml40_refine</code> being a segmenter training run
+      outside ML-41, its handling waiting on the owner. Not pushed.</div>
+    <div><div class="when">2026-12-07</div>P6 up to its stop, after the commit freezing <code>seg_ml40_refine</code> and
+      <code>seg_ml40_predict</code> (D8, D9). <code>dvc status</code>: &ldquo;Data and pipelines are up to date&rdquo;
+      apart from the frozen-stage warnings. <code>scripts/check.sh --full</code>: the static checks ok;
+      <code>unittest</code> 1,690 tests, 2 failures. (1) <code>test_patch_samples</code>
+      <code>test_every_country_once_or_twice</code>, the known one: Nicaragua has no crop on the sample sheet (D10, P7).
+      (2) <code>test_strip_metadata.TestPool.test_a_ctrl_c_leaves_every_stripped_photo_with_its_row</code>
+      (<code>0 != 130</code>): the run was started as a background job, whose shell has SIGINT ignored; run alone in the
+      foreground it passes twice (4.8 s); not a change of ML-41. The items:
+      <code>analysis/ml19/p6_review_items.py --before ef7853f --new-only --session random_date_raccoon --session
+      tasty_coffee --session random_income --out outputs/intake_2026-12-07/review</code> (<code>ef7853f</code> and
+      <code>c51c7e3</code> have the same <code>dvc.lock</code>): 51 items (45 + 3 + 3; the plan's 48 left
+      <code>random_income</code>'s 3 out), 51 masks, each checked by the script against the stage's <code>mask_sha256</code> (a hash
+      of the mask's bits, not of the PNG's bytes; the script stops on a mismatch, none); 2 of them D18 fallbacks (no mask crop: <code>42__...131248_Pixel_9_Pro_Nicaragua</code>, area
+      0.0068, and <code>49__tasty_coffee...153309_Pixel_9_Pro_Ethiopia_Yirgacheffe</code>, empty). The owner's review,
+      one by one (D7):
+      <code>python -m coffeecv.review_masks --items outputs/intake_2026-12-07/review/items.csv --name
+      ml41_new_crops_2026-12-07 --canonical</code>. Not run by Claude. P7 follows the review.</div>
+    <div><div class="when">2026-12-07</div>P6 done: the owner judged all 51 items one by one
+      (<code>labels/ml2/review/ml41_new_crops_2026-12-07.decisions.jsonl</code>, committed in <code>a1f116e</code>):
+      44 accepted, 7 declined, six of class 019's (<code>20261123_103313</code>, <code>103319</code>,
+      <code>20261127_131248</code> (the fallback), <code>131250</code>, <code>131302</code>, <code>131305</code>) and
+      tasty_coffee's fallback <code>20261202_153309</code>. The owner then removed the last from the dataset (ticket
+      D11).</div>
+    <div><div class="when">2026-12-07</div>P7 done. D11: the photo deleted from <code>dataset/tasty_coffee</code> and
+      <code>dvc add</code>ed (92 &rarr; 91); its entry dropped from <code>labels/ml5/seg_dataset.yaml</code> by hand,
+      the one exception to its append-only rule, for a photo listed on this branch only (test split; 2,127 &rarr; 2,126;
+      <code>seg_dataset build</code> after it adds nothing, pool 1,135 &rarr; 1,134 in <code>test_seg_dataset</code>).
+      <code>analysis/ml3/mask_review.py</code> reads the review (<code>ML41_FALLBACKS</code>: <code>131248</code> and
+      <code>153309</code>; <code>REMOVED</code> gains <code>153309</code>, which keeps it out of the file);
+      <code>exclude</code> adds the six Nicaragua declines, five "mask declined" and <code>131248</code> "D18 fallback
+      with background" (58 &rarr; 64, <code>test_seg_parity</code> follows). <code>dvc repro -s</code> of
+      <code>canonicalize@tasty_coffee</code>, <code>segcrop@tasty_coffee</code>,
+      <code>seg_ml19_predict@xl0_v7r_s123</code> (the photo was in the test split) and <code>merge_segpool</code>,
+      <code>dvc status</code> re-read after each; it named these and nothing else. Every output against
+      <code>a48a849</code>'s <code>dvc.lock</code>, file by file: <code>data/canonical/tasty_coffee</code> 92 &rarr; 91
+      (the removed photo's file), <code>data/segcropped/tasty_coffee</code> 186 &rarr; 185 (its crop; class 008's
+      report loses its entry, the manifest's images 92 &rarr; 91 and fallbacks 1 &rarr; 0),
+      <code>data/seg_masks_ml19/xl0_v7r_s123</code> 540 &rarr; 539 (its mask; <code>index.csv</code> loses its row),
+      the pool 3,999 &rarr; 3,987 files (the removed photo's crop and the six declines' 6 crops and 5 masks; the
+      manifest's counts and its excluded list follow), 2,000 &rarr; 1,993 photos; the other 100 outputs
+      byte-identical. <code>dvc status</code> up to date (frozen-stage warnings aside). D10: the README sample sheet's
+      Nicaragua line in <code>docs/patch_samples.txt</code>, roasted (every class 019 photo is roasted), from the seven
+      accepted: <code>random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103229_Pixel_9_Pro_Nicaragua</code>,
+      the JPEG with the largest crop, evenly lit, its mask whole beans with no background (the DNGs are twins of the
+      JPEGs; <code>103130</code> is dark with background at its edges; <code>random_income</code>'s crop is 568&times;439).
+      <code>python -m coffeecv.patch_samples</code> redraws <code>docs/patch_samples.png</code>, 11 countries, 17
+      patches; the committed sheet was last drawn 2026-10-21, before the list's 2026-11-04 change, so the redraw also
+      brings in that change (Vietnam's roasted patch gone, as the list says) and the canonical-photo crops'
+      colours. <code>test_patch_samples</code>, its real-data tier included: 7 run, OK. <code>scripts/check.sh --full</code>'s
+      steps, the suite run in the foreground in parts (it takes about 19 minutes; <code>test_strip_metadata</code> on its
+      own in the foreground, for its Ctrl-C test): the static checks ok, <code>unittest</code> full tier 1,690 tests, OK
+      (5 skipped). <code>python -m coffeecv.leak_check</code> clean. Not pushed.</div>
+    <div><div class="when">2026-12-07</div>Claude fixes four code-review findings on <code>ml41-intake-2026-12-07</code>,
+      <code>coffeecv/</code> untouched (what the strip deletes is as it was). (1) D5's test on a real C2PA photo:
+      <code>TestAuditOnAC2paPixelJpeg</code> feeds <code>compare</code>, the audit the dry run fails a photo by, the tag
+      keys exiftool listed on a class 005 Pixel JPEG (<code>20261204_142010</code>) before and after the real strip
+      (198 and 146 keys; <code>tests/fixtures/c2pa_pixel_jpeg_tag_keys.json</code>, names only, a placeholder for every
+      value); no problems, and both salt tags in the removed list. Red with the earlier family-1-only rule (the two
+      "tag lost" problems), green with D5's. (2) <code>dvc.yaml</code>: a comment naming ML-41 D2 above
+      <code>merge_segpool</code>'s <code>cmd</code>, which holds the <code>--sessions</code> line (P3's entry said it had none).
+      (3) The ticket's summary brought up to date (P1&ndash;P7 done, P8 waits); this plan's P4 and P6 texts say 51, not 48
+      (<code>random_income</code>'s 3 included), as the Activity already records. (4) <code>tests/test_class_list.py</code>:
+      <code>DATASET_TXT</code> renamed <code>LIVE_DATASET_CLASSES_TXT</code>. Not pushed.</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41 ticket</a>,

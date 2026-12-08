@@ -137,6 +137,40 @@ class TestImports(unittest.TestCase):
         self.assertRegex(sm.pixel_digest(GALAXY_200MP), r"^[0-9a-f]{64}$")
 
 
+class TestIsDenied(unittest.TestCase):
+    """ML-41 D5: exiftool files C2PA's salt tags under family-0 JUMBF but family-1 Jpeg2000; the box is denied
+    whatever the family-1 group, while a genuine Jpeg2000 tag stays compared."""
+
+    def test_the_c2pa_salt_tags_are_denied(self):
+        for key in ("JUMBF:Jpeg2000:C2PAHashDataSalt", "JUMBF:Jpeg2000:C2PAActionsV2Salt"):
+            self.assertTrue(sm.is_denied(key), key)
+
+    def test_a_family_0_jpeg2000_tag_is_not_denied(self):
+        self.assertFalse(sm.is_denied("Jpeg2000:Jpeg2000:ImageHeaderBox"))
+        self.assertTrue(sm.is_compared("Jpeg2000:Jpeg2000:ImageHeaderBox"))
+
+
+class TestAuditOnAC2paPixelJpeg(unittest.TestCase):
+    """ML-41 D5 at the audit the dry run fails a photo by (`compare`), fed the tag KEYS exiftool listed on a real C2PA
+    Pixel JPEG (class 005, 2026-12-04) before and after the strip. The fixture holds names only, no values."""
+
+    FIXTURE = Path(__file__).parent / "fixtures" / "c2pa_pixel_jpeg_tag_keys.json"
+
+    def listings(self):
+        keys = json.loads(self.FIXTURE.read_text())
+        # compare() needs values: the same placeholder for a key before and after, so only presence is audited.
+        return ({k: "v" for k in keys["before"]}, {k: "v" for k in keys["after"]})
+
+    def test_the_salt_tags_are_in_the_listing_and_go_without_a_problem(self):
+        before, after = self.listings()
+        salts = {"JUMBF:Jpeg2000:C2PAHashDataSalt", "JUMBF:Jpeg2000:C2PAActionsV2Salt"}
+        self.assertLessEqual(salts, set(before))
+        self.assertFalse(salts & set(after))
+        removed, problems = sm.compare(before, after, ".jpg")
+        self.assertEqual(problems, [])
+        self.assertLessEqual(salts, set(removed))
+
+
 @unittest.skipUnless(HAVE_EXIFTOOL, "exiftool is not installed (libimage-exiftool-perl)")
 class TestStrip(unittest.TestCase):
     def setUp(self):

@@ -77,6 +77,13 @@ random_date_raccoon and tasty_coffee on 2026-11-28 (labels/ml2/review/ml38_new_c
 items, from p6_review_items.py --new-only), every one judged one by one on its canonical photo: two fallbacks, each
 judged on its frame and declined, "D18 fallback with background" (ML38_FALLBACKS); one of them the owner then removed
 from the dataset (REMOVED).
+Since 2026-12-07 it also holds the owner's review for ticket ML-41 of the 51 photos new to the crops of
+random_date_raccoon, tasty_coffee and random_income on 2026-12-07
+(labels/ml2/review/ml41_new_crops_2026-12-07.decisions.jsonl, 51 items, from p6_review_items.py --new-only), every one
+judged one by one on its canonical photo: seven declines, six of class 019's Nicaragua photos and tasty_coffee's
+fallback. The two fallbacks were each judged on their frame and declined, "D18 fallback with background"
+(ML41_FALLBACKS); every other decline "mask declined". The owner then removed tasty_coffee's fallback from the dataset
+(REMOVED).
 A photo the owner moved out of its session leaves the file with it (MOVED_OUT), and so does one the owner removed
 from the dataset (REMOVED): there is no crop left for merge_rig to exclude, and it refuses a row that matches none.
 The decisions stay in the review files.
@@ -151,6 +158,12 @@ ML38_FALLBACKS = {   # the D18 fallbacks among ML-38's items, as segcrop recorde
     "dataset/random_date_raccoon/class_005__Guatemala_Tata/20261125_180526_Galaxy_Z_Fold8_Ultra_Guatemala.jpg",
     "dataset/random_date_raccoon/class_005__Guatemala_Tata/20261127_182139_G8441_Guatemala.JPG",
 }
+ML41_DECISIONS = REPO_ROOT / "labels" / "ml2" / "review" / "ml41_new_crops_2026-12-07.decisions.jsonl"
+ML41_ITEMS = 51
+ML41_FALLBACKS = {   # the D18 fallbacks among ML-41's items, as segcrop recorded them on the linear store
+    "dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131248_Pixel_9_Pro_Nicaragua.jpg",
+    "dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261202_153309_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg",
+}
 ML16_FALLBACKS = {   # the D18 fallbacks among ML-16's items, as segcrop recorded them with xl0_v7r_s123
     "dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_121749_Pixel_9_Pro_Ethiopia.jpg",
     "dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122859_OnePlus_Ethiopia.jpg",
@@ -193,9 +206,11 @@ MOVED_OUT = {
     "dataset/random_date_raccoon/class_013__Brazil_SulDeMinas/IMG_9391.HEIC",
     "dataset/random_date_raccoon/class_014__Colombia_Excelso/PXL_20261018_041117629.jpg",
 }
-# Removed from the dataset by the owner on 2026-11-29, a mistake in ML-38's intake (ML-38 D10).
+# Removed from the dataset by the owner, each a mistake in its intake: on 2026-11-29 (ML-38 D10) and on 2026-12-07
+# (ML-41 D11).
 REMOVED = {
     "dataset/random_date_raccoon/class_005__Guatemala_Tata/20261127_182139_G8441_Guatemala.JPG",
+    "dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261202_153309_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg",
 }
 BACKGROUND_FALLBACKS = {
     "dataset/2026-09-24__oneplus/class_011__Peru_Minca/PXL_20260924_174814080.jpg",       # white surface
@@ -264,6 +279,7 @@ def exclusions() -> list[dict]:
     rows += ml35_exclusions()
     rows += ml36_exclusions()
     rows += ml38_exclusions()
+    rows += ml41_exclusions()
     for it in its:
         declined = dec[it["item"]]["decision"] == "decline"
         if it["path"] in BACKGROUND_FALLBACKS:
@@ -421,6 +437,14 @@ def ml38_exclusions() -> list[dict]:
     if len(dec) != ML38_ITEMS:
         raise ValueError(f"ML-38: {len(dec)} items judged, not all {ML38_ITEMS}")
     return declined_rows(list(dec.values()), lambda r: r["path"] in ML38_FALLBACKS)
+
+
+def ml41_exclusions() -> list[dict]:
+    """Ticket ML-41's declines (see the module docstring): every item of its review judged, two fallbacks."""
+    dec = last_decisions(ML41_DECISIONS)
+    if len(dec) != ML41_ITEMS:
+        raise ValueError(f"ML-41: {len(dec)} items judged, not all {ML41_ITEMS}")
+    return declined_rows(list(dec.values()), lambda r: r["path"] in ML41_FALLBACKS)
 
 
 def exclude() -> int:

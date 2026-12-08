@@ -14,6 +14,7 @@ meta:
   - random_date_raccoon
   - massimo
   - tasty_coffee
+  - random_income
   group_seconds: 3
 photos:
 - path: dataset/2026-08-07__box_pictures_all_classes/class_001__Ethiopia_Sidamo/PXL_20260807_082144425.jpg
@@ -154,6 +155,12 @@ photos:
   folder: 2026-08-07__box_pictures_all_classes
   split: train
   group: dataset/2026-08-07__box_pictures_all_classes/class_004__CostaRica_LaPastora/PXL_20260807_074452119.jpg
+- path: dataset/2026-08-07__box_pictures_all_classes/class_004__CostaRica_LaPastora/PXL_20260807_074517496.jpg
+  sha256: 37a50feb1fc5bb97a92ee0f40f3d777f45a5437bdd9d431791d17bf8391c61ec
+  source: pool
+  folder: 2026-08-07__box_pictures_all_classes
+  split: train
+  group: dataset/2026-08-07__box_pictures_all_classes/class_004__CostaRica_LaPastora/PXL_20260807_074517496.jpg
 - path: dataset/2026-08-07__box_pictures_all_classes/class_004__CostaRica_LaPastora/PXL_20260807_074630186.jpg
   sha256: 322cffe9233c2a45fd4801d139707be0c7056303c470f5912c047680504b198e
   source: pool
@@ -166,6 +173,12 @@ photos:
   folder: 2026-08-07__box_pictures_all_classes
   split: test
   group: dataset/2026-08-07__box_pictures_all_classes/class_004__CostaRica_LaPastora/PXL_20260807_074652608.jpg
+- path: dataset/2026-08-07__box_pictures_all_classes/class_005__Guatemala_Tata/PXL_20260807_072315812.jpg
+  sha256: d633a0f839ab39e9580b8cc8c2653ad32fc875e8f94337e30b6e4fb5ad0ad59d
+  source: pool
+  folder: 2026-08-07__box_pictures_all_classes
+  split: train
+  group: dataset/2026-08-07__box_pictures_all_classes/class_005__Guatemala_Tata/PXL_20260807_072315812.jpg
 - path: dataset/2026-08-07__box_pictures_all_classes/class_005__Guatemala_Tata/PXL_20260807_072607816.jpg
   sha256: b21819be058ce338246e5c93b8fd54500d3b68f69e188bff61c6132aa624a704
   source: pool
@@ -262,6 +275,18 @@ photos:
   folder: 2026-08-07__box_pictures_all_classes
   split: train
   group: dataset/2026-08-07__box_pictures_all_classes/class_008__Ethiopia_Kochere/PXL_20260807_084411755.jpg
+- path: dataset/2026-08-07__box_pictures_all_classes/class_008__Ethiopia_Kochere/PXL_20260807_084642469.jpg
+  sha256: 075f3ca570bfda78fe2834791c5e777cc16c7eaebf23534c96e999a6722f3aad
+  source: pool
+  folder: 2026-08-07__box_pictures_all_classes
+  split: train
+  group: dataset/2026-08-07__box_pictures_all_classes/class_008__Ethiopia_Kochere/PXL_20260807_084642469.jpg
+- path: dataset/2026-08-07__box_pictures_all_classes/class_008__Ethiopia_Kochere/PXL_20260807_084726248.jpg
+  sha256: eefde6f22f415aec0e39d58bf78372112ab39d7fa56c53e54824517422e4ff68
+  source: pool
+  folder: 2026-08-07__box_pictures_all_classes
+  split: train
+  group: dataset/2026-08-07__box_pictures_all_classes/class_008__Ethiopia_Kochere/PXL_20260807_084726248.jpg
 - path: dataset/2026-08-07__box_pictures_all_classes/class_008__Ethiopia_Kochere/PXL_20260807_084958386.jpg
   sha256: 89d4239e43710eb027784929aeaceebd90d07057adf27b45136d6ac561744212
   source: pool
@@ -298,6 +323,12 @@ photos:
   folder: 2026-08-07__box_pictures_all_classes
   split: train
   group: dataset/2026-08-07__box_pictures_all_classes/class_009__Vietnam/PXL_20260807_083512755.jpg
+- path: dataset/2026-08-07__box_pictures_all_classes/class_009__Vietnam/PXL_20260807_083645130.jpg
+  sha256: ecbd6bc50a0077c75182e5daeb1a157ab37674b777fc6b6e8a2c1f1171f372e3
+  source: pool
+  folder: 2026-08-07__box_pictures_all_classes
+  split: train
+  group: dataset/2026-08-07__box_pictures_all_classes/class_009__Vietnam/PXL_20260807_083645130.jpg
 - path: dataset/2026-08-07__box_pictures_all_classes/class_009__Vietnam/PXL_20260807_083723300.jpg
   sha256: 41acaa08c6b96e6caeae08f126a62f46e5aa15c086a0002212ce81ec052a403d
   source: pool
@@ -322,6 +353,12 @@ photos:
   folder: 2026-08-09__pixel_cam
   split: test
   group: dataset/2026-08-09__pixel_cam/class_001__Ethiopia_Sidamo/PXL_20260809_130907543.jpg
+- path: dataset/2026-08-09__pixel_cam/class_001__Ethiopia_Sidamo/PXL_20260809_130942808.jpg
+  sha256: a3cff5c6bf30cd43c7f024a63d26bd9f234554ec81135eef595fb54bc4ddcc33
+  source: pool
+  folder: 2026-08-09__pixel_cam
+  split: test
+  group: dataset/2026-08-09__pixel_cam/class_001__Ethiopia_Sidamo/PXL_20260809_130942808.jpg
 - path: dataset/2026-08-09__pixel_cam/class_001__Ethiopia_Sidamo/PXL_20260809_131226099.jpg
   sha256: 354c0067c808537a91b9c8d101b22c4111fbbc576a56f65fcd6297cab7bd847e
   source: pool
@@ -382,6 +419,12 @@ photos:
   folder: 2026-08-09__pixel_cam
   split: validation
   group: dataset/2026-08-09__pixel_cam/class_002__Kenya_AA/PXL_20260809_132011347.jpg
+- path: dataset/2026-08-09__pixel_cam/class_003__Colombia_PinkBourbon/PXL_20260809_132322220.jpg
+  sha256: 213b57e02e35698fee7bc0f5e6612167c21c16cee10732d2b6d3c325ffa6fd19
+  source: pool
+  folder: 2026-08-09__pixel_cam
+  split: train
+  group: dataset/2026-08-09__pixel_cam/class_003__Colombia_PinkBourbon/PXL_20260809_132322220.jpg
 - path: dataset/2026-08-09__pixel_cam/class_003__Colombia_PinkBourbon/PXL_20260809_132531852.jpg
   sha256: 4981a929c2755322495a180f8287ba7486ea6c45355f784568d79b8f5abfdd90
   source: pool
@@ -472,6 +515,12 @@ photos:
   folder: 2026-08-09__pixel_cam
   split: validation
   group: dataset/2026-08-09__pixel_cam/class_005__Guatemala_Tata/PXL_20260809_134314553.jpg
+- path: dataset/2026-08-09__pixel_cam/class_006__Brazil_Cerrado/PXL_20260809_135950648.jpg
+  sha256: 640ff86074724818208936471bb23e498490026d65c5df50ba2f2ecba7169554
+  source: pool
+  folder: 2026-08-09__pixel_cam
+  split: train
+  group: dataset/2026-08-09__pixel_cam/class_006__Brazil_Cerrado/PXL_20260809_135950648.jpg
 - path: dataset/2026-08-09__pixel_cam/class_006__Brazil_Cerrado/PXL_20260809_140152280.jpg
   sha256: ab449a6d4e50fdb30d8117469b190a71533800ed02a525c4aee07b8c551c8ab5
   source: pool
@@ -510,6 +559,12 @@ photos:
   group: dataset/2026-08-09__pixel_cam/class_006__Brazil_Cerrado/PXL_20260809_140446566.jpg
 - path: dataset/2026-08-09__pixel_cam/class_007__Brazil_MonteCristo/PXL_20260809_135349236.jpg
   sha256: a7f6a4e6add45174a7a98d39f535045117824dfe4d598c9b0fc3eff65fb4408e
+  source: pool
+  folder: 2026-08-09__pixel_cam
+  split: test
+  group: dataset/2026-08-09__pixel_cam/class_007__Brazil_MonteCristo/PXL_20260809_135349236.jpg
+- path: dataset/2026-08-09__pixel_cam/class_007__Brazil_MonteCristo/PXL_20260809_135352790.jpg
+  sha256: 475c9791816b6eae6fad0f45a2b5a59cf30206017a2f5c3d4f1ed0e7e5a58cbf
   source: pool
   folder: 2026-08-09__pixel_cam
   split: test
@@ -562,6 +617,12 @@ photos:
   folder: 2026-08-09__pixel_cam
   split: train
   group: dataset/2026-08-09__pixel_cam/class_009__Vietnam_Robusta/PXL_20260809_140658766.jpg
+- path: dataset/2026-08-09__pixel_cam/class_009__Vietnam_Robusta/PXL_20260809_140759935.jpg
+  sha256: d78e9a7c8277c93b7ad87e7c5daaa777588a58854733b5c3346b50772a6539e8
+  source: pool
+  folder: 2026-08-09__pixel_cam
+  split: validation
+  group: dataset/2026-08-09__pixel_cam/class_009__Vietnam_Robusta/PXL_20260809_140759935.jpg
 - path: dataset/2026-08-09__pixel_cam/class_009__Vietnam_Robusta/PXL_20260809_141045769.jpg
   sha256: de3f5dbe95f75a01e4fef371c6bd2acf1cbc07ee05263542fccd092552fc93a4
   source: pool
@@ -604,6 +665,12 @@ photos:
   folder: 2026-08-09__sony_cam
   split: train
   group: dataset/2026-08-09__sony_cam/class_001__Ethiopia_Sidamo/PIC_20260809_201037.JPG
+- path: dataset/2026-08-09__sony_cam/class_001__Ethiopia_Sidamo/PIC_20260809_201213.JPG
+  sha256: 1bf28119141a142badd21f7f5932642ac89492b35555326a170607ee037fce15
+  source: pool
+  folder: 2026-08-09__sony_cam
+  split: train
+  group: dataset/2026-08-09__sony_cam/class_001__Ethiopia_Sidamo/PIC_20260809_201213.JPG
 - path: dataset/2026-08-09__sony_cam/class_001__Ethiopia_Sidamo/PIC_20260809_201244.JPG
   sha256: 9ba9cb4f4ce3adbf84cfd496fbd16f297ef3446d4189838ab22243ac4a1e983a
   source: pool
@@ -688,6 +755,12 @@ photos:
   folder: 2026-08-09__sony_cam
   split: train
   group: dataset/2026-08-09__pixel_cam/class_003__Colombia_PinkBourbon/PXL_20260809_132641461.jpg
+- path: dataset/2026-08-09__sony_cam/class_004__CostaRica_LaPastora/PIC_20260809_204909.JPG
+  sha256: ef989255d6236c306fa513534f96ec0d5c61f861c613507a9532e3c6dadee9f3
+  source: pool
+  folder: 2026-08-09__sony_cam
+  split: validation
+  group: dataset/2026-08-09__sony_cam/class_004__CostaRica_LaPastora/PIC_20260809_204909.JPG
 - path: dataset/2026-08-09__sony_cam/class_004__CostaRica_LaPastora/PIC_20260809_204934.JPG
   sha256: dc56660602dae934247dc0860a6f44f66756eefab219543e061ca2fcee42170d
   source: pool
@@ -754,6 +827,12 @@ photos:
   folder: 2026-08-09__sony_cam
   split: train
   group: dataset/2026-08-09__sony_cam/class_006__Brazil_Cerrado/PIC_20260809_210324.JPG
+- path: dataset/2026-08-09__sony_cam/class_006__Brazil_Cerrado/PIC_20260809_210456.JPG
+  sha256: 69a66b8d90f166d56b7396a343242dba9572bf7c6eb68427700c68d91b0a925d
+  source: pool
+  folder: 2026-08-09__sony_cam
+  split: validation
+  group: dataset/2026-08-09__sony_cam/class_006__Brazil_Cerrado/PIC_20260809_210456.JPG
 - path: dataset/2026-08-09__sony_cam/class_006__Brazil_Cerrado/PIC_20260809_210502.JPG
   sha256: ca433be015eb40c2ed86bb3d85739bb7120c1cfbd065af6bedb9ca031cb62dc9
   source: pool
@@ -766,6 +845,18 @@ photos:
   folder: 2026-08-09__sony_cam
   split: train
   group: dataset/2026-08-09__pixel_cam/class_009__Vietnam_Robusta/PXL_20260809_140658766.jpg
+- path: dataset/2026-08-09__sony_cam/class_007__Brazil_MonteCristo/PIC_20260809_205406.JPG
+  sha256: 14af6ecbbfd26cbcdef2bc600e919b5ec60e4b31b5f1d2a0e536d9d6c6a4507a
+  source: pool
+  folder: 2026-08-09__sony_cam
+  split: train
+  group: dataset/2026-08-09__sony_cam/class_007__Brazil_MonteCristo/PIC_20260809_205406.JPG
+- path: dataset/2026-08-09__sony_cam/class_007__Brazil_MonteCristo/PIC_20260809_205613.JPG
+  sha256: 6aa7f5789efa61cd5e8e16aa8dc634f45c3da9af6352068d818c1cb8c0f15a02
+  source: pool
+  folder: 2026-08-09__sony_cam
+  split: validation
+  group: dataset/2026-08-09__sony_cam/class_007__Brazil_MonteCristo/PIC_20260809_205613.JPG
 - path: dataset/2026-08-09__sony_cam/class_007__Brazil_MonteCristo/PIC_20260809_205618.JPG
   sha256: 610958b375fbb33530446dbed01b1bf90329bfff9bfa048a4f8a4abb2e47e9f3
   source: pool
@@ -970,6 +1061,12 @@ photos:
   folder: 2026-08-25__iphone
   split: train
   group: dataset/2026-08-25__iphone/class_006__Brazil_Cerrado/IMG_6328.HEIC
+- path: dataset/2026-08-25__iphone/class_006__Brazil_Cerrado/IMG_6331D.HEIC
+  sha256: adb597d20f5de1cf1532a68bbb2b108a42b489fa9575d21af65c66d8730f5e68
+  source: pool
+  folder: 2026-08-25__iphone
+  split: validation
+  group: dataset/2026-08-25__iphone/class_006__Brazil_Cerrado/IMG_6331D.HEIC
 - path: dataset/2026-08-25__iphone/class_006__Brazil_Cerrado/IMG_6332D.HEIC
   sha256: 37e28b3686e755b1b0d1e51b130f485fd8c551ed778d2bac90e7120d9f7e6277
   source: pool
@@ -1000,6 +1097,12 @@ photos:
   folder: 2026-08-25__iphone
   split: test
   group: dataset/2026-08-25__iphone/class_007__Brazil_MonteCristo/IMG_6299D.HEIC
+- path: dataset/2026-08-25__iphone/class_009__Vietnam_Robusta/IMG_6317.HEIC
+  sha256: 29be8fa1b75bb0fe8f3211cb3a2762a607c233215ebb6ebf16d0c918251c394d
+  source: pool
+  folder: 2026-08-25__iphone
+  split: train
+  group: dataset/2026-08-25__iphone/class_009__Vietnam_Robusta/IMG_6317.HEIC
 - path: dataset/2026-08-25__iphone/class_009__Vietnam_Robusta/IMG_6319.HEIC
   sha256: 664e5e96769a4ba663c3d58809529dc652f8a7bd677e221ac9ddea084bd16ce9
   source: pool
@@ -1108,6 +1211,18 @@ photos:
   folder: 2026-08-25__oneplus
   split: validation
   group: dataset/2026-08-25__oneplus/class_006__Brazil_Cerrado/PXL_20260825_193630621.jpg
+- path: dataset/2026-08-25__oneplus/class_006__Brazil_Cerrado/PXL_20260825_193646943.jpg
+  sha256: 211f07bd9d6c6b2e4edf340cbd8806588a13e3803326e3cea18de3a439ff5967
+  source: pool
+  folder: 2026-08-25__oneplus
+  split: validation
+  group: dataset/2026-08-25__oneplus/class_006__Brazil_Cerrado/PXL_20260825_193646943.jpg
+- path: dataset/2026-08-25__oneplus/class_007__Brazil_MonteCristo/PXL_20260825_195021017.jpg
+  sha256: 83449b7d64dc9da24503a8bbc4fc76431539c5c785b14ea46a5e9ae71cc4a1a8
+  source: pool
+  folder: 2026-08-25__oneplus
+  split: train
+  group: dataset/2026-08-25__oneplus/class_007__Brazil_MonteCristo/PXL_20260825_195021017.jpg
 - path: dataset/2026-08-25__oneplus/class_007__Brazil_MonteCristo/PXL_20260825_195041576.jpg
   sha256: 342c1321de6584bd90ff3fe54b909a0564579ea9984b8dd62bd4d3eabfd7c670
   source: pool
@@ -1198,6 +1313,18 @@ photos:
   folder: 2026-08-27__oneplus_flash
   split: test
   group: dataset/2026-08-27__oneplus_flash/class_002__Kenya_AA/PXL_20260827_185316654.jpg
+- path: dataset/2026-08-27__oneplus_flash/class_002__Kenya_AA/PXL_20260827_185408959.jpg
+  sha256: f7fb2aec47302e05f125a845bcf8afe0ca4b209b5ec06430f845c1522b34ea37
+  source: pool
+  folder: 2026-08-27__oneplus_flash
+  split: train
+  group: dataset/2026-08-27__oneplus_flash/class_002__Kenya_AA/PXL_20260827_185408959.jpg
+- path: dataset/2026-08-27__oneplus_flash/class_003__Colombia_PinkBourbon/PXL_20260827_184438209.jpg
+  sha256: ac3064e1891f82ebd239b7e8b3643f011364c55558594294297ae919e6758430
+  source: pool
+  folder: 2026-08-27__oneplus_flash
+  split: test
+  group: dataset/2026-08-27__oneplus_flash/class_003__Colombia_PinkBourbon/PXL_20260827_184438209.jpg
 - path: dataset/2026-08-27__oneplus_flash/class_003__Colombia_PinkBourbon/PXL_20260827_184605423.jpg
   sha256: c1e9c420f1d9da9c8f8a3d2f0740d10e32b2d41d70c64829a206e5ebf29a7ab7
   source: pool
@@ -1336,6 +1463,12 @@ photos:
   folder: 2026-08-30__oneplus
   split: test
   group: dataset/2026-08-30__oneplus/class_010__Indonesia_Java/PXL_20260830_175351178.jpg
+- path: dataset/2026-08-30__oneplus/class_010__Indonesia_Java/PXL_20260830_175400218.jpg
+  sha256: 8e365ad0fa141b0c3f86d44ef6f96bb7eefb7251764adb1f3b10b38a490e285e
+  source: pool
+  folder: 2026-08-30__oneplus
+  split: train
+  group: dataset/2026-08-30__oneplus/class_010__Indonesia_Java/PXL_20260830_175400218.jpg
 - path: dataset/2026-08-30__oneplus/class_010__Indonesia_Java/PXL_20260830_175450394.jpg
   sha256: 48f81d54012ff460107b36041f88371e04bd91ef3dcedef2cf00c3f546772e10
   source: pool
@@ -1426,6 +1559,12 @@ photos:
   folder: 2026-08-30__pixel
   split: train
   group: dataset/2026-08-30__pixel/class_010__Indonesia_Java/PXL_20260830_124715018.jpg
+- path: dataset/2026-08-30__pixel/class_010__Indonesia_Java/PXL_20260830_124734851.jpg
+  sha256: 06cbf6f84f7ca9232c1baa7bae8b9ed35508f475a7e7746d8a7efde7fc604643
+  source: pool
+  folder: 2026-08-30__pixel
+  split: train
+  group: dataset/2026-08-30__pixel/class_010__Indonesia_Java/PXL_20260830_124734851.jpg
 - path: dataset/2026-08-30__sony/class_010__Indonesia_Java/PIC_20260830_200041.JPG
   sha256: 0acb576db37ad48440de9863bfa74b99f767e78b3134f4172d10ddc500acfc32
   source: pool
@@ -1462,6 +1601,12 @@ photos:
   folder: 2026-08-30__sony
   split: validation
   group: dataset/2026-08-30__sony/class_010__Indonesia_Java/PIC_20260830_200836.JPG
+- path: dataset/2026-08-30__sony/class_010__Indonesia_Java/PIC_20260830_200844.JPG
+  sha256: 48cd444d86dd9c03b60e7255291683b7cb4068f83950159c67ad97642071344f
+  source: pool
+  folder: 2026-08-30__sony
+  split: test
+  group: dataset/2026-08-30__sony/class_010__Indonesia_Java/PIC_20260830_200844.JPG
 - path: dataset/2026-08-30__sony/class_010__Indonesia_Java/PIC_20260830_200911.JPG
   sha256: 16458311b087df53ea2d8ce3fa39660f7e98e3a56f1c75dc87031072e1c934d2
   source: pool
@@ -1516,6 +1661,12 @@ photos:
   folder: 2026-09-11__pixel
   split: train
   group: dataset/2026-09-11__pixel/class_011__Peru_Minca/PXL_20260911_052654983.jpg
+- path: dataset/2026-09-11__pixel/class_011__Peru_Minca/PXL_20260911_052803063.jpg
+  sha256: dcbc889241170e7ef7c2e27edf111f7f3b7c936debedbf7ee488e7cc2be793db
+  source: pool
+  folder: 2026-09-11__pixel
+  split: train
+  group: dataset/2026-09-11__pixel/class_011__Peru_Minca/PXL_20260911_052803063.jpg
 - path: dataset/2026-09-11__sony/class_011__Peru_Minca/PIC_20260911_124707.JPG
   sha256: ee6dd6ab944bc03cba02c291a0f92c5acb3ea87d4dbb0cb528af02e2785c85cf
   source: pool
@@ -1600,6 +1751,12 @@ photos:
   folder: 2026-09-24__oneplus
   split: train
   group: dataset/2026-09-24__oneplus/class_012__Rwanda_Gisuma/PXL_20260924_101831523.jpg
+- path: dataset/2026-09-24__oneplus/class_012__Rwanda_Gisuma/PXL_20260924_102010125.jpg
+  sha256: 6974da4c262f33676f33819dbdf2fdb7791ba7b7253cf484b12f562518eb3280
+  source: pool
+  folder: 2026-09-24__oneplus
+  split: train
+  group: dataset/2026-09-24__oneplus/class_012__Rwanda_Gisuma/PXL_20260924_102010125.jpg
 - path: dataset/2026-09-24__oneplus/class_012__Rwanda_Gisuma/PXL_20260924_102138994.jpg
   sha256: 5a607fbd23a397b20cb52ccab87fa4e8a929599fc0028b9d820431c938b1143f
   source: pool
@@ -1612,6 +1769,12 @@ photos:
   folder: 2026-09-24__oneplus
   split: train
   group: dataset/2026-09-24__oneplus/class_012__Rwanda_Gisuma/PXL_20260924_102444840.jpg
+- path: dataset/2026-09-24__oneplus/class_012__Rwanda_Gisuma/PXL_20260924_102640298.jpg
+  sha256: 8a30343e73096cdc8bf74ab1d6d747be72d5d578940172dda4856fddec5ca69b
+  source: pool
+  folder: 2026-09-24__oneplus
+  split: train
+  group: dataset/2026-09-24__oneplus/class_012__Rwanda_Gisuma/PXL_20260924_102640298.jpg
 - path: dataset/2026-09-24__oneplus/class_012__Rwanda_Gisuma/PXL_20260924_102813127.jpg
   sha256: 93e1440956deea579c180055361d03a5e6e9ee84bc565ff498a1fe7bcadb8efd
   source: pool
@@ -1648,6 +1811,12 @@ photos:
   folder: 2026-09-24__pixel
   split: validation
   group: dataset/2026-09-24__pixel/class_011__Peru_Minca/PXL_20260924_123051505.jpg
+- path: dataset/2026-09-24__pixel/class_011__Peru_Minca/PXL_20260924_123128657.jpg
+  sha256: ba0f0960d2dc0a9f3c5ed5daa8fd3dc9696645c1e66959df8e40535dd996dd56
+  source: pool
+  folder: 2026-09-24__pixel
+  split: train
+  group: dataset/2026-09-24__pixel/class_011__Peru_Minca/PXL_20260924_123128657.jpg
 - path: dataset/2026-09-24__pixel/class_011__Peru_Minca/PXL_20260924_123200805.jpg
   sha256: 04aaa4b6593a85846197c7f7eef04dbe2ffb5212fbe1780dae3bbbf04b1d5a37
   source: pool
@@ -1744,6 +1913,12 @@ photos:
   folder: 2026-09-24__pixel
   split: validation
   group: dataset/2026-09-24__pixel/class_012__Rwanda_Gisuma/PXL_20260924_073502995.jpg
+- path: dataset/2026-09-24__pixel/class_012__Rwanda_Gisuma/PXL_20260924_073820038.jpg
+  sha256: 4a082e55ce536e78249f921a2ce586d5a63319eb60b46e3865167b80845b218a
+  source: pool
+  folder: 2026-09-24__pixel
+  split: train
+  group: dataset/2026-09-24__pixel/class_012__Rwanda_Gisuma/PXL_20260924_073820038.jpg
 - path: dataset/2026-09-24__pixel/class_012__Rwanda_Gisuma/PXL_20260924_073859032.jpg
   sha256: 2e5ccd020b77caccca3680456572ff11ea37206cd5599d957dea1892cd68c864
   source: pool
@@ -1780,6 +1955,12 @@ photos:
   folder: 2026-09-24__sony
   split: train
   group: dataset/2026-09-24__sony/class_011__Peru_Minca/PIC_20260924_200826.JPG
+- path: dataset/2026-09-24__sony/class_011__Peru_Minca/PIC_20260924_201011.JPG
+  sha256: 2c86a730999b454f5ebd51e33a4d0e4aee4099f9d5552ec98bf3bb23b4c88fb7
+  source: pool
+  folder: 2026-09-24__sony
+  split: train
+  group: dataset/2026-09-24__sony/class_011__Peru_Minca/PIC_20260924_201011.JPG
 - path: dataset/2026-09-24__sony/class_011__Peru_Minca/PIC_20260924_201057.JPG
   sha256: 9dfa50568af8417031879563b598646f1f505c74bc526628ab7accd6c7536bd0
   source: pool
@@ -1792,6 +1973,12 @@ photos:
   folder: 2026-09-24__sony
   split: test
   group: dataset/2026-09-24__sony/class_011__Peru_Minca/PIC_20260924_201748.JPG
+- path: dataset/2026-09-24__sony/class_012__Rwanda_Gisuma/PIC_20260924_145707.JPG
+  sha256: 1d673fd3480d1e96134442dd0579aceb17e37e40eb8b9684908edf35bdd41639
+  source: pool
+  folder: 2026-09-24__sony
+  split: validation
+  group: dataset/2026-09-24__sony/class_012__Rwanda_Gisuma/PIC_20260924_145707.JPG
 - path: dataset/2026-09-24__sony/class_012__Rwanda_Gisuma/PIC_20260924_145750.JPG
   sha256: 75f68e2577e61f48e33b885d568770d81bb3ceff4022481c22e96e206d4b6cff
   source: pool
@@ -1876,6 +2063,12 @@ photos:
   folder: 2026-10-21__new_green
   split: train
   group: dataset/2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090752086.jpg
+- path: dataset/2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_091021676.jpg
+  sha256: f283bd0b399d139ed835c83b4ef52c24a331f8e2cad27c06238fefc2d145867b
+  source: pool
+  folder: 2026-10-21__new_green
+  split: train
+  group: dataset/2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_091021676.jpg
 - path: dataset/2026-10-21__new_green/class_015__Indonesia/PXL_20261021_085406116.jpg
   sha256: b008f075c75cf5b33465f50fff05a4f65d82dca4d31191718e6c5340e4c3b94b
   source: pool
@@ -5698,6 +5891,18 @@ photos:
   batch: user_realworld
   split: train
   group: dataset/ood_negatives/user_realworld/20261125_190057-jpg_Pixel_9_Pro_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20261205_094833_iPhone_17_Pro_ood_negative.HEIC
+  sha256: 581bb94c0bcfdcc0885da70804ea2ce13c31d67c2f653b487584dc488e27271c
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20261205_094833_iPhone_17_Pro_ood_negative.HEIC
+- path: dataset/ood_negatives/user_realworld/20261205_094905_iPhone_17_Pro_ood_negative.HEIC
+  sha256: 8ec6d7bbb3937d4972f3035ae54a8ee2184d24d30421d5a5ffabc02bea63c248
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20261205_094905_iPhone_17_Pro_ood_negative.HEIC
 - path: dataset/ood_negatives/user_realworld/IMG_20260505_110109_307.jpg
   sha256: 5c16e4692ce4cfd2cda5f8cd17e8d715d79f2745ff6a66590f66ac86350f44bb
   source: negative
@@ -6323,6 +6528,114 @@ photos:
   folder: random_date_raccoon
   split: test
   group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261127_152832_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_120643_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+  sha256: a47ded61d02a4b26a92cf06bea6e05b9c19059bb3d444828af94d0212f438700
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_120643_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_121909_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+  sha256: e48c0fde2998e8d9f9f45e9937e62f00136c55bc9790cf7ca8aaa8187f824990
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_121909_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_121914_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+  sha256: dcdfbc6bd018462a284aab58619652dd00ad6da70a3c232e3dc85642dc38c699
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_121914_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_121919_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+  sha256: 660a147849e8d7cce1c8d0df428114a1c6c1c279cd6d04fa292827b157ad8da5
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_121919_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_122912_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+  sha256: cff5a96505b8fdd42523c160f0c4d1f80485549e191c7a37f36a10d3de057078
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_122912_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132425_OnePlus_Ethiopia_Sidamo.jpg
+  sha256: 5a19a8cb217a59bc4a52480b405cd9d3890a4be2bfd27f4b1871aeac5d9f5588
+  source: pool
+  folder: random_date_raccoon
+  split: validation
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132425_OnePlus_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132435_OnePlus_Ethiopia_Sidamo.jpg
+  sha256: fab8987f30d59e03bc3672fee7161756c8cc267b853612705611d2efef8124ea
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132435_OnePlus_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132454_OnePlus_Ethiopia_Sidamo.jpg
+  sha256: 9d18c828507ee9b9938f9e7b86c6513ff0b851fee73985b34cd4437a56ecf7c1
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132454_OnePlus_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132517_OnePlus_Ethiopia_Sidamo.jpg
+  sha256: 5f7d475701ec28e87a479d68cc5866d12247fdfebbaa9c66a27af00d8f50dfcf
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132517_OnePlus_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132547_OnePlus_Ethiopia_Sidamo.jpg
+  sha256: 79d5bcc719dc615a225a1e4b27da6ae6c4f0a6a6e40a377ddc37148bc03dde59
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132547_OnePlus_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132636_G8441_Ethiopia_Sidamo.JPG
+  sha256: 793783d83e0662a4e42b37e8d66c98b9a5e5aff806fccaae163d1acb58366bb3
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132636_G8441_Ethiopia_Sidamo.JPG
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132653_G8441_Ethiopia_Sidamo.JPG
+  sha256: 6f210dac6528e45b7bd704f2afe39ce0d05d8f25fb290c18dd47cd31a49fa6ea
+  source: pool
+  folder: random_date_raccoon
+  split: validation
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132653_G8441_Ethiopia_Sidamo.JPG
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132709_G8441_Ethiopia_Sidamo.JPG
+  sha256: 1b11490c2822e0bd77e19433a7dfd9acdf31106cd1a52bb6cf90bd8fde61d965
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132709_G8441_Ethiopia_Sidamo.JPG
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132738_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+  sha256: c9345db9133f07b68dab3a4f1237d08b7fbe3af32d2ce1bf1bcc05b5ed6c2ab2
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132738_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132753_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+  sha256: 6535096d1b84d7a3412228163f525f7d4c90dbe76619a88f1dc75c256d96ffba
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132753_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132908_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+  sha256: 45414145fa22d5e78aed9395d1805a101b8f51c9ed4b94b20fd430b2b9e90708
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_132908_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_133027_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+  sha256: e05130236f632c3cb31804fae2d72cb45898257dc5d4fc001fe06daf84f4318e
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261130_133027_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+- path: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261201_102650_Pixel_9_Pro_Ethiopia_Sidamo.jpg
+  sha256: c4f790a72fead4dc1cebd095283bb458803dead7040b9d721b820a40d6212953
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261201_102650_Pixel_9_Pro_Ethiopia_Sidamo.jpg
 - path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261006_114728_Pixel_9_Pro_Guatemala.jpg
   sha256: e25dcc340c459c730a4ab62d7f185db6ab8aa8658f5dc7a89980fda59b8fd492
   source: pool
@@ -6839,6 +7152,78 @@ photos:
   folder: random_date_raccoon
   split: train
   group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261128_130814_G8441_Guatemala.JPG
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_113529_Pixel_9_Pro_Guatemala.jpg
+  sha256: 4be426638d9d362105f55ce1ff1b5d49c94881d101097f5a21c891faf6b6df78
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_113529_Pixel_9_Pro_Guatemala.jpg
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_113542_Pixel_9_Pro_Guatemala.jpg
+  sha256: 81dfa972722208d8d14509c210ac42f95c5b9e77c5f90f3e18b1a50080c70da1
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_113542_Pixel_9_Pro_Guatemala.jpg
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_113553_Pixel_9_Pro_Guatemala.jpg
+  sha256: 96dbc72129176ccd8a1f1aff318ede56afe65aa4d7ac9712df81ec16bd2d6bb8
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_113553_Pixel_9_Pro_Guatemala.jpg
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142010_Pixel_9_Pro_Guatemala.jpg
+  sha256: fac34f082418dd1c5c882c9573f4ba93adba2133eea43cff8c5132c3e8b6833f
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142010_Pixel_9_Pro_Guatemala.jpg
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142020_Pixel_9_Pro_Guatemala.jpg
+  sha256: 0cf3ec983195cba79765183e08f83ca5f56ce8e4822130baba12ce52e2f7b629
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142020_Pixel_9_Pro_Guatemala.jpg
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142028_Pixel_9_Pro_Guatemala.jpg
+  sha256: 1168b939c85ca5bef2c63dabb9328db9e11d195682fbf0d1c842c285cade6db5
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142028_Pixel_9_Pro_Guatemala.jpg
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142055_Pixel_9_Pro_Guatemala.jpg
+  sha256: 978593ee813a6cbafb557679bb948e527963e6fc1d76502decdf6511b1f735e0
+  source: pool
+  folder: random_date_raccoon
+  split: validation
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142055_Pixel_9_Pro_Guatemala.jpg
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142129_Pixel_9_Pro_Guatemala.jpg
+  sha256: 92f8297b2e5378adb7b6f3d3cf3631404e134695abe673f696b2639032dec544
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142129_Pixel_9_Pro_Guatemala.jpg
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142258_G8441_Guatemala.JPG
+  sha256: 6283ace245ac044e3adf37d2bafe40697776221620255042ca84cb9bd30c973e
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142258_G8441_Guatemala.JPG
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142331_G8441_Guatemala.JPG
+  sha256: 01556b6ba041f45b02714f15cb7aa8ddaf29277b39f10422f6734ace53cedfd4
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142331_G8441_Guatemala.JPG
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142357_G8441_Guatemala.JPG
+  sha256: 4a583bfa65d9b538e64f198f5b68bf641a24ba459bf3f6003df1d614410a3f3b
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142357_G8441_Guatemala.JPG
+- path: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142420_G8441_Guatemala.JPG
+  sha256: c8a8c6dc370aa101596830873ceb44700f08184941d7eb846cf9309919279698
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_005__Guatemala_Tata/20261204_142420_G8441_Guatemala.JPG
 - path: dataset/random_date_raccoon/class_008__Ethiopia_Yirgacheffe/20261111_125947_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg
   sha256: 0ad1d107a6e3c9c7d32a75f570bd45ba7f2fd91370119c2986dc205660afb41f
   source: pool
@@ -8549,6 +8934,24 @@ photos:
   folder: random_date_raccoon
   split: train
   group: dataset/random_date_raccoon/class_013__Brazil_SulDeMinas/20261124_132543-jpg_Pixel_9_Pro_Brazil.jpg
+- path: dataset/random_date_raccoon/class_013__Brazil_SulDeMinas/20261201_124857_Pixel_9_Pro_Brazil.jpg
+  sha256: 53313c46a253fcee842cec877b39bc328db4e94b275b8ea52ebdcaf6dcee459b
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_013__Brazil_SulDeMinas/20261201_124857_Pixel_9_Pro_Brazil.jpg
+- path: dataset/random_date_raccoon/class_013__Brazil_SulDeMinas/20261201_124932_Pixel_9_Pro_Brazil.jpg
+  sha256: 60c013ab28ddb2d7552f5926ce800fc91a3a306bdeadbd78976b11d2a2c3b51b
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_013__Brazil_SulDeMinas/20261201_124932_Pixel_9_Pro_Brazil.jpg
+- path: dataset/random_date_raccoon/class_013__Brazil_SulDeMinas/20261201_124953_Pixel_9_Pro_Brazil.jpg
+  sha256: c28addd65607579af6b082cecb303f51315fc5c53526625be3d012f5ca6cc0b5
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_013__Brazil_SulDeMinas/20261201_124953_Pixel_9_Pro_Brazil.jpg
 - path: dataset/random_date_raccoon/class_014__Colombia_Excelso/20260927_155921_Pixel_9_Pro_Colombia.jpg
   sha256: cc8811f6607f82ed5df83e06ee07d532d45fbd9eed319ddccdd415b0533ffaa5
   source: pool
@@ -9653,6 +10056,96 @@ photos:
   folder: random_date_raccoon
   split: train
   group: dataset/random_date_raccoon/class_018__CostaRica/20261113_160950_G8441_CostaRica.JPG
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103130_Pixel_9_Pro_Nicaragua.jpg
+  sha256: dc47f6af2cba0d1c598c7205439c6b2eab3cf64a21e35139ba1be03e9b47627b
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103130_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103202_Pixel_9_Pro_Nicaragua.jpg
+  sha256: cc8392fa8eab45f455e15e5111d3b01448a764744e8a2f402ad15dcd36f3be40
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103202_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103229_Pixel_9_Pro_Nicaragua.jpg
+  sha256: 588306c568d33938f2e06d7fc0b2c79b28d79210ab161a69c61c6812b85f2847
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103229_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103231_Pixel_9_Pro_Nicaragua.dng
+  sha256: 9542e2a8d7eb2b81cf2fd349a0017dc0532ea4154176565a3f1c5c361a455222
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103229_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103313_Pixel_9_Pro_Nicaragua.jpg
+  sha256: f3f947e817c6c12fb202e6dd0b0034cf9d30bb41b46a71ab2f8985f0f17ca84a
+  source: pool
+  folder: random_date_raccoon
+  split: validation
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103313_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103315_Pixel_9_Pro_Nicaragua.dng
+  sha256: 6cb7d9506eb83cd82bc6f7435f0062cfedb56b25b67daf379dc9c36207b42ecd
+  source: pool
+  folder: random_date_raccoon
+  split: validation
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103313_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103319_Pixel_9_Pro_Nicaragua.jpg
+  sha256: 87a6e136af4d88f1dadb7169ace69b5bd1046bcdbcc1b311a8d822f96cba7a61
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103319_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103322_Pixel_9_Pro_Nicaragua.dng
+  sha256: ef4478acb26c9b5d1098680ac7228f369c32e520cd2ea5866e3c995b1fbe4738
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103319_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131248_Pixel_9_Pro_Nicaragua.jpg
+  sha256: 821646edd0650881b16a189bcd7f9fe8f996ea11e363a1299f5011388ab1681e
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131248_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131250_Pixel_9_Pro_Nicaragua.dng
+  sha256: 40fd7970ea9a12505479ad67034ec7938166c6d0c6113ae7e37df1b58a9bf3f8
+  source: pool
+  folder: random_date_raccoon
+  split: test
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131248_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131302_Pixel_9_Pro_Nicaragua.jpg
+  sha256: afdd4d1a5d582ee1a4d3414df0c665b9fb4cd57e2f6758e4bef2cc3c951c7000
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131302_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131305_Pixel_9_Pro_Nicaragua.dng
+  sha256: 46138a4edb7d8f32621ee081551cbc6d655a283d273a7c06b91e592ad2ffccd5
+  source: pool
+  folder: random_date_raccoon
+  split: train
+  group: dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131302_Pixel_9_Pro_Nicaragua.jpg
+- path: dataset/random_income/class_005__Guatemala_Tata/20261205_120405_iPhone_17_Pro_Guatemala.HEIC
+  sha256: 61273253d580703ba716f669d88b80cea73663766c11f956560bb39b96b4428f
+  source: pool
+  folder: random_income
+  split: train
+  group: dataset/random_income/class_005__Guatemala_Tata/20261205_120405_iPhone_17_Pro_Guatemala.HEIC
+- path: dataset/random_income/class_014__Colombia_Excelso/20261206_195455_SM-S921B_Colombia_Ilia.jpg
+  sha256: fdfec7faaafe2f7d680ef2aa62ed4350b7f6fc8ffd00d5bacf6cf784e7446e3c
+  source: pool
+  folder: random_income
+  split: test
+  group: dataset/random_income/class_014__Colombia_Excelso/20261206_195455_SM-S921B_Colombia_Ilia.jpg
+- path: dataset/random_income/class_019__Nicaragua_Macucane/20261206_200159_SM-S921B_Nicaragua_Ilia.jpg
+  sha256: f02bf593953b4e03dd7d34ccfe147566592269b1cde6c7d5ef187ea292c739aa
+  source: pool
+  folder: random_income
+  split: test
+  group: dataset/random_income/class_019__Nicaragua_Macucane/20261206_200159_SM-S921B_Nicaragua_Ilia.jpg
 - path: dataset/segmenter_positives/20261023_125142.jpg
   sha256: e6b50f6b336a7faaaa119a2526e13939c81428e7fd2a76cdb36621d2165c1ab1
   source: segmenter_positive
@@ -10333,6 +10826,166 @@ photos:
   source: segmenter_positive
   split: train
   group: dataset/segmenter_positives/20261127_152821_Pixel_9_Pro_XXXX.jpg
+- path: dataset/segmenter_positives/20261129_091247_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: a5493441221c9840143ff5ac5fecfa496097b8de8a626779d16141d7bb3ce805
+  source: segmenter_positive
+  split: test
+  group: dataset/segmenter_positives/20261129_091247_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_091308_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: c8a10b0290504960207215550de4d81c5c5847f7ff4268381a686486ccb3fce5
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_091308_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_091342_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 96b39abbb3e3631fbd056b6b898d48bec8d0944af1ff84a31e37b3cbb63b05db
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_091342_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_091626_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: f701165a2405e70fec8f9382074c0e1325363631f0033036c429ae6c4da17d46
+  source: segmenter_positive
+  split: test
+  group: dataset/segmenter_positives/20261129_091626_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_091700_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 54d408bc85b9671a5c4ebb1e4ebea9e361c65e8a8284d23d75cca514e3fe23da
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_091700_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_091728_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 13b6957f8981f54abdd321f65ccf2922844ed27f5ef99340f6bcd3dd4b4bfeb2
+  source: segmenter_positive
+  split: test
+  group: dataset/segmenter_positives/20261129_091728_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: e75583855c23c2bbd9a676a4069947d0abb209de1b07e72d4ca831d7f7e99d45
+  source: segmenter_positive
+  split: validation
+  group: dataset/segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_091808_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: f98cf885bf7fbf5a66f6c3a44ea596946624cb708141be2ffe72be0e743d0dfd
+  source: segmenter_positive
+  split: test
+  group: dataset/segmenter_positives/20261129_091808_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 6ad5f5612e26b9098c5faa395c2b60e164311ed7f2ca685cb791ea617ac39b68
+  source: segmenter_positive
+  split: test
+  group: dataset/segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_091845_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 9190695bf1d296699f3c87a658b4f432ba20c1ebfe90afded55d27649b08cd03
+  source: segmenter_positive
+  split: test
+  group: dataset/segmenter_positives/20261129_091845_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092227_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 205331fb3aacdf9c0bcaea9e37408ae9fa7b788ef17a5e280374a2f8e88c7448
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092227_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092236_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: b084443e053fe8cbe3f7dffc2ca3e8cf169d3e927dfa9de0109401c6e29feb1f
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092236_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 22c16038119b349b3b2dd85d1a737d2204f7a042c2f14d82ba9521fefd9219cb
+  source: segmenter_positive
+  split: test
+  group: dataset/segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092254_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: c0724b9e1e3d79a9bfd7f5a6f21cc72df0e971d4bb377a9d8c842d239f197e4d
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092254_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 80a76867463bd63a39ee0cb6066706cba10ebea1c7a4c9a65986e08cbad14cfb
+  source: segmenter_positive
+  split: validation
+  group: dataset/segmenter_positives/20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092311_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: cf8aac9cb595ef201e29486a94d3cd4c8d882088183eddea42f42dbc3c782887
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092311_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092322_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: f24ba16f6adfecdc56bb076d452d33bb97966b5f6a00891c3f149c42397a1e3c
+  source: segmenter_positive
+  split: validation
+  group: dataset/segmenter_positives/20261129_092322_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092330_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: de67094510eebd7bc9e5cf41890e7fbb2ea4db6b5b661bf04da1768a31eef3f5
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092330_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092337_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: d68e4c94ac44c33688bdf0512ccd41cecc3964b7124506a99a84a07b3428f60f
+  source: segmenter_positive
+  split: test
+  group: dataset/segmenter_positives/20261129_092337_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092344_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 5239382bc7ae0c41840a877ffdf60ebe530fa714be34b59bbe2087967305073e
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092344_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092349_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 75919ccd609f9d5672e713d23b58c479ce713fbcd849810057a0868c31e8dad4
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092349_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092401_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 1a5067c0e105c0f3160961a23ed742e5634fc0e1976a0c1e2b4e7000caf1add3
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092401_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092408_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 4d6267c2dd5527f14cdb03fb6109c1a968bbece3359d0193cb3d1a8ad96418bc
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092408_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092423_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: fe42fcbc855a69822c7a1762aee924ea062ef6365076e03b2d5ebe44e20dbe5b
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092423_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092433_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: d0c852806190eb6a17d46a27693398dc60175794b375cb51fc90b83c0e30819c
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092433_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092447_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 63fda55efd129203dca0df6b926d07a39a5c790dc07d7d336e9eabcc6ac7982d
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092447_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092448_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: d1ad11e3b14f0bf2648f121b33918fc9aa0755d32b503e24faf033ca2df9b666
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092447_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092507_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: d349be5549e881c10ff156b73b7c63b3f51f2b5aeb560683b3d010b4163d53bb
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092507_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092532_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 48a485bf666a22665da0a52d4412d2ab935cc91573052474343ebb1990855848
+  source: segmenter_positive
+  split: validation
+  group: dataset/segmenter_positives/20261129_092532_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092540_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: abe196087182a19ba7a4b2903aafafc32814784c0add263036ef0b09c59e8f66
+  source: segmenter_positive
+  split: train
+  group: dataset/segmenter_positives/20261129_092540_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092552_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: 8c44acdca41d6b983d6376977a079200e602023624d7e46b13f39f0cbd606f4f
+  source: segmenter_positive
+  split: test
+  group: dataset/segmenter_positives/20261129_092552_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+- path: dataset/segmenter_positives/20261129_092607_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+  sha256: d761951449a8bc6b9bfb3f634fe9b6f06e991ba84db56fd08edcd33b3b86d10f
+  source: segmenter_positive
+  split: validation
+  group: dataset/segmenter_positives/20261129_092607_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
 - path: dataset/segmenter_positives/DSC_0001.JPG
   sha256: f40f89129abc211fa16f824b62c650d5a2f19c666595bd9a57884a3c14eb2d32
   source: segmenter_positive
@@ -11752,3 +12405,15 @@ photos:
   folder: tasty_coffee
   split: test
   group: dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261110_115055_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg
+- path: dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261202_153321_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg
+  sha256: b50040fba3bdc4b06e7a0c637cf7470b1525f047928c4b8033fcc970f0ad7dd3
+  source: pool
+  folder: tasty_coffee
+  split: train
+  group: dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261202_153321_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg
+- path: dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261202_153346_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg
+  sha256: a18f5b2a129a7341d25b103c4c236d970ff78419eda2792f2f4e24e899b3efc1
+  source: pool
+  folder: tasty_coffee
+  split: train
+  group: dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261202_153346_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg

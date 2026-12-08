@@ -35,6 +35,8 @@ stages:
       - random_date_raccoon
       - massimo
       - tasty_coffee
+      # ML-41 D2: the owner's intake photos of 2026-12-07, kept in their own folder.
+      - random_income
       - 2026-10-21__new_green
       - segmenter_positives
       - ood_negatives
@@ -92,6 +94,8 @@ stages:
       - random_date_raccoon
       - massimo
       - tasty_coffee
+      # ML-41 D2: the owner's intake photos of 2026-12-07, kept in their own folder.
+      - random_income
       # 2026-10-21: green Indonesia (class_015, a new coffee) and green Peru (class_011), Pixel 9 Pro.
       - 2026-10-21__new_green
     do:
@@ -135,7 +139,8 @@ stages:
   # ML-8 four stages, merge_segcam_{pixel,sony,oneplus,iphone}, merged one pool per camera model
   # (data/segcropped/cam_*, in git history and the DVC cache); until ML-3 P2b the tray heuristic's merge_cam_*.
   merge_segpool:
-    cmd: python -m coffeecv.merge_rig --root data/segcropped --name pool --sessions 2026-08-07__box_pictures_all_classes 2026-08-09__pixel_cam 2026-08-09__sony_cam 2026-08-25__iphone 2026-08-25__oneplus 2026-08-27__oneplus_flash 2026-08-30__oneplus 2026-08-30__pixel 2026-08-30__sony 2026-09-11__oneplus 2026-09-11__pixel 2026-09-11__sony 2026-09-24__oneplus 2026-09-24__pixel 2026-09-24__sony random_date_raccoon massimo tasty_coffee 2026-10-21__new_green --exclude labels/ml3/pool_exclude.csv
+    # ML-41 D2: random_income joins --sessions (the one-line command's own comment).
+    cmd: python -m coffeecv.merge_rig --root data/segcropped --name pool --sessions 2026-08-07__box_pictures_all_classes 2026-08-09__pixel_cam 2026-08-09__sony_cam 2026-08-25__iphone 2026-08-25__oneplus 2026-08-27__oneplus_flash 2026-08-30__oneplus 2026-08-30__pixel 2026-08-30__sony 2026-09-11__oneplus 2026-09-11__pixel 2026-09-11__sony 2026-09-24__oneplus 2026-09-24__pixel 2026-09-24__sony random_date_raccoon massimo tasty_coffee random_income 2026-10-21__new_green --exclude labels/ml3/pool_exclude.csv
     deps:
       - data/segcropped/2026-08-07__box_pictures_all_classes
       - data/segcropped/2026-08-09__pixel_cam
@@ -155,6 +160,8 @@ stages:
       - data/segcropped/random_date_raccoon
       - data/segcropped/massimo
       - data/segcropped/tasty_coffee
+      # ML-41 D2: random_income joins the pool.
+      - data/segcropped/random_income
       - data/segcropped/2026-10-21__new_green
       - labels/ml3/pool_exclude.csv
       - coffeecv/merge_rig.py
@@ -520,6 +527,8 @@ stages:
   # pass18 (every training and validation positive owner-accepted; test1 is never named here, D11), training frames
   # held as float16 of serving's resize (D8). None is in NAMED_SEGMENTERS; the one the owner adopts is copied to
   # xl0_v8 by its own stage (P8). Run one at a time: each run deletes the others' resume slots.
+  # Frozen 2026-12-07 (ML-41 D8): the record of the fine-tunes behind xl0_v8, made before data/canonical and the
+  # segmenter dataset grew; retraining is out of ML-41's scope.
   seg_ml40_refine:
     foreach:
       xl0_v8_s42:
@@ -529,6 +538,7 @@ stages:
       xl0_v8_s7:
         seed: 7
     do:
+      frozen: true
       cmd: python -m coffeecv.seg_finetune train --labels pass18 --seed ${item.seed} --name ${key}
         --init models/seg/xl0_v7r_s123.pt --lr 2e-5 --threads 8
       deps:
@@ -643,6 +653,8 @@ stages:
 
   # Ticket ML-40 P6 (D6, D7): each XL0-v8 candidate's masks of every test photo of the segmenter dataset, positives
   # and negatives, as seg_ml19_predict computes xl0_v7r_s123's, for analysis/ml40/p6_compare.py and the paired pages.
+  # Frozen 2026-12-07 (ML-41 D9): ML-40's record of the candidates' test masks; ML-40 is closed, and the segmenter
+  # dataset has grown since.
   seg_ml40_predict:
     foreach:
       xl0_v8_s42:
@@ -652,6 +664,7 @@ stages:
       xl0_v8_s7:
         model: ${seg_ft.weights}:models/seg/xl0_v8_s7.pt
     do:
+      frozen: true
       cmd: python -m coffeecv.seg_predict ${item.model} --split test --threads 4 --out data/seg_masks_ml40/${key}
       deps:
         - coffeecv/seg_predict.py
