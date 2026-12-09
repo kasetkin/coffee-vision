@@ -315,6 +315,14 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn(f"{missing} (kept)", (self.out / "inventory.txt").read_text())
 
+    def test_a_kept_object_in_a_listed_category_refuses_every_list(self):
+        found = inv.take_inventory(self.repo.root, {})
+        found.category[self.new] = "B"                 # an inventory gone wrong: a kept object as a candidate
+        self.out.mkdir()
+        with self.assertRaisesRegex(ValueError, self.new):
+            inv.write_lists(found, {"B"}, self.out)
+        self.assertEqual(list(self.out.iterdir()), [])
+
     def test_an_unknown_category_is_refused(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             self.run_cli("--list", "B,Z")

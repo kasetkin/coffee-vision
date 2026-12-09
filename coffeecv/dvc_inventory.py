@@ -365,7 +365,8 @@ def local_dir_reader(md5_dir: Path) -> Callable[[list[str]], dict[str, str]]:
 def write_lists(found: Inventory, ids: set[str], out: Path) -> dict[str, int]:
     """The named categories' objects each store holds, as `files/md5/xx/yyyy` paths; never a kept one."""
     chosen = {o for o, cat in found.category.items() if cat in ids}
-    assert not chosen & found.kept
+    if kept := sorted(chosen & found.kept):      # the last guard before a deletion list: never run without it
+        raise ValueError(f"dvc_inventory: kept objects in a listed category, no list written: {' '.join(kept)}")
     counts = {}
     for label, store in (("local", found.local), ("remote", found.remote)):
         objs = sorted(o for o in chosen if o in store)
