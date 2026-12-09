@@ -1,0 +1,206 @@
+<title>Implementation plan: old data deleted from the local DVC cache and the remote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · OPS-37 · coffee-vision · implementation</div>
+  <h1>Implementation plan: old data deleted from the local DVC cache and the remote</h1>
+  <p class="lede">The order of work for <a href="ops-0037_ticket_dvc_old_data_cleanup.html">ticket OPS-37</a>. Three
+    phases change nothing in either store: the inventory tool (P1), the DNG tests moved to a kept file (P2), and ADR
+    0028 and the runbook amended (P3). Then the deletions, each behind a stop: the local cache (P4), the remote (P5).
+    P6 re-checks both stores and records the sizes. The ticket then merges into <code>main</code> (D16).</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09; no open questions; not implemented, nothing deleted</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0037_ticket_dvc_old_data_cleanup.html"><code>ops-0037_ticket_dvc_old_data_cleanup.html</code></a> (OPS-37)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from the inventory of 2026-12-09 (the ticket's section 2), taken with scripts in <code>/tmp/ops37/</code>
+      at <code>2751d6a</code>. Two things it found are folded in below; neither needs a new decision.</p>
+    <ol>
+      <li><b>The run-cache and DVC 2's leftovers.</b> <code>.dvc/cache/runs</code> (5.9 MiB) and the two-character
+        directories at the cache's top level (0.4 MiB) are outside <code>files/md5</code> and outside the inventory.
+        Left as they are: too small to matter, and not objects any category names.</li>
+      <li><b>Kept objects absent from a store.</b> 65 locally and 79 on the remote, all git-tracked files that stage
+        dependencies name (code, labels, <code>models/seg/*.json</code>). P1's tool reports them apart, so P6's
+        "every kept object present" means every kept object DVC stores.</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 comes first: every later phase reads its lists, and D5 deletes by them. P2 must be Done before P5, since D2's
+    DNG leaves the remote there; it goes early because it is a test change that stands on its own. P3 amends the rule
+    that P4 and P5 act under, so it comes before either. P4 frees the local disk ML-43 needs; P5 follows, as D5 orders.
+    No phase changes a model, a metric or a file in the workspace: the cache holds copies (the ticket's checks).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td><code>coffeecv.dvc_inventory</code></td><td>local, read-only over SSH</td><td>no: reproduces the ticket's inventory</td></tr>
+      <tr><td class="id">P2</td><td>The DNG tests on a kept Pixel 9 Pro DNG</td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P3</td><td>ADR 0028 amended; <code>dvc.md</code> updated</td><td>docs</td><td>no</td></tr>
+      <tr><td class="id">P4</td><td>Local deletion <span class="pill sm open">stop</span></td><td>local</td><td>disk only: about 63 GiB freed</td></tr>
+      <tr><td class="id">P5</td><td>Remote deletion <span class="pill sm open">stop</span></td><td>the remote</td><td>disk only: about 45 GiB freed</td></tr>
+      <tr><td class="id">P6</td><td>Both stores re-checked; sizes and record</td><td>local, the remote, docs</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>None beyond the ticket's. Its decisions, as they bind this plan:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>What is kept? (ticket D1)</td>
+        <td><span class="pill sm ok">Answered</span> What the tips of every local branch and the working tree name;
+          the owner, 2026-12-09.</td><td>P1</td></tr>
+      <tr><td class="id">D4</td><td>ADR 0028 (ticket D4)</td>
+        <td><span class="pill sm ok">Answered</span> Amended in place; the owner, 2026-12-09.</td><td>P3</td></tr>
+      <tr><td class="id">D5</td><td>How a set is deleted (ticket D5)</td>
+        <td><span class="pill sm ok">Answered</span> By exact list, local then remote, each behind a stop; the owner,
+          2026-12-09.</td><td>P4, P5</td></tr>
+      <tr><td class="id">D6&ndash;D14</td><td>Which categories (ticket D6&ndash;D14)</td>
+        <td><span class="pill sm ok">Answered</span> All nine, from both stores; the owner, 2026-12-09.</td>
+        <td>P4, P5</td></tr>
+      <tr><td class="id">D10</td><td>The DNG tests (ticket D10)</td>
+        <td><span class="pill sm ok">Answered</span> Repointed to a kept DNG first; the owner, 2026-12-09.</td>
+        <td>P2, P5</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; the inventory tool</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p><code>python -m coffeecv.dvc_inventory</code>, read-only. It parses every <code>dvc.lock</code> and
+    <code>.dvc</code> file of every commit (all refs) and of the working tree, expands each <code>.dir</code> from the
+    cache, ties each object to the output paths that name it, and computes the kept set (D1) and the categories
+    A&ndash;O by path, as the ticket's table defines them. It reads the local cache's files and the remote's listing
+    (one <code>find</code> over SSH), never DVC's status. Its outputs: the table (objects, local, remote and local-only
+    sizes per category); the commits it could not read; the kept objects absent from a store, DVC-stored and
+    git-tracked apart; and, with <code>--list A,B,...</code>, the object paths of the named categories, one per line,
+    for P4 and P5. It writes nothing outside the output path it is given.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The module, from <code>/tmp/ops37/</code>'s scripts, with the categories as data
+      (a path rule per category) rather than code.</span></li>
+    <li><span class="box"></span><span>Tests on a small fake repo (a git repo with two commits, a <code>.dvc</code> file
+      and a <code>dvc.lock</code>, a cache with a <code>.dir</code>): an object named only by the older commit is a
+      candidate; one named by a branch tip, by a stage dependency or by the working tree is kept; an object shared by
+      a kept and an old path is kept; an unreadable commit is reported; an orphan is category O.</span></li>
+    <li><span class="box"></span><span>Run on the repo: the table matches the ticket's within the objects added
+      since 2026-12-09, and the kept set agrees with DVC's own <code>used_objs</code> (no candidate in it).</span></li>
+    <li><span class="box"></span><span>Checks: the tests and <code>scripts/check.sh</code> pass; the remote is only
+      listed.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; the DNG tests on a kept DNG</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p><code>tests/test_strip_metadata.py</code> line 39 names a DNG in <code>dataset/2026-07-24__first_pictures</code>,
+    absent since ML-16, so its two tests (lines 465 and 598) skip today. They move to a kept Pixel 9 Pro DNG (106 are
+    kept, e.g. in <code>dataset/segmenter_positives</code>).</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Pick a kept Pixel 9 Pro DNG that the tests' assertions hold for (IFD0, sensor
+      data, rendering); change <code>DNG</code> and the skip message.</span></li>
+    <li><span class="box"></span><span>Checks: both tests run, not skip, and pass with the same assertions; any
+      assertion that held only for the old file is reported to the owner, not loosened.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; ADR 0028 amended; the runbook</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1 (the runbook names the tool)</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>ADR 0028: an "Amended 2026-12-09 by OPS-37 D4" paragraph with D4's rule; the
+      "no commit names it" clause marked as replaced; the source line names OPS-37 D4, and the ticket links back.</span></li>
+    <li><span class="box"></span><span><code>docs/agents/dvc.md</code>, "Cleaning the cache": the tool in place of the
+      hand-written listing; the order (fresh inventory, the owner's go, exact list, local then remote, re-listing).</span></li>
+    <li><span class="box"></span><span>Checks: <code>ticket_check</code> passes (the ADR's source ticket links
+      back).</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; the local deletion <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1, P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>A fresh inventory (R7): every branch's tip as it is then; the list of
+      categories A&ndash;O, local side.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the go on the final numbers (objects and GiB per category,
+      the local-only part, the free space it gives).</span></li>
+    <li><span class="box"></span><span>Delete exactly the listed files under <code>.dvc/cache/files/md5</code>; log
+      every path removed to a file outside the repo.</span></li>
+    <li><span class="box"></span><span>Checks: re-list the cache: every listed object gone, every kept DVC-stored
+      object present; <code>dvc status</code> "Data and pipelines are up to date"; <code>df</code> recorded.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; the remote deletion <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2, P4</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>A fresh inventory again; the list of categories A&ndash;O, remote side.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the go on the final numbers for the remote.</span></li>
+    <li><span class="box"></span><span>Send the list to the remote and delete exactly those files under
+      <code>/home/sun/dvc-store/files/md5</code>, in batches, logging each.</span></li>
+    <li><span class="box"></span><span>Checks: re-list the remote: every listed object gone, every kept DVC-stored
+      object present; <code>df</code> on the remote recorded.</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; both stores re-checked; the record</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>From a clean clone of <code>main</code> in a scratch directory,
+      <code>dvc pull</code> brings every object <code>dvc.lock</code> and the <code>.dvc</code> files name (the tool's
+      kept-and-absent report empty for DVC-stored objects).</span></li>
+    <li><span class="box"></span><span><code>docs/agents/dvc.md</code>: an "Objects deleted on the owner's go" entry
+      per category, with its size, the date and the older checkouts that now fail.</span></li>
+    <li><span class="box"></span><span>The ticket: sizes before and after on both disks; Scope ticked; Status.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: closing OPS-37 and its merge into <code>main</code>
+      (D16).</span></li>
+  </ol>
+
+  <h2>9. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: the tool's tests pass; its table matches the ticket's; its kept set agrees
+      with DVC's <code>used_objs</code>.</span></li>
+    <li><span class="box"></span><span>P2: the two DNG tests run and pass.</span></li>
+    <li><span class="box"></span><span>P4, P5: each store re-listed after its deletion: listed objects gone, kept ones
+      present.</span></li>
+    <li><span class="box"></span><span>P6: a clean clone's <code>dvc pull</code> is complete; <code>dvc status</code>
+      clean.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope".</li>
+    <li>The frozen stages, their code and their outputs, and the stale <code>--checkpoint</code> defaults: <a
+      href="ops-0038_ticket_obsolete_stages_removed.html">OPS-38</a>.</li>
+    <li><code>.dvc/cache/runs</code> and DVC 2's leftover directories.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-09</div>Claude writes this plan from ticket OPS-37 after the owner's D1&ndash;D16
+      and the inventory of 2026-12-09. Two findings outside the ticket, folded in; no open questions. Not implemented,
+      nothing deleted.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0037_ticket_dvc_old_data_cleanup.html">OPS-37 ticket</a>,
+    <a href="ops-0038_ticket_obsolete_stages_removed.html">OPS-38</a>,
+    <a href="adr/0028-the-dvc-cache-is-never-the-last-copy.md">ADR 0028</a>, <code>docs/agents/dvc.md</code>.</footer>
+</main>

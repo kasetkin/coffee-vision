@@ -10,19 +10,19 @@
     that is 80% full. 63 GiB of the cache and 45 GiB of the remote are named only by older commits: superseded crops
     and canonical photos, the retired ResNet trainer's outputs, pre-strip originals, removed folders. This ticket
     lists that data as named sets, gets the owner's go for each, and deletes it from the cache and the remote under
-    ADR 0028's rules. Written 2026-12-09; inventory taken and checked the same day (section 2); decisions open;
-    nothing deleted.</p>
+    ADR 0028's rules. Written 2026-12-09; inventory taken and checked the same day (section 2); D1&ndash;D16
+    decided 2026-12-09, every category deleted from both stores; planned; nothing deleted.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09; inventory taken and checked 2026-12-09; not planned, nothing deleted</span></span></div>
-    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09; inventory taken and checked; D1&ndash;D16 decided and planned 2026-12-09; nothing deleted</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: storage cleanup</span></div>
     <div class="field"><span class="k">Component</span><span class="v"><code>.dvc/cache</code>, the remote <code>dvcnewremote</code> (<code>/home/sun/dvc-store</code>), <code>docs/agents/dvc.md</code>, possibly <code>docs/adr/0028-the-dvc-cache-is-never-the-last-copy.md</code></span></div>
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (inventory, cleanup), Alex (decisions, the go for each set)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">deletions wait on the owner's go for each named set (D1, D3)</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">the deletions wait on the owner's go at the plan's stops (D5)</span></span></div>
   </div>
 
   <div class="callout info">
@@ -213,52 +213,53 @@
     <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
     <tbody>
       <tr><td class="id">D1</td><td>What counts as "old"?</td>
-        <td>(a) any set HEAD on <code>main</code> and open branches does not name (b) (a), but only sets whose newest
-          naming commit is older than a date (c) only the sets the owner picks from the inventory</td>
-        <td>Open.</td></tr>
+        <td>(a) any set the branch tips and the working tree do not name (b) (a), but only sets whose newest naming commit is older than a date (c) only the sets the owner picks from the inventory</td>
+        <td>(a), 2026-12-09: kept is what the tips of every local branch and the uncommitted working tree name, as outputs or stage dependencies; everything else is a candidate, the stale <code>refs/exps</code> of 2026-08-09 included. The owner approves by category (D6&ndash;D14).</td></tr>
       <tr><td class="id">D2</td><td>The frozen stages' outputs: kept or deleted?</td>
-        <td>(a) kept: they are the record of past results (b) deleted, keeping their <code>dvc.lock</code> entries
-          and metrics in git (c) per stage</td>
-        <td>Open.</td></tr>
+        <td>(a) kept: they are the record of past results (b) deleted, keeping their <code>dvc.lock</code> entries and metrics in git (c) per stage</td>
+        <td>(a), 2026-12-09: kept here; HEAD's <code>dvc.lock</code> names them, so no category holds them. Unfreezing and removing the obsolete stages, their code and then their outputs is a new ticket, <a href="ops-0038_ticket_obsolete_stages_removed.html">OPS-38</a>, done after OPS-37 and before ML-43.</td></tr>
       <tr><td class="id">D3</td><td>Old data on the remote: deleted too, or kept as the archive?</td>
-        <td>(a) deleted, set by set, with the local copy (b) kept; only the local cache is cleaned, after the ADR 0028
-          check (c) deleted only for sets the owner names as never wanted again</td>
-        <td>Open.</td></tr>
+        <td>(a) deleted, set by set, with the local copy (b) kept; only the local cache is cleaned (c) deleted only past a fill level</td>
+        <td>(a), 2026-12-09: the remote is cleaned too. The whole ticket, local and remote, comes before ML-43, which it blocks.</td></tr>
       <tr><td class="id">D4</td><td>Does ADR 0028 change?</td>
-        <td>(a) no: this ticket works inside it (b) yes: a new ADR for deleting old sets from the remote, which ADR
-          0028 now only allows set by set</td>
-        <td>Open.</td></tr>
-      <tr><td class="id">D5</td><td>How is a remote set deleted?</td>
-        <td>(a) by its exact object list over SSH, checked after (b) <code>dvc gc --cloud</code> with explicit
-          <code>--rev</code> lists, checked after</td>
-        <td>Open.</td></tr>
+        <td>(a) amended in place (b) a new ADR superseding its remote clause (c) a one-off exception in this ticket</td>
+        <td>(a), 2026-12-09: ADR 0028 is amended in place, "Amended by OPS-37 D4": an object may leave the remote, or leave the cache with no remote copy, when the owner names its set, a fresh inventory taken right before shows no branch tip and no working tree naming it, and <code>docs/agents/dvc.md</code> records the set, its size and the checkouts that now fail.</td></tr>
+      <tr><td class="id">D5</td><td>How is a set deleted?</td>
+        <td>(a) by its exact object list, checked after (b) <code>dvc gc -w -a [-c]</code>, checked after</td>
+        <td>(a), 2026-12-09: <code>coffeecv.dvc_inventory</code> writes the list of the approved categories' objects; local first (<code>rm</code> of exactly those files under <code>.dvc/cache/files/md5</code>), then the remote (the same list over SSH, in batches), each behind a stop for the owner's go on the final numbers; then both stores are listed again: every kept object present, every listed one gone.</td></tr>
       <tr><td class="id">D6</td><td>A, superseded crops (41.8 local, 35.5 remote, 6.4 local only)?</td>
         <td>(a) delete local and remote (b) delete local only (c) keep</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09.</td></tr>
       <tr><td class="id">D7</td><td>B, superseded canonical photos (10.0, 8.3, 1.7)?</td>
         <td>(a) delete local and remote (b) delete local only (c) keep</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09.</td></tr>
       <tr><td class="id">D8</td><td>C, the ResNet trainer's outputs (6.1, 0.1, 6.0)?</td>
         <td>(a) delete local and remote (b) delete local only (c) keep</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09.</td></tr>
       <tr><td class="id">D9</td><td>D1, pre-strip originals with GPS (2.9, 0, 2.9)?</td>
-        <td>(a) delete (local only; ADR 0014's private-data exception) (b) keep</td>
-        <td>Open.</td></tr>
+        <td>(a) delete (local only; private data, ADR 0014) (b) keep</td>
+        <td>(a), 2026-12-09.</td></tr>
       <tr><td class="id">D10</td><td>D2, removed dataset folders (1.6, 0.7, 0.9)?</td>
-        <td>(a) delete local and remote (b) delete local only (c) keep; each with R6's DNG kept or replaced</td>
-        <td>Open.</td></tr>
+        <td>(a) repoint the DNG tests at a kept DNG, then delete local and remote (b) as (a), but keep <code>first_pictures</code> on the remote (c) keep</td>
+        <td>(a), 2026-12-09: <code>tests/test_strip_metadata.py</code>'s two DNG tests move to a kept Pixel 9 Pro DNG (106 are kept) and run and pass with the same assertions before D2 is deleted (R6).</td></tr>
       <tr><td class="id">D11</td><td>E, superseded ML-7 GPU artifacts (0.5, 0, 0.5)?</td>
         <td>(a) delete (b) keep</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09.</td></tr>
       <tr><td class="id">D12</td><td>F, retired model checkpoints (0.2, 0.1, 0.1)?</td>
         <td>(a) delete local and remote (b) delete local only (c) keep</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09.</td></tr>
       <tr><td class="id">D13</td><td>G, small retired outputs (0.1, 0.1, 0)?</td>
         <td>(a) delete local and remote (b) delete local only (c) keep</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09.</td></tr>
       <tr><td class="id">D14</td><td>O, orphans (0.2, 0.4, 0.1)?</td>
         <td>(a) delete local and remote (b) delete local only (c) keep</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09.</td></tr>
+      <tr><td class="id">D15</td><td>The inventory tool?</td>
+        <td>(a) <code>python -m coffeecv.dvc_inventory</code>, read-only, tested, pointed to from <code>dvc.md</code> (b) a one-off script under <code>analysis/</code> (c) left in <code>/tmp</code></td>
+        <td>(a), 2026-12-09.</td></tr>
+      <tr><td class="id">D16</td><td>How OPS-37 joins <code>main</code>, and what follows?</td>
+        <td>(a) merged when closed; OPS-38 branches from that <code>main</code>; ML-43's branch then merges <code>main</code> in (b) OPS-38 branched from this branch, both merged together</td>
+        <td>(a), 2026-12-09: OPS-37 is finished and merged (<code>--no-ff</code>, ADR 0017) before OPS-38 starts from <code>main</code>. ML-43 is blocked by OPS-37 and OPS-38.</td></tr>
     </tbody>
   </table></div>
 
@@ -267,8 +268,13 @@
     <li><span class="box done"></span><span>An inventory of the cache and the remote as named sets, each with its size,
       object count, the commits that name it, whether HEAD names it, and the objects the remote lacks; plus the
       commits DVC could not read. (2026-12-09, section 2; none unreadable.)</span></li>
-    <li><span class="box"></span><span>The owner's go recorded as a D-number for each set deleted, local and remote
-      separately.</span></li>
+    <li><span class="box done"></span><span>The owner's go recorded as a D-number for each set deleted, local and remote
+      separately. (D6&ndash;D14, 2026-12-09.)</span></li>
+    <li><span class="box"></span><span><code>python -m coffeecv.dvc_inventory</code> (D15): read-only, tested on a small
+      fake repo, writes the inventory and the object list of named categories; <code>dvc.md</code> points to it.</span></li>
+    <li><span class="box"></span><span><code>tests/test_strip_metadata.py</code>'s two DNG tests read a kept Pixel 9 Pro
+      DNG and run and pass with the same assertions (D10).</span></li>
+    <li><span class="box"></span><span>ADR 0028 amended in place as D4 says.</span></li>
     <li><span class="box"></span><span>The approved sets are gone from <code>.dvc/cache</code>, every object
       deleted having been checked on the remote first or named by the owner as not wanted.</span></li>
     <li><span class="box"></span><span>The approved sets are gone from the remote, and no object a kept set names
@@ -298,8 +304,14 @@
       code needs none of it: DVC's own used set has no candidate, everything kept is present on both stores,
       <code>dvc status</code> is clean, no retired path is in the workspace; R6 (two DNG tests) and the stale
       <code>--checkpoint</code> default found. Nothing deleted.</div>
+    <div><div class="when">2026-12-09</div>Grilled with the owner in two rounds: D1&ndash;D16 decided. Every category
+      leaves both stores; ADR 0028 is amended in place; deletion by exact list, local then remote, each behind a stop;
+      the DNG tests repointed first; the frozen stages kept here and removed in a new ticket, OPS-38, after OPS-37 and
+      before ML-43; OPS-37 merged into <code>main</code> before OPS-38 starts. Plan written. Nothing deleted.</div>
   </div>
 
-  <footer>Related: <a href="adr/0028-the-dvc-cache-is-never-the-last-copy.md">ADR 0028</a>,
+  <footer>Related: <a href="ops-0037_plan_dvc_old_data_cleanup.html">the plan</a>,
+    <a href="ops-0038_ticket_obsolete_stages_removed.html">OPS-38</a>, ML-43 (on its branch, blocked by this ticket),
+    <a href="adr/0028-the-dvc-cache-is-never-the-last-copy.md">ADR 0028</a>,
     <code>docs/agents/dvc.md</code>, <code>docs/development.md</code> ("Dataset &amp; DVC").</footer>
 </main>
