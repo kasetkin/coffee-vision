@@ -1,0 +1,224 @@
+<title>The classifier's head refitted on xl0_v8's crops of today's pool, Nicaragua included</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket ML-43 · coffee-vision · classifier training</div>
+  <h1>The classifier is refitted on crops cut by the live segmenter, xl0_v8, and compared with today's recipe</h1>
+  <p class="lede">The live site has served xl0_v8 since 2026-12-03 (ML-40), but with a head fitted on
+    xl0_v7r_s123's crops. ML-40 D3 left the pool un-recropped and the head unrefitted, a recorded departure from
+    experiments.md's "Changing the segmenter". This ticket finishes that follow-through: re-crop the pool with
+    xl0_v8, refit the head at three seeds, compare it paired with today's recipe, and ship at the owner's word.
+    Since the live head was fitted, the pool has grown by 182 photos and gained an 11th country, Nicaragua. Written
+    2026-12-09; D1&ndash;D5 open. Not planned, not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 open; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">params.yaml (seg_decoder, seg_decoder_sha256, seg_min_area_frac), dvc.yaml's segcrop@ every session and merge_segpool, data/segcropped, labels/ml3/pool_exclude.csv, coffeecv.fit_frozen_head, experiments/, models/ (the new head, its OOD probe, its card), litert_export, docs/status.md, the release</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review, adoption, release)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">At the release step only. The live head and its OOD probe are replaced, and the site answers 11 countries (D3). The segmenter served stays xl0_v8.</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">ML-41's photos and ML-42's labels are on main</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-09.</strong> "Create ticket for fine-tuning classifier with use of current
+      segmentation model."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Today the live classifier, <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code> (exp293), is a frozen
+    DINOv3 ViT-B/16 with a logistic-regression head (ADR 0006). It serves with xl0_v8 through its card's
+    <code>serving</code> block (ML-40 D13, D14). Its head was fitted on xl0_v7r_s123's crops of 1,811 photos and 10
+    countries, and <code>params.yaml</code> still names xl0_v7r_s123.</p>
+  <p>After this ticket, a head is fitted on xl0_v8's crops of today's pool: 1,993 photos and 11 countries (D3).
+    Its OOD probe is refitted on it, it is compared paired by seed with today's recipe on the same pool (D4, ADR
+    0002), and, if the owner adopts it, it is converted and released. The training crops then match the served
+    segmenter again.</p>
+  <p>The parts, in order:</p>
+  <ol>
+    <li>The baseline arm (D4), on today's xl0_v7r_s123 crops.</li>
+    <li><code>params.yaml</code> to xl0_v8 and its threshold (D2).</li>
+    <li>Every session re-cropped, then the owner's review of the crops that changed (D5).</li>
+    <li>The xl0_v8 arm at seeds 42, 123 and 7.</li>
+    <li>The paired comparison; the owner decides.</li>
+    <li>The OOD probe, the LiteRT conversion and the release at the owner's word.</li>
+  </ol>
+  <p>The work runs on its own branch and joins <code>main</code> by <code>git merge --no-ff</code>
+    (<a href="adr/0017-branches-join-main-by-merge-commit.md">ADR 0017</a>).</p>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>"Fine-tuning" here</strong> (D1). The classifier's backbone is frozen by
+      <a href="adr/0006-frozen-dinov3-b16-head.md">ADR 0006</a>; only the logistic head (C = 0.1) is fitted, by
+      <code>coffeecv.fit_frozen_head</code>, the only training driver (experiments.md). This machine has no GPU,
+      and torch is the CPU build. The distillation entry in <code>.out-of-scope/</code> measured a B/16 pass at
+      0.225 s a view, which rules out training the backbone here. This ticket reads the request as a head refit.</li>
+    <li><strong>The gap ML-40 left</strong> (<a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> D3 (c), R1). The
+      owner shipped xl0_v8 with the old head after a check (<code>analysis/ml40/p6_classifier_check.txt</code>):
+      on xl0_v8's crops of its own validation and test photos, the live head scored patch macro-F1 +0.0016 on val
+      (95% interval &minus;0.0012 to +0.0046) and +0.0023 on test (&minus;0.0007 to +0.0057), up at every seed.
+      6 photo answers changed, 4 of them to the true country. <code>docs/status.md</code> records the mismatch.</li>
+    <li><strong>The threshold</strong> (D2). The card serves xl0_v8 at <code>seg_min_area_frac</code> 0.01745
+      (ML-40 D7). <code>params.yaml</code> holds 0.028521, xl0_v7r_s123's value, so a re-crop that keeps it would
+      cut crops at a threshold the site does not use.</li>
+    <li><strong>The pool today</strong> (<code>data/segcropped/pool/merge_manifest.json</code>): 1,993 photos,
+      64 excluded, 19 class folders in 11 countries. The live head's 1,811 are ML-37's pool. Since then, ML-38
+      (2026-11-28) and ML-41 (2026-12-07) have come in.</li>
+    <li><strong>Nicaragua</strong> (class 019, ML-41) has 7 pool photos: 6 in random_date_raccoon and 1 in
+      random_income. Its 13 dataset files include 5 DNG twins of its JPEGs. The split is 70/15/15 per country,
+      with val and test floored at 1 photo, and it refuses a class under 3 photos
+      (<code>dataset.split_photos_by_class</code>). So Nicaragua gets about 5 training photos and 1 each for
+      validation and test, from 2 sessions. Every other country has 32 or more. Patches are 600/160/160 per
+      class, so its few photos are sampled many times. ML-41 R2 left the call to this ticket.</li>
+    <li><strong>The recipe</strong>: ML-37's (status.md). Crops are of the store's canonical photos in linear
+      Rec.2020, read back once (ADR 0042); 8 augmented views per training patch (ADR 0025); the class is the
+      country (ADR 0012). Seeds 42, 123 and 7, paired against a baseline at the same seeds, with no numeric gate
+      (<a href="adr/0002-paired-multi-seed-evidence.md">ADR 0002</a>).</li>
+    <li><strong>Cost</strong> (estimates, not measured for this pool). A head fit embeds for about 2.3 h per seed
+      at 8 views (ADR 0025), so about 7 h per arm. Re-cropping roughly 2,100 photos with XL0 at about 6 s each on
+      this CPU (ML-42's prepare runs) takes about 3.5 h. Each needs the machine to itself.</li>
+    <li><strong>Serving takes any class count.</strong> The site reads the model's own frozen class list, and no
+      country is named in <code>webapp/</code> outside the deploy fixtures, which need no Nicaragua photo.</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>The live head was fitted on xl0_v7r_s123's crops and serves on xl0_v8's.</li>
+        <li><code>params.yaml</code>: xl0_v7r_s123 at 0.028521. The card's serving block: xl0_v8 at 0.01745.</li>
+        <li>The head knows 10 countries and 1,811 photos.</li>
+        <li>No run has been fitted on the pool as it is today.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li><code>params.yaml</code>, every crop and the head all use xl0_v8 at the served threshold (D2).</li>
+        <li>Two recorded arms of three seeds each on today's pool, paired by seed, with per-class F1 (Nicaragua's
+          marked as resting on 1 photo).</li>
+        <li>If adopted: a head named for xl0_v8, its OOD probe, its LiteRT conversion through D7's bars, released.
+          status.md is updated and the <code>serving</code> override is no longer needed.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The backbone and the head's form.</strong> DINOv3 ViT-B/16 frozen, <code>cls_mean</code>, C = 0.1,
+      no TTA (ADR 0006), unless D1 says otherwise.</li>
+    <li><strong>The served segmenter.</strong> It stays xl0_v8. A fine-tune on pass19 would be another ticket.</li>
+    <li><strong>The store's canonical photos.</strong> They stay as they are. The re-crop reads them; it does not
+      re-canonicalize.</li>
+    <li><strong>The split and patch counts.</strong> 70/15/15 per country by photo, 600/160/160 patches, and the
+      augmentation (ADR 0025, ADR 0027).</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>Nicaragua's numbers mean little, and its photos may be learned by heart.</strong></td>
+        <td>7 photos from 2 sessions, about 1 in val and 1 in test. The classifier's split is by single photo,
+          so a near-twin can land on both sides. Mitigation: report its F1 apart with its photo count, list which
+          of its photos fell in each split, and let the owner weigh it (D3).</td></tr>
+      <tr><td class="id">R2</td><td><strong>The comparison cannot separate the segmenter from the new data.</strong></td>
+        <td>exp292-294 are on 1,811 photos and 10 countries. Mitigation: a baseline arm on today's pool with
+          today's crops (D4), as ML-37 D29 did with exp295-297.</td></tr>
+      <tr><td class="id">R3</td><td><strong>The re-crop changes crops nobody has looked at.</strong></td>
+        <td>experiments.md has the owner judge a photo new to the crops before it trains. Mitigation: D5's
+          review, before the xl0_v8 arm runs.</td></tr>
+      <tr><td class="id">R4</td><td><strong>The effect is below the noise.</strong></td>
+        <td>Scores sit near ceiling, and ML-40's check moved test by +0.002. Mitigation: the paired print with
+          its range and photo-level changes. The owner decides (ADR 0002); no win is claimed from one seed.</td></tr>
+      <tr><td class="id">R5</td><td><strong>A day of CPU time, lost to a reboot.</strong></td>
+        <td>Each fit writes its embeddings as it goes and resumes (ADR 0025 as amended by ML-13 D8). Mitigation:
+          run each arm alone on the machine, and commit the code before each run (experiments.md).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>"Fine-tuning the classifier": what is trained?</td>
+        <td>(a) The logistic head only, refitted on the new crops, backbone frozen as ADR 0006 has it
+          (recommended: the only driver there is, and hours on this CPU). (b) DINOv3's backbone weights too. This
+          contradicts ADR 0006, needs a training loop that does not exist, and at 0.225 s a view on this CPU is
+          weeks of compute (the distillation entry in <code>.out-of-scope/</code>).</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D2</td><td>The re-crop's mask threshold, <code>seg_min_area_frac</code>?</td>
+        <td>(a) 0.01745, the value xl0_v8 serves at (ML-40 D7), set in <code>params.yaml</code> with xl0_v8
+          (recommended: training crops as serving cuts them). (b) 0.028521, today's <code>params.yaml</code>
+          value.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D3</td><td>Nicaragua, 7 pool photos: does the head learn it?</td>
+        <td>(a) Yes, 11 countries; its F1 reported apart, with R1's caveats (recommended: the owner added the
+          class to have it answered; the other countries' numbers are unaffected in kind). (b) No, held out until
+          it has more photos. Training refuses a class with no pool photos today, so this needs a way to leave a
+          declared class out, as a D-number of its own.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D4</td><td>What is the xl0_v8 arm compared with?</td>
+        <td>(a) ML-37's recipe refitted on today's pool, on today's xl0_v7r_s123 crops, same 11 countries, same
+          seeds, run before the re-crop (recommended: only the segmenter differs, as ML-37 D29). (b) exp292-294,
+          the live runs (no extra fit, but the pool and class count differ, R2).</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D5</td><td>Which re-cropped photos does the owner judge before the xl0_v8 arm trains, and
+          what happens to the 64 exclusions?</td>
+        <td>(a) Every D18 fallback under xl0_v8, and every photo whose xl0_v8 mask has IoU below 0.95 with xl0_v7r_s123's
+          (ML-40 D6's cut); the 64 exclusions kept as they are (recommended). (b) (a), and the 64 excluded photos
+          shown again on xl0_v8's crops. (c) Only the D18 fallbacks.</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>The baseline arm (D4) recorded at seeds 42, 123 and 7, if D4 (a).</span></li>
+    <li><span class="box"></span><span><code>params.yaml</code> on xl0_v8 with its sha256 and D2's threshold.
+      Every <code>segcrop</code> stage re-run with <code>dvc repro -s</code>, then <code>merge_segpool</code>. The
+      pool's counts before and after are in the Activity.</span></li>
+    <li><span class="box"></span><span>The owner's review as D5 decides, its declines in
+      <code>labels/ml3/pool_exclude.csv</code>, <code>merge_segpool</code> re-run.</span></li>
+    <li><span class="box"></span><span>The xl0_v8 arm recorded at seeds 42, 123 and 7. Its config diffed key by key
+      against the baseline's, where only the segmenter fields differ.</span></li>
+    <li><span class="box"></span><span>The paired print: per seed, val and test macro-F1 for both arms, the deltas,
+      their mean and range, per-class F1 (Nicaragua with its photo count), and the photo answers that changed. The
+      owner decides whether to adopt, and which seed.</span></li>
+    <li><span class="box"></span><span>If adopted: the OOD probe refitted on the shipped head and measured on the
+      segmenter dataset's test split (ADR 0016); <code>litert_export@&lt;name&gt;</code> through D7's bars (ADR 0020);
+      DVC pushed and checked; released at the owner's word; status.md updated.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh</code> green. The branch merged into <code>main</code>
+      by <code>--no-ff</code> at the owner's word.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Training DINOv3's backbone, or swapping it for ViT-S/16 or ConvNeXt-Tiny (ML-32 D8), unless D1 (b).</li>
+    <li>A new segmenter fine-tune on pass19 (ML-42).</li>
+    <li>More Nicaragua photos; a generalization test set (status.md, its own ticket).</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-09</div>Ticket written from the owner's request, docs/status.md, ML-40 (D3, D7,
+      D13, D14), ML-41 (R2), <code>params.yaml</code>, the live card's <code>serving</code> block, the pool's
+      <code>merge_manifest.json</code>, <code>dataset.split_photos_by_class</code>, ADR 0002, 0006, 0016, 0025 and
+      0027, experiments.md and <code>.out-of-scope/distillation.md</code>, at b6c63f5. D1&ndash;D5 open. Not
+      planned, not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (xl0_v8, D3),
+    <a href="ml-0037_ticket_linear_canonical_photo.html">ML-37</a> (the live head, D29),
+    <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41</a> (Nicaragua),
+    <a href="ml-0042_ticket_intake_2026_12_07_labels.html">ML-42</a>, <a href="status.md">status.md</a>,
+    <a href="agents/experiments.md">experiments.md</a>, <a href="adr/0002-paired-multi-seed-evidence.md">ADR 0002</a>,
+    <a href="adr/0006-frozen-dinov3-b16-head.md">ADR 0006</a>.</footer>
+</main>
