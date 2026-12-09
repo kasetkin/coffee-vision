@@ -17,8 +17,7 @@ different weights the numbers are not wrong so much as meaningless, so `infer.py
 refuses to pair them rather than reporting a confident distance in a space the
 checkpoint never defined.
 
-    python -m coffeecv.build_ood_reference
-    python -m coffeecv.build_ood_reference --checkpoint outputs/checkpoints/best.pt
+    python -m coffeecv.build_ood_reference --checkpoint models/dino3b16_segxl0v7r_country_aug8_ml37lin_s123.pt
 """
 from __future__ import annotations
 
@@ -30,7 +29,6 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from coffeecv.config import CHECKPOINTS_DIR
 from coffeecv.bean_scale import pitch_kwargs
 from coffeecv.class_list import load_classes
 from coffeecv.dataset import MultiPhotoPatchDataset, bean_share_rule, resolve_captures
@@ -41,7 +39,7 @@ from coffeecv.transforms import build_eval_transform
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--checkpoint", default=str(CHECKPOINTS_DIR / "best.pt"))
+    p.add_argument("--checkpoint", required=True)
     p.add_argument("--config", default=None,
                    help="defaults to the config.json archived beside the checkpoint; see infer.py")
     p.add_argument("--out", default=None,
