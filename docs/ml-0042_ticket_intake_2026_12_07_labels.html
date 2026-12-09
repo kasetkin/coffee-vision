@@ -1,0 +1,175 @@
+<title>Owner-judged segmenter labels for ML-41's new photos: pass19 and test2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket ML-42 · coffee-vision · segmenter labels</div>
+  <h1>Every positive ML-41 added to the segmenter dataset gets a mask the owner accepted</h1>
+  <p class="lede">ML-41 added 116 photos to the segmenter dataset (114 positives, 2 negatives) and left their labels out of
+    scope. The owner wants to check and fix them on the labelling page, proposed and redrawn by the live segmenter
+    <code>xl0_v8</code>, in a session <code>pass19</code> that carries <code>pass18</code>. Written 2026-12-09; the
+    test split's 32 photos go to a session of their own, test2, carrying test1 (D2, decided 2026-12-09). Not planned,
+    not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at f94ec99; D1 from the owner's request, D2 decided 2026-12-09; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-human</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Data: segmenter labels</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">labels/ml5/pass19.*, labels/ml5/test2.* (D2), data/ml5_labels/pass19 and data/ml5_labels/test2 and their .dvc; coffeecv/seg_review.py (used, not changed)</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Alex (the judging), Claude (prepare, counts, DVC)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">ML-41's photos are on main (d779aff) and in DVC</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-09.</strong> "I want to check and fix labels for ML-41 photos intake. Like
+      <code>python -m coffeecv.seg_review label --session pass19 --proposer xl0_v8 --redraw xl0_v8 --carry pass18</code>.
+      Create ticket for it."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Today ML-41's 114 new positives are in <code>labels/ml5/seg_dataset.yaml</code>, but neither
+    <code>pass18</code> nor <code>test1</code> has a verdict for any of them. After this ticket, each has a label the
+    owner accepted (or a drop with its reason). The work has two parts: <code>pass19</code> for the 84 training and
+    validation positives, carrying <code>pass18</code>'s 1,034 accepted labels (D1), and a test session for the 30
+    test positives and 2 test negatives (D2). Then <code>dvc add</code>, a commit and a push at the owner's word, as
+    ML-40 P3 did.</p>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>What ML-41 added</strong> (<code>seg_dataset.yaml</code> at HEAD against <code>770280d~1</code>; commit
+      770280d): 117 added, 116 left after D11's removal. That is 50 whole-folder pool photos (random_date_raccoon's
+      classes 001, 005, 013 and 019, tasty_coffee's class 008, random_income), the pool draw's 32 from older folders,
+      32 <code>segmenter_positive_ArabicaLLC</code> photos and 2 OOD negatives.</li>
+    <li><strong>By split</strong>: training 49 pool and 18 segmenter positives; validation 12 pool and 5 segmenter
+      positives; test 21 pool and 9 segmenter positives, plus the 2 negatives. That makes 84 training and validation
+      positives and 30 test positives. The dataset now holds 1,118 training and validation positives (pass18's 1,034
+      + 84) and 372 test positives (test1's 342 + 30).</li>
+    <li><strong>None has a label</strong>: no sha256 of the 114 is in <code>labels/ml5/pass18.verdicts.jsonl</code> or
+      <code>test1.verdicts.jsonl</code>. ML-41's plan put "labelling the new masks" out of scope, and ML-40 said photos
+      added after pass18 starts "wait for the next session".</li>
+    <li><strong>How <code>--carry</code> works</strong> (<code>coffeecv/seg_review.py</code> docstring,
+      <code>LabelSession.shown</code>): every photo the earlier session accepted with the same sha256 is copied in and
+      marked <code>carried_from</code>. The page shows and encodes only the rest. So pass19 shows the 84, not 1,118.
+      ML-41 changed no earlier photo's bytes, so all 1,034 should carry.</li>
+    <li><strong>Splits are never mixed</strong> (ML-40 D11): a session labels <code>train,validation</code> (the
+      default) or <code>test</code>. <code>--carry</code> refuses a session holding another split, and a resume with
+      other models is refused. test1 was proposed by <code>xl0_v7r_s123</code>, so it cannot be resumed with
+      <code>xl0_v8</code> (D2).</li>
+    <li><strong><code>xl0_v8</code></strong> is the live segmenter (ML-40 D15, <code>NAMED_SEGMENTERS</code> in
+      <code>coffeecv/segment_beans.py</code>). It trained on pass18 and never saw these 114 photos.</li>
+    <li><strong>Rounds</strong>: seven, recorded in the session file (<a href="adr/0030-a-label-gets-seven-rounds.md">ADR 0030</a>).
+      The owner judges every label (<a href="adr/0015-xl0-segmenter-owner-judged-labels.md">ADR 0015</a>).</li>
+    <li><strong>Precedent</strong>: <a href="ml-0040_plan_segmenter_v8.html">ML-40 P3</a> encoded at about 1.7 s a
+      photo, so about 2.5 min for pass19 and 1 min for 30 test photos. It ran <code>dvc add data/ml5_labels/pass18
+      data/ml5_labels/test1</code> and committed the .dvc files with <code>labels/ml5/{pass18,test1}.*</code>.</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>114 positives in the segmenter dataset with no label: 84 training and validation, 30 test.</li>
+        <li>2 test negatives with no empty label.</li>
+        <li>The newest label sets are pass18 (1,034) and test1 (340 accepted, 2 dropped).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>pass19: all 1,118 training and validation positives, 1,034 carried and 84 judged by the owner.</li>
+        <li>The test session (D2): the 30 new test positives judged, the 2 negatives' empty labels written.</li>
+        <li>Both label sets in DVC and on the remote, checked as dvc.md says; the counts in this ticket.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The segmenter dataset.</strong> It is append-only. No photo is moved between splits or dropped here.</li>
+    <li><strong>pass18 and test1.</strong> They are carried from, never edited, and stay the record behind xl0_v8.</li>
+    <li><strong>The live model and the pool's crops.</strong> Crops come from xl0_v8, not from labels. ML-41's seven
+      declined crops stay in <code>labels/ml3/pool_exclude.csv</code>, even where pass19 fixes their mask.</li>
+    <li><strong><code>coffeecv/seg_review.py</code>.</strong> Used as it is. A change it turns out to need becomes a
+      D-number first.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>Fewer than 1,034 labels carry.</strong></td>
+        <td>Carry matches by sha256, so a changed byte would put an old photo back on the page. ML-41 changed no
+          tracked file. Mitigation: run with <code>--prepare-only</code> first and expect "84 positives to judge, 1034
+          carried from pass18". Any other count is reported before the owner starts.</td></tr>
+      <tr><td class="id">R2</td><td><strong>Test photos leak into a training label set.</strong></td>
+        <td>The tool refuses a mixed session and a cross-split carry (ML-40 D11), and <code>seg_finetune</code>
+          refuses test photos. The test session keeps <code>--splits test</code>.</td></tr>
+      <tr><td class="id">R3</td><td><strong>A label set is lost before it is pushed.</strong></td>
+        <td>On 2026-10-20 unpushed label caches were lost (<a href="agents/dvc.md">dvc.md</a>). Mitigation: push by
+          explicit targets and check every object on the remote, as ML-41 P8 did.</td></tr>
+      <tr><td class="id">R4</td><td><strong>More photos arrive while a session is open.</strong></td>
+        <td>A later intake would add positives that this session did not prepare. They wait for the next session, as
+          ML-40 ruled for pass18.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>The training and validation session: its name, proposer, redraw model and carry?</td>
+        <td>(a) <code>pass19</code>, <code>xl0_v8</code> for both, carrying <code>pass18</code>, default splits and
+          seven rounds</td>
+        <td>(a), 2026-12-09, the owner's request: <code>python -m coffeecv.seg_review label --session pass19 --proposer
+          xl0_v8 --redraw xl0_v8 --carry pass18</code>.</td></tr>
+      <tr><td class="id">D2</td><td>pass19 cannot take the 30 new test positives and 2 test negatives, and test1 cannot be
+          resumed with xl0_v8. Where do their labels go?</td>
+        <td>(a) A new session, <code>test2 --splits test --proposer xl0_v8 --redraw xl0_v8 --carry test1</code>. It shows
+          only the 30 and carries test1's 340 (recommended: every test photo then has one current label set, as pass19
+          does for training). (b) <code>test2</code> without <code>--carry</code>, holding only the 32. (c) Left
+          unlabelled until a ticket needs test labels.</td>
+        <td>(a), 2026-12-09: "D2 as recommended".</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>pass19 is prepared with xl0_v8 and reports 84 to judge and 1,034 carried, or the
+      difference is explained here before judging starts.</span></li>
+    <li><span class="box"></span><span>The owner has judged every one of pass19's 84. <code>seg_review status</code>
+      gives accepted, dropped (with reasons) and none pending.</span></li>
+    <li><span class="box"></span><span>test2 (D2) is prepared with xl0_v8 and reports 30 to judge and 340 carried
+      from test1; the owner has judged the 30, the 2 negatives' empty labels are written, and its status is recorded.</span></li>
+    <li><span class="box"></span><span><code>data/ml5_labels/pass19</code> and <code>data/ml5_labels/test2</code> added to
+      DVC. The .dvc files and <code>labels/ml5/&lt;session&gt;.*</code> committed, and pushed at the owner's word by
+      explicit targets, every object checked on the remote (<a href="agents/dvc.md">dvc.md</a>).</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh</code> green.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Fine-tuning a segmenter on pass19, re-cropping the pool or refitting the classifier: each needs a ticket of
+      its own.</li>
+    <li>Re-reviewing pass18's or test1's accepted labels (<code>--recheck</code>).</li>
+    <li>Photos added to the dataset after the session is prepared (R4).</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-09</div>Ticket written from the owner's request, <code>labels/ml5/seg_dataset.yaml</code>
+      (ML-41's additions by split), the pass18 and test1 verdicts, <code>seg_review.py</code>'s carry and split rules,
+      and ML-40 P3, at f94ec99. D1 recorded from the request; D2 open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-09</div>The owner decides D2 (a): "D2 as recommended". The test split's 30
+      positives and 2 negatives go to test2, <code>--splits test --proposer xl0_v8 --redraw xl0_v8 --carry test1</code>.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41</a> (the intake),
+    <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (pass18, test1, xl0_v8),
+    <a href="adr/0015-xl0-segmenter-owner-judged-labels.md">ADR 0015</a>,
+    <a href="adr/0030-a-label-gets-seven-rounds.md">ADR 0030</a>, <code>coffeecv/seg_review.py</code>.</footer>
+</main>
