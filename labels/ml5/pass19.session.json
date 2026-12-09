@@ -1,0 +1,15 @@
+{
+  "session": "pass19",
+  "proposer": "xl0_v8",
+  "redraw": "xl0_v8",
+  "redraw_output": "multi3",
+  "splits": [
+    "train",
+    "validation"
+  ],
+  "carry": "pass18",
+  "recheck": null,
+  "since": null,
+  "rounds": 7,
+  "created": "2026-12-09T04:17:35+00:00"
+}

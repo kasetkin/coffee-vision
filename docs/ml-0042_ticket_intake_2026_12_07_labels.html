@@ -9,15 +9,16 @@
   <p class="lede">ML-41 added 116 photos to the segmenter dataset (114 positives, 2 negatives) and left their labels out of
     scope. The owner wants to check and fix them on the labelling page, proposed and redrawn by the live segmenter
     <code>xl0_v8</code>, in a session <code>pass19</code> that carries <code>pass18</code>. Written 2026-12-09; the
-    test split's 32 photos go to a session of their own, test2, carrying test1 (D2, decided 2026-12-09). Not planned,
-    not implemented.</p>
+    test split's 32 photos go to a session of their own, test2, carrying test1 (D2). Done 2026-12-09: the owner judged
+    both; pass19 holds 1,118 accepted labels and test2 371 accepted and 1 dropped, in DVC and pushed. Long brush strokes
+    broke the label reader, fixed by D3.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at f94ec99; D1 from the owner's request, D2 decided 2026-12-09; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at f94ec99; D1&ndash;D3 decided 2026-12-09; both sessions prepared, judged by the owner (pass19: 84 of 84 accepted; test2: 31 of 32, 1 dropped), D3's fix test-first, in DVC; pushed to git and DVC 2026-12-09, every object checked on the remote</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-human</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: segmenter labels</span></div>
-    <div class="field"><span class="k">Component</span><span class="v">labels/ml5/pass19.*, labels/ml5/test2.* (D2), data/ml5_labels/pass19 and data/ml5_labels/test2 and their .dvc; coffeecv/seg_review.py (used, not changed)</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">labels/ml5/pass19.*, labels/ml5/test2.* (D2), data/ml5_labels/pass19 and data/ml5_labels/test2 and their .dvc; coffeecv/seg_review.py (used, not changed); coffeecv/repo_files.py, tests/test_repo_files.py (D3)</span></div>
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Alex (the judging), Claude (prepare, counts, DVC)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
@@ -95,7 +96,7 @@
     <li><strong>The live model and the pool's crops.</strong> Crops come from xl0_v8, not from labels. ML-41's seven
       declined crops stay in <code>labels/ml3/pool_exclude.csv</code>, even where pass19 fixes their mask.</li>
     <li><strong><code>coffeecv/seg_review.py</code>.</strong> Used as it is. A change it turns out to need becomes a
-      D-number first.</li>
+      D-number first. The one change needed, D3, is in the shared reader <code>coffeecv/repo_files.py</code>.</li>
   </ul>
 
   <h2>5. Risks</h2>
@@ -134,21 +135,30 @@
           does for training). (b) <code>test2</code> without <code>--carry</code>, holding only the 32. (c) Left
           unlabelled until a ticket needs test labels.</td>
         <td>(a), 2026-12-09: "D2 as recommended".</td></tr>
+      <tr><td class="id">D3</td><td><code>seg_review status</code> fails on both sessions with
+          <code>_csv.Error: field larger than field limit (131072)</code>, so no <code>labels.csv</code> can be written.
+          The round-2 brush strokes on two ArabicaLLC photos (<code>&hellip;092322&hellip;</code> in pass19,
+          <code>&hellip;092337&hellip;</code> in test2) are 138,600 and 161,080 bytes. The page writes them, but
+          <code>repo_files.read_csv</code>, which every label reader uses, cannot read them back. What changes?</td>
+        <td>(a) <code>read_csv</code> raises the csv module's field limit, test-first with a field over 128 KB. This
+          covers <code>seg_review</code>, <code>seg_dataset</code> and <code>seg_finetune</code> at once, and no label
+          data changes (recommended). (b) Shorter stroke records, a format change for every later session.</td>
+        <td>(a), 2026-12-09: "D3 as recommended".</td></tr>
     </tbody>
   </table></div>
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>pass19 is prepared with xl0_v8 and reports 84 to judge and 1,034 carried, or the
+    <li><span class="box done"></span><span>pass19 is prepared with xl0_v8 and reports 84 to judge and 1,034 carried, or the
       difference is explained here before judging starts.</span></li>
-    <li><span class="box"></span><span>The owner has judged every one of pass19's 84. <code>seg_review status</code>
+    <li><span class="box done"></span><span>The owner has judged every one of pass19's 84. <code>seg_review status</code>
       gives accepted, dropped (with reasons) and none pending.</span></li>
-    <li><span class="box"></span><span>test2 (D2) is prepared with xl0_v8 and reports 30 to judge and 340 carried
-      from test1; the owner has judged the 30, the 2 negatives' empty labels are written, and its status is recorded.</span></li>
-    <li><span class="box"></span><span><code>data/ml5_labels/pass19</code> and <code>data/ml5_labels/test2</code> added to
+    <li><span class="box done"></span><span>test2 (D2) is prepared with xl0_v8 and reports 32 to judge (the 30 new and
+      test1's 2 drops) and 340 carried from test1; the owner has judged the 32, the 2 negatives' empty labels are written, and its status is recorded.</span></li>
+    <li><span class="box done"></span><span><code>data/ml5_labels/pass19</code> and <code>data/ml5_labels/test2</code> added to
       DVC. The .dvc files and <code>labels/ml5/&lt;session&gt;.*</code> committed, and pushed at the owner's word by
       explicit targets, every object checked on the remote (<a href="agents/dvc.md">dvc.md</a>).</span></li>
-    <li><span class="box"></span><span><code>scripts/check.sh</code> green.</span></li>
+    <li><span class="box done"></span><span><code>scripts/check.sh</code> green.</span></li>
   </ul>
 
   <h2>Out of scope</h2>
@@ -166,6 +176,27 @@
       and ML-40 P3, at f94ec99. D1 recorded from the request; D2 open. Not planned, not implemented.</div>
     <div><div class="when">2026-12-09</div>The owner decides D2 (a): "D2 as recommended". The test split's 30
       positives and 2 negatives go to test2, <code>--splits test --proposer xl0_v8 --redraw xl0_v8 --carry test1</code>.</div>
+    <div><div class="when">2026-12-09</div>Both sessions prepared with <code>--prepare-only</code> on this machine's CPU
+      (no GPU). pass19: 1,118 positives and 470 negatives; 1,034 carried from pass18, 84 to judge, 470 empty negative
+      labels; 508 s of encoding, about 6 s a photo, 11 min in all. test2: 372 positives and 166 negatives; 340 carried
+      from test1, 32 to judge, 166 empty negative labels; 180 s. test2's 32 are the 30 new test positives and test1's
+      2 drops (<code>internet_beans_002.jpg</code> and <code>internet_beans_003.jpg</code> in
+      <code>ood_positives_internet/internet_beans</code>, each declined in all seven rounds), shown again because a
+      carry copies only accepted labels. Ready for the owner's judging.</div>
+    <div><div class="when">2026-12-09</div>The owner judged both sessions. <code>seg_review status</code> failed on both
+      on a strokes field over the csv module's limit; the owner decided D3 (a). The fix is in
+      <code>coffeecv/repo_files.py</code>, with its test <code>tests/test_repo_files.py</code> written red first.
+      <code>status</code> then wrote both <code>labels.csv</code> files. pass19: 1,118 positives accepted (1,034 carried;
+      of the 84, 2 accepted in round 1, 78 in round 2, 4 in round 3), 470 empty negative labels. test2: 371 accepted
+      (340 carried; the 31 in round 2), 1 dropped (<code>internet_beans_002.jpg</code>, declined in round 7 again, as in
+      test1), 166 empty negative labels. xl0_v8's own proposal was accepted unchanged for only 2 of the 116 photos it
+      proposed. <code>dvc add</code>: <code>data/ml5_labels/pass19</code> (2,453 files,
+      <code>e0ed944d&hellip;.dir</code>) and <code>data/ml5_labels/test2</code> (932 files,
+      <code>9d98a52a&hellip;.dir</code>). Pushed to git and DVC at the owner's word. DVC was pushed first, by explicit
+      targets (<code>dvc push data/ml5_labels/pass19.dvc data/ml5_labels/test2.dvc</code>: 140 files sent; the
+      carried masks were already there as pass18's and test1's). Checked on the remote's store, as
+      <a href="agents/dvc.md">dvc.md</a> asks: all 2,410 distinct objects the two <code>.dir</code> listings name are
+      present, each the same size as in the cache. Left for the owner to close.</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41</a> (the intake),

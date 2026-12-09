@@ -64,7 +64,12 @@ def differing_keys(a: dict, b: dict) -> list[str]:
     return sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
 
 
+# A painted label's strokes field outgrows the csv module's default 131,072-byte limit (161,080 in ML-42's test2, D3).
+CSV_FIELD_LIMIT = 2**31 - 1
+
+
 def read_csv(path: Path) -> list[dict]:
+    csv.field_size_limit(CSV_FIELD_LIMIT)
     return list(csv.DictReader(Path(path).read_text().splitlines()))
 
 
