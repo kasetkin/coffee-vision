@@ -13,7 +13,7 @@
     tip names those outputs, and so comes after ML-43 merges <code>main</code>.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; Q1&ndash;Q4 answered (D1&ndash;D4); P1, P2 in progress</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; Q1&ndash;Q4 answered (D1&ndash;D4); P1, P2 done 2026-12-09; P3 waits for ML-43's merge (D4)</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0038_ticket_obsolete_stages_removed.html"><code>ops-0038_ticket_obsolete_stages_removed.html</code></a> (OPS-38)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -134,7 +134,7 @@
 
   <h2>3. P1 &mdash; Frozen stages removed; the kept segmenters turned into <code>.dvc</code> files</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-09</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-09: <code>5e730c3</code>, review fix <code>b6a49b4</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1, Q2 answered</span></span></div>
   </div>
   <p>Under the recommendations, each kept output gets <code>dvc add models/seg/&lt;name&gt;.pt</code> and its stage
@@ -144,37 +144,45 @@
     <code>data/.gitignore</code>, <code>models/seg/.gitignore</code> and the mask folders' <code>.gitignore</code>
     go with them. The obsolete <code>.pt</code> files' card <code>.json</code>s stay in git as the record.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>The six kept <code>.pt</code> files <code>dvc add</code>ed (and
+    <li><span class="box done"></span><span>The six kept <code>.pt</code> files <code>dvc add</code>ed (and
       <code>xl0_v7_s42</code> if Q2 differs); each md5 checked against <code>dvc.lock</code> at
-      <code>616f0eb</code>.</span></li>
-    <li><span class="box"></span><span>All 13 frozen stage families removed from <code>dvc.yaml</code>, with
+      <code>616f0eb</code>. <span class="result">Done 2026-12-09.</span></span></li>
+    <li><span class="box done"></span><span>All 13 frozen stage families removed from <code>dvc.yaml</code>, with
       <code>dvc.lock</code> entries and <code>.gitignore</code> lines. A one-line comment at each kept file's
-      <code>.dvc</code> names the stage and ticket that made it.</span></li>
-    <li><span class="box"></span><span>Code only the removed stages used: <code>seg_predict --out</code> made
+      <code>.dvc</code> names the stage and ticket that made it. <span class="result">Done 2026-12-09.</span></span></li>
+    <li><span class="box done"></span><span>Code only the removed stages used: <code>seg_predict --out</code> made
       required (no <code>data/seg_masks_ml5</code> default; <code>tests/test_seg_predict_split.py</code> follows),
       and <code>DvcStagesReadTheBaseWeights</code> removed or pointed at a remaining stage. Each module docstring that
-      cites a removed stage as its example is updated.</span></li>
-    <li><span class="box"></span><span><code>docs/agents/dvc.md</code>, "What dvc status shows on a clean
+      cites a removed stage as its example is updated. <span class="result">Done 2026-12-09.</span></span></li>
+    <li><span class="box done"></span><span><code>docs/agents/dvc.md</code>, "What dvc status shows on a clean
       checkout": the frozen-stage paragraph rewritten to match <code>dvc.yaml</code> (none, under Q2 (c)), with the
-      removal dated and pointed at this ticket.</span></li>
-    <li><span class="box"></span><span>Checks: <code>dvc status</code> says "Data and pipelines are up to date";
+      removal dated and pointed at this ticket. <span class="result">Done 2026-12-09.</span></span></li>
+    <li><span class="box done"></span><span>Checks: <code>dvc status</code> says "Data and pipelines are up to date";
       <code>dvc status -c</code> shows nothing new to push; <code>python -m coffeecv.dvc_inventory</code> still
-      counts the live models and ML-43's inputs as kept (R1); full suite green.</span></li>
+      counts the live models and ML-43's inputs as kept (R1); full suite green. <span class="result">Done 2026-12-09.</span></span></li>
   </ol>
+
+  <p><b>As run (2026-12-09).</b> The obsolete outputs' workspace copies and their <code>.gitignore</code> lines
+    (<code>data/.gitignore</code>'s <code>/seg_masks_ml5</code>, the four mask folders' own) stay until P3: they keep
+    the copies out of git, and the copies go with the owner's go. Making <code>seg_predict --out</code> required
+    changed a dep of the live <code>seg_ml19_predict</code>, which already passes <code>--out</code>; its new hash was
+    recorded with <code>dvc commit</code>, not re-run (<code>b6a49b4</code>, found by the review). After it,
+    <code>dvc status</code> and <code>dvc status -c</code> are clean, and the inventory keeps the same 42.66 GiB with
+    no kept output absent from either store.</p>
 
   <h2>4. P2 &mdash; The <code>--checkpoint</code> defaults</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-09</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-09: <code>674c7af</code>, merged in <code>4354aec</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q3 answered</span></span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>infer.py</code>, <code>ood_eval.py</code>,
+    <li><span class="box done"></span><span><code>infer.py</code>, <code>ood_eval.py</code>,
       <code>fit_ood_probe.py</code> and <code>build_ood_reference.py</code>: <code>--checkpoint</code> required
       (Q3 (a)), with a test per script that a run without it exits with argparse's usage error. Each docstring
-      example names a real checkpoint. <code>CHECKPOINTS_DIR</code> is removed if nothing else imports it.</span></li>
-    <li><span class="box"></span><span>Checks: <code>git grep best.pt</code> finds no default;
+      example names a real checkpoint. <code>CHECKPOINTS_DIR</code> is removed if nothing else imports it. <span class="result">Done 2026-12-09.</span></span></li>
+    <li><span class="box done"></span><span>Checks: <code>git grep best.pt</code> finds no default;
       <code>scripts/rehearse_deploy_local.sh</code> and <code>docs/agents/deploy.md</code> already pass
-      <code>--checkpoint</code>, or are updated to; full suite green.</span></li>
+      <code>--checkpoint</code>, or are updated to; full suite green. <span class="result">Done 2026-12-09.</span></span></li>
   </ol>
 
   <h2>5. P3 &mdash; The obsolete outputs deleted from both stores <span class="pill sm open">stop</span></h2>
@@ -220,6 +228,11 @@
       open for the owner. Not implemented.</div>
     <div><div class="when">2026-12-09</div>The owner answers Q1&ndash;Q4 as recommended (ticket D1&ndash;D4). P1 and
       P2 in progress.</div>
+    <div><div class="when">2026-12-09</div>P1 done (<code>5e730c3</code>): the 13 frozen stages removed, the six kept
+      segmenters <code>.dvc</code> files with the md5s <code>dvc.lock</code> held. P2 done (<code>674c7af</code>, merged
+      in <code>4354aec</code>): <code>--checkpoint</code> required in the four scripts. Code review on both axes; its
+      fixes in <code>b6a49b4</code> (<code>seg_ml19_predict</code>'s dep hash, <code>seg_predict</code>'s docstring and
+      tests). P3 waits for ML-43's branch to merge <code>main</code> (D4).</div>
   </div>
 
   <footer>Related: <a href="ops-0038_ticket_obsolete_stages_removed.html">OPS-38 ticket</a>,

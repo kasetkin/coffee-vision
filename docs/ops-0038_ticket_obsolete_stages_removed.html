@@ -14,7 +14,7 @@
     not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; planned, D1&ndash;D4 decided; P1, P2 in progress</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; planned, D1&ndash;D4 decided; P1, P2 done 2026-12-09 (<code>5e730c3</code>, <code>674c7af</code>, <code>b6a49b4</code>); P3, the deletion, waits for ML-43's merge (D4)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: pipeline and code clean-up</span></div>
@@ -155,6 +155,9 @@
       written would not keep. Decisions open; not implemented.</div>
     <div><div class="when">2026-12-09</div>The owner answers the plan's Q1&ndash;Q4 as recommended: D1 (b), D2 (c),
       D3 (a), D4. P1 and P2 started.</div>
+    <div><div class="when">2026-12-09</div>P1 and P2 done on <code>ops38-frozen-stages</code>: no frozen stage left in
+      <code>dvc.yaml</code>; six segmenters kept as <code>.dvc</code> files; <code>--checkpoint</code> required;
+      <code>dvc status</code> clean. P3 waits (D4).</div>
   </div>
 
   <footer>Related: <a href="ops-0037_ticket_dvc_old_data_cleanup.html">OPS-37</a>,
