@@ -115,7 +115,7 @@
 
   <h2>5. P3 &mdash; ADR 0028 amended; the runbook</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-09, <code>39d23f0</code>: ADR 0028 amended in place by D4, the ticket's D4 links it; <code>dvc.md</code>'s "Cleaning the cache" runs on <code>coffeecv.dvc_inventory</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1 (the runbook names the tool)</span></div>
   </div>
   <ol class="tasks">
@@ -200,6 +200,7 @@
       nothing deleted.</div>
     <div><div class="when">2026-12-09</div>P1 and P2 started, in parallel, by <code>/implement-spec</code> on <code>ops37-dvc-cleanup</code>. Nothing deleted.</div>
     <div><div class="when">2026-12-09</div>P1 done (<code>6d67c7a</code>): <code>python -m coffeecv.dvc_inventory --out DIR [--repo PATH] [--remote-listing FILE] [--list A,B,...]</code>, 16 tests on a fake repo. Run on the repo with the remote listed over SSH: every category's objects and sizes equal the ticket's (32,238 candidates, 63.29 GiB local, 45.14 remote, 18.45 local only; kept 16,426, 42.66 GiB), none unreadable; DVC's <code>used_objs</code> (16,345 objects) holds no candidate; no kept object DVC stores is absent from either store. The 65 and 79 kept objects absent are stage dependencies and git-tracked outputs, five of them dependencies' <code>.dir</code> listings DVC never stored (old <code>data/canonical</code>, <code>dataset/ood_negatives</code>, <code>third_party/efficientvit</code>), in neither store: reported, and they do not block a list. Two bugs of the scratch scripts fixed: one <code>.dvc</code> blob in two directories was parsed for the first only, and orphans could include what the working tree keeps; neither changed a number. Nothing deleted.</div>
+    <div><div class="when">2026-12-09</div>P3 done (<code>39d23f0</code>): ADR 0028 gets an "Amended 2026-12-09 by OPS-37 D4" paragraph (the owner names the set, a fresh inventory shows no branch tip or working tree names it, <code>dvc.md</code> records it; deleted by exact list, local then remote, both re-listed), the old "no commit names it" clause struck as replaced, the Source line naming OPS-37 D4; the ticket's D4 entry links the ADR. <code>dvc.md</code>'s "Cleaning the cache" now runs on <code>coffeecv.dvc_inventory</code>: old data by named set in seven steps (fresh inventory, the owner's go, <code>--list</code>, local, remote, re-listing, record), and routine <code>gc --all-commits</code> checked by the inventory's category O in place of the hand-written listing. <code>ticket_check</code> was already green before the change: it accepts a link to the ADR anywhere in the ticket, and the footer had one. Nothing deleted.</div>
   </div>
 
   <footer>Related: <a href="ops-0037_ticket_dvc_old_data_cleanup.html">OPS-37 ticket</a>,
