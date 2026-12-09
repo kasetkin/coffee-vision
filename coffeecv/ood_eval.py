@@ -40,7 +40,7 @@ import torch
 from coffeecv.canonical import DATASET, is_photo
 from coffeecv.canonical_store import canonical_for
 from coffeecv.class_list import ClassList, load_classes
-from coffeecv.config import CHECKPOINTS_DIR, REPO_ROOT, RunConfig
+from coffeecv.config import REPO_ROOT, RunConfig
 from coffeecv.dataset import pooled_class_photos, resolve_captures, split_photos_by_class
 from coffeecv.infer import (LEGACY_CONFIG_NOTE, PROBE_THRESHOLD, _sha, config_for_checkpoint,
                             embedding_dim_of, forward_with_embeddings, inference_tta_for, load_model, load_ood_probe,
@@ -317,7 +317,7 @@ def _fit_logistic(x: np.ndarray, y: np.ndarray, l2: float = 1.0,
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--checkpoint", default=str(CHECKPOINTS_DIR / "best.pt"))
+    p.add_argument("--checkpoint", required=True)
     p.add_argument("--config", default=None,
                    help="defaults to the config archived beside the checkpoint; see infer.py")
     p.add_argument("--dataset", default=str(SEG_DATASET_FILE), help="the segmenter dataset file")

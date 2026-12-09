@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 
 from coffeecv.class_list import load_classes
-from coffeecv.config import CHECKPOINTS_DIR, REPO_ROOT
+from coffeecv.config import REPO_ROOT
 from coffeecv.infer import PROBE_THRESHOLD, _sha, inference_tta_for, load_model, probe_path_for, probe_score
 from coffeecv.ood_eval import Unmeasurable, _fit_logistic, embed_photo, id_photos, split_config
 from coffeecv.repo_files import rel
@@ -80,7 +80,7 @@ def _collect(paths: list[Path], cfg, model, head, n_patches, tta, cache_dir, ckp
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--checkpoint", default=str(CHECKPOINTS_DIR / "best.pt"))
+    p.add_argument("--checkpoint", required=True)
     p.add_argument("--config", default=None)
     p.add_argument("--dataset", default=str(SEG_DATASET_FILE),
                    help="the segmenter dataset file; its training and validation negatives are fitted on")
