@@ -18,7 +18,7 @@
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0043_ticket_classifier_xl0v8_crops.html"><code>ml-0043_ticket_classifier_xl0v8_crops.html</code></a> (ML-43)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">OPS-37</span> <span class="tag">the local disk cleanup, before any phase (ticket D10); Q1&ndash;Q2 answered</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">OPS-37</span> <span class="pill open">OPS-38</span> <span class="tag">the DVC cleanup, then the obsolete frozen stages removed, both merged into main and main merged into this branch, before any phase (ticket D10); Q1&ndash;Q2 answered</span></span></div>
   </div>
 
   <div class="callout info">
@@ -102,7 +102,7 @@
   <h2>3. P1 &mdash; the review items, the scratch pool and the comparison, test-first</h2>
   <div class="fields">
     <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">OPS-37</span> <span class="tag">the local disk cleanup (ticket D10)</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">OPS-37</span> <span class="pill open">OPS-38</span> <span class="tag">the DVC cleanup, then the obsolete frozen stages removed (ticket D10)</span></span></div>
   </div>
   <p>Three analysis scripts and one change to the training driver, each with its tests. No script trains, crops or
     writes outside its <code>--out</code>.</p>
