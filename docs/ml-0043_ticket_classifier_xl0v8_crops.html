@@ -14,7 +14,7 @@
     2026-12-09; D1&ndash;D5 decided the same day, as recommended. Not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; planned (P1&ndash;P7); D6&ndash;D7 (the plan's Q1&ndash;Q2) 2026-12-09; not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
@@ -176,6 +176,15 @@
           (ML-40 D6's cut); the 64 exclusions kept as they are (recommended). (b) (a), and the 64 excluded photos
           shown again on xl0_v8's crops. (c) Only the D18 fallbacks.</td>
         <td>(a), 2026-12-09. Every D18 fallback and every photo with mask IoU below 0.95 against xl0_v7r_s123; the 64 exclusions kept.</td></tr>
+      <tr><td class="id">D6</td><td>The shipped head's name? (plan Q1)</td>
+        <td>(a) <code>dino3b16_segxl0v8_country_aug8_ml43_s&lt;seed&gt;</code>, as earlier names. (b) Shorter.</td>
+        <td>(b), 2026-12-09: "make name simplier like dino3b16_segxl0v8_&lt;seed&gt;". Recorded as
+          <code>dino3b16_segxl0v8_s&lt;seed&gt;</code>, e.g. <code>dino3b16_segxl0v8_s123</code>.</td></tr>
+      <tr><td class="id">D7</td><td>If the xl0_v8 head is not adopted, what happens to the branch? (plan Q2)</td>
+        <td>(a) Merged anyway: the six runs, the re-crop and the review's declines on <code>main</code>,
+          <code>params.yaml</code> on xl0_v8, the live head serving through its <code>serving</code> block
+          (recommended). (b) Not merged, as ML-37 D21.</td>
+        <td>(a), 2026-12-09: "Q2 as recommended".</td></tr>
     </tbody>
   </table></div>
 
@@ -217,6 +226,12 @@
       the re-crop at 0.01745; Nicaragua in, 11 countries; a baseline arm on today's pool and crops first; the crop
       review of every D18 fallback and every mask below IoU 0.95 against xl0_v7r_s123, the 64 exclusions kept. Next:
       the plan.</div>
+    <div><div class="when">2026-12-09</div>Plan written: <a href="ml-0043_plan_classifier_xl0v8_crops.html">the
+      plan</a>, P1&ndash;P7, on branch <code>ml43-classifier-xl0v8</code>. Eight findings not in this ticket, among
+      them Nicaragua's near-copies (6 of its 7 pool photos from one two-minute shoot, a JPEG/DNG twin pair among them),
+      which make its F1 optimistic. Q1 (the shipped name) and Q2 (the branch if not adopted) open.</div>
+    <div><div class="when">2026-12-09</div>The owner answers the plan's Q1 and Q2: D6, the name
+      <code>dino3b16_segxl0v8_s&lt;seed&gt;</code>; D7, the branch merged even if the head is not adopted.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (xl0_v8, D3),

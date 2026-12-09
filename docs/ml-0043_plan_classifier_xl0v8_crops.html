@@ -1,0 +1,277 @@
+<title>Implementation plan: the classifier's head refitted on xl0_v8's crops</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · ML-43 · coffee-vision · implementation</div>
+  <h1>Implementation plan: the classifier's head refitted on xl0_v8's crops</h1>
+  <p class="lede">The order of work for <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ticket ML-43</a>. First
+    come the tools, which change no number. Next is the baseline arm on today's crops (D4), which must run before the
+    re-crop replaces them. Then <code>params.yaml</code> moves to xl0_v8 at 0.01745 (D2), the pool is re-cropped, and
+    the owner reviews the changed crops (D5). The xl0_v8 arm follows, then the paired comparison and the owner's
+    choice, and last the release. The first recorded numbers are the baseline arm's, exp298&ndash;300.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09; Q1&ndash;Q2 answered 2026-12-09 (ticket D6, D7); not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0043_ticket_classifier_xl0v8_crops.html"><code>ml-0043_ticket_classifier_xl0v8_crops.html</code></a> (ML-43)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1&ndash;Q2 answered</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code and data at <code>921303f</code>, on branch <code>ml43-classifier-xl0v8</code>,
+      not from the ticket alone. Eight things the ticket does not cover turned up. They are folded in below, and
+      the two that need a decision are Q1&ndash;Q2 (§2).</p>
+    <ol>
+      <li><b>The re-crop is a full rebuild.</b> <code>segcrop</code> names <code>seg_decoder</code>, its sha256 and
+        <code>seg_min_area_frac</code> in its params, so changing them rebuilds every folder
+        (<a href="adr/0037-folder-stages-process-only-new-photos.md">ADR 0037</a>). That is 20 sessions and
+        2,057 photos, of which 17 are D18 fallbacks today (the sessions' <code>segcrop_manifest.json</code>). No other
+        stage in <code>dvc.yaml</code> reads those params, so nothing else goes stale. P3.</li>
+      <li><b>Nicaragua's photos are near-copies.</b> 6 of its 7 pool photos were taken on 2026-11-23 within about two
+        minutes, and they include a JPEG and DNG twin pair (<code>103229</code>/<code>103231</code>, similarity 0.90).
+        The other 6 of its files are in <code>labels/ml3/pool_exclude.csv</code>. The classifier's split is by single
+        photo, so a twin can sit in training while the other is in test. Both arms get the same split, so the
+        comparison stays fair, but Nicaragua's F1 is optimistic. P6 lists its photos per split with the twins marked.</li>
+      <li><b>The shipped head needs no <code>serving</code> block.</b> <code>infer.py</code> applies a card's
+        <code>serving</code> block over its <code>training_config</code> only when one is present (ML-40 D14). A head
+        fitted with <code>params.yaml</code> on xl0_v8 at 0.01745 serves with exactly that. P7 checks the card.</li>
+      <li><b>D5's review needs a new item list.</b> <code>analysis/ml19/p6_review_items.py</code> lists new photos and
+          D18 fallbacks, reading the crops from before the re-crop out of the DVC cache at a <code>--before</code>
+          revision, but it cannot select by mask IoU. P1 adds a script that does, from the same before-and-after
+          masks.</li>
+      <li><b>ML-37's comparison has its own bar built in.</b> <code>analysis/ml37/p7_compare.py</code> prints ADR 0002's
+        paired table and a photo bootstrap, then judges them against ML-37 D13's bar. ML-43 has no numeric bar (ADR
+        0002: the owner decides). P1 reuses its parts without the verdict.</li>
+      <li><b>Room on the remote.</b> <code>data/segcropped</code> is 29 GB, 14 GB of it the pool, and a re-crop
+        rewrites it all. The remote had 46 GB free on 2026-12-09. ML-37 P6's crop push was skipped for lack of
+        disk; this one fits. P3.</li>
+      <li><b>Experiment ids.</b> <code>experiments/index.csv</code> ends at exp297, so the baseline arm is
+        exp298&ndash;300 and the xl0_v8 arm exp301&ndash;303, seeds 42, 123 and 7 in that order.</li>
+      <li><b>11 countries change the release's fixtures.</b> As in ML-37 P8, the example photos and the deploy's
+        expected answers are re-made with the new head. The site reads its class list from the model, so nothing
+        else changes. P7.</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1's tools come first and are proved on records that already exist, changing nothing. P2 has to run before P3:
+    once the re-crop happens, today's crops survive only in the DVC cache. The xl0_v8 arm (P5) waits for the
+    owner's review of its crops (P4), because experiments.md does not let an unjudged crop train. P6 is the first
+    point where a number is read as evidence.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The review-item script and the comparison script, test-first</td><td>local</td><td>no: run on exp295&ndash;297 against themselves</td></tr>
+      <tr><td class="id">P2</td><td>The baseline arm, exp298&ndash;300 (D4)</td><td>local, about 7 h</td><td>new records only</td></tr>
+      <tr><td class="id">P3</td><td><code>params.yaml</code> to xl0_v8 at 0.01745 (D2); every session re-cropped</td><td>local, about 3.5 h</td><td>the crops</td></tr>
+      <tr><td class="id">P4</td><td>The owner's crop review (D5) <span class="pill sm open">stop</span></td><td>owner</td><td>the pool, through declines</td></tr>
+      <tr><td class="id">P5</td><td>The xl0_v8 arm, exp301&ndash;303</td><td>local, about 7 h</td><td>new records only</td></tr>
+      <tr><td class="id">P6</td><td>The paired comparison and the candidate's OOD probe <span class="pill sm open">stop</span></td><td>local, owner</td><td>no: reads records</td></tr>
+      <tr><td class="id">P7</td><td>Ship, convert, release, merge <span class="pill sm open">stop</span></td><td>local, owner, the hosts</td><td>the live model</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>Each comes from the code or the data, not from the ticket's decisions. Each has a recommendation, which this plan
+    assumes until it is answered.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">Q1</td><td>What is the shipped head called? Earlier names give the segmenter and the ticket,
+          as in <code>dino3b16_segxl0v7r_country_aug8_ml37lin_s123</code>.</td>
+        <td><span class="pill sm ok">Answered</span> 2026-12-09, the owner: "make name simplier like
+          dino3b16_segxl0v8_&lt;seed&gt;". The name is <code>dino3b16_segxl0v8_s&lt;seed&gt;</code>, e.g.
+          <code>dino3b16_segxl0v8_s123</code>, keeping every earlier name's <code>s</code> before the seed. No code
+          parses a model's name. Ticket D6.</td><td>P7</td></tr>
+      <tr><td class="id">Q2</td><td>If the owner does not adopt the xl0_v8 head, what happens to the branch? Unlike
+          ML-37's, it holds useful records whatever the verdict: six runs, the re-crop, and the review's
+          declines.</td>
+        <td><span class="pill sm ok">Answered</span> 2026-12-09, the owner: "Q2 as recommended". Ticket D7. Merge it anyway, with <code>params.yaml</code> on xl0_v8. The runs'
+          commits then stay on <code>main</code> (ADR 0004), training crops match the served segmenter for the next
+          fit, and the live head keeps serving through its <code>serving</code> block. The reasons go in the
+          ticket. The alternative is ML-37 D21's: the branch not merged.</td><td>P6's end</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; the review items and the comparison, test-first</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p>Two analysis scripts, each with its tests. Neither trains, crops or writes outside its <code>--out</code>.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>analysis/ml43/review_items.py --before &lt;rev&gt; --out
+      outputs/ml43/review</code> writes D5's items for <code>coffeecv.review_masks</code>. These are every D18 fallback
+      after the re-crop, and every photo whose new <code>__beanmask.png</code> has IoU below 0.95 with its mask at
+      <code>--before</code>, read from the DVC cache as <code>p6_review_items.py</code> reads it. A photo with no mask
+      before is counted as new. Photos already in <code>pool_exclude.csv</code> are left out. Each item records its
+      IoU and why it is listed. Tests use made masks: IoU 1.0 is not listed, IoU 0.94 is, a fallback is always
+      listed, and an excluded photo never is.</span></li>
+    <li><span class="box"></span><span><code>analysis/ml43/compare.py --base 298 299 300 --new 301 302 303</code> writes
+      <code>analysis/ml43/compare_&lt;label&gt;.txt</code>. It takes ADR 0002's paired print, the photo bootstrap of the
+      mean test change, and each class's change with its interval from <code>p7_compare.py</code>'s functions, with no
+      bar and no verdict. It adds each class's photo count per split, and Nicaragua's photos per split with the
+      twins of finding 2 marked. It also lists the photo answers that changed and the patch share that changed. It
+      refuses runs whose <code>metrics.json</code> <code>class_ids</code> differ (experiments.md).</span></li>
+    <li><span class="box"></span><span>Checks: the tests above red first, then green. <code>compare.py --base 295 296 297
+      --new 295 296 297 --label self</code> gives zero deltas, an interval of zero and no changed answers.
+      <code>scripts/check.sh</code> green.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; the baseline arm (D4)</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+  </div>
+  <p>ML-37's recipe on today's pool, today's crops (xl0_v7r_s123 at 0.028521) and 11 countries. Only the data differ
+    from exp295&ndash;297.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>python -m coffeecv.fit_frozen_head --smoke --allow-dirty</code> first, which
+      checks that 11 classes and Nicaragua's split go through (Nicaragua's photos per split read from the smoke's
+      output).</span></li>
+    <li><span class="box"></span><span>The tree committed and <code>dvc status</code> clean, then <code>python -m
+      coffeecv.fit_frozen_head --seeds 42 123 7 --start-exp 298</code>. Before the run, its config is diffed key by key
+      against exp295's (experiments.md): no key differs. The pool's version in <code>dvc.lock</code> and the class
+      count do differ, and are recorded.</span></li>
+    <li><span class="box"></span><span>Checks: three runs archived, each <code>metrics.json</code> with 11
+      <code>class_ids</code>; <code>index.csv</code> rebuilt; the runs committed (<code>ML-43 P2:</code>).</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; xl0_v8 in <code>params.yaml</code>; the pool re-cropped (D2)</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>params.yaml</code>: <code>seg_decoder: models/seg/xl0_v8.pt</code>, its
+      sha256 (<code>c1415b61&hellip;</code>, as the live card's <code>serving</code> block has it), and
+      <code>seg_min_area_frac: 0.01745</code>. The comment above them gains the ML-43 line (D2), as each earlier
+      segmenter's did.</span></li>
+    <li><span class="box"></span><span><code>dvc repro -s segcrop@&lt;session&gt;</code> for each of the 20 sessions, then
+      <code>dvc repro -s merge_segpool</code>, never a plain <code>dvc repro</code> (experiments.md).</span></li>
+    <li><span class="box"></span><span>A handful of crops opened at full size with the mask drawn, every D18 fallback
+      among them (CODING_STANDARDS).</span></li>
+    <li><span class="box"></span><span>Checks: the pool's photo and class counts before and after, per country, in the
+      ticket's Activity, with any difference explained. The fallbacks before (17) and after. <code>dvc push</code> of
+      the 20 sessions and the pool by explicit targets, every object checked on the remote (dvc.md). Committed
+      (<code>ML-43 P3:</code>).</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; the owner's crop review (D5) <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>python analysis/ml43/review_items.py --before 921303f --out
+      outputs/ml43/review</code>, with the item counts by reason (fallback, IoU below 0.95, new) in the
+      Activity.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: <code>python -m coffeecv.review_masks --items
+      outputs/ml43/review/items.csv --name ml43_xl0v8_crops --canonical</code>. The decisions go into
+      <code>labels/ml2/review/ml43_xl0v8_crops.decisions.jsonl</code>.</span></li>
+    <li><span class="box"></span><span>Each decline becomes a row in <code>labels/ml3/pool_exclude.csv</code> with its
+      reason; then <code>dvc repro -s merge_segpool</code>, the pool's count before and after, and the push as in
+      P3. The 64 earlier exclusions stay as they are (D5).</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; the xl0_v8 arm</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The tree committed and <code>dvc status</code> clean. Then the config diffed
+      against exp298's: only <code>seg_decoder</code>, <code>seg_decoder_sha256</code> and
+      <code>seg_min_area_frac</code> may differ. Then <code>python -m coffeecv.fit_frozen_head --seeds 42 123 7
+      --start-exp 301</code>.</span></li>
+    <li><span class="box"></span><span>Checks: three runs archived with 11 <code>class_ids</code>; committed
+      (<code>ML-43 P5:</code>).</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; the paired comparison and the OOD probe <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>python analysis/ml43/compare.py --base 298 299 300 --new 301 302 303 --label
+      xl0v8</code>. The test photos the two arms share are compared by photo. Photos the review declined in P4 are
+      one arm's only and are listed apart.</span></li>
+    <li><span class="box"></span><span>The OOD probe fitted on the xl0_v8 arm's best seed by val macro-F1
+      (<code>coffeecv.fit_ood_probe</code> on its run, as ML-37 P7 did with exp293). Measured with
+      <code>coffeecv.ood_eval</code> on the segmenter dataset's test split: negatives caught and bean photos refused,
+      beside the live probe's 164/164 and 2/308 (ADR 0016). The test split has grown since then, so its counts are
+      given too.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: adopt or not, and which seed. The
+      decision goes into the ticket as the next D-number.</span></li>
+  </ol>
+
+  <h2>9. P7 &mdash; ship, convert, release <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P6</span></div>
+  </div>
+  <p>If adopted:</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>python -m coffeecv.fit_frozen_head --ship &lt;exp&gt; --name dino3b16_segxl0v8_s&lt;seed&gt;
+      --seed-exps 301 302 303</code>. The OOD probe is fitted on <code>models/&lt;name&gt;.pt</code>. The card's
+      <code>training_config</code> names xl0_v8 at 0.01745, and it has no <code>serving</code> block (finding
+      3).</span></li>
+    <li><span class="box"></span><span><code>litert_export@&lt;name&gt;</code> added to <code>dvc.yaml</code>'s foreach and run
+      through D7's bars (<a href="adr/0020-converted-models-pass-d7-before-they-serve.md">ADR 0020</a>). The
+      checkpoint, probe and conversion pushed to DVC and checked on the remote.</span></li>
+    <li><span class="box"></span><span>The examples re-made (<code>scripts/make_example_photos.py</code>) and the deploy's
+      expected answers re-made, as in ML-37 P8. <code>docs/status.md</code> and
+      <code>docs/inference_path.html</code> name the model, 11 countries, and the end of ML-40 D3's mismatch.
+      <code>webapp/app.py</code>'s default <code>CHECKPOINT</code> and the model named in
+      <code>scripts/rehearse_deploy_local.sh</code>'s comments move to the new name.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the go-ahead to merge, push and deploy (deploy.md). Photo
+      answers are down during the flip.</span></li>
+    <li><span class="box"></span><span><code>git merge --no-ff ml43-classifier-xl0v8</code> with the message
+      <code>Merge branch 'ml43-classifier-xl0v8' (ML-43: ...)</code> (ADR 0017); git pushed; then the release with
+      <code>--verify</code>, which counts as deployed only once verified on the live site.</span></li>
+  </ol>
+  <p>If not adopted (Q2, ticket D7): the branch is merged anyway at the owner's word, <code>params.yaml</code> on xl0_v8, the live head serving through its <code>serving</code> block; the reasons in the ticket. The live model is untouched either way, and the reasons go in the
+    ticket.</p>
+
+  <h2>10. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: each script's tests red first; <code>compare.py</code> on exp295&ndash;297
+      against itself gives zero.</span></li>
+    <li><span class="box"></span><span>P2, P5: each config diffed against its reference before the run, with only the
+      named keys differing.</span></li>
+    <li><span class="box"></span><span>P3: the pool's counts explained; every pushed object checked on the
+      remote.</span></li>
+    <li><span class="box"></span><span>P6: the paired print with per-class F1 and Nicaragua's photo counts; the probe's
+      numbers beside the live probe's.</span></li>
+    <li><span class="box"></span><span>P7: D7's bars; <code>--verify</code> on the live site.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope". A change to the classifier's split (grouping near-copies, finding
+      2), which would move every country's split and any comparison with earlier runs.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-09</div>Claude reads ticket ML-43 at <code>921303f</code>, with D1&ndash;D5 decided, and
+      writes this plan on branch <code>ml43-classifier-xl0v8</code>. Eight findings not in the ticket; Q1&ndash;Q2 open
+      for the owner. Not implemented.</div>
+    <div><div class="when">2026-12-09</div>The owner answers Q1, "make name simplier like
+      dino3b16_segxl0v8_&lt;seed&gt;", recorded as <code>dino3b16_segxl0v8_s&lt;seed&gt;</code> (ticket D6), and Q2, "Q2
+      as recommended" (ticket D7). Reading the name's uses found <code>webapp/app.py</code>'s default
+      <code>CHECKPOINT</code>, added to P7.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43 ticket</a>,
+    <a href="ml-0037_plan_linear_canonical_photo.html">ML-37's plan</a> (P6&ndash;P8, the precedent),
+    <a href="agents/experiments.md">experiments.md</a>, <a href="agents/dvc.md">dvc.md</a>,
+    <a href="agents/deploy.md">deploy.md</a>, <code>analysis/ml37/p7_compare.py</code>,
+    <code>analysis/ml19/p6_review_items.py</code>, <code>coffeecv/fit_frozen_head.py</code>.</footer>
+</main>
