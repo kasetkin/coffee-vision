@@ -12,7 +12,7 @@
     P6 re-checks both stores and records the sizes. The ticket then merges into <code>main</code> (D16).</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; no open questions; P1 and P2 started 2026-12-09; nothing deleted</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; no open questions; P1 done and P2 started 2026-12-09; nothing deleted</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0037_ticket_dvc_old_data_cleanup.html"><code>ops-0037_ticket_dvc_old_data_cleanup.html</code></a> (OPS-37)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -74,7 +74,7 @@
 
   <h2>3. P1 &mdash; the inventory tool</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-09</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-09, <code>6d67c7a</code>: <code>python -m coffeecv.dvc_inventory</code> and its tests; its table on the repo matches the ticket's to the object</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p><code>python -m coffeecv.dvc_inventory</code>, read-only. It parses every <code>dvc.lock</code> and
@@ -199,6 +199,7 @@
       and the inventory of 2026-12-09. Two findings outside the ticket, folded in; no open questions. Not implemented,
       nothing deleted.</div>
     <div><div class="when">2026-12-09</div>P1 and P2 started, in parallel, by <code>/implement-spec</code> on <code>ops37-dvc-cleanup</code>. Nothing deleted.</div>
+    <div><div class="when">2026-12-09</div>P1 done (<code>6d67c7a</code>): <code>python -m coffeecv.dvc_inventory --out DIR [--repo PATH] [--remote-listing FILE] [--list A,B,...]</code>, 16 tests on a fake repo. Run on the repo with the remote listed over SSH: every category's objects and sizes equal the ticket's (32,238 candidates, 63.29 GiB local, 45.14 remote, 18.45 local only; kept 16,426, 42.66 GiB), none unreadable; DVC's <code>used_objs</code> (16,345 objects) holds no candidate; no kept object DVC stores is absent from either store. The 65 and 79 kept objects absent are stage dependencies and git-tracked outputs, five of them dependencies' <code>.dir</code> listings DVC never stored (old <code>data/canonical</code>, <code>dataset/ood_negatives</code>, <code>third_party/efficientvit</code>), in neither store: reported, and they do not block a list. Two bugs of the scratch scripts fixed: one <code>.dvc</code> blob in two directories was parsed for the first only, and orphans could include what the working tree keeps; neither changed a number. Nothing deleted.</div>
   </div>
 
   <footer>Related: <a href="ops-0037_ticket_dvc_old_data_cleanup.html">OPS-37 ticket</a>,
