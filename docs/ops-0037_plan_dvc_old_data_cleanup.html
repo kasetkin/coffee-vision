@@ -12,7 +12,7 @@
     P6 re-checks both stores and records the sizes. The ticket then merges into <code>main</code> (D16).</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; no open questions; P1 done and P2 started 2026-12-09; nothing deleted</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; no open questions; P1, P2, P3 done 2026-12-09; P4 waits on the owner's go; nothing deleted</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0037_ticket_dvc_old_data_cleanup.html"><code>ops-0037_ticket_dvc_old_data_cleanup.html</code></a> (OPS-37)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -100,16 +100,16 @@
 
   <h2>4. P2 &mdash; the DNG tests on a kept DNG</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-09</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-09: <code>54e1a09</code> (<code>DNG</code> is <code>dataset/segmenter_positives/20261027_135600_Pixel_9_Pro_Guatemala.dng</code>, the skip messages); the two tests and the real-photo parallel run run and pass, assertions unchanged</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p><code>tests/test_strip_metadata.py</code> line 39 names a DNG in <code>dataset/2026-07-24__first_pictures</code>,
     absent since ML-16, so its two tests (lines 465 and 598) skip today. They move to a kept Pixel 9 Pro DNG (106 are
     kept, e.g. in <code>dataset/segmenter_positives</code>).</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Pick a kept Pixel 9 Pro DNG that the tests' assertions hold for (IFD0, sensor
+    <li><span class="box done"></span><span>Pick a kept Pixel 9 Pro DNG that the tests' assertions hold for (IFD0, sensor
       data, rendering); change <code>DNG</code> and the skip message.</span></li>
-    <li><span class="box"></span><span>Checks: both tests run, not skip, and pass with the same assertions; any
+    <li><span class="box done"></span><span>Checks: both tests run, not skip, and pass with the same assertions; any
       assertion that held only for the old file is reported to the owner, not loosened.</span></li>
   </ol>
 
@@ -201,6 +201,11 @@
     <div><div class="when">2026-12-09</div>P1 and P2 started, in parallel, by <code>/implement-spec</code> on <code>ops37-dvc-cleanup</code>. Nothing deleted.</div>
     <div><div class="when">2026-12-09</div>P1 done (<code>6d67c7a</code>): <code>python -m coffeecv.dvc_inventory --out DIR [--repo PATH] [--remote-listing FILE] [--list A,B,...]</code>, 16 tests on a fake repo. Run on the repo with the remote listed over SSH: every category's objects and sizes equal the ticket's (32,238 candidates, 63.29 GiB local, 45.14 remote, 18.45 local only; kept 16,426, 42.66 GiB), none unreadable; DVC's <code>used_objs</code> (16,345 objects) holds no candidate; no kept object DVC stores is absent from either store. The 65 and 79 kept objects absent are stage dependencies and git-tracked outputs, five of them dependencies' <code>.dir</code> listings DVC never stored (old <code>data/canonical</code>, <code>dataset/ood_negatives</code>, <code>third_party/efficientvit</code>), in neither store: reported, and they do not block a list. Two bugs of the scratch scripts fixed: one <code>.dvc</code> blob in two directories was parsed for the first only, and orphans could include what the working tree keeps; neither changed a number. Nothing deleted.</div>
     <div><div class="when">2026-12-09</div>P3 done (<code>39d23f0</code>): ADR 0028 gets an "Amended 2026-12-09 by OPS-37 D4" paragraph (the owner names the set, a fresh inventory shows no branch tip or working tree names it, <code>dvc.md</code> records it; deleted by exact list, local then remote, both re-listed), the old "no commit names it" clause struck as replaced, the Source line naming OPS-37 D4; the ticket's D4 entry links the ADR. <code>dvc.md</code>'s "Cleaning the cache" now runs on <code>coffeecv.dvc_inventory</code>: old data by named set in seven steps (fresh inventory, the owner's go, <code>--list</code>, local, remote, re-listing, record), and routine <code>gc --all-commits</code> checked by the inventory's category O in place of the hand-written listing. <code>ticket_check</code> was already green before the change: it accepts a link to the ADR anywhere in the ticket, and the footer had one. Nothing deleted.</div>
+    <div><div class="when">2026-12-09</div>P2 done (<code>54e1a09</code>): <code>tests/test_strip_metadata.py</code>'s
+      <code>DNG</code> is a kept Pixel 9 Pro DNG in <code>dataset/segmenter_positives</code>, tracked by HEAD's
+      <code>.dvc</code> file. <code>test_pixel_dng</code>, <code>test_estimate_of_a_dng_is_from_its_output_size</code>
+      and <code>test_a_parallel_run_matches_a_serial_one_on_real_photos</code>, which reads the same file, run and pass
+      with the same assertions; none held only for the old file. Nothing deleted.</div>
   </div>
 
   <footer>Related: <a href="ops-0037_ticket_dvc_old_data_cleanup.html">OPS-37 ticket</a>,
