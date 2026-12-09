@@ -11,10 +11,10 @@
     <code>xl0_v8</code>, in a session <code>pass19</code> that carries <code>pass18</code>. Written 2026-12-09; the
     test split's 32 photos go to a session of their own, test2, carrying test1 (D2). Done 2026-12-09: the owner judged
     both; pass19 holds 1,118 accepted labels and test2 371 accepted and 1 dropped, in DVC and pushed. Long brush strokes
-    broke the label reader, fixed by D3.</p>
+    broke the label reader, fixed by D3. Closed by the owner 2026-12-09.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at f94ec99; D1&ndash;D3 decided 2026-12-09; both sessions prepared, judged by the owner (pass19: 84 of 84 accepted; test2: 31 of 32, 1 dropped), D3's fix test-first, in DVC; pushed to git and DVC 2026-12-09, every object checked on the remote</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">closed by the owner 2026-12-09; written 2026-12-09 at f94ec99; D1&ndash;D3 decided 2026-12-09; both sessions prepared, judged by the owner (pass19: 84 of 84 accepted; test2: 31 of 32, 1 dropped), D3's fix test-first, in DVC; pushed to git and DVC 2026-12-09, every object checked on the remote (17bfa21, committed on main with no work branch)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-human</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: segmenter labels</span></div>
@@ -197,6 +197,9 @@
       carried masks were already there as pass18's and test1's). Checked on the remote's store, as
       <a href="agents/dvc.md">dvc.md</a> asks: all 2,410 distinct objects the two <code>.dir</code> listings name are
       present, each the same size as in the cache. Left for the owner to close.</div>
+    <div><div class="when">2026-12-09</div>Closed by the owner. The work was committed straight to
+      <code>main</code> (d9ce13c, 17bfa21) with no work branch and no merge commit, against ADR 0017's
+      practice. Claude's slip, not the owner's choice; the history is left as it is (ADR 0009).</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41</a> (the intake),
