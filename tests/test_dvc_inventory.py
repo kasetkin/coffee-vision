@@ -17,6 +17,8 @@ from pathlib import Path
 
 from coffeecv import dvc_inventory as inv
 
+GIB_HALF = 2 ** 29
+
 
 def h(name: str, suffix: str = "") -> str:
     """A made-up object hash, readable in a failure message by the name it came from."""
@@ -70,13 +72,18 @@ class FakeRepo:
 
     def store(self, md5: str, size: int = 10, entries: list[tuple[str, str]] | None = None) -> None:
         """An object in the local cache: `size` bytes, or a .dir listing of (relpath, md5) entries."""
-        path = self.cache / md5[:2] / md5[2:]
+        path = self.cache / inv.object_path(md5)
         path.parent.mkdir(parents=True, exist_ok=True)
         if entries is None:
             with open(path, "wb") as f:
                 f.truncate(size)            # sparse: a large size costs no disk
         else:
             path.write_text(json.dumps([{"md5": m, "relpath": r} for r, m in entries]))
+
+
+def stored(md5: str) -> str:
+    """An object's line in a list: its path relative to the store."""
+    return f"files/md5/{inv.object_path(md5)}"
 
 
 class Inventory(unittest.TestCase):
@@ -118,7 +125,7 @@ class Inventory(unittest.TestCase):
                                    "coffeecv__x.py": "v2\n"})
         found = self.take()
         self.assertLessEqual({code, out, h("crop")}, found.kept)
-        self.assertEqual(inv.kept_absent(found, found.local), ([h("crop")], sorted([code, dep_dir])))
+        self.assertEqual(found.kept_absent(found.local), ([h("crop")], sorted([code, dep_dir])))
         self.assertEqual(found.category[old_code], "G")
 
     def test_a_git_tracked_output_is_not_expected_in_a_store(self):
@@ -126,7 +133,7 @@ class Inventory(unittest.TestCase):
         self.repo.commit("one", **{"dvc.lock": dvc_lock({"fit": ([], [("models/m.json", sidecar),
                                                                       ("models/m.pt", weights)])}),
                                    "models__m.json": "{}\n"})
-        self.assertEqual(inv.kept_absent(self.take(), {}), ([weights], [sidecar]))
+        self.assertEqual(self.take().kept_absent({}), ([weights], [sidecar]))
 
     def test_an_object_named_only_in_the_uncommitted_working_tree_is_kept(self):
         old, tip, wip = h("committed"), h("at the tip"), h("uncommitted")
@@ -226,8 +233,8 @@ class Cli(unittest.TestCase):
         self.repo.commit("one", **{"data__canonical__a.jpg.dvc": dvc_file("a.jpg", self.old)})
         self.repo.commit("two", **{"data__canonical__a.jpg.dvc": dvc_file("a.jpg", self.new)})
         self.listing = Path(self.tmp.name) / "remote.txt"
-        self.listing.write_text(f"files\nfiles/md5/{self.new[:2]}/{self.new[2:]} {GIB_HALF}\n"
-                                f"files/md5/{self.stray[:2]}/{self.stray[2:]} 1\n")
+        self.listing.write_text(f"files\nfiles/md5/{inv.object_path(self.new)} {GIB_HALF}\n"
+                                f"files/md5/{inv.object_path(self.stray)} 1\n")
 
     def run_cli(self, *extra: str) -> tuple[int, str]:
         stdout = io.StringIO()
@@ -267,9 +274,8 @@ class Cli(unittest.TestCase):
     def test_list_writes_each_stores_objects_of_the_named_categories_and_nothing_kept(self):
         code, _ = self.run_cli("--list", "B,O")
         self.assertEqual(code, 0)
-        path = lambda o: f"files/md5/{o[:2]}/{o[2:]}"  # noqa: E731
-        self.assertEqual((self.out / "list-local.txt").read_text().split(), sorted([path(self.old), path(self.stray)]))
-        self.assertEqual((self.out / "list-remote.txt").read_text().split(), [path(self.stray)])
+        self.assertEqual((self.out / "list-local.txt").read_text().split(), sorted([stored(self.old), stored(self.stray)]))
+        self.assertEqual((self.out / "list-remote.txt").read_text().split(), [stored(self.stray)])
 
     def test_list_is_refused_while_a_commit_cannot_be_read(self):
         self.repo.git("checkout", "-q", "-b", "side", "HEAD~1")
@@ -292,7 +298,7 @@ class Cli(unittest.TestCase):
     def test_list_is_refused_while_a_kept_dir_is_on_the_remote_only(self):
         missing = self.kept_dir_absent_locally()
         with open(self.listing, "a") as f:
-            f.write(f"files/md5/{missing[:2]}/{missing[2:]} 1\n")
+            f.write(f"{stored(missing)} 1\n")
         code, printed = self.run_cli("--list", "B")
         self.assertEqual(code, 1)
         self.assertIn(missing, (self.out / "inventory.txt").read_text())
@@ -301,10 +307,10 @@ class Cli(unittest.TestCase):
     def test_a_kept_dir_on_the_remote_only_is_read_from_the_remote_and_does_not_block_a_list(self):
         missing = self.kept_dir_absent_locally()
         remote_dirs = Path(self.tmp.name) / "remote-md5"
-        (remote_dirs / missing[:2]).mkdir(parents=True)
-        (remote_dirs / missing[:2] / missing[2:]).write_text(json.dumps([{"md5": self.old, "relpath": "a.jpg"}]))
+        (remote_dirs / inv.object_path(missing)).parent.mkdir(parents=True)
+        (remote_dirs / inv.object_path(missing)).write_text(json.dumps([{"md5": self.old, "relpath": "a.jpg"}]))
         with open(self.listing, "a") as f:
-            f.write(f"files/md5/{missing[:2]}/{missing[2:]} 1\n")
+            f.write(f"{stored(missing)} 1\n")
         code, _ = self.run_cli("--list", "B", "--remote-dirs", str(remote_dirs))
         self.assertEqual(code, 0)
         self.assertEqual((self.out / "list-local.txt").read_text(), "")   # old is kept through the .dir
@@ -327,8 +333,6 @@ class Cli(unittest.TestCase):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             self.run_cli("--list", "B,Z")
 
-
-GIB_HALF = 2 ** 29
 
 
 if __name__ == "__main__":
