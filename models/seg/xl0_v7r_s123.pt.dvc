@@ -1,0 +1,6 @@
+outs:
+- md5: 33f460a8fba55e7cea9e56157cb97b39
+  size: 16272965
+  hash: md5
+  path: xl0_v7r_s123.pt
+  desc: Made by the frozen stage seg_ml16_refine@xl0_v7r_s123 (ML-16), removed by OPS-38 (D2 (c)); its recipe is in xl0_v7r_s123.json and in dvc.lock at 616f0eb.
