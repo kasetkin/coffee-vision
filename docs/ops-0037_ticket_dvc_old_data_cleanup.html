@@ -223,7 +223,7 @@
         <td>(a), 2026-12-09: the remote is cleaned too. The whole ticket, local and remote, comes before ML-43, which it blocks.</td></tr>
       <tr><td class="id">D4</td><td>Does ADR 0028 change?</td>
         <td>(a) amended in place (b) a new ADR superseding its remote clause (c) a one-off exception in this ticket</td>
-        <td>(a), 2026-12-09: ADR 0028 is amended in place, "Amended by OPS-37 D4": an object may leave the remote, or leave the cache with no remote copy, when the owner names its set, a fresh inventory taken right before shows no branch tip and no working tree naming it, and <code>docs/agents/dvc.md</code> records the set, its size and the checkouts that now fail.</td></tr>
+        <td>(a), 2026-12-09: <a href="adr/0028-the-dvc-cache-is-never-the-last-copy.md">ADR 0028</a> is amended in place, "Amended by OPS-37 D4": an object may leave the remote, or leave the cache with no remote copy, when the owner names its set, a fresh inventory taken right before shows no branch tip and no working tree naming it, and <code>docs/agents/dvc.md</code> records the set, its size and the checkouts that now fail.</td></tr>
       <tr><td class="id">D5</td><td>How is a set deleted?</td>
         <td>(a) by its exact object list, checked after (b) <code>dvc gc -w -a [-c]</code>, checked after</td>
         <td>(a), 2026-12-09: <code>coffeecv.dvc_inventory</code> writes the list of the approved categories' objects; local first (<code>rm</code> of exactly those files under <code>.dvc/cache/files/md5</code>), then the remote (the same list over SSH, in batches), each behind a stop for the owner's go on the final numbers; then both stores are listed again: every kept object present, every listed one gone.</td></tr>
