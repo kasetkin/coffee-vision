@@ -14,7 +14,7 @@
     decided 2026-12-09, every category deleted from both stores; planned; nothing deleted.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-09: P1&ndash;P3 done, merged in <code>2f17c62</code>, <code>d784043</code>, <code>4a0917e</code>; P1&ndash;P6 done: on the owner's go, 63.29 GiB deleted from the local cache (P4) and 45.14 GiB from the remote (P5); main's data checked whole on the remote (D17); recorded in <code>dvc.md</code>. Waits on the owner to close and merge (D16)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">2026-12-09, by the owner: merged into <code>main</code> in <code>8bab8f3</code>; 63.29 GiB deleted from the local cache and 45.14 GiB from the remote; main's data checked whole on the remote (D17)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: storage cleanup</span></div>
@@ -328,6 +328,7 @@
     <div><div class="when">2026-12-09</div>P4: on the owner's go, categories A&ndash;O deleted from <code>.dvc/cache</code>: 31,210 files, 63.29 GiB, 18.45 GiB of it with no copy on the remote. Kept data untouched on both stores; <code>dvc status</code> clean. Local disk 44 GB free (95%) before, 83 GB (91%) after. The remote is untouched.</div>
     <div><div class="when">2026-12-09</div>P5: on the owner's go, categories A&ndash;O deleted from the remote: 23,665 files, 45.14 GiB. Both stores now hold the same 42.66 GiB, all of it kept; <code>dvc status</code> clean. Remote disk 46 GB free (80%) before, 91 GB (59%) after.</div>
     <div><div class="when">2026-12-09</div>P6: the clean clone's full <code>dvc pull</code> ran at about 1 MB/s (some 11 hours for 42.66 GiB); at the owner's question it was stopped after 561 objects, each hash equal to its name, and replaced by an <code>md5sum</code> on the remote of all 16,345 objects <code>main</code> names: every hash equal to its name, none absent (D17). Sizes before and after recorded in section 2; <code>dvc.md</code> records each category. Scope done. Waits on the owner to close OPS-37 and merge it into <code>main</code> (D16).</div>
+    <div><div class="when">2026-12-09</div>Closed by the owner and merged into <code>main</code> in <code>8bab8f3</code> (<code>--no-ff</code>, ADR 0017). OPS-38 starts from this <code>main</code> (D16).</div>
   </div>
 
   <footer>Related: <a href="ops-0037_plan_dvc_old_data_cleanup.html">the plan</a>,
