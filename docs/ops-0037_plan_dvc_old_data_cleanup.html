@@ -12,7 +12,7 @@
     P6 re-checks both stores and records the sizes. The ticket then merges into <code>main</code> (D16).</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; no open questions; P1&ndash;P4 done 2026-12-09; the local cache cleaned; P5 waits on the owner's go</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; no open questions; P1&ndash;P5 done 2026-12-09; both stores cleaned; P6 (the record) left</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0037_ticket_dvc_old_data_cleanup.html"><code>ops-0037_ticket_dvc_old_data_cleanup.html</code></a> (OPS-37)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -145,7 +145,7 @@
 
   <h2>7. P5 &mdash; the remote deletion <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-09: fresh inventory and the remote list; waiting on the owner's go</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-09, on the owner's go: 23,665 files (45.14 GiB) deleted from the remote; started in <code>a31064c</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2, P4</span></div>
   </div>
   <ol class="tasks">
@@ -217,6 +217,7 @@
     <div><div class="when">2026-12-09</div>P4 started: fresh inventory and the local list of A&ndash;O, for the owner's go. Nothing deleted.</div>
     <div><div class="when">2026-12-09</div>P4 done, on the owner's go ("yes, delete categories A-O from local cache"). Fresh inventory at tips <code>921303f</code>, <code>6e847e9</code>, <code>666ccb9</code>, <code>09b94fd</code>: every category equal to the ticket's (32,238 objects, 63.29 GiB local, 18.45 local only), none unreadable, HEAD names no candidate. The local list (31,210 files, 63.29 GiB) shares no object with DVC's <code>used_objs</code> (16,345). Tips unchanged before the deletion. Deleted with <code>rm</code>, every path logged outside the repo. After: no listed object left; the cache holds 42.66 GiB, all kept; 0 DVC-stored kept objects absent from either store; <code>dvc status</code> "Data and pipelines are up to date". Disk: 44 GB free of 906 GB (95%) before, 83 GB (91%) after; <code>du</code> of the cache 107 to 43 GB. The disk is the host's, so other writers there may account for the gap. For P5: with the old <code>.dir</code>s gone locally, 308 are read from the remote, but 228 not kept are in neither store, so some of their remote objects now count as O (O on the remote 0.44 to 0.61 GiB, B 8.29 to 8.11); the remote total, 45.14 GiB, is unchanged.</div>
     <div><div class="when">2026-12-09</div>P5 started: fresh inventory and the remote list of A&ndash;O, for the owner's go. Nothing deleted on the remote.</div>
+    <div><div class="when">2026-12-09</div>P5 done, on the owner's go ("yes, delete categories A-O from the remote"). Fresh inventory at tips <code>921303f</code>, <code>6e847e9</code>, <code>666ccb9</code>, <code>a31064c</code>: 45.14 GiB of candidates on the remote, none unreadable, HEAD names no candidate; the remote list (23,665 files, 45.14 GiB by the remote's own sizes) was the pre-P4 one file for file and shares no object with DVC's <code>used_objs</code>. Tips unchanged before the deletion. Deleted in 12 batches over SSH, every path checked as <code>files/md5/xx/...</code> and logged outside the repo. After: no listed file left on the remote; the remote holds 16,347 files, 42.66 GiB, all kept, the same set as the local cache; 0 DVC-stored kept objects absent from either store; <code>dvc status</code> "Data and pipelines are up to date". Remote disk: 46 GB free of 233 GB (80%) before, 91 GB (59%) after; the store 88 to 43 GB.</div>
   </div>
 
   <footer>Related: <a href="ops-0037_ticket_dvc_old_data_cleanup.html">OPS-37 ticket</a>,

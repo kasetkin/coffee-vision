@@ -14,7 +14,7 @@
     decided 2026-12-09, every category deleted from both stores; planned; nothing deleted.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-09: P1&ndash;P3 done, merged in <code>2f17c62</code>, <code>d784043</code>, <code>4a0917e</code>; P4 done: 63.29 GiB deleted from the local cache on the owner's go; P5 (the remote) waits on the owner's go</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-09: P1&ndash;P3 done, merged in <code>2f17c62</code>, <code>d784043</code>, <code>4a0917e</code>; on the owner's go, 63.29 GiB deleted from the local cache (P4) and 45.14 GiB from the remote (P5); P6, the record and the clean-clone check, left</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: storage cleanup</span></div>
@@ -311,6 +311,7 @@
     <div><div class="when">2026-12-09</div>Section 2's category text corrected to match the counts:
       <code>outputs/ml2_p2</code> is in C (all of <code>outputs/</code>), not G; no number changes.</div>
     <div><div class="when">2026-12-09</div>P4: on the owner's go, categories A&ndash;O deleted from <code>.dvc/cache</code>: 31,210 files, 63.29 GiB, 18.45 GiB of it with no copy on the remote. Kept data untouched on both stores; <code>dvc status</code> clean. Local disk 44 GB free (95%) before, 83 GB (91%) after. The remote is untouched.</div>
+    <div><div class="when">2026-12-09</div>P5: on the owner's go, categories A&ndash;O deleted from the remote: 23,665 files, 45.14 GiB. Both stores now hold the same 42.66 GiB, all of it kept; <code>dvc status</code> clean. Remote disk 46 GB free (80%) before, 91 GB (59%) after.</div>
   </div>
 
   <footer>Related: <a href="ops-0037_plan_dvc_old_data_cleanup.html">the plan</a>,
