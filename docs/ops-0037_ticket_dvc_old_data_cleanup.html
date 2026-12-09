@@ -1,0 +1,305 @@
+<title>Old data deleted from the local DVC cache and the remote, by named sets the owner approves</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket OPS-37 · coffee-vision · DVC cache and remote storage</div>
+  <h1>Old data deleted from the local DVC cache and the remote, by named sets the owner approves</h1>
+  <p class="lede">The local DVC cache holds 106 GiB on a disk that is 95% full, and the remote holds 88 GiB on a disk
+    that is 80% full. 63 GiB of the cache and 45 GiB of the remote are named only by older commits: superseded crops
+    and canonical photos, the retired ResNet trainer's outputs, pre-strip originals, removed folders. This ticket
+    lists that data as named sets, gets the owner's go for each, and deletes it from the cache and the remote under
+    ADR 0028's rules. Written 2026-12-09; inventory taken and checked the same day (section 2); decisions open;
+    nothing deleted.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09; inventory taken and checked 2026-12-09; not planned, nothing deleted</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Infrastructure: storage cleanup</span></div>
+    <div class="field"><span class="k">Component</span><span class="v"><code>.dvc/cache</code>, the remote <code>dvcnewremote</code> (<code>/home/sun/dvc-store</code>), <code>docs/agents/dvc.md</code>, possibly <code>docs/adr/0028-the-dvc-cache-is-never-the-last-copy.md</code></span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (inventory, cleanup), Alex (decisions, the go for each set)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">deletions wait on the owner's go for each named set (D1, D3)</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-09.</strong> "Create new OPS ticket to delete old data from DVC local and
+      remote."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Today nothing is ever deleted from the remote, and the local cache is only cleaned of what the remote holds,
+    so both grow with every run. After this ticket, data that nothing at <code>main</code>'s HEAD needs, and that the
+    owner has named as not wanted, is gone from both, and <code>docs/agents/dvc.md</code> records which sets were
+    deleted and which older commits can no longer be checked out in full. The work splits into:</p>
+  <ul>
+    <li><strong>Inventory.</strong> Every object in the cache and on the remote, grouped into named sets (an output
+      path at the commits that name it: a stage's outputs, a model checkpoint, an experiment's run), with each set's
+      size, whether HEAD names it, which commits name it, and whether the remote holds it. Read-only.</li>
+    <li><strong>Local cleanup.</strong> Delete from <code>.dvc/cache</code> the sets the owner approves, after the
+      ADR 0028 check that the remote holds each object (or the owner's go to drop it everywhere).</li>
+    <li><strong>Remote cleanup.</strong> Delete from the remote the sets the owner approves, one named set at a time,
+      after checking that no object in the set is shared with a set that stays.</li>
+    <li><strong>Record.</strong> A "deleted on the owner's go" entry in <code>docs/agents/dvc.md</code> per set, like
+      the 2026-10-21 one for <code>data/cropped</code>.</li>
+  </ul>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>Sizes, read 2026-12-09.</strong> Local: <code>.dvc/cache</code> 106 GiB, 47,571 objects under
+      <code>files/md5</code> (plus 0.4 MiB of DVC 2 leftovers and a 5.9 MiB run-cache); the workspace disk has 44 GB
+      free of 906 GB (95% used). Remote: <code>/home/sun/dvc-store</code> 88 GiB in 40,013 objects; its disk has
+      46 GB free of 233 GB (80% used). Git history: 1,792 commits since 2026-07-30, none
+      rewritten (ADR 0009).</li>
+    <li><strong>ADR 0028.</strong> An object leaves the local cache only once the remote holds it, checked on the
+      remote's files, not by DVC's verdict; the exception is a set the owner names as not wanted on the remote.
+      Deleting from the remote needs the owner's go for each named set and a check that no commit's
+      <code>dvc.lock</code> or <code>.dvc</code> file names it. The remote is the last copy: nothing backs it up.</li>
+    <li><strong>What <code>dvc gc</code> frees here.</strong> <code>dvc gc --all-commits</code>, the only form
+      <code>dvc.md</code> allows, keeps everything any commit names, so it frees almost nothing in a repo whose history
+      is kept. <code>--workspace</code> deleted 26.5 GB on 2026-10-20, most of it never pushed. Old data therefore goes
+      by named set, not by a <code>gc</code> flag.</li>
+    <li><strong>Frozen stages are not candidates.</strong> Their outputs are named by HEAD's <code>dvc.lock</code>
+      (<code>seg_ml6_finetune</code>, <code>seg_ml9_predict</code>, <code>seg_ml40_*</code> and the rest in
+      <code>dvc.md</code>), so the inventory below keeps them.</li>
+    <li><strong>Precedent.</strong> On 2026-10-21 the owner had <code>data/cropped</code>'s 790 objects (0.71 GB)
+      deleted from the cache without a push; the objects it shared with <code>dataset/</code> and
+      <code>data/segcropped</code> stayed.</li>
+  </ul>
+
+  <h3>Inventory, 2026-12-09</h3>
+  <p>How it was taken: every <code>dvc.lock</code> and <code>.dvc</code> file of all 1,794 commits (all refs; none
+    unreadable) was parsed, every <code>.dir</code> expanded from the local cache, and each object tied to the output
+    paths that name it. <strong>Kept</strong> is every object named, as an output or a stage dependency, at the tips of
+    <code>main</code>, <code>ml43-classifier-xl0v8</code> and <code>ml41-intake-2026-12-07</code> (merged) or in
+    the uncommitted working tree: 16,426 objects, 42.7 GiB, the same on both stores. Everything else is a candidate,
+    counted once, in the category of the paths that name it. Sizes are the stores' own file sizes (local
+    <code>find</code>, remote <code>find</code> over SSH), in GiB. "Local only" is the part with no copy on the
+    remote: deleting it locally is deleting it for good. The categories and the stores' kept part add up to the
+    measured totals (105.9 and 87.8 GiB).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Category</th><th>Local</th><th>Remote</th><th>Local only</th></tr></thead>
+    <tbody>
+      <tr><td class="id">A</td><td><strong>Superseded crops</strong>, <code>data/segcropped/*</code>: earlier
+        versions of today's crop folders, last named in October (2.9 GiB) and November (38.9 GiB), and the retired
+        <code>cam_*</code> pools. 20,650 objects.</td><td>41.8</td><td>35.5</td><td>6.4</td></tr>
+      <tr><td class="id">B</td><td><strong>Superseded canonical photos</strong>, <code>data/canonical/*</code>:
+        earlier versions, all last named in November. 4,478 objects.</td><td>10.0</td><td>8.3</td><td>1.7</td></tr>
+      <tr><td class="id">C</td><td><strong>The ResNet trainer's outputs</strong>, <code>outputs/</code>
+        (<code>checkpoints/best.pt</code>, <code>last.pt</code>, history, metrics, predictions) of the
+        <code>train</code> stage removed on 2026-10-20, 2026-07-30 to 2026-10-20; their metrics are in
+        <code>experiments/</code>. 1,148 objects.</td><td>6.1</td><td>0.1</td><td>6.0</td></tr>
+      <tr><td class="id">D1</td><td><strong>Pre-strip originals</strong> of today's <code>dataset/</code> sessions:
+        the files before ADR 0013's strip (<code>c0bf070</code>, 2026-10-05), with GPS; their pixels are bit-identical
+        to today's. Private data (ADR 0014). 1,124 objects.</td><td>2.9</td><td>0</td><td>2.9</td></tr>
+      <tr><td class="id">D2</td><td><strong>Removed dataset folders</strong>:
+        <code>dataset/2026-07-24__first_pictures</code> (removed in ML-16, <code>80c1674</code>, both its original
+        and stripped versions), <code>ood_positives</code>, <code>ood_positives_2026-09-11</code>,
+        <code>2026-09__user_realworld</code>, the old <code>*.crop.yaml</code> and <code>classes.txt</code>.
+        153 objects.</td><td>1.6</td><td>0.7</td><td>0.9</td></tr>
+      <tr><td class="id">E</td><td><strong>Superseded ML-7 GPU artifacts</strong>,
+        <code>analysis/ml7_gpu/artifacts</code>: earlier versions; today's (6.3 GiB in the workspace) is kept.
+        20 objects.</td><td>0.5</td><td>0</td><td>0.5</td></tr>
+      <tr><td class="id">F</td><td><strong>Retired model checkpoints</strong>: seven ResNet checkpoints
+        (<code>phase8</code> to <code>allrigs_cam_s123</code>), five early DINO heads, <code>models/seg</code>'s L0
+        fine-tunes and XL0-v1, v2. 23 objects.</td><td>0.2</td><td>0.1</td><td>0.1</td></tr>
+      <tr><td class="id">G</td><td><strong>Small retired outputs</strong>: <code>data/seg_masks</code>,
+        <code>seg_masks_ml5</code>, <code>seg_labels</code>, <code>ml5_labels/pass1</code>, <code>pass2</code>,
+        <code>data/cropped</code>'s leftovers, <code>outputs/ml2_p2</code>, older versions of code and labels files
+        stages depended on. 4,451 objects.</td><td>0.1</td><td>0.1</td><td>0</td></tr>
+      <tr><td class="id">O</td><td><strong>Orphans</strong>: objects no commit names (113 local, 137 remote), what
+        <code>dvc gc --all-commits</code> alone would remove.</td><td>0.2</td><td>0.4</td><td>0.1</td></tr>
+      <tr><td></td><td><strong>All candidates</strong>, 32,238 objects</td><td><strong>63.3</strong></td>
+        <td><strong>45.1</strong></td><td><strong>18.5</strong></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Checks that the current code needs none of it, 2026-12-09</h3>
+  <ul>
+    <li><strong>DVC's own view agrees.</strong> <code>Repo.used_objs(all_branches=True, with_deps=True)</code>, with
+      every <code>.dir</code> expanded, names 16,345 objects; none is a candidate. The kept set's 81 more are stage
+      dependencies that are git-tracked files (code, labels, <code>models/seg/*.json</code>).</li>
+    <li><strong>Everything kept is present.</strong> Every kept object that DVC uses is in the local cache and on
+      the remote; the 65 (local) and 79 (remote) kept objects absent from a store are all git-tracked files.
+      <code>dvc status</code>: "Data and pipelines are up to date".</li>
+    <li><strong>The workspace does not share files with the cache.</strong> Default cache type (copy), no symlinks,
+      one link per file: deleting cache objects changes no file in the workspace.</li>
+    <li><strong>No retired path is in the workspace</strong> but <code>analysis/ml7_gpu/artifacts</code>, whose
+      current version is kept; <code>outputs/checkpoints</code>, <code>data/cropped</code>, the
+      <code>cam_*</code> pools, <code>first_pictures</code> and the old masks and caches are already gone, so no
+      run today reads them.</li>
+    <li><strong>Code that names a retired path</strong> (the 92 retired paths and their fragments, searched in all
+      tracked files but docs and experiments): comments, test strings that are never opened, and two findings:
+      <ul>
+        <li><code>tests/test_strip_metadata.py</code>'s two DNG tests read
+          <code>dataset/2026-07-24__first_pictures/dng/PXL_20260724_114105353.RAW-02.ORIGINAL.dng</code> (D2) and skip
+          when it is absent, as they already do. With D2 deleted from the remote too they can never run again; a
+          kept DNG would serve instead (R6).</li>
+        <li><code>infer.py</code>, <code>ood_eval.py</code>, <code>fit_ood_probe.py</code> and
+          <code>build_ood_reference.py</code> default <code>--checkpoint</code> to
+          <code>outputs/checkpoints/best.pt</code> (C), the retired trainer's file, absent today; callers pass a
+          checkpoint. Deleting C changes nothing; the stale default is its own clean-up.</li>
+      </ul></li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>The cache and the remote only grow; the local disk is 95% full.</li>
+        <li>Which objects belong to which old output, and how big each set is, is unknown.</li>
+        <li>Every commit's DVC data can still be pulled, but for the sets lost or deleted in October.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>An inventory of named sets with sizes and who names them.</li>
+        <li>The approved sets are gone from the cache and the remote; HEAD's data is untouched on both.</li>
+        <li><code>dvc.md</code> lists each deleted set and the commits whose checkout of it now fails.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>Git history.</strong> Kept, not rewritten (ADR 0009). Old commits keep naming the deleted objects;
+      their checkout of those outputs fails, and <code>dvc.md</code> says so.</li>
+    <li><strong>Everything HEAD on <code>main</code> names</strong>, and every open branch's: the dataset photos,
+      the pools training reads, the live model and its sidecars, the frozen stages' <code>dvc.lock</code> entries.</li>
+    <li><strong>ADR 0028's check</strong> before any local deletion, unless D4 changes it.</li>
+    <li><strong>Experiments' metrics and cards in git</strong> (<code>experiments/</code>, <code>models/</code>
+      cards). Deleting a checkpoint does not delete its record.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>A remote deletion is permanent.</strong></td>
+        <td>The remote is the last copy (ADR 0028). Mitigation: one named set per go, a dry list of the exact objects
+          shown to the owner first, and no deletion by pattern or by <code>gc</code> on the remote.</td></tr>
+      <tr><td class="id">R2</td><td><strong>An object shared with a set that stays is deleted.</strong></td>
+        <td>Photos and crops share objects across outputs (the <code>data/cropped</code> precedent). Mitigation: a set's
+          deletable objects are those no kept set names, at any commit, computed from every <code>.dir</code>
+          expanded.</td></tr>
+      <tr><td class="id">R3</td><td><strong>DVC's reports mislead.</strong></td>
+        <td>"missing version info" read as "kept" cost 7.5 GB; <code>status --cloud</code> said "in sync" with objects
+          missing (<code>dvc.md</code>). Mitigation: the inventory reads the cache's and the remote's files directly,
+          not DVC's summaries.</td></tr>
+      <tr><td class="id">R4</td><td><strong>A commit DVC cannot read hides what it names.</strong></td>
+        <td><code>--all-commits</code> skips such commits with exit 0 (<code>dvc.md</code>). Mitigation: the inventory
+          reports every commit it could not read, and the owner decides with that list in hand.</td></tr>
+      <tr><td class="id">R5</td><td><strong>A deleted output turns out to be wanted for a comparison or a
+        rebuild.</strong></td>
+        <td>Rebuilding a stage costs hours and may not match bit for bit (ADR 0028). Mitigation: the inventory says,
+          for each set, what reads it at HEAD and which ticket made it; the owner approves sets, not a size target.</td></tr>
+      <tr><td class="id">R6</td><td><strong>Two DNG tests lose their file for good.</strong></td>
+        <td><code>tests/test_strip_metadata.py</code> reads a <code>first_pictures</code> DNG (D2) and skips without
+          it, as it does today. Mitigation: point the tests at a kept DNG before D2 leaves the remote, or keep that one
+          file.</td></tr>
+      <tr><td class="id">R7</td><td><strong>The inventory goes stale.</strong></td>
+        <td>A commit or branch made after 2026-12-09 can name a candidate again. Mitigation: retake the inventory
+          (the same method) right before each deletion and delete only what is still a candidate.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>What counts as "old"?</td>
+        <td>(a) any set HEAD on <code>main</code> and open branches does not name (b) (a), but only sets whose newest
+          naming commit is older than a date (c) only the sets the owner picks from the inventory</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D2</td><td>The frozen stages' outputs: kept or deleted?</td>
+        <td>(a) kept: they are the record of past results (b) deleted, keeping their <code>dvc.lock</code> entries
+          and metrics in git (c) per stage</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D3</td><td>Old data on the remote: deleted too, or kept as the archive?</td>
+        <td>(a) deleted, set by set, with the local copy (b) kept; only the local cache is cleaned, after the ADR 0028
+          check (c) deleted only for sets the owner names as never wanted again</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D4</td><td>Does ADR 0028 change?</td>
+        <td>(a) no: this ticket works inside it (b) yes: a new ADR for deleting old sets from the remote, which ADR
+          0028 now only allows set by set</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D5</td><td>How is a remote set deleted?</td>
+        <td>(a) by its exact object list over SSH, checked after (b) <code>dvc gc --cloud</code> with explicit
+          <code>--rev</code> lists, checked after</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D6</td><td>A, superseded crops (41.8 local, 35.5 remote, 6.4 local only)?</td>
+        <td>(a) delete local and remote (b) delete local only (c) keep</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D7</td><td>B, superseded canonical photos (10.0, 8.3, 1.7)?</td>
+        <td>(a) delete local and remote (b) delete local only (c) keep</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D8</td><td>C, the ResNet trainer's outputs (6.1, 0.1, 6.0)?</td>
+        <td>(a) delete local and remote (b) delete local only (c) keep</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D9</td><td>D1, pre-strip originals with GPS (2.9, 0, 2.9)?</td>
+        <td>(a) delete (local only; ADR 0014's private-data exception) (b) keep</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D10</td><td>D2, removed dataset folders (1.6, 0.7, 0.9)?</td>
+        <td>(a) delete local and remote (b) delete local only (c) keep; each with R6's DNG kept or replaced</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D11</td><td>E, superseded ML-7 GPU artifacts (0.5, 0, 0.5)?</td>
+        <td>(a) delete (b) keep</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D12</td><td>F, retired model checkpoints (0.2, 0.1, 0.1)?</td>
+        <td>(a) delete local and remote (b) delete local only (c) keep</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D13</td><td>G, small retired outputs (0.1, 0.1, 0)?</td>
+        <td>(a) delete local and remote (b) delete local only (c) keep</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D14</td><td>O, orphans (0.2, 0.4, 0.1)?</td>
+        <td>(a) delete local and remote (b) delete local only (c) keep</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box done"></span><span>An inventory of the cache and the remote as named sets, each with its size,
+      object count, the commits that name it, whether HEAD names it, and the objects the remote lacks; plus the
+      commits DVC could not read. (2026-12-09, section 2; none unreadable.)</span></li>
+    <li><span class="box"></span><span>The owner's go recorded as a D-number for each set deleted, local and remote
+      separately.</span></li>
+    <li><span class="box"></span><span>The approved sets are gone from <code>.dvc/cache</code>, every object
+      deleted having been checked on the remote first or named by the owner as not wanted.</span></li>
+    <li><span class="box"></span><span>The approved sets are gone from the remote, and no object a kept set names
+      was removed (checked by listing, after).</span></li>
+    <li><span class="box"></span><span>On a clean checkout of <code>main</code>, <code>dvc pull</code> brings every
+      object <code>dvc.lock</code> and the <code>.dvc</code> files name, checked with <code>dvc.md</code>'s listing;
+      <code>dvc status</code> reports "Data and pipelines are up to date".</span></li>
+    <li><span class="box"></span><span><code>docs/agents/dvc.md</code> records each deleted set, its size, the date,
+      and which older checkouts now fail; the sizes before and after, on both disks, are in this ticket.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Rewriting git history to drop the commits that name deleted data.</li>
+    <li>A second remote or a backup of the remote.</li>
+    <li>A scheduled or automatic cleanup.</li>
+    <li>Untracked files outside DVC (<code>models_pretrained/</code>, Docker volumes, the uv cache).</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-09</div>Ticket written from the owner's request, <code>docs/agents/dvc.md</code>,
+      ADR 0028, and the sizes of the cache and the remote read that day (<code>du</code>, <code>df</code>). Decisions
+      open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-09</div>Inventory taken at the owner's request: nine categories, A to O, 63.3 GiB
+      local and 45.1 GiB remote, 18.5 GiB of it local only; one decision each, D6 to D14. Checked that the current
+      code needs none of it: DVC's own used set has no candidate, everything kept is present on both stores,
+      <code>dvc status</code> is clean, no retired path is in the workspace; R6 (two DNG tests) and the stale
+      <code>--checkpoint</code> default found. Nothing deleted.</div>
+  </div>
+
+  <footer>Related: <a href="adr/0028-the-dvc-cache-is-never-the-last-copy.md">ADR 0028</a>,
+    <code>docs/agents/dvc.md</code>, <code>docs/development.md</code> ("Dataset &amp; DVC").</footer>
+</main>
