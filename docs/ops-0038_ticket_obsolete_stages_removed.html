@@ -1,0 +1,148 @@
+<title>Obsolete frozen stages removed with their code and outputs; the retired trainer's checkpoint defaults gone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket OPS-38 · coffee-vision · DVC pipeline and code upkeep</div>
+  <h1>Obsolete frozen stages removed with their code and outputs; the retired trainer's checkpoint defaults gone</h1>
+  <p class="lede"><code>dvc.yaml</code> holds 13 frozen stage families, 31 instances, kept as the record of past
+    fine-tunes and predictions after their recipes moved on. OPS-37 keeps their outputs because HEAD names them. This
+    ticket removes the obsolete ones from the pipeline, with the code only they use, then deletes their outputs under
+    the amended ADR 0028; and it drops four scripts' default <code>--checkpoint</code>, a file of the ResNet trainer
+    retired on 2026-10-20. It comes after OPS-37 and before ML-43. Written 2026-12-09; decisions open; not planned,
+    not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Infrastructure: pipeline and code clean-up</span></div>
+    <div class="field"><span class="k">Component</span><span class="v"><code>dvc.yaml</code>, <code>dvc.lock</code>, the segmenter fine-tune and predict code the frozen stages call, <code>coffeecv/infer.py</code>, <code>ood_eval.py</code>, <code>fit_ood_probe.py</code>, <code>build_ood_reference.py</code>, <code>coffeecv/config.py</code>, <code>docs/agents/dvc.md</code></span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">OPS-37</span> <span class="tag">starts from <code>main</code> once OPS-37 is merged (OPS-37 D16); uses its <code>coffeecv.dvc_inventory</code> and amended ADR 0028</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-09.</strong> From OPS-37's grilling (its D2): keep the frozen stages there, "but
+      create new OPS ticket for unfreezing and deleting obsolete stages and objects modifying necessary code"; the
+      stale <code>--checkpoint</code> defaults go in it too; it "happens after OPS-37 and before ML-43".</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Today <code>dvc status</code> skips 31 frozen instances, and four scripts default to a checkpoint that no longer
+    exists. After this ticket, <code>dvc.yaml</code> holds only the stages still needed, the code only the removed
+    ones used is gone, their outputs are deleted from both stores, and every script either needs
+    <code>--checkpoint</code> or defaults to a file that exists. The parts: choosing which stages are obsolete (D1),
+    removing them and their code, deleting their outputs (OPS-37's tool and rule), and the defaults.</p>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>The frozen stages</strong> (<code>dvc.yaml</code> at <code>2751d6a</code>): <code>seg_ml5_predict</code>,
+      <code>seg_ml6_finetune</code>, <code>seg_ml9_finetune</code>, <code>seg_ml9_finetune_lr</code>,
+      <code>seg_ml9_predict</code>, <code>seg_xl0v5_finetune</code>, <code>seg_xl0v5_predict</code>,
+      <code>seg_xl0v6_finetune</code>, <code>seg_xl0v6_predict</code>, <code>seg_ml16_finetune</code>,
+      <code>seg_ml16_refine</code>, <code>seg_ml40_refine</code>, <code>seg_ml40_predict</code>. Why each was frozen is
+      in <code>docs/agents/dvc.md</code>, "What <code>dvc status</code> shows on a clean checkout".</li>
+    <li><strong>Not all are obsolete.</strong> <code>seg_ml40_refine</code> made xl0_v8, the segmenter the site
+      serves; <code>seg_ml16_refine</code> made xl0_v7r_s123, which ML-43's baseline names (ML-43 D12).</li>
+    <li><strong>Their outputs are small.</strong> Measured 2026-12-09: the objects only frozen stages' outputs name
+      come to 0.09 GiB (2,415 objects, mostly masks); the rest are shared with stages and <code>.dvc</code> files that
+      stay. This ticket is about the pipeline and the code, not the disk.</li>
+    <li><strong>The defaults.</strong> <code>infer.py</code> line 888, <code>ood_eval.py</code> line 320,
+      <code>fit_ood_probe.py</code> line 83 and <code>build_ood_reference.py</code> line 44 default
+      <code>--checkpoint</code> to <code>CHECKPOINTS_DIR / "best.pt"</code>, <code>outputs/checkpoints/best.pt</code>
+      (<code>config.py</code> line 17): the <code>train</code> stage's file, removed 2026-10-20 and deleted from both
+      stores in OPS-37 (category C).</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>31 frozen instances in <code>dvc.yaml</code>, skipped by <code>dvc status</code>.</li>
+        <li>Four scripts run without <code>--checkpoint</code> fail on a missing file.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>Only the stages still needed; the record of the removed ones in git history, tickets and
+          <code>dvc.md</code>.</li>
+        <li>No default that names a file that does not exist.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The served segmenter and classifier</strong>, and anything ML-43 reads.</li>
+    <li><strong>Experiments' metrics, cards and tickets</strong> in git.</li>
+    <li><strong>ADR 0028 as OPS-37 amends it</strong>: this ticket's deletions follow it.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>A stage still needed is removed.</strong></td>
+        <td>xl0_v8 and xl0_v7r_s123 come from frozen stages. Mitigation: D1 lists each stage with what reads its
+          outputs at HEAD; OPS-37's inventory, taken after the removal, must show the live models and ML-43's inputs
+          kept.</td></tr>
+      <tr><td class="id">R2</td><td><strong>Code shared with live stages is removed.</strong></td>
+        <td>The fine-tune and predict code serves frozen and live stages alike. Mitigation: remove only what no
+          remaining stage, test or script imports; the full suite passes after.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Which frozen stages are obsolete?</td>
+        <td>(a) all but the ones whose outputs HEAD reads (<code>seg_ml40_refine</code>, <code>seg_ml16_refine</code>'s
+          xl0_v7r_s123) (b) a list the owner picks from the table the plan writes</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D2</td><td>What becomes of a kept frozen stage?</td>
+        <td>(a) stays frozen (b) unfrozen and brought up to date (c) its output turned into a plain <code>.dvc</code>
+          file and the stage removed</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D3</td><td>The <code>--checkpoint</code> defaults?</td>
+        <td>(a) required, no default (b) default to the live model's checkpoint</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>The obsolete stages (D1) are gone from <code>dvc.yaml</code> and
+      <code>dvc.lock</code>, the kept ones handled as D2 says; <code>dvc status</code> on a clean checkout is "Data and
+      pipelines are up to date".</span></li>
+    <li><span class="box"></span><span>Code only the removed stages used is gone; the full suite passes.</span></li>
+    <li><span class="box"></span><span>Their outputs are deleted from both stores with OPS-37's tool, under the amended
+      ADR 0028, with the owner's go at a stop; <code>dvc.md</code> records them.</span></li>
+    <li><span class="box"></span><span>No script defaults <code>--checkpoint</code> to a missing file (D3).</span></li>
+    <li><span class="box"></span><span><code>docs/agents/dvc.md</code>'s list of frozen stages matches
+      <code>dvc.yaml</code>.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>The stages that are not frozen, and their recipes.</li>
+    <li>OPS-37's categories, which OPS-37 deletes.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-09</div>Ticket written from OPS-37's grilling (its D2 and D16), <code>dvc.yaml</code>
+      and <code>dvc.lock</code> at <code>2751d6a</code>, and the size of the frozen stages' own outputs measured that
+      day. Decisions open. Not planned, not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0037_ticket_dvc_old_data_cleanup.html">OPS-37</a>,
+    <a href="adr/0028-the-dvc-cache-is-never-the-last-copy.md">ADR 0028</a>, ML-43 (on its branch, blocked by this
+    ticket), <code>docs/agents/dvc.md</code>.</footer>
+</main>

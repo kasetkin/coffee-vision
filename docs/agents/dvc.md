@@ -44,12 +44,28 @@ Since 2026-10-20 the stages whose recipe moved on are frozen: `seg_ml6_finetune`
 
 ## Cleaning the cache
 
-Nothing leaves the cache until the remote holds it ([ADR 0028](../adr/0028-the-dvc-cache-is-never-the-last-copy.md)): `dvc gc` deletes objects only this cache holds, and nothing warns about that. Use `dvc gc --all-commits` (never `--workspace`, which deletes what older commits' `dvc.lock` names: on 2026-10-20 that was 26.5 GB, 7,990 of 8,572 objects, most never pushed). Before it runs, read each warning with `--dry`:
+Nothing leaves the cache until the remote holds it, and nothing leaves the remote, unless the owner names the set ([ADR 0028](../adr/0028-the-dvc-cache-is-never-the-last-copy.md), amended by OPS-37 D4). Every check reads the stores' files, through `python -m coffeecv.dvc_inventory`, never DVC's verdict. The tool is read-only: it parses every commit's `dvc.lock` and `.dvc` files and the working tree's, expands each `.dir` from the local cache, walks `.dvc/cache/files/md5`, and lists the remote with one `find` over SSH (or reads `--remote-listing FILE`, `<path> <size>` per line). It writes only into `--out`. Kept is every object a local branch's tip or the working tree names, as an output or a stage dependency. Every other object is in a category (A to G by output path, O for orphans that no commit names), with its objects and its local, remote and local-only sizes. "Local only" means no copy on the remote.
 
-- **"Output ... is missing version info. Cache for it will not be collected."** The output is *not* counted as in use, so its objects are deleted if nothing else names them. Here it was raised for outputs whose working copy was missing, of frozen stages. On 2026-10-20 it cost `data/seg_cache_ml5/pass1` and `pass2` (7.5 GB, never pushed), read as "kept". Push such an output, or `dvc checkout` it, before collecting.
+### Old data, by named set
+
+`dvc gc --all-commits` keeps whatever any commit names, and history is kept (ADR 0009), so `gc` cannot remove old data. Old data goes by named set, in this order (OPS-37 D5):
+
+1. **A fresh inventory, right before.** Run `python -m coffeecv.dvc_inventory --out /tmp/inv`. A branch made since the last inventory can name a candidate again (OPS-37 R7). Read `inventory.txt`: the table (per category its objects, sizes, the commits naming it and the newest), whether HEAD names a candidate, the commits it could not read, the `.dir` objects neither store expands, and the kept objects absent from each store. A `.dir` the local cache lacks is read from the remote, so the inventory after the local deletion still categorises the remote's objects. A DVC-stored kept object absent from a store is fixed first (`dvc push` or `dvc fetch` it).
+2. **The owner's go**, per set, on these numbers, local and remote separately. A set's local-only part is deleted for good.
+3. **The exact list.** Run it again with `--list A,B,...` naming the approved categories. It writes `list-local.txt` and `list-remote.txt`, one `files/md5/xx/yyyy` path per line, and never a kept object. It refuses to write a list while a commit cannot be read, or while a kept `.dir` is on the remote but neither store's copy could be read: the kept set would be incomplete (OPS-37 R2, R4). Never delete by pattern, by `gc` on the remote, or by a list from an older inventory.
+4. **The local cache first.** `rm` exactly the files in `list-local.txt` under `.dvc/cache/`, logging every path to a file outside the repo. The workspace holds copies, not links, so no workspace file changes.
+5. **Then the remote.** Take a fresh inventory and get the owner's go on the remote's numbers. Send `list-remote.txt` to the remote and delete exactly those files under the store (`/home/sun/dvc-store/`), in batches, logging each.
+6. **List both stores again.** Run the inventory once more. Every listed object must be gone, and the report must show 0 DVC-stored kept objects absent from either store. `dvc status` must say "Data and pipelines are up to date".
+7. **Record it.** Add an entry under "Objects deleted on the owner's go" below: the set, its size, the date, and the older checkouts that now fail.
+
+### Routine `dvc gc`
+
+Use `dvc gc --all-commits`, never `--workspace`. `--workspace` deletes what older commits' `dvc.lock` names: on 2026-10-20 that was 26.5 GB, 7,990 of 8,572 objects, most never pushed. `gc` deletes objects only this cache holds, and nothing warns about that. Before it runs, read each warning with `--dry`:
+
+- **"Output ... is missing version info. Cache for it will not be collected."** The output is *not* counted as in use, so its objects are deleted if nothing else names them. Here it was raised for frozen stages' outputs whose working copy was missing. On 2026-10-20 it cost `data/seg_cache_ml5/pass1` and `pass2` (7.5 GB, never pushed), read as "kept". Push such an output, or `dvc checkout` it, before collecting.
 - **A commit DVC cannot read** is skipped, and the objects only it uses are deleted.
 
-Then test every object the dry run would remove on the remote, by its path under `files/md5/` (the listing of "Trusting the result" above, pointed at the remote's store), and push or keep each one it lacks.
+Then take the inventory. Category O is what `gc --all-commits` removes, and its local-only part has no other copy: it stays unless the owner names it. An orphan cannot be pushed by target, so keeping it means not running `gc`. The outputs a warning names are in another category, so handle each one as the warning says.
 
 ## Objects lost with the VM
 
@@ -58,3 +74,20 @@ The VM (`powervpsssh`) was shut down for good on 2026-10-12 and took the objects
 ## Objects deleted on the owner's go
 
 On 2026-10-21 the owner had the tray heuristic's `data/cropped` pools (retired in ML-3 P2b; nothing at HEAD reads them) deleted from the cache without a push, the exception ADR 0028 allows: the 790 objects (0.71 GB) that only `data/cropped` outputs name, in any commit. The objects they share with `dataset/` photos and `data/segcropped` stay. A `dvc checkout` of `data/cropped` at an older commit fails.
+
+On 2026-12-09 the owner had OPS-37's nine categories deleted from the cache (P4) and then the remote (P5), by the exact lists of `coffeecv.dvc_inventory` taken right before each (OPS-37 D4 to D14). Kept were the objects the tips of `main`, `ml41-intake-2026-12-07`, `ml43-classifier-xl0v8` and `ops37-dvc-cleanup` and the working tree named; both stores now hold the same 42.66 GiB: every object `main` names is on the remote with an `md5sum` equal to its name (OPS-37 D17), and `dvc status` is clean. Local and remote sizes are each store's own, before the deletion; "local only" had no copy on the remote and is gone everywhere. A `dvc checkout` or `dvc pull` of a category's paths at an older commit that names a deleted version fails; the commits that name each category, and the newest of them, are:
+
+| Category | Paths | Local GiB | Remote GiB | Local only | Commits naming it, newest |
+|---|---|---|---|---|---|
+| A | superseded `data/segcropped/*` crops, and the retired `cam_*` pools | 41.82 | 35.47 | 6.35 | 1,341, `a1f116e` 2026-12-07 |
+| B | superseded `data/canonical/*` photos | 10.00 | 8.11 | 1.71 | 632, `a1f116e` 2026-12-07 |
+| C | `outputs/`: the ResNet trainer's checkpoints, history, metrics and predictions (2026-07-30 to 2026-10-20), and `outputs/ml2_p2`; their metrics stay in `experiments/` | 6.06 | 0.08 | 5.97 | 834, `9de8590` 2026-10-21 |
+| D1 | `dataset/` sessions' pre-strip originals, with GPS (before `c0bf070`, ADR 0013) | 2.86 | 0.00 | 2.86 | 1,752, `a1f116e` 2026-12-07 |
+| D2 | removed `dataset/` folders: `2026-07-24__first_pictures`, `ood_positives`, `ood_positives_2026-09-11`, `2026-09__user_realworld`, old `*.crop.yaml` and `classes.txt` | 1.59 | 0.72 | 0.87 | 1,113, `5f82313` 2026-11-11 |
+| E | superseded `analysis/ml7_gpu/artifacts` | 0.53 | 0.00 | 0.53 | 51, `6be79d6` 2026-10-15 |
+| F | retired `models/` checkpoints: seven ResNet, five early DINO heads, `models/seg`'s L0 fine-tunes and XL0-v1, v2 | 0.16 | 0.08 | 0.08 | 840, `a2cc46b` 2026-12-03 |
+| G | small retired outputs: `data/seg_masks`, `seg_masks_ml5`, `seg_labels`, `ml5_labels/pass1`, `pass2`, `data/cropped`'s leftovers, older code and labels files stages depended on | 0.06 | 0.06 | 0.00 | 1,782, `a1f116e` 2026-12-07 |
+| O | orphans no commit names | 0.21 | 0.61 | 0.07 | none |
+| All | 32,238 objects | 63.29 | 45.14 | 18.45 | |
+
+B and O on the remote are as P5's inventory counted them: once P4 removed the old `.dir` listings that only the cache held, 0.18 GiB of B's remote objects were named by no listing either store still had and counted as O. The remote's list was the same, file for file, as before P4. The cache went from 107 to 43 GB, the remote's store from 88 to 43 GB. The per-path logs were written to `/tmp` and are not kept; with the old `.dir` listings gone, the exact lists cannot be rebuilt, only the categories and sizes above.
