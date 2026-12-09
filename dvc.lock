@@ -2930,8 +2930,8 @@ stages:
       size: 3296
     - path: coffeecv/seg_predict.py
       hash: md5
-      md5: 91bad0d7b38a2eae7859894166cc5572
-      size: 9200
+      md5: 5ca82b19c98b7758f6abccaadc69d9bc
+      size: 9163
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: e9e54f1871878254b7eb30bfa6046a2a

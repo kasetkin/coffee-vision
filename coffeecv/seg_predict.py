@@ -1,17 +1,16 @@
-"""Ticket ML-5 P8 (D22): a segmenter's masks of one split of the
-segmenter dataset (labels/ml5/seg_dataset.yaml), every source, negatives included, computed once and stored,
-because mask bits differ by a few pixels across CPUs and thread counts (ML-2 P0). The blind paired session
-(seg_review paired) reads two of these and never recomputes a mask.
+"""Ticket ML-5 P8 (D22): a segmenter's masks of one split of the segmenter dataset (labels/ml5/seg_dataset.yaml),
+every source, negatives included, computed once and stored, because mask bits differ by a few pixels across CPUs
+and thread counts (ML-2 P0). The blind paired session (seg_review paired) reads two of these and never recomputes a
+mask. The stage today is seg_ml19_predict.
 
     python -m coffeecv.seg_predict xl0_v7r_s123 --split test --threads 4 --out data/seg_masks_ml19/xl0_v7r_s123
     python -m coffeecv.seg_predict WEIGHTS:DECODER --split test --threads 4 --out DIR
 
 The segmenter is a name in segment_beans.NAMED_SEGMENTERS, or (ticket ML-9 P2) WEIGHTS:DECODER for a candidate
 not registered yet, as named_params takes it: registering one edits segment_beans.py, a dep of every segcrop
-stage. Either runs at the serving box prompt and params.yaml's seg_mask_select. Out: --out, <id>.png (1-bit) +
-index.csv, one row per photo: its source and split,
-the photo and mask sha256, area fraction, the selected output's predicted IoU, and the D4 crop box (empty if the
-mask is empty).
+stage. Either runs at the serving box prompt and params.yaml's seg_mask_select. Out: the --out folder, <id>.png
+(1-bit) + index.csv, one row per photo: its source and split, the photo and mask sha256, area fraction, the
+selected output's predicted IoU, and the D4 crop box (empty if the mask is empty).
 
 Since ticket ML-26 a stage's run predicts only the photos new or changed since its last run, when nothing else
 changed (coffeecv.incremental reads dvc.lock: the code, the model, the params and the command; the canonical photos'
@@ -41,6 +40,7 @@ from coffeecv.canonical_store import load_for_record
 from coffeecv.config import REPO_ROOT, RunConfig
 from coffeecv.seg_dataset import load_seg_dataset, photo_id
 from coffeecv.segment_beans import NAMED_SEGMENTERS, BeanSegmenter, d4_box, mask_sha256, named_params
+
 
 def split_entries(split: str) -> list[dict]:
     """[{id, source, split, path, sha256}] of one split of the segmenter dataset, in file order."""
