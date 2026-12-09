@@ -240,10 +240,29 @@ class Cli(unittest.TestCase):
         code, _ = self.run_cli()
         self.assertEqual(code, 0)
         table = (self.out / "inventory.txt").read_text()
-        self.assertRegex(table, r"\nB +.* +1 +0\.50 +0\.00 +0\.50\n")       # old: local only
-        self.assertRegex(table, r"\nO +.* +1 +0\.50 +0\.00 +0\.00\n")       # stray: on both stores
+        self.assertRegex(table, r"\nB +.* +1 +0\.50 +0\.00 +0\.50 ")        # old: local only
+        self.assertRegex(table, r"\nO +.* +1 +0\.50 +0\.00 +0\.00 ")        # stray: on both stores
         self.assertRegex(table, r"\nkept +.* +1 +0\.50 +0\.50 +0\.00\n")
         self.assertEqual(sorted(p.name for p in self.out.iterdir()), ["inventory.txt"])
+
+    def test_the_table_gives_each_category_the_commits_that_name_it_and_the_newest(self):
+        one = self.repo.git("rev-parse", "HEAD~1").strip()
+        date = self.repo.git("log", "-1", "--format=%cs", one).strip()
+        self.repo.commit("three", **{"data__canonical__b.jpg.dvc": dvc_file("b.jpg", self.old)})
+        self.repo.git("rm", "-q", "data/canonical/b.jpg.dvc")
+        self.repo.commit("four")
+        three = self.repo.git("rev-parse", "HEAD~1").strip()
+        self.run_cli()
+        table = (self.out / "inventory.txt").read_text()
+        self.assertRegex(table, rf"\nB +.* +1 +0\.50 +0\.00 +0\.50 +2 {three[:8]} {date}\n")
+        self.assertRegex(table, r"\nO +.* 0\.00 +0 +-\n")
+        self.assertIn(f"HEAD {self.repo.git('rev-parse', 'HEAD').strip()[:8]} names no candidate", table)
+
+    def test_a_detached_head_naming_a_candidate_is_reported(self):
+        self.repo.git("checkout", "-q", "--detach", "HEAD~1")        # names old, kept by no tip
+        self.repo.write("data/canonical/a.jpg.dvc", dvc_file("a.jpg", h("uncommitted")))
+        self.run_cli()
+        self.assertIn("names candidates of B", (self.out / "inventory.txt").read_text())
 
     def test_list_writes_each_stores_objects_of_the_named_categories_and_nothing_kept(self):
         code, _ = self.run_cli("--list", "B,O")

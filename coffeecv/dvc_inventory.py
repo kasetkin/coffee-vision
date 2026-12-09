@@ -13,8 +13,9 @@ walking `.dvc/cache/files/md5`, the remote by one `find` over SSH (or a listing 
 and its .dir objects by one SSH session of `cat`s (or from a directory given with --remote-dirs; none is read with
 --remote-listing alone).
 
-It writes into --out only: `inventory.txt` (the table, the commits it could not read, the kept objects absent from a
-store) and, with --list, `list-local.txt` and `list-remote.txt`, the named categories' objects each store holds, one
+It writes into --out only: `inventory.txt` (the table: per category its objects, sizes per store, the commits naming
+it and the newest of them; whether HEAD names a candidate; the commits it could not read; the kept objects absent
+from a store) and, with --list, `list-local.txt` and `list-remote.txt`, the named categories' objects each store holds, one
 `files/md5/xx/yyyy` path per line, for the deletions of OPS-37 P4 and P5. A list is refused while a commit could not
 be read or a kept .dir is on the remote but neither store's copy could be read: the kept set would then be
 incomplete (R2, R4). Every .dir neither store expands is reported; a kept one in neither store does not block, as
@@ -79,6 +80,10 @@ class Inventory:
     from_remote: set[str] = field(default_factory=set)      # .dir objects absent locally, expanded from the remote
     kept_unexpanded: set[str] = field(default_factory=set)  # those of them that are kept
     stored: set[str] = field(default_factory=set)  # kept objects DVC stores: outputs at a kept tip, not git-tracked
+    naming: dict[str, set[str]] = field(default_factory=dict)  # category -> the commits naming an object of it
+    dates: dict[str, tuple[int, str]] = field(default_factory=dict)  # commit -> (rank, newest first; its date)
+    head: str = ""                                                   # HEAD's commit
+    head_names: set[str] = field(default_factory=set)               # the categories HEAD names an object of
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -232,9 +237,26 @@ def take_inventory(repo: Path, remote: dict[str, int],
             category[obj] = min({_path_category(p, tip_paths) for p in paths}, key=order.index)
     for obj in (set(local) | set(remote)) - kept - set(names):
         category[obj] = ORPHAN
+    md5_categories: dict[str, set[str]] = {}
+    naming: dict[str, set[str]] = defaultdict(set)
+    commit_categories: dict[str, set[str]] = {}
+    for commit, pairs in per_commit.items():
+        cats = commit_categories[commit] = set()
+        for _, md5, _ in pairs:
+            if md5 not in md5_categories:
+                md5_categories[md5] = {category[o] for o in expand(md5) if o in category}
+            cats |= md5_categories[md5]
+        for cat in cats:
+            naming[cat].add(commit)
+    # --date-order puts a child before its parent even when both have the same commit time.
+    dates = {c: (rank, d) for rank, (c, d) in
+             enumerate(line.split() for line in _git(repo, "log", "--all", "--date-order", "--format=%H %cs")
+                       .splitlines())}
+    head = _git(repo, "rev-parse", "HEAD").strip()
     kept_unexpanded = {d for d in unexpanded if d in kept}
     return Inventory(kept=kept, category=category, local=local, remote=remote, tips=tips, unreadable=unreadable,
-                     unexpanded=unexpanded, from_remote=from_remote, kept_unexpanded=kept_unexpanded, stored=stored)
+                     unexpanded=unexpanded, from_remote=from_remote, kept_unexpanded=kept_unexpanded, stored=stored,
+                     naming=dict(naming), dates=dates, head=head, head_names=commit_categories.get(head, set()))
 
 
 def kept_absent(found: Inventory, store: dict[str, int]) -> tuple[list[str], list[str]]:
@@ -251,7 +273,8 @@ def table(found: Inventory) -> str:
     for obj, cat in found.category.items():
         groups[cat].add(obj)
     titles = {c.id: c.title for c in CATEGORIES} | {ORPHAN: ORPHAN_TITLE}
-    lines = [f"{'ID':4} {'category':56} {'objects':>8} {'local':>7} {'remote':>7} {'local only':>10}"]
+    lines = [f"{'ID':4} {'category':56} {'objects':>8} {'local':>7} {'remote':>7} {'local only':>10} "
+             f"{'commits':>7} newest naming commit"]
 
     def row(cid: str, title: str, objs: set[str]) -> str:
         local = sum(loc.get(o, 0) for o in objs)
@@ -261,7 +284,10 @@ def table(found: Inventory) -> str:
 
     for cid in sorted(titles):
         if groups.get(cid):
-            lines.append(row(cid, titles[cid], groups[cid]))
+            commits = found.naming.get(cid, set())
+            newest = min(commits, key=lambda c: found.dates[c][0]) if commits else ""
+            when = f"{newest[:8]} {found.dates[newest][1]}" if newest else "-"
+            lines.append(f"{row(cid, titles[cid], groups[cid])} {len(commits):7} {when}")
     lines.append(row("all", "All candidates", set(found.category)))
     lines.append(row("kept", "Kept: named at a local branch tip or in the working tree", found.kept))
     lines.append(row("sum", "Both stores, everything", set(loc) | set(rem)))
@@ -270,7 +296,10 @@ def table(found: Inventory) -> str:
 
 def report(found: Inventory) -> str:
     out = ["Inventory of the DVC cache and the remote (coffeecv.dvc_inventory, OPS-37). Sizes in GiB.",
-           "Kept tips: " + ", ".join(f"{b} {c[:8]}" for b, c in sorted(found.tips.items())), "", table(found), ""]
+           "Kept tips: " + ", ".join(f"{b} {c[:8]}" for b, c in sorted(found.tips.items())),
+           f"HEAD {found.head[:8]} " + (f"names candidates of {', '.join(sorted(found.head_names))}" if found.head_names
+                                        else "names no candidate"),
+           "", table(found), ""]
     out.append(f"Commits with a DVC file that could not be read: {len(found.unreadable)}")
     out += [f"  {c} {name}" for c, name in found.unreadable]
     out.append(f".dir objects absent from the local cache, expanded from the remote: {len(found.from_remote)}")
