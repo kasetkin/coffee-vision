@@ -1,0 +1,226 @@
+<title>Implementation plan: obsolete frozen stages removed; the retired trainer's checkpoint defaults gone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · OPS-38 · coffee-vision · implementation</div>
+  <h1>Implementation plan: obsolete frozen stages removed; the retired trainer's checkpoint defaults gone</h1>
+  <p class="lede">The order of work for <a href="ops-0038_ticket_obsolete_stages_removed.html">ticket OPS-38</a>. P1
+    removes the frozen stages from the pipeline: the kept segmenters become plain <code>.dvc</code> files and the
+    obsolete outputs leave <code>dvc.yaml</code>. P2 drops the <code>--checkpoint</code> defaults. Neither changes a
+    model or a metric. P3 deletes the obsolete outputs from both stores, behind a stop. It waits until no local branch
+    tip names those outputs, and so comes after ML-43 merges <code>main</code>.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09; Q1&ndash;Q4 open; not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0038_ticket_obsolete_stages_removed.html"><code>ops-0038_ticket_obsolete_stages_removed.html</code></a> (OPS-38)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">Q1&ndash;Q4 <span class="tag">the ticket's D1&ndash;D3, and the deletion's timing</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of <code>dvc.yaml</code>, <code>dvc.lock</code> and the code at <code>616f0eb</code>, not
+      from the ticket alone. Five things the ticket does not cover turned up. They are folded in below, and the ones
+      that need a decision are Q1&ndash;Q4 (§2).</p>
+    <ol>
+      <li><b>More than two frozen stages make outputs HEAD reads.</b> <code>litert_export</code> is not frozen, and the
+        ticket keeps it out of scope. Its items depend on <code>models/seg/xl0_v3.pt</code>, <code>xl0_v4.pt</code>,
+        <code>xl0_v5.pt</code> and <code>xl0_v6_s42.pt</code>, which <code>NAMED_SEGMENTERS</code>
+        (<code>coffeecv/segment_beans.py</code>) also names. <code>seg_ml40_adopt</code> depends on
+        <code>xl0_v8_s42.pt</code>. Taken literally, the ticket's D1 (a) would remove the stages that made them.
+        This changes Q1.</li>
+      <li><b>No remaining stage runs <code>seg_finetune</code>.</b> Every fine-tune stage is frozen. The module stays
+        all the same: tests import it, and the next fine-tune will use it (R2). The code that only removed stages use
+        comes to little: <code>seg_predict</code>'s default <code>--out</code>
+        (<code>data/seg_masks_ml5/&lt;name&gt;</code>, which only <code>seg_ml5_predict</code> leaves unset), and
+        <code>tests/test_seg_finetune.py</code>'s <code>DvcStagesReadTheBaseWeights</code>, which reads
+        <code>seg_ml6_finetune@xl0_v3</code> and <code>seg_ml5_predict@xl0_v3</code> from the pipeline.</li>
+      <li><b>Some analysis scripts read masks that would go.</b> <code>analysis/xl0v5/seed_compare.py</code> reads
+        <code>data/seg_masks_xl0v5</code>, and <code>analysis/ml40/p6_compare.py</code> reads
+        <code>data/seg_masks_ml40</code>. Their reports stay in git, and the scripts still run from a checkout of a
+        commit before P1. Q1 counts them as records, not as readers.</li>
+      <li><b>OPS-37's tool keeps whatever any local branch tip names.</b> Four tips name the frozen stages today:
+        <code>main</code>, <code>ml41-intake-2026-12-07</code>, <code>ml43-classifier-xl0v8</code> and
+        <code>ops37-dvc-cleanup</code>. Until each one is merged past P1 or deleted, <code>write_lists</code> refuses
+        to list those outputs. See Q4.</li>
+      <li><b><code>dvc.md</code>'s list of frozen stages is short.</b> It leaves out <code>seg_ml9_finetune</code>,
+        <code>seg_ml9_finetune_lr</code>, <code>seg_xl0v5_finetune</code>, <code>seg_xl0v6_finetune</code> and
+        <code>seg_xl0v6_predict</code>. P1 rewrites that paragraph whatever Q2 decides.</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 and P2 are independent: P1 touches the pipeline, P2 four scripts' arguments. Both are byte-identical for every
+    model and every live output. Turning a kept output into a <code>.dvc</code> file records the same md5 that
+    <code>dvc.lock</code> holds now, so nothing is uploaded or changed. P3 deletes objects. It goes last and needs
+    the owner's go, as amended ADR 0028 requires.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>Frozen stages removed; the kept segmenters turned into <code>.dvc</code> files</td><td>local</td><td>no: the same md5s; <code>dvc status</code> clean</td></tr>
+      <tr><td class="id">P2</td><td><code>--checkpoint</code> defaults (D3)</td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P3</td><td>The obsolete outputs deleted from both stores <span class="pill sm open">stop</span></td><td>local, the remote</td><td>disk only: about 0.2 GiB at most</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The frozen stages and who reads their outputs at <code>616f0eb</code></h3>
+  <p>Each instance's outputs are the <code>.pt</code> files (15.5 MiB each; the card <code>.json</code> sits in git)
+    or a folder of test masks. "Live readers" counts only stages that are not frozen, <code>NAMED_SEGMENTERS</code>,
+    tests that need the file, and ML-43. Other frozen stages and analysis scripts are left out of that column.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Stage</th><th>Instance: output</th><th>Live readers</th><th>Recommended</th></tr></thead>
+    <tbody>
+      <tr><td><code>seg_ml6_finetune</code></td><td><code>xl0_v3</code>: <code>models/seg/xl0_v3.pt</code></td><td><code>litert_export</code> (2 items), <code>NAMED_SEGMENTERS</code>, <code>test_segment_beans</code></td><td>keep the output</td></tr>
+      <tr><td><code>seg_ml5_predict</code></td><td><code>xl0_v3</code>: <code>data/seg_masks_ml5/xl0_v3</code> (225 files)</td><td>none</td><td>obsolete</td></tr>
+      <tr><td rowspan="3"><code>seg_ml9_finetune</code></td><td><code>xl0_v4</code></td><td><code>litert_export</code>, <code>NAMED_SEGMENTERS</code></td><td>keep the output</td></tr>
+      <tr><td><code>xl0_v4_s42</code></td><td>none</td><td>obsolete</td></tr>
+      <tr><td><code>xl0_v4_s7</code></td><td>none</td><td>obsolete</td></tr>
+      <tr><td><code>seg_ml9_finetune_lr</code></td><td><code>xl0_v4_lr3e5</code>, <code>xl0_v4_lr3e5_s42</code></td><td>none</td><td>obsolete</td></tr>
+      <tr><td><code>seg_ml9_predict</code></td><td><code>xl0_v3</code>, <code>xl0_v4</code>, <code>xl0_v4_lr3e5</code>: <code>data/seg_masks_ml9/*</code></td><td>none</td><td>obsolete</td></tr>
+      <tr><td rowspan="3"><code>seg_xl0v5_finetune</code></td><td><code>xl0_v5</code></td><td><code>litert_export</code>, <code>NAMED_SEGMENTERS</code></td><td>keep the output</td></tr>
+      <tr><td><code>xl0_v5_s42</code></td><td>none (<code>analysis/xl0v5/seed_compare.py</code>)</td><td>obsolete</td></tr>
+      <tr><td><code>xl0_v5_s7</code></td><td>none (the same)</td><td>obsolete</td></tr>
+      <tr><td><code>seg_xl0v5_predict</code></td><td>4 instances: <code>data/seg_masks_xl0v5/*</code></td><td>none (<code>analysis/xl0v5/seed_compare.py</code>)</td><td>obsolete</td></tr>
+      <tr><td rowspan="2"><code>seg_xl0v6_finetune</code></td><td><code>xl0_v6</code></td><td>none</td><td>obsolete</td></tr>
+      <tr><td><code>xl0_v6_s42</code></td><td><code>litert_export</code>, <code>NAMED_SEGMENTERS</code></td><td>keep the output</td></tr>
+      <tr><td><code>seg_xl0v6_predict</code></td><td>3 instances: <code>data/seg_masks_xl0v6/*</code></td><td>none</td><td>obsolete</td></tr>
+      <tr><td><code>seg_ml16_finetune</code></td><td><code>xl0_v7_s42</code></td><td>only <code>seg_ml16_refine</code>, which is frozen</td><td>obsolete under Q2 (c)</td></tr>
+      <tr><td rowspan="2"><code>seg_ml16_refine</code></td><td><code>xl0_v7r_s123</code></td><td><code>seg_ml19_predict</code>, <code>litert_export</code>, <code>NAMED_SEGMENTERS</code>, <code>params.yaml</code>'s <code>seg_decoder</code>, ML-43 (D12)</td><td>keep the output</td></tr>
+      <tr><td><code>xl0_v7r_s7</code></td><td>none</td><td>obsolete</td></tr>
+      <tr><td rowspan="3"><code>seg_ml40_refine</code></td><td><code>xl0_v8_s42</code></td><td><code>seg_ml40_adopt</code>, which makes the served <code>xl0_v8</code></td><td>keep the output</td></tr>
+      <tr><td><code>xl0_v8_s123</code></td><td>none (<code>analysis/ml40/p6_compare.py</code>)</td><td>obsolete</td></tr>
+      <tr><td><code>xl0_v8_s7</code></td><td>none (the same)</td><td>obsolete</td></tr>
+      <tr><td><code>seg_ml40_predict</code></td><td>3 instances: <code>data/seg_masks_ml40/*</code> (507 files each)</td><td>none (<code>analysis/ml40/p6_compare.py</code>)</td><td>obsolete</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>Q1&ndash;Q3 are the ticket's D1&ndash;D3, sharpened by what the code shows. Q4 comes from finding 4. Each has a
+    recommendation, which this plan assumes until it is answered.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">Q1</td><td>Which outputs are obsolete? (ticket D1) D1 (a) keeps only
+          <code>seg_ml40_refine</code> and <code>seg_ml16_refine</code>'s <code>xl0_v7r_s123</code>, but finding 1
+          shows four older segmenters with live readers.</td>
+        <td><span class="pill sm open">Open</span> The table's "obsolete" rows: 10 fine-tunes and every predict
+          stage's masks (16 instances). Seven outputs are kept: <code>xl0_v3</code>, <code>xl0_v4</code>,
+          <code>xl0_v5</code>, <code>xl0_v6_s42</code>, <code>xl0_v7r_s123</code>, <code>xl0_v8_s42</code>, and
+          <code>xl0_v7_s42</code> only if Q2 keeps <code>seg_ml16_refine</code> as a stage. Analysis scripts count as
+          records (finding 3).</td><td>P1, P3</td></tr>
+      <tr><td class="id">Q2</td><td>What becomes of a kept output's stage? (ticket D2: (a) stays frozen, (b)
+          unfrozen and brought up to date, (c) turned into a plain <code>.dvc</code> file and the stage
+          removed)</td>
+        <td><span class="pill sm open">Open</span> (c) for all six. Rerunning a fine-tune, as (b) would, gives
+          different weights from the ones shipped and recorded. (a) leaves frozen stages behind, which the ticket
+          sets out to end. Under (c), <code>dvc.yaml</code> has no frozen stage left, the recipes stay in git history
+          and in each card's <code>.json</code>, and <code>xl0_v7_s42</code> becomes obsolete.</td><td>P1</td></tr>
+      <tr><td class="id">Q3</td><td>The <code>--checkpoint</code> defaults (ticket D3: (a) required, (b) the live
+          model's checkpoint)</td>
+        <td><span class="pill sm open">Open</span> (a), required. Under (b), every release would have to edit four
+          more places that name the live model, and a stale default would score the wrong model without any
+          error.</td><td>P2</td></tr>
+      <tr><td class="id">Q4</td><td>When do the obsolete outputs leave the stores? Under ADR 0028 as amended, the
+          inventory keeps what any local branch tip names. Four tips name them (finding 4).</td>
+        <td><span class="pill sm open">Open</span> P3 runs after ML-43's branch merges <code>main</code> past P1.
+          Before P3, <code>ops37-dvc-cleanup</code> (merged in <code>8bab8f3</code>) and
+          <code>ml41-intake-2026-12-07</code> are deleted locally, if it is merged too; otherwise the owner says what
+          becomes of it. Until then P3 waits; P1 and P2 do not.</td><td>P3</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; Frozen stages removed; the kept segmenters turned into <code>.dvc</code> files</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">Q1, Q2</span></div>
+  </div>
+  <p>Under the recommendations, each kept output gets <code>dvc add models/seg/&lt;name&gt;.pt</code> and its stage
+    goes from <code>dvc.yaml</code> and <code>dvc.lock</code>. The <code>.dvc</code> file's md5 must equal the one in
+    <code>dvc.lock</code>, so the cache and the remote already hold the object. The obsolete instances go
+    without a <code>.dvc</code> file, and their workspace copies stay until P3. Their entries in
+    <code>data/.gitignore</code>, <code>models/seg/.gitignore</code> and the mask folders' <code>.gitignore</code>
+    go with them. The obsolete <code>.pt</code> files' card <code>.json</code>s stay in git as the record.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The six kept <code>.pt</code> files <code>dvc add</code>ed (and
+      <code>xl0_v7_s42</code> if Q2 differs); each md5 checked against <code>dvc.lock</code> at
+      <code>616f0eb</code>.</span></li>
+    <li><span class="box"></span><span>All 13 frozen stage families removed from <code>dvc.yaml</code>, with
+      <code>dvc.lock</code> entries and <code>.gitignore</code> lines. A one-line comment at each kept file's
+      <code>.dvc</code> names the stage and ticket that made it.</span></li>
+    <li><span class="box"></span><span>Code only the removed stages used: <code>seg_predict --out</code> made
+      required (no <code>data/seg_masks_ml5</code> default; <code>tests/test_seg_predict_split.py</code> follows),
+      and <code>DvcStagesReadTheBaseWeights</code> removed or pointed at a remaining stage. Each module docstring that
+      cites a removed stage as its example is updated.</span></li>
+    <li><span class="box"></span><span><code>docs/agents/dvc.md</code>, "What dvc status shows on a clean
+      checkout": the frozen-stage paragraph rewritten to match <code>dvc.yaml</code> (none, under Q2 (c)), with the
+      removal dated and pointed at this ticket.</span></li>
+    <li><span class="box"></span><span>Checks: <code>dvc status</code> says "Data and pipelines are up to date";
+      <code>dvc status -c</code> shows nothing new to push; <code>python -m coffeecv.dvc_inventory</code> still
+      counts the live models and ML-43's inputs as kept (R1); full suite green.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; The <code>--checkpoint</code> defaults</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">Q3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>infer.py</code>, <code>ood_eval.py</code>,
+      <code>fit_ood_probe.py</code> and <code>build_ood_reference.py</code>: <code>--checkpoint</code> required
+      (Q3 (a)), with a test per script that a run without it exits with argparse's usage error. Each docstring
+      example names a real checkpoint. <code>CHECKPOINTS_DIR</code> is removed if nothing else imports it.</span></li>
+    <li><span class="box"></span><span>Checks: <code>git grep best.pt</code> finds no default;
+      <code>scripts/rehearse_deploy_local.sh</code> and <code>docs/agents/deploy.md</code> already pass
+      <code>--checkpoint</code>, or are updated to; full suite green.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The obsolete outputs deleted from both stores <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1, Q4, ML-43's branch merging <code>main</code> past P1</span></div>
+  </div>
+  <p>The OPS-37 procedure in <code>docs/agents/dvc.md</code>, "Cleaning the cache": a fresh inventory, then a list.
+    The obsolete outputs fall under category F (<code>models/</code>) and G (<code>data/seg_masks_*</code>), which the
+    tool defines already. The owner names the set; the local cache goes first, then the remote; each step is recorded
+    in <code>dvc.md</code>.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Local branch tips settled as Q4 says; a fresh inventory shows the obsolete
+      outputs as unnamed and the kept ones as kept.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the named set, with its sizes. Then the deletion from the
+      local cache, and the obsolete outputs' workspace copies.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the same set from the remote.</span></li>
+    <li><span class="box"></span><span>Checks: <code>dvc status</code> and <code>dvc status -c</code> clean;
+      every object <code>main</code> names still on the remote with the right md5 (OPS-37 D17); the deletion recorded
+      in <code>dvc.md</code>.</span></li>
+  </ol>
+
+  <h2>6. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: no frozen stage in <code>dvc.yaml</code>, or only those Q2 keeps; the kept
+      <code>.dvc</code> files' md5s equal <code>dvc.lock</code>'s at <code>616f0eb</code>; <code>dvc status</code>
+      clean.</span></li>
+    <li><span class="box"></span><span>P2: no script defaults <code>--checkpoint</code> to a missing file.</span></li>
+    <li><span class="box"></span><span>P3: the named set gone from both stores, nothing else.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope". <code>litert_export</code>'s older items, which keep four retired
+      segmenters alive, stay as they are; removing them is a later ticket if the owner wants one.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-09</div>Claude reads ticket OPS-38, <code>dvc.yaml</code>, <code>dvc.lock</code>
+      and the code at <code>616f0eb</code>, and writes this plan. Five findings are not in the ticket; Q1&ndash;Q4 are
+      open for the owner. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0038_ticket_obsolete_stages_removed.html">OPS-38 ticket</a>,
+    <a href="ops-0037_plan_dvc_old_data_cleanup.html">OPS-37 plan</a>, <code>docs/agents/dvc.md</code>,
+    <code>dvc.yaml</code>.</footer>
+</main>
