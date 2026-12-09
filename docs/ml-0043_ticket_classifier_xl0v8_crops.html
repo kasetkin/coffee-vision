@@ -11,11 +11,11 @@
     experiments.md's "Changing the segmenter". This ticket finishes that follow-through: re-crop the pool with
     xl0_v8, refit the head at three seeds, compare it paired with today's recipe, and ship at the owner's word.
     Since the live head was fitted, the pool has grown by 182 photos and gained an 11th country, Nicaragua. Written
-    2026-12-09; D1&ndash;D5 open. Not planned, not implemented.</p>
+    2026-12-09; D1&ndash;D5 decided the same day, as recommended. Not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 open; not planned, not implemented</span></span></div>
-    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
     <div class="field"><span class="k">Component</span><span class="v">params.yaml (seg_decoder, seg_decoder_sha256, seg_min_area_frac), dvc.yaml's segcrop@ every session and merge_segpool, data/segcropped, labels/ml3/pool_exclude.csv, coffeecv.fit_frozen_head, experiments/, models/ (the new head, its OOD probe, its card), litert_export, docs/status.md, the release</span></div>
@@ -113,7 +113,7 @@
   <h2>4. What does not change</h2>
   <ul>
     <li><strong>The backbone and the head's form.</strong> DINOv3 ViT-B/16 frozen, <code>cls_mean</code>, C = 0.1,
-      no TTA (ADR 0006), unless D1 says otherwise.</li>
+      no TTA (ADR 0006), as D1 keeps it.</li>
     <li><strong>The served segmenter.</strong> It stays xl0_v8. A fine-tune on pass19 would be another ticket.</li>
     <li><strong>The store's canonical photos.</strong> They stay as they are. The re-crop reads them; it does not
       re-canonicalize.</li>
@@ -153,35 +153,35 @@
           (recommended: the only driver there is, and hours on this CPU). (b) DINOv3's backbone weights too. This
           contradicts ADR 0006, needs a training loop that does not exist, and at 0.225 s a view on this CPU is
           weeks of compute (the distillation entry in <code>.out-of-scope/</code>).</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09: "D1-D5 as recommended". The head only, backbone frozen (ADR 0006).</td></tr>
       <tr><td class="id">D2</td><td>The re-crop's mask threshold, <code>seg_min_area_frac</code>?</td>
         <td>(a) 0.01745, the value xl0_v8 serves at (ML-40 D7), set in <code>params.yaml</code> with xl0_v8
           (recommended: training crops as serving cuts them). (b) 0.028521, today's <code>params.yaml</code>
           value.</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09. 0.01745, set in <code>params.yaml</code> with xl0_v8.</td></tr>
       <tr><td class="id">D3</td><td>Nicaragua, 7 pool photos: does the head learn it?</td>
         <td>(a) Yes, 11 countries; its F1 reported apart, with R1's caveats (recommended: the owner added the
           class to have it answered; the other countries' numbers are unaffected in kind). (b) No, held out until
           it has more photos. Training refuses a class with no pool photos today, so this needs a way to leave a
           declared class out, as a D-number of its own.</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09. Nicaragua is learned, 11 countries, its F1 reported apart with its photo count.</td></tr>
       <tr><td class="id">D4</td><td>What is the xl0_v8 arm compared with?</td>
         <td>(a) ML-37's recipe refitted on today's pool, on today's xl0_v7r_s123 crops, same 11 countries, same
           seeds, run before the re-crop (recommended: only the segmenter differs, as ML-37 D29). (b) exp292-294,
           the live runs (no extra fit, but the pool and class count differ, R2).</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09. A baseline arm of ML-37's recipe on today's pool and crops, run before the re-crop.</td></tr>
       <tr><td class="id">D5</td><td>Which re-cropped photos does the owner judge before the xl0_v8 arm trains, and
           what happens to the 64 exclusions?</td>
         <td>(a) Every D18 fallback under xl0_v8, and every photo whose xl0_v8 mask has IoU below 0.95 with xl0_v7r_s123's
           (ML-40 D6's cut); the 64 exclusions kept as they are (recommended). (b) (a), and the 64 excluded photos
           shown again on xl0_v8's crops. (c) Only the D18 fallbacks.</td>
-        <td>Open.</td></tr>
+        <td>(a), 2026-12-09. Every D18 fallback and every photo with mask IoU below 0.95 against xl0_v7r_s123; the 64 exclusions kept.</td></tr>
     </tbody>
   </table></div>
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>The baseline arm (D4) recorded at seeds 42, 123 and 7, if D4 (a).</span></li>
+    <li><span class="box"></span><span>The baseline arm (D4) recorded at seeds 42, 123 and 7.</span></li>
     <li><span class="box"></span><span><code>params.yaml</code> on xl0_v8 with its sha256 and D2's threshold.
       Every <code>segcrop</code> stage re-run with <code>dvc repro -s</code>, then <code>merge_segpool</code>. The
       pool's counts before and after are in the Activity.</span></li>
@@ -201,7 +201,7 @@
 
   <h2>Out of scope</h2>
   <ul>
-    <li>Training DINOv3's backbone, or swapping it for ViT-S/16 or ConvNeXt-Tiny (ML-32 D8), unless D1 (b).</li>
+    <li>Training DINOv3's backbone (D1), or swapping it for ViT-S/16 or ConvNeXt-Tiny (ML-32 D8).</li>
     <li>A new segmenter fine-tune on pass19 (ML-42).</li>
     <li>More Nicaragua photos; a generalization test set (status.md, its own ticket).</li>
   </ul>
@@ -213,6 +213,10 @@
       <code>merge_manifest.json</code>, <code>dataset.split_photos_by_class</code>, ADR 0002, 0006, 0016, 0025 and
       0027, experiments.md and <code>.out-of-scope/distillation.md</code>, at b6c63f5. D1&ndash;D5 open. Not
       planned, not implemented.</div>
+    <div><div class="when">2026-12-09</div>The owner decides D1&ndash;D5: "D1-D5 as recommended". The head only;
+      the re-crop at 0.01745; Nicaragua in, 11 countries; a baseline arm on today's pool and crops first; the crop
+      review of every D18 fallback and every mask below IoU 0.95 against xl0_v7r_s123, the 64 exclusions kept. Next:
+      the plan.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (xl0_v8, D3),
