@@ -36,7 +36,8 @@ from coffeecv.config import REPO_ROOT
 from tests._tiers import real_data
 
 HAVE_EXIFTOOL = shutil.which("exiftool") is not None
-DNG = REPO_ROOT / "dataset/2026-07-24__first_pictures/dng/PXL_20260724_114105353.RAW-02.ORIGINAL.dng"
+# OPS-37 D10: a kept Pixel 9 Pro DNG; the 2026-07-24 one left the stores with dataset/2026-07-24__first_pictures.
+DNG = REPO_ROOT / "dataset/segmenter_positives/20261027_135600_Pixel_9_Pro_Guatemala.dng"
 # ML-6 D10: two of its auxiliary images are 10-bit, which pillow-heif cannot decode.
 IPHONE16 = REPO_ROOT / "dataset/segmenter_positives/IMG_7252.HEIC"
 # ML-28: the dataset's first CR3s, a Canon EOS 90D's.
@@ -462,7 +463,7 @@ class TestStrip(unittest.TestCase):
         self.assertIn("Canon maker notes stay, the six identifying tags blanked (ML-28 D6)", row["notes"])
 
     @real_data
-    @unittest.skipUnless(DNG.exists(), "the 2026-07-24 DNGs are not present (dvc pull)")
+    @unittest.skipUnless(DNG.exists(), "the Pixel 9 Pro DNG is not present (dvc pull)")
     def test_pixel_dng(self):
         """A Pixel DNG loses GPS and its artist with its sensor data and rendering unchanged. Its IFD0
         preview is image data exiftool cannot remove; the owner keeps it (2026-10-05), so it is noted, not
@@ -595,7 +596,7 @@ class TestMemoryCeiling(unittest.TestCase):
             self.assertLess(sm.estimate_decode_bytes(path), 16 * pixels, path.name)
 
     @real_data
-    @unittest.skipUnless(DNG.exists(), "the 2026-07-24 DNGs are not present (dvc pull)")
+    @unittest.skipUnless(DNG.exists(), "the Pixel 9 Pro DNG is not present (dvc pull)")
     def test_estimate_of_a_dng_is_from_its_output_size(self):
         import rawpy
         with rawpy.imread(str(DNG)) as raw:
