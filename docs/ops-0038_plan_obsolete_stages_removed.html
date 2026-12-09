@@ -13,12 +13,12 @@
     tip names those outputs, and so comes after ML-43 merges <code>main</code>.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09; Q1&ndash;Q4 open; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; Q1&ndash;Q4 answered (D1&ndash;D4); P1, P2 in progress</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0038_ticket_obsolete_stages_removed.html"><code>ops-0038_ticket_obsolete_stages_removed.html</code></a> (OPS-38)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">Q1&ndash;Q4 <span class="tag">the ticket's D1&ndash;D3, and the deletion's timing</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1&ndash;Q4 answered 2026-12-09</span></span></div>
   </div>
 
   <div class="callout info">
@@ -106,7 +106,7 @@
       <tr><td class="id">Q1</td><td>Which outputs are obsolete? (ticket D1) D1 (a) keeps only
           <code>seg_ml40_refine</code> and <code>seg_ml16_refine</code>'s <code>xl0_v7r_s123</code>, but finding 1
           shows four older segmenters with live readers.</td>
-        <td><span class="pill sm open">Open</span> The table's "obsolete" rows: 10 fine-tunes and every predict
+        <td><span class="pill sm ok">Answered</span> As recommended; the owner, 2026-12-09 (ticket D-number of the same index).  The table's "obsolete" rows: 10 fine-tunes and every predict
           stage's masks (16 instances). Seven outputs are kept: <code>xl0_v3</code>, <code>xl0_v4</code>,
           <code>xl0_v5</code>, <code>xl0_v6_s42</code>, <code>xl0_v7r_s123</code>, <code>xl0_v8_s42</code>, and
           <code>xl0_v7_s42</code> only if Q2 keeps <code>seg_ml16_refine</code> as a stage. Analysis scripts count as
@@ -114,18 +114,18 @@
       <tr><td class="id">Q2</td><td>What becomes of a kept output's stage? (ticket D2: (a) stays frozen, (b)
           unfrozen and brought up to date, (c) turned into a plain <code>.dvc</code> file and the stage
           removed)</td>
-        <td><span class="pill sm open">Open</span> (c) for all six. Rerunning a fine-tune, as (b) would, gives
+        <td><span class="pill sm ok">Answered</span> As recommended; the owner, 2026-12-09 (ticket D-number of the same index).  (c) for all six. Rerunning a fine-tune, as (b) would, gives
           different weights from the ones shipped and recorded. (a) leaves frozen stages behind, which the ticket
           sets out to end. Under (c), <code>dvc.yaml</code> has no frozen stage left, the recipes stay in git history
           and in each card's <code>.json</code>, and <code>xl0_v7_s42</code> becomes obsolete.</td><td>P1</td></tr>
       <tr><td class="id">Q3</td><td>The <code>--checkpoint</code> defaults (ticket D3: (a) required, (b) the live
           model's checkpoint)</td>
-        <td><span class="pill sm open">Open</span> (a), required. Under (b), every release would have to edit four
+        <td><span class="pill sm ok">Answered</span> As recommended; the owner, 2026-12-09 (ticket D-number of the same index).  (a), required. Under (b), every release would have to edit four
           more places that name the live model, and a stale default would score the wrong model without any
           error.</td><td>P2</td></tr>
       <tr><td class="id">Q4</td><td>When do the obsolete outputs leave the stores? Under ADR 0028 as amended, the
           inventory keeps what any local branch tip names. Four tips name them (finding 4).</td>
-        <td><span class="pill sm open">Open</span> P3 runs after ML-43's branch merges <code>main</code> past P1.
+        <td><span class="pill sm ok">Answered</span> As recommended; the owner, 2026-12-09 (ticket D-number of the same index).  P3 runs after ML-43's branch merges <code>main</code> past P1.
           Before P3, <code>ops37-dvc-cleanup</code> (merged in <code>8bab8f3</code>) and
           <code>ml41-intake-2026-12-07</code> are deleted locally, if it is merged too; otherwise the owner says what
           becomes of it. Until then P3 waits; P1 and P2 do not.</td><td>P3</td></tr>
@@ -134,8 +134,8 @@
 
   <h2>3. P1 &mdash; Frozen stages removed; the kept segmenters turned into <code>.dvc</code> files</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">Q1, Q2</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-09</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1, Q2 answered</span></span></div>
   </div>
   <p>Under the recommendations, each kept output gets <code>dvc add models/seg/&lt;name&gt;.pt</code> and its stage
     goes from <code>dvc.yaml</code> and <code>dvc.lock</code>. The <code>.dvc</code> file's md5 must equal the one in
@@ -164,8 +164,8 @@
 
   <h2>4. P2 &mdash; The <code>--checkpoint</code> defaults</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">Q3</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-09</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q3 answered</span></span></div>
   </div>
   <ol class="tasks">
     <li><span class="box"></span><span><code>infer.py</code>, <code>ood_eval.py</code>,
@@ -218,6 +218,8 @@
     <div><div class="when">2026-12-09</div>Claude reads ticket OPS-38, <code>dvc.yaml</code>, <code>dvc.lock</code>
       and the code at <code>616f0eb</code>, and writes this plan. Five findings are not in the ticket; Q1&ndash;Q4 are
       open for the owner. Not implemented.</div>
+    <div><div class="when">2026-12-09</div>The owner answers Q1&ndash;Q4 as recommended (ticket D1&ndash;D4). P1 and
+      P2 in progress.</div>
   </div>
 
   <footer>Related: <a href="ops-0038_ticket_obsolete_stages_removed.html">OPS-38 ticket</a>,
