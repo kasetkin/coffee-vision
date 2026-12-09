@@ -1,19 +1,24 @@
 """Inventory of the DVC cache and the remote: what is kept, and every other object by category (OPS-37 D1, D5, D15).
 
-    python -m coffeecv.dvc_inventory --out DIR [--repo PATH] [--remote-listing FILE] [--list A,B,...]
+    python -m coffeecv.dvc_inventory --out DIR [--repo PATH] [--remote-listing FILE] [--remote-dirs DIR]
+                                     [--list A,B,...]
 
 Read-only. It parses every dvc.lock and .dvc file of every commit (all refs) and of the working tree, expands
-each .dir from the local cache, and ties each object to the output paths that name it. Kept (D1) is every object
+each .dir from the local cache or, when the local cache lacks it, from the remote (after OPS-37 P4 deletes old .dir
+objects locally, P5's inventory still needs them), and ties each object to the output paths that name it. Kept (D1) is every object
 named, as an output or a stage dependency, at the tip of a local branch or in the working tree; every other object
 of either store is a candidate, in the category of the paths that name it (`CATEGORIES`, a path rule each), or O
 when no commit names it. The stores are read from their files, never from DVC's status (R3): the local cache by
-walking `.dvc/cache/files/md5`, the remote by one `find` over SSH (or a listing file given with --remote-listing).
+walking `.dvc/cache/files/md5`, the remote by one `find` over SSH (or a listing file given with --remote-listing)
+and its .dir objects by one SSH session of `cat`s (or from a directory given with --remote-dirs; none is read with
+--remote-listing alone).
 
 It writes into --out only: `inventory.txt` (the table, the commits it could not read, the kept objects absent from a
 store) and, with --list, `list-local.txt` and `list-remote.txt`, the named categories' objects each store holds, one
 `files/md5/xx/yyyy` path per line, for the deletions of OPS-37 P4 and P5. A list is refused while a commit could not
-be read or a kept .dir is on the remote but not in the local cache: the kept set would then be incomplete (R2, R4).
-A kept .dir in neither store is reported and does not block: nothing can expand it. On 2026-12-09 there were five,
+be read or a kept .dir is on the remote but neither store's copy could be read: the kept set would then be
+incomplete (R2, R4). Every .dir neither store expands is reported; a kept one in neither store does not block, as
+nothing can expand it. On 2026-12-09 there were five,
 all stage dependencies' listings DVC never stored (old data/canonical, dataset/ood_negatives, third_party/...).
 """
 from __future__ import annotations
@@ -28,6 +33,7 @@ import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 from urllib.parse import urlsplit
 
 import yaml
@@ -69,7 +75,8 @@ class Inventory:
     remote: dict[str, int]               # object -> size, the remote's files
     tips: dict[str, str]                 # kept branch -> commit
     unreadable: list[tuple[str, str]]    # (commit or "working tree", file) DVC files that did not parse
-    unexpanded: set[str] = field(default_factory=set)       # .dir objects named somewhere but absent locally
+    unexpanded: set[str] = field(default_factory=set)       # .dir objects named somewhere neither store expands
+    from_remote: set[str] = field(default_factory=set)      # .dir objects absent locally, expanded from the remote
     kept_unexpanded: set[str] = field(default_factory=set)  # those of them that are kept
     stored: set[str] = field(default_factory=set)  # kept objects DVC stores: outputs at a kept tip, not git-tracked
 
@@ -143,7 +150,10 @@ def _path_category(path: str, tip_paths: set[str]) -> str:
     raise AssertionError(f"no category for {path}")   # G's empty prefix takes every path
 
 
-def take_inventory(repo: Path, remote: dict[str, int]) -> Inventory:
+def take_inventory(repo: Path, remote: dict[str, int],
+                   read_remote: Callable[[list[str]], dict[str, str]] | None = None) -> Inventory:
+    """`read_remote(dirs)` gives the text of those of `dirs` (.dir objects named somewhere, absent from the local
+    cache, listed on the remote) it can read from the remote; a .dir neither store gives is reported unexpanded."""
     repo = Path(repo)
     cache = repo / ".dvc/cache/files/md5"
     local = list_cache(cache)
@@ -182,18 +192,26 @@ def take_inventory(repo: Path, remote: dict[str, int]) -> Inventory:
             else:
                 keep_pairs |= set(pairs)
 
+    named_dirs = {md5 for _, md5, _ in set().union(keep_pairs, *per_commit.values()) if md5.endswith(".dir")}
+    remote_only = sorted(d for d in named_dirs if d in remote and not (cache / d[:2] / d[2:]).is_file())
+    remote_text = read_remote(remote_only) if read_remote and remote_only else {}
     expanded: dict[str, set[str]] = {}
     unexpanded: set[str] = set()
+    from_remote: set[str] = set()
 
     def expand(md5: str) -> set[str]:
         if md5 not in expanded:
             objs = {md5}
             path = cache / md5[:2] / md5[2:]
             if md5.endswith(".dir"):
-                if path.is_file():
-                    objs |= {e["md5"] for e in json.loads(path.read_text())}
-                else:
+                is_local = path.is_file()
+                try:
+                    objs |= {e["md5"] for e in json.loads(path.read_text() if is_local else remote_text.get(md5))}
+                except (TypeError, ValueError, KeyError):
                     unexpanded.add(md5)
+                else:
+                    if not is_local:
+                        from_remote.add(md5)
             expanded[md5] = objs
         return expanded[md5]
 
@@ -216,7 +234,7 @@ def take_inventory(repo: Path, remote: dict[str, int]) -> Inventory:
         category[obj] = ORPHAN
     kept_unexpanded = {d for d in unexpanded if d in kept}
     return Inventory(kept=kept, category=category, local=local, remote=remote, tips=tips, unreadable=unreadable,
-                     unexpanded=unexpanded, kept_unexpanded=kept_unexpanded, stored=stored)
+                     unexpanded=unexpanded, from_remote=from_remote, kept_unexpanded=kept_unexpanded, stored=stored)
 
 
 def kept_absent(found: Inventory, store: dict[str, int]) -> tuple[list[str], list[str]]:
@@ -255,7 +273,8 @@ def report(found: Inventory) -> str:
            "Kept tips: " + ", ".join(f"{b} {c[:8]}" for b, c in sorted(found.tips.items())), "", table(found), ""]
     out.append(f"Commits with a DVC file that could not be read: {len(found.unreadable)}")
     out += [f"  {c} {name}" for c, name in found.unreadable]
-    out.append(f".dir objects named but absent from the local cache (not expanded): {len(found.unexpanded)}, "
+    out.append(f".dir objects absent from the local cache, expanded from the remote: {len(found.from_remote)}")
+    out.append(f".dir objects named that neither store expands: {len(found.unexpanded)}, "
                f"kept {len(found.kept_unexpanded)}, on the remote {len(found.unexpanded & set(found.remote))}")
     out += [f"  {d}{' (kept)' if d in found.kept_unexpanded else ''}" for d in sorted(found.unexpanded)]
     for label, store in (("local cache", found.local), ("remote", found.remote)):
@@ -266,8 +285,8 @@ def report(found: Inventory) -> str:
     return "\n".join(out) + "\n"
 
 
-def remote_listing(repo: Path) -> dict[str, int]:
-    """The default remote's objects, by one `find` over SSH; the URL is DVC's own config (config.local first)."""
+def ssh_remote(repo: Path) -> tuple[str, str]:
+    """The default remote's SSH host and its files/md5 directory, from DVC's own config (config.local first)."""
     def config(key: str) -> str:
         return subprocess.run(["dvc", "config", key], cwd=repo, capture_output=True, text=True,
                               check=True).stdout.strip()
@@ -275,10 +294,43 @@ def remote_listing(repo: Path) -> dict[str, int]:
     parts = urlsplit(url)
     if parts.scheme != "ssh" or not parts.hostname:
         raise SystemExit(f"dvc_inventory: not an SSH remote: {url}; pass --remote-listing")
-    host, path = parts.hostname, parts.path      # the host is the SSH alias; ~/.ssh/config gives user and port
-    command = f"find {shlex.quote(path.rstrip('/') + '/files/md5')} -type f -printf '%P %s\\n'"
+    return parts.hostname, parts.path.rstrip("/") + "/files/md5"   # the host is the SSH alias; ~/.ssh/config
+
+
+def remote_listing(host: str, md5_dir: str) -> dict[str, int]:
+    """The remote's objects, by one `find` over SSH."""
+    command = f"find {shlex.quote(md5_dir)} -type f -printf '%P %s\\n'"
     listing = subprocess.run(["ssh", host, command], capture_output=True, text=True, check=True).stdout
     return read_listing(listing.splitlines())
+
+
+def ssh_dir_reader(host: str, md5_dir: str) -> Callable[[list[str]], dict[str, str]]:
+    """A reader of .dir objects from the remote, by one SSH session of `cat`s, read-only. A .dir is one line of
+    JSON; each comes back as `<xx/yyyy> <text>` on its own line, a missing one as its path alone."""
+    def read(dirs: list[str]) -> dict[str, str]:
+        script = f"cd {shlex.quote(md5_dir)} && while read -r p; do printf '%s ' \"$p\"; cat -- \"$p\"; echo; done"
+        paths = "".join(f"{d[:2]}/{d[2:]}\n" for d in dirs)
+        out = subprocess.run(["ssh", host, script], input=paths, capture_output=True, text=True, check=True).stdout
+        return dir_texts(out.splitlines())
+    return read
+
+
+def dir_texts(lines) -> dict[str, str]:
+    """`<xx/yyyy> <text>` lines -> {xxyyyy: text}; a line without text (a missing file) is left out."""
+    texts = {}
+    for line in lines:
+        rel, _, text = line.partition(" ")
+        if (key := object_key(rel)) and text.strip():
+            texts[key] = text
+    return texts
+
+
+def local_dir_reader(md5_dir: Path) -> Callable[[list[str]], dict[str, str]]:
+    """A reader of .dir objects from a directory laid out as a store's files/md5 (a copy or mount of the remote)."""
+    def read(dirs: list[str]) -> dict[str, str]:
+        paths = {d: md5_dir / d[:2] / d[2:] for d in dirs}
+        return {d: p.read_text() for d, p in paths.items() if p.is_file()}
+    return read
 
 
 def write_lists(found: Inventory, ids: set[str], out: Path) -> dict[str, int]:
@@ -300,17 +352,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, required=True, help="the directory the inventory is written to")
     ap.add_argument("--remote-listing", type=Path, default=None,
                     help="a listing of the remote, `<path> <size>` per line (default: `find` over SSH)")
+    ap.add_argument("--remote-dirs", type=Path, default=None,
+                    help="a directory laid out as the remote's files/md5, to read .dir objects absent locally from "
+                         "(default: `cat` over SSH, or none with --remote-listing)")
     ap.add_argument("--list", default=None, help=f"categories to list objects of, comma-separated: {','.join(ids)}")
     args = ap.parse_args(argv)
     wanted = set(args.list.split(",")) if args.list else set()
     if wanted - set(ids):
         ap.error(f"unknown categories: {','.join(sorted(wanted - set(ids)))}")
+    read_remote = local_dir_reader(args.remote_dirs) if args.remote_dirs else None
     if args.remote_listing:
         with open(args.remote_listing) as f:
             remote = read_listing(f)
     else:
-        remote = remote_listing(args.repo)
-    found = take_inventory(args.repo, remote)
+        host, md5_dir = ssh_remote(args.repo)
+        remote = remote_listing(host, md5_dir)
+        read_remote = read_remote or ssh_dir_reader(host, md5_dir)
+    found = take_inventory(args.repo, remote, read_remote)
     args.out.mkdir(parents=True, exist_ok=True)
     text = report(found)
     (args.out / "inventory.txt").write_text(text)
@@ -318,8 +376,8 @@ def main(argv: list[str] | None = None) -> int:
     if not wanted:
         return 0
     if found.unreadable or found.kept_unexpanded & set(found.remote):
-        print("dvc_inventory: no list written: a commit could not be read, or a kept .dir is on the remote but not in "
-              "the local cache (`dvc fetch` it), so the kept set is incomplete (OPS-37 R2, R4)")
+        print("dvc_inventory: no list written: a commit could not be read, or a kept .dir is on the remote but could "
+              "not be read from either store, so the kept set is incomplete (OPS-37 R2, R4)")
         return 1
     counts = write_lists(found, wanted, args.out)
     print(f"Listed {','.join(sorted(wanted))}: {counts['local']} local objects, {counts['remote']} remote, in "

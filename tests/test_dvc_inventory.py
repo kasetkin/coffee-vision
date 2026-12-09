@@ -150,6 +150,38 @@ class Inventory(unittest.TestCase):
         self.assertEqual((found.category[gone], found.category[old_dir]), ("A", "A"))
         self.assertNotIn(shared, found.category)
 
+    def test_an_old_dir_held_only_by_the_remote_is_expanded_from_the_remote(self):
+        shared, gone = h("shared crop"), h("superseded crop")
+        old_dir, new_dir = h("pool v1", ".dir"), h("pool v2", ".dir")
+        self.repo.store(new_dir, entries=[("a.png", shared)])
+        self.repo.commit("one", **{"data__segcropped__pool.dvc": dvc_file("pool", old_dir)})
+        self.repo.commit("two", **{"data__segcropped__pool.dvc": dvc_file("pool", new_dir)})
+        listing = json.dumps([{"md5": shared, "relpath": "a.png"}, {"md5": gone, "relpath": "b.png"}])
+        asked = []
+
+        def read_remote(dirs):
+            asked.append(sorted(dirs))
+            return {old_dir: listing}
+
+        found = inv.take_inventory(self.repo.root, {old_dir: 1, gone: 10, shared: 10}, read_remote)
+        self.assertEqual(asked, [[old_dir]])
+        self.assertEqual((found.category[gone], found.category[old_dir]), ("A", "A"))
+        self.assertIn(shared, found.kept)
+        self.assertEqual(found.unexpanded, set())
+
+    def test_the_remote_readers_output_gives_each_dir_found_its_text(self):
+        lines = ['ab/cdef.dir [{"md5": "x"}]', "12/3456.dir ", "not a path [1]"]
+        self.assertEqual(inv.dir_texts(lines), {"abcdef.dir": '[{"md5": "x"}]'})
+
+    def test_a_dir_neither_store_can_expand_is_reported(self):
+        lost, unreadable = h("in no store", ".dir"), h("remote copy unreadable", ".dir")
+        self.repo.commit("one", **{"data__segcropped__a.dvc": dvc_file("a", lost),
+                                   "data__segcropped__b.dvc": dvc_file("b", unreadable)})
+        self.repo.commit("two", **{"data__segcropped__a.dvc": dvc_file("a", h("a2")),
+                                   "data__segcropped__b.dvc": dvc_file("b", h("b2"))})
+        found = inv.take_inventory(self.repo.root, {unreadable: 1}, lambda dirs: {})
+        self.assertEqual(found.unexpanded, {lost, unreadable})
+
     def test_an_object_named_by_paths_of_two_categories_goes_to_the_first_in_the_table(self):
         both = h("checkpoint")
         self.repo.commit("one", **{"outputs__best.pt.dvc": dvc_file("best.pt", both),
@@ -246,6 +278,17 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn(missing, (self.out / "inventory.txt").read_text())
         self.assertFalse((self.out / "list-local.txt").exists())
+
+    def test_a_kept_dir_on_the_remote_only_is_read_from_the_remote_and_does_not_block_a_list(self):
+        missing = self.kept_dir_absent_locally()
+        remote_dirs = Path(self.tmp.name) / "remote-md5"
+        (remote_dirs / missing[:2]).mkdir(parents=True)
+        (remote_dirs / missing[:2] / missing[2:]).write_text(json.dumps([{"md5": self.old, "relpath": "a.jpg"}]))
+        with open(self.listing, "a") as f:
+            f.write(f"files/md5/{missing[:2]}/{missing[2:]} 1\n")
+        code, _ = self.run_cli("--list", "B", "--remote-dirs", str(remote_dirs))
+        self.assertEqual(code, 0)
+        self.assertEqual((self.out / "list-local.txt").read_text(), "")   # old is kept through the .dir
 
     def test_a_kept_dir_in_neither_store_is_reported_and_does_not_block_a_list(self):
         missing = self.kept_dir_absent_locally()
