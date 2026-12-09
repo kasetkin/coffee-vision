@@ -12,7 +12,7 @@
     P6 re-checks both stores and records the sizes. The ticket then merges into <code>main</code> (D16).</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; no open questions; P1&ndash;P5 done 2026-12-09; both stores cleaned; P6 (the record) left</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; no open questions; P1&ndash;P6 done 2026-12-09; both stores cleaned and recorded; waits on the owner to close and merge</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0037_ticket_dvc_old_data_cleanup.html"><code>ops-0037_ticket_dvc_old_data_cleanup.html</code></a> (OPS-37)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -159,7 +159,7 @@
 
   <h2>8. P6 &mdash; both stores re-checked; the record</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-09: clean-clone pull and the record</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-09: main's data checked whole on the remote by hash (ticket D17); the record in <code>dvc.md</code> and the ticket; started in <code>cc766dd</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
   </div>
   <ol class="tasks">
@@ -219,6 +219,7 @@
     <div><div class="when">2026-12-09</div>P5 started: fresh inventory and the remote list of A&ndash;O, for the owner's go. Nothing deleted on the remote.</div>
     <div><div class="when">2026-12-09</div>P5 done, on the owner's go ("yes, delete categories A-O from the remote"). Fresh inventory at tips <code>921303f</code>, <code>6e847e9</code>, <code>666ccb9</code>, <code>a31064c</code>: 45.14 GiB of candidates on the remote, none unreadable, HEAD names no candidate; the remote list (23,665 files, 45.14 GiB by the remote's own sizes) was the pre-P4 one file for file and shares no object with DVC's <code>used_objs</code>. Tips unchanged before the deletion. Deleted in 12 batches over SSH, every path checked as <code>files/md5/xx/...</code> and logged outside the repo. After: no listed file left on the remote; the remote holds 16,347 files, 42.66 GiB, all kept, the same set as the local cache; 0 DVC-stored kept objects absent from either store; <code>dvc status</code> "Data and pipelines are up to date". Remote disk: 46 GB free of 233 GB (80%) before, 91 GB (59%) after; the store 88 to 43 GB.</div>
     <div><div class="when">2026-12-09</div>P6 started: a clean clone of <code>main</code> pulled from the remote, and the record.</div>
+    <div><div class="when">2026-12-09</div>P6 done. The clean clone's <code>dvc pull</code> of <code>main</code> ran at about 1 MB/s, some 11 hours; the owner asked for a hash check instead (ticket D17). Stopped after 561 objects, each hash equal to its name. <code>md5sum</code> on the remote of the 16,345 objects <code>main</code> names (42.66 GiB, 3.5 minutes): every hash equal to its name, none absent, no error. <code>dvc.md</code> records each category; the ticket has the sizes before and after and its Scope done. Stop: the owner closes OPS-37 and merges it into <code>main</code>.</div>
   </div>
 
   <footer>Related: <a href="ops-0037_ticket_dvc_old_data_cleanup.html">OPS-37 ticket</a>,

@@ -74,3 +74,20 @@ The VM (`powervpsssh`) was shut down for good on 2026-10-12 and took the objects
 ## Objects deleted on the owner's go
 
 On 2026-10-21 the owner had the tray heuristic's `data/cropped` pools (retired in ML-3 P2b; nothing at HEAD reads them) deleted from the cache without a push, the exception ADR 0028 allows: the 790 objects (0.71 GB) that only `data/cropped` outputs name, in any commit. The objects they share with `dataset/` photos and `data/segcropped` stay. A `dvc checkout` of `data/cropped` at an older commit fails.
+
+On 2026-12-09 the owner had OPS-37's nine categories deleted from the cache (P4) and then the remote (P5), by the exact lists of `coffeecv.dvc_inventory` taken right before each (OPS-37 D4 to D14). Kept were the objects the tips of `main`, `ml41-intake-2026-12-07`, `ml43-classifier-xl0v8` and `ops37-dvc-cleanup` and the working tree named; both stores now hold the same 42.66 GiB: every object `main` names is on the remote with an `md5sum` equal to its name (OPS-37 D17), and `dvc status` is clean. Local and remote sizes are each store's own, before the deletion; "local only" had no copy on the remote and is gone everywhere. A `dvc checkout` or `dvc pull` of a category's paths at an older commit that names a deleted version fails; the commits that name each category, and the newest of them, are:
+
+| Category | Paths | Local GiB | Remote GiB | Local only | Commits naming it, newest |
+|---|---|---|---|---|---|
+| A | superseded `data/segcropped/*` crops, and the retired `cam_*` pools | 41.82 | 35.47 | 6.35 | 1,341, `a1f116e` 2026-12-07 |
+| B | superseded `data/canonical/*` photos | 10.00 | 8.11 | 1.71 | 632, `a1f116e` 2026-12-07 |
+| C | `outputs/`: the ResNet trainer's checkpoints, history, metrics and predictions (2026-07-30 to 2026-10-20), and `outputs/ml2_p2`; their metrics stay in `experiments/` | 6.06 | 0.08 | 5.97 | 834, `9de8590` 2026-10-21 |
+| D1 | `dataset/` sessions' pre-strip originals, with GPS (before `c0bf070`, ADR 0013) | 2.86 | 0.00 | 2.86 | 1,752, `a1f116e` 2026-12-07 |
+| D2 | removed `dataset/` folders: `2026-07-24__first_pictures`, `ood_positives`, `ood_positives_2026-09-11`, `2026-09__user_realworld`, old `*.crop.yaml` and `classes.txt` | 1.59 | 0.72 | 0.87 | 1,113, `5f82313` 2026-11-11 |
+| E | superseded `analysis/ml7_gpu/artifacts` | 0.53 | 0.00 | 0.53 | 51, `6be79d6` 2026-10-15 |
+| F | retired `models/` checkpoints: seven ResNet, five early DINO heads, `models/seg`'s L0 fine-tunes and XL0-v1, v2 | 0.16 | 0.08 | 0.08 | 840, `a2cc46b` 2026-12-03 |
+| G | small retired outputs: `data/seg_masks`, `seg_masks_ml5`, `seg_labels`, `ml5_labels/pass1`, `pass2`, `data/cropped`'s leftovers, older code and labels files stages depended on | 0.06 | 0.06 | 0.00 | 1,782, `a1f116e` 2026-12-07 |
+| O | orphans no commit names | 0.21 | 0.61 | 0.07 | none |
+| All | 32,238 objects | 63.29 | 45.14 | 18.45 | |
+
+B and O on the remote are as P5's inventory counted them: once P4 removed the old `.dir` listings that only the cache held, 0.18 GiB of B's remote objects were named by no listing either store still had and counted as O. The remote's list was the same, file for file, as before P4. The cache went from 107 to 43 GB, the remote's store from 88 to 43 GB. The per-path logs were written to `/tmp` and are not kept; with the old `.dir` listings gone, the exact lists cannot be rebuilt, only the categories and sizes above.

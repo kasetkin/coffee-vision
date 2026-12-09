@@ -14,7 +14,7 @@
     decided 2026-12-09, every category deleted from both stores; planned; nothing deleted.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-09: P1&ndash;P3 done, merged in <code>2f17c62</code>, <code>d784043</code>, <code>4a0917e</code>; on the owner's go, 63.29 GiB deleted from the local cache (P4) and 45.14 GiB from the remote (P5); P6, the record and the clean-clone check, left</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-09: P1&ndash;P3 done, merged in <code>2f17c62</code>, <code>d784043</code>, <code>4a0917e</code>; P1&ndash;P6 done: on the owner's go, 63.29 GiB deleted from the local cache (P4) and 45.14 GiB from the remote (P5); main's data checked whole on the remote (D17); recorded in <code>dvc.md</code>. Waits on the owner to close and merge (D16)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: storage cleanup</span></div>
@@ -145,6 +145,17 @@
       </ul></li>
   </ul>
 
+  <h3>Sizes before and after, 2026-12-09</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Store</th><th>Before</th><th>After</th></tr></thead>
+    <tbody>
+      <tr><td>Local cache (<code>du</code>)</td><td>107 GB, 47,571 objects</td><td>43 GB, 16,426 kept (42.66 GiB)</td></tr>
+      <tr><td>Local disk (<code>df</code>)</td><td>44 GB free of 906 GB, 95% used</td><td>83 GB free, 91% used; the host's disk, which other writers share</td></tr>
+      <tr><td>Remote store (<code>du</code>)</td><td>88 GB, 40,013 objects</td><td>43 GB, 16,347 files (42.66 GiB)</td></tr>
+      <tr><td>Remote disk (<code>df</code>)</td><td>46 GB free of 233 GB, 80% used</td><td>91 GB free, 59% used</td></tr>
+    </tbody>
+  </table></div>
+
   <h2>3. Before and after</h2>
   <div class="compare">
     <div>
@@ -260,6 +271,9 @@
       <tr><td class="id">D16</td><td>How OPS-37 joins <code>main</code>, and what follows?</td>
         <td>(a) merged when closed; OPS-38 branches from that <code>main</code>; ML-43's branch then merges <code>main</code> in (b) OPS-38 branched from this branch, both merged together</td>
         <td>(a), 2026-12-09: OPS-37 is finished and merged (<code>--no-ff</code>, ADR 0017) before OPS-38 starts from <code>main</code>. ML-43 is blocked by OPS-37 and OPS-38.</td></tr>
+      <tr><td class="id">D17</td><td>P6's check that <code>main</code>'s data is whole: a clean clone's full <code>dvc pull</code> (about 11 hours at the remote's 1 MB/s), or a hash check on the remote?</td>
+        <td>(a) the full pull (b) <code>md5sum</code> on the remote of every object <code>main</code> names, each matched to its content-addressed name, plus a partial pull through DVC</td>
+        <td>(b), 2026-12-09, the owner ("can we just check SHA256 sums or something like this?"): 16,345 objects, 42.66 GiB, every hash equal to its name, none absent; a clean clone of <code>main</code> pulled 561 objects through DVC before it was stopped, each hash equal to its name.</td></tr>
     </tbody>
   </table></div>
 
@@ -270,19 +284,20 @@
       commits DVC could not read. (2026-12-09, section 2; none unreadable.)</span></li>
     <li><span class="box done"></span><span>The owner's go recorded as a D-number for each set deleted, local and remote
       separately. (D6&ndash;D14, 2026-12-09.)</span></li>
-    <li><span class="box"></span><span><code>python -m coffeecv.dvc_inventory</code> (D15): read-only, tested on a small
-      fake repo, writes the inventory and the object list of named categories; <code>dvc.md</code> points to it.</span></li>
-    <li><span class="box"></span><span><code>tests/test_strip_metadata.py</code>'s two DNG tests read a kept Pixel 9 Pro
-      DNG and run and pass with the same assertions (D10).</span></li>
-    <li><span class="box"></span><span>ADR 0028 amended in place as D4 says.</span></li>
-    <li><span class="box"></span><span>The approved sets are gone from <code>.dvc/cache</code>, every object
+    <li><span class="box done"></span><span><code>python -m coffeecv.dvc_inventory</code> (D15): read-only, tested on a small
+      fake repo, writes the inventory and the object list of named categories; <code>dvc.md</code> points to it. (P1 and the review fixes.)</span></li>
+    <li><span class="box done"></span><span><code>tests/test_strip_metadata.py</code>'s two DNG tests read a kept Pixel 9 Pro
+      DNG and run and pass with the same assertions (D10). (P2, <code>54e1a09</code>.)</span></li>
+    <li><span class="box done"></span><span>ADR 0028 amended in place as D4 says.</span></li>
+    <li><span class="box done"></span><span>The approved sets are gone from <code>.dvc/cache</code>, every object
       deleted having been checked on the remote first or named by the owner as not wanted.</span></li>
-    <li><span class="box"></span><span>The approved sets are gone from the remote, and no object a kept set names
+    <li><span class="box done"></span><span>The approved sets are gone from the remote, and no object a kept set names
       was removed (checked by listing, after).</span></li>
-    <li><span class="box"></span><span>On a clean checkout of <code>main</code>, <code>dvc pull</code> brings every
-      object <code>dvc.lock</code> and the <code>.dvc</code> files name, checked with <code>dvc.md</code>'s listing;
+    <li><span class="box done"></span><span><s>On a clean checkout of <code>main</code>, <code>dvc pull</code> brings every
+      object <code>dvc.lock</code> and the <code>.dvc</code> files name, checked with <code>dvc.md</code>'s listing;</s>
+      replaced by D17: every object <code>main</code> names is on the remote with a hash equal to its name, and a clean clone pulls through DVC;
       <code>dvc status</code> reports "Data and pipelines are up to date".</span></li>
-    <li><span class="box"></span><span><code>docs/agents/dvc.md</code> records each deleted set, its size, the date,
+    <li><span class="box done"></span><span><code>docs/agents/dvc.md</code> records each deleted set, its size, the date,
       and which older checkouts now fail; the sizes before and after, on both disks, are in this ticket.</span></li>
   </ul>
 
@@ -312,6 +327,7 @@
       <code>outputs/ml2_p2</code> is in C (all of <code>outputs/</code>), not G; no number changes.</div>
     <div><div class="when">2026-12-09</div>P4: on the owner's go, categories A&ndash;O deleted from <code>.dvc/cache</code>: 31,210 files, 63.29 GiB, 18.45 GiB of it with no copy on the remote. Kept data untouched on both stores; <code>dvc status</code> clean. Local disk 44 GB free (95%) before, 83 GB (91%) after. The remote is untouched.</div>
     <div><div class="when">2026-12-09</div>P5: on the owner's go, categories A&ndash;O deleted from the remote: 23,665 files, 45.14 GiB. Both stores now hold the same 42.66 GiB, all of it kept; <code>dvc status</code> clean. Remote disk 46 GB free (80%) before, 91 GB (59%) after.</div>
+    <div><div class="when">2026-12-09</div>P6: the clean clone's full <code>dvc pull</code> ran at about 1 MB/s (some 11 hours for 42.66 GiB); at the owner's question it was stopped after 561 objects, each hash equal to its name, and replaced by an <code>md5sum</code> on the remote of all 16,345 objects <code>main</code> names: every hash equal to its name, none absent (D17). Sizes before and after recorded in section 2; <code>dvc.md</code> records each category. Scope done. Waits on the owner to close OPS-37 and merge it into <code>main</code> (D16).</div>
   </div>
 
   <footer>Related: <a href="ops-0037_plan_dvc_old_data_cleanup.html">the plan</a>,
