@@ -69,7 +69,7 @@ declined in its session's last round is dropped, the reason logged (D14). Each s
 
 Blind paired (P10, D22):
 
-    python -m coffeecv.seg_review paired --session <name> --masks data/seg_masks_ml5/xl0_v3 data/seg_masks_ml5/<new>
+    python -m coffeecv.seg_review paired --session <name> --masks data/seg_masks_ml19/<old> data/seg_masks_ml19/<new>
 
 Each test positive's two masks side by side, left and right drawn at random per photo from params.yaml
 seg_paired_seed (or --seed), the model names hidden until every mask is judged; identical masks are judged

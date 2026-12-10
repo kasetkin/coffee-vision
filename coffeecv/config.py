@@ -14,7 +14,6 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PARAMS_FILE = REPO_ROOT / "params.yaml"
 OUTPUTS_DIR = REPO_ROOT / "outputs"
-CHECKPOINTS_DIR = OUTPUTS_DIR / "checkpoints"
 
 
 @dataclass

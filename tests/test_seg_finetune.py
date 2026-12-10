@@ -440,21 +440,19 @@ class ServingParityXL0(ServingParity):
 
 
 class DvcStagesReadTheBaseWeights(unittest.TestCase):
-    """dvc.yaml's fine-tune stage (seg_ml6_finetune@<name>) depends on models_pretrained/${seg_ft.weights}, the file
-    seg_finetune builds from, resolved by DVC itself (ticket ML-5 P4, P8); so does seg_ml5_predict@<name>, a decoder
-    fine-tuned over it, so that the fine-tune's base is one edit of params.yaml."""
+    """dvc.yaml's predict stage (seg_ml19_predict@<name>) depends on models_pretrained/${seg_ft.weights}, the file
+    seg_finetune builds from, resolved by DVC itself (ticket ML-5 P4, P8), so that a decoder's base is one edit of
+    params.yaml. The fine-tune stages this also checked were removed by ticket OPS-38; the next one is checked here
+    when it is written."""
 
     def test_the_interpolated_dependency_is_the_file_seg_finetune_builds_from(self):
         from dvc.repo import Repo
         weights = ft.FtParams.from_config(RunConfig.from_params_yaml()).weights
         with Repo(str(REPO_ROOT)) as repo:
-            for name in ("seg_ml6_finetune@xl0_v3", "seg_ml5_predict@xl0_v3"):
-                with self.subTest(name):
-                    stage = repo.stage.collect(name)[0]
-                    pretrained = [d.def_path for d in stage.deps if d.def_path.startswith("models_pretrained/")]
-                    self.assertEqual(pretrained, [f"models_pretrained/{weights}"])
-                    module = "seg_predict" if "predict" in name else "seg_finetune"
-                    self.assertTrue(stage.cmd.startswith(f"python -m coffeecv.{module} "))
+            stage = repo.stage.collect("seg_ml19_predict@xl0_v7r_s123")[0]
+            pretrained = [d.def_path for d in stage.deps if d.def_path.startswith("models_pretrained/")]
+            self.assertEqual(pretrained, [f"models_pretrained/{weights}"])
+            self.assertTrue(stage.cmd.startswith("python -m coffeecv.seg_predict "))
 
 
 class LearningRateArgument(unittest.TestCase):
