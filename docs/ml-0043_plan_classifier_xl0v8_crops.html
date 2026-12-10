@@ -231,29 +231,48 @@
 
   <h2>6. P4 &mdash; the baseline side (D4, D8, D12)</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-10</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <p>ML-37's recipe on today's crops (xl0_v7r_s123 at 0.028521) of the photos P3 kept, 11 countries. Only the data
     differ from exp295&ndash;297; only the crops differ from the xl0_v8 side.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>The local room measured again (ticket D10), then <code>python
+    <li><span class="box done"></span><span>The local room measured again (ticket D10), then <code>python
       analysis/ml43/scratch_pool.py --rev 921303f --exclude labels/ml3/pool_exclude.csv --out
       outputs/ml43/v7r_crops/pool</code>. Its photo count per country equals the tracked pool's after P3, photo for
       photo; any difference stops the phase.</span></li>
-    <li><span class="box"></span><span><code>python -m coffeecv.fit_frozen_head --smoke --allow-dirty --pool
+    <li><span class="box done"></span><span><code>python -m coffeecv.fit_frozen_head --smoke --allow-dirty --pool
       outputs/ml43/v7r_crops/pool --label v7rcrops</code> first, which checks that 11 classes and Nicaragua's split
       go through (Nicaragua's photos per split read from the smoke's output) and that the config names xl0_v7r_s123
       at 0.028521.</span></li>
-    <li><span class="box"></span><span>The tree committed and <code>dvc status</code> clean, then <code>python -m
+    <li><span class="box done"></span><span>The tree committed and <code>dvc status</code> clean, then <code>python -m
       coffeecv.fit_frozen_head --pool outputs/ml43/v7r_crops/pool --label v7rcrops --seeds 42 123 7 --start-exp
       298</code>. Before the run, its config is diffed key by key against exp295's (experiments.md): only
       <code>train_capture_dirs</code> differs. The pool's version and the class count differ too, and are
       recorded.</span></li>
-    <li><span class="box"></span><span>Checks: three runs archived, each <code>metrics.json</code> with 11
+    <li><span class="box done"></span><span>Checks: three runs archived, each <code>metrics.json</code> with 11
       <code>class_ids</code> and each <code>config.json</code> naming xl0_v7r_s123 at 0.028521; <code>index.csv</code>
       rebuilt; the runs committed (<code>ML-43 P4:</code>).</span></li>
   </ol>
+  <p><b>As run (2026-12-10).</b> The scratch pool holds 1,992 photos, the tracked pool's after P3 photo for photo, every
+    file a link into the DVC cache. The smoke ran seed 42 (it runs all three without <code>--seeds</code>; stopped after
+    it): 11 classes, Nicaragua 1 photo in val and 1 in test, the config naming xl0_v7r_s123 at 0.028521. Against
+    exp295's config, beside <code>train_capture_dirs</code>, <code>seg_dataset.whole_folders</code> gained
+    <code>random_income</code> (ML-41's; the fit does not read it), and the class count is 11 against 10. P2's push held
+    DVC's lock, which <code>dvc status</code> needs, so the owner had it stopped for P4 ("1, stop the push and start
+    P4"); it runs again after P5. 228, 235 and 217 min a seed, 10:56 to 22:17.</p>
+  <table>
+    <tr><th>Run</th><th>Seed</th><th>Val macro-F1</th><th>Test macro-F1</th><th>Without Nicaragua, val / test</th><th>Nicaragua's test photo</th></tr>
+    <tr><td>exp298</td><td>42</td><td>0.9003</td><td>0.8415</td><td>0.9453 / 0.9613</td><td>20261206_200159 (SM-S921B), F1 0: 128 of 160 patches Ethiopia</td></tr>
+    <tr><td>exp299</td><td>123</td><td>0.9579</td><td>0.8438</td><td>0.9546 / 0.9694</td><td>20261206_200159 (SM-S921B), F1 0: 75 patches Ethiopia, 41 Colombia</td></tr>
+    <tr><td>exp300</td><td>7</td><td>0.9634</td><td>0.9370</td><td>0.9607 / 0.9310</td><td>20261123_103229, a twin (finding 2), F1 0.997</td></tr>
+  </table>
+  <p>Without Nicaragua is <code>compare.py</code>'s section 7 (<code>0887889</code>, asked for by the owner to set the
+    runs beside the 10-class model): Nicaragua's patches dropped, a patch answered Nicaragua still an error.
+    exp295&ndash;297 gave 0.9449 / 0.9516, 0.9618 / 0.9524 and 0.9549 / 0.9389 on an older pool's photos, so not paired.
+    Nicaragua's one photo from the second phone and shoot fails whenever it is the test photo; the twin in test at seed
+    7 makes that seed's Nicaragua F1 optimistic, as finding 2 expected.</p>
+
 
   <h2>7. P5 &mdash; the xl0_v8 side</h2>
   <div class="fields">
@@ -367,6 +386,12 @@
       remote check when the push ends.</div>
     <div><div class="when">2026-12-10</div>P3: the owner's review, 17 of 18 accepted, 1 declined (Peru Minca,
       IoU 0.72); the pool 1,993 to 1,992. Next: P4, the baseline side, once the push is checked.</div>
+    <div><div class="when">2026-12-10</div>P4: the push stopped for <code>dvc status</code> (the owner: "1, stop the push
+      and start P4"); exp298&ndash;300 on the scratch pool of today's crops, test macro-F1 0.8415, 0.8438, 0.9370;
+      without Nicaragua 0.9613, 0.9694, 0.9310 (<code>compare.py</code> section 7, the owner's ask). Nicaragua's
+      SM-S921B photo fails at seeds 42 and 123. <code>pool_exclude.csv</code> now derived from the review by
+      <code>mask_review.py</code> (<code>4b965f7</code>), which <code>test_seg_parity</code> requires. Next: P5, then
+      the push overnight (the owner: "run P5 straight after P4, push overnight").</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43 ticket</a>,
