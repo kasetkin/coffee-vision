@@ -3,7 +3,8 @@
 On made runs in a made experiments/ and a made scratch pool (never the real record): a side against itself gives
 zero deltas, a zero interval and no changed answers; a planted change of one photo is listed; runs whose
 metrics.json class_ids differ are refused; each class's photos per split are counted, and Nicaragua's photos are
-listed per split with finding 2's JPEG/DNG twins marked.
+listed per split with finding 2's JPEG/DNG twins marked; macro-F1 without Nicaragua is reported per side, beside
+--prior runs that never had it.
 
     python -m unittest tests.test_ml43_compare
 """
@@ -72,13 +73,13 @@ class Made:
         metrics = {"class_ids": list(class_ids), "splits": {}}
         for split in ("val", "test"):
             rows = []
-            for cls in CLASSES:
+            for cls in [c for c in CLASSES if c in class_ids]:
                 for photo in self.split(seed, cls)[split]:
                     pred = wrong.get(photo, cls)
                     for _ in range(2):
                         rows.append({"true_label": cls, "pred_label": pred, "capture": "pool", "photo": photo,
                                      "folder_id": self.folder[cls],
-                                     **{f"p_{c}": 0.9 if c == pred else 0.1 / (len(class_ids) - 1)
+                                     **{f"p_{c}": 0.9 if c == pred else 0.1 / max(1, len(class_ids) - 1)
                                         for c in class_ids}})
             with open(d / f"predictions_{split}.csv", "w", newline="") as f:
                 w = csv.DictWriter(f, fieldnames=list(rows[0]))
@@ -109,8 +110,8 @@ class Compare(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
-    def compare(self, base, new) -> str:
-        return cmp43.run(base, new, "t", n_boot=N_BOOT, rng_seed=1)
+    def compare(self, base, new, prior=None) -> str:
+        return cmp43.run(base, new, "t", n_boot=N_BOOT, rng_seed=1, prior=prior)
 
     def test_a_side_against_itself_is_zero(self):
         text = self.compare([1, 2], [1, 2])
@@ -151,6 +152,28 @@ class Compare(unittest.TestCase):
                     self.assertIn(n.removesuffix("__cropped.jxl"), line)
         self.assertEqual(section.count("[twin of 20261123_103231]"), 2)
         self.assertEqual(section.count("[twin of 20261123_103229]"), 2)
+
+    def test_without_nicaragua_drops_its_patches_and_counts_answers_of_it(self):
+        lost = self.made.split(42, "Nicaragua")["test"][0]
+        called = self.made.split(42, "Kenya")["val"][0]
+        self.made.run(3, 42, wrong={lost: "Kenya", called: "Nicaragua"})
+        self.made.run(4, 123)
+        section = self.compare([1, 2], [3, 4]).split("7. Without Nicaragua")[1]
+        # Nicaragua's photo answered Kenya: its patches are dropped, so Kenya's test F1 is whole again
+        self.assertRegex(section, r"seed  42\s+val 1\.0000\s+test 1\.0000\s+\|\s+val 0\.\d+\s+test 1\.0000")
+        self.assertIn("seed  42: 2 val and 0 test patches of other classes answered Nicaragua", section)
+        self.assertIn("test Δ mean +0.0000", section)
+
+    def test_prior_runs_without_nicaragua_are_shown_unpaired(self):
+        self.made.run(5, 42, class_ids=["Kenya"])
+        self.made.run(6, 123, class_ids=["Kenya"])
+        section = self.compare([1, 2], [1, 2], prior=[5, 6]).split("7. Without Nicaragua")[1]
+        self.assertRegex(section, r"exp5 \(seed 42\): val 1\.0000, test 1\.0000")
+        self.assertIn("not paired", section)
+
+    def test_a_prior_run_with_nicaragua_or_other_classes_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "prior"):
+            self.compare([1, 2], [1, 2], prior=[1, 2])
 
 
 if __name__ == "__main__":

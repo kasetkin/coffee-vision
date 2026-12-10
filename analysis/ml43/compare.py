@@ -1,7 +1,8 @@
 """Ticket ML-43 P1 (for P6): the xl0_v8 side against the baseline side, paired by seed, with no bar and no verdict
 (ADR 0002: the owner decides).
 
-    python analysis/ml43/compare.py --base 298 299 300 --new 301 302 303 --label xl0v8          # P6
+    python analysis/ml43/compare.py --base 298 299 300 --new 301 302 303 --label xl0v8 \\
+        --prior 295 296 297                                                                       # P6
     python analysis/ml43/compare.py --base 295 296 297 --new 295 296 297 --label self \\
         --cache /workspace/.dvc/cache/files/md5                                                   # P1's check
 
@@ -21,6 +22,10 @@ Reads archived runs in experiments/ only; trains nothing. Writes analysis/ml43/c
      near-copies, so a twin in training and the other in test makes its F1 optimistic.
   6. The photo answers that changed (argmax of the photo's mean patch probability, as serving averages), each listed,
      and the share of patch predictions that changed.
+  7. Each side's val and test macro-F1 without Nicaragua: its patches dropped, the other classes' F1 averaged, and a
+     patch of another class answered Nicaragua still an error (it is counted beside). The paired change follows, and
+     --prior runs (the 10-class runs before Nicaragua, exp295-297 for P6) are listed as recorded: their pool was
+     older, so their photos differ and they are not paired.
 
 The runs' metrics.json class_ids must be the same list (docs/agents/experiments.md), and the seeds pair one to one.
 
@@ -40,6 +45,7 @@ from pathlib import Path
 
 import numpy as np
 import yaml
+from sklearn.metrics import f1_score
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -160,8 +166,19 @@ def changed_answers(base, new) -> list[tuple[str, str, str, str]]:
             for key in sorted(a.keys() & b.keys()) if a[key] != b[key]]
 
 
+def without_nicaragua(e: int, split: str) -> tuple[float, int]:
+    """(run e's macro-F1 over its classes but Nicaragua, with Nicaragua's patches dropped; how many patches of other
+    classes it answered Nicaragua, each counted as an error)."""
+    with open(p7.exp_dir(e) / f"predictions_{split}.csv", newline="") as f:
+        rows = [(r["true_label"], r["pred_label"]) for r in csv.DictReader(f) if r["true_label"] != NICARAGUA]
+    others = [c for c in class_ids(e) if c != NICARAGUA]
+    y, pred = zip(*rows)
+    return (float(f1_score(y, pred, labels=others, average="macro", zero_division=0)),
+            sum(p == NICARAGUA for p in pred))
+
+
 def run(base: list[int], new: list[int], label: str, n_boot: int = N_BOOT, rng_seed: int = RNG_SEED,
-        cache: Path = CACHE) -> str:
+        cache: Path = CACHE, prior: list[int] | None = None) -> str:
     lines: list[str] = []
     out = lines.append
 
@@ -175,6 +192,11 @@ def run(base: list[int], new: list[int], label: str, n_boot: int = N_BOOT, rng_s
     if seeds != [config(n)["seed"] for n in new]:
         raise SystemExit(f"seeds differ: base {seeds}, new {[config(n)['seed'] for n in new]}")
     classes = ids[base[0]]
+    others = sorted(c for c in classes if c != NICARAGUA)
+    for e in prior or []:
+        if sorted(class_ids(e)) != others:
+            raise SystemExit(f"--prior exp{e}'s class_ids {class_ids(e)} are not these runs' classes without "
+                             f"{NICARAGUA}")
 
     out(f"ML-43 ({label}): exp {' '.join(map(str, new))} against exp {' '.join(map(str, base))}, paired by seed "
         f"({', '.join(map(str, seeds))}); {len(classes)} classes. No bar and no verdict: the owner decides (ADR 0002).")
@@ -276,6 +298,32 @@ def run(base: list[int], new: list[int], label: str, n_boot: int = N_BOOT, rng_s
         n_cmp, ch = p7.patch_changes(pb, pn)
         share = f"{ch}/{n_cmp} ({ch / n_cmp:.1%})" if n_cmp else "none comparable"
         out(f"  seed {s:>3} test: patch predictions changed {share} (classes with the same photos in the same order)")
+    out("")
+
+    out(f"7. Without {NICARAGUA}: macro-F1 over the other {len(others)} classes, {NICARAGUA}'s patches dropped; a "
+        f"patch answered {NICARAGUA} stays an error")
+    if NICARAGUA not in classes:
+        out(f"  {NICARAGUA} is not in these runs' classes.")
+    else:
+        out(f"  {'':8s}  {'base':^25s} | {'new':^25s}")
+        rows = [(s, {sp: without_nicaragua(b, sp) for sp in ("val", "test")},
+                 {sp: without_nicaragua(n, sp) for sp in ("val", "test")}) for s, b, n in zip(seeds, base, new)]
+        for s, bw, nw in rows:
+            out(f"  seed {s:>3}  val {bw['val'][0]:.4f}  test {bw['test'][0]:.4f} | "
+                f"val {nw['val'][0]:.4f}  test {nw['test'][0]:.4f}")
+        for side, k in (("base", 1), ("new", 2)):
+            for r in rows:
+                out(f"  {side} seed {r[0]:>3}: {r[k]['val'][1]} val and {r[k]['test'][1]} test patches of other "
+                    f"classes answered {NICARAGUA}")
+        for sp in ("val", "test"):
+            d = [nw[sp][0] - bw[sp][0] for _, bw, nw in rows]
+            out(f"  {sp} Δ mean {np.mean(d):+.4f} (per seed " + ", ".join(f"{x:+.4f}" for x in d) + ")")
+        if prior:
+            out("  Prior runs, as recorded (an older pool: different photos, so not paired with either side):")
+            for e in prior:
+                m = json.loads((p7.exp_dir(e) / "metrics.json").read_text())["splits"]
+                out(f"    exp{e} (seed {config(e)['seed']}): val {m['val']['macro_f1']:.4f}, "
+                    f"test {m['test']['macro_f1']:.4f}")
     return "\n".join(lines) + "\n"
 
 
@@ -287,8 +335,10 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--boot", type=int, default=N_BOOT)
     ap.add_argument("--rng-seed", type=int, default=RNG_SEED)
     ap.add_argument("--cache", type=Path, default=CACHE, help=f"the DVC cache's files/md5 (default {CACHE})")
+    ap.add_argument("--prior", type=int, nargs="+", default=[],
+                    help=f"runs without {NICARAGUA} to list beside section 7, unpaired")
     args = ap.parse_args(argv)
-    text = run(args.base, args.new, args.label, args.boot, args.rng_seed, args.cache)
+    text = run(args.base, args.new, args.label, args.boot, args.rng_seed, args.cache, args.prior)
     dst = OUT_DIR / f"compare_{args.label}.txt"
     dst.write_text(text)
     print(text, end="")
