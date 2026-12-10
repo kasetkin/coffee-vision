@@ -168,26 +168,40 @@
 
 <h2>4. P2 &mdash; xl0_v8 in <code>params.yaml</code>; the pool re-cropped (D2)</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">re-crop done 2026-12-10; the push running, its check open</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">P1 merged at <code>0f844b7</code></span></span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>The local room measured first: the re-crop adds about 29 GB to the DVC cache,
+    <li><span class="box done"></span><span>The local room measured first: the re-crop adds about 29 GB to the DVC cache,
       and P4's scratch pool up to 14 GB more. OPS-37 has made the room by then; if it is still short, stop for the
-      owner (ticket D10). Nothing is deleted here.</span></li>
-    <li><span class="box"></span><span><code>params.yaml</code>: <code>seg_decoder: models/seg/xl0_v8.pt</code>, its
+      owner (ticket D10). Nothing is deleted here. <span class="result">Done 2026-12-10: 82 GB free before, 72 GB after.</span></span></li>
+    <li><span class="box done"></span><span><code>params.yaml</code>: <code>seg_decoder: models/seg/xl0_v8.pt</code>, its
       sha256 (<code>c1415b61&hellip;</code>, as the live card's <code>serving</code> block has it), and
       <code>seg_min_area_frac: 0.01745</code>. The comment above them gains the ML-43 line (D2), as each earlier
-      segmenter's did.</span></li>
-    <li><span class="box"></span><span><code>dvc repro -s segcrop@&lt;session&gt;</code> for each of the 20 sessions, then
-      <code>dvc repro -s merge_segpool</code>, never a plain <code>dvc repro</code> (experiments.md).</span></li>
-    <li><span class="box"></span><span>A handful of crops opened at full size with the mask drawn, every D18 fallback
-      among them (CODING_STANDARDS).</span></li>
+      segmenter's did. <span class="result">Done 2026-12-10.</span></span></li>
+    <li><span class="box done"></span><span><code>dvc repro -s segcrop@&lt;session&gt;</code> for each of the 20 sessions, then
+      <code>dvc repro -s merge_segpool</code>, never a plain <code>dvc repro</code> (experiments.md). <span class="result">Done 2026-12-10, 4 h 22 min.</span></span></li>
+    <li><span class="box done"></span><span>A handful of crops opened at full size with the mask drawn, every D18 fallback
+      among them (CODING_STANDARDS). <span class="result">Done 2026-12-10.</span></span></li>
     <li><span class="box"></span><span>Checks: the pool's photo and class counts before and after, per country, in the
       ticket's Activity, with any difference explained. The fallbacks before (17) and after. <code>dvc push</code> of
       the 20 sessions and the pool by explicit targets, every object checked on the remote (dvc.md). Committed
-      (<code>ML-43 P2:</code>).</span></li>
+      (<code>ML-43 P2:</code>). <span class="result">Counts, fallbacks and the commit done 2026-12-10; the push running, the
+      remote check open.</span></span></li>
   </ol>
+  <p><b>As run (2026-12-10).</b> The 20 sessions re-cropped one by one, then the pool, from 04:12 to 08:34; <code>dvc
+    status</code> clean after. Every session holds the photos it held before (2,057), the pool too: 1,993 photos, 19
+    class folders, 64 excluded, each class's count per session unchanged. D18 fallbacks 17 before, 3 after: 2 in
+    <code>2026-10-21__new_green</code> (6 before), 1 in <code>random_date_raccoon</code> (10 before), none in
+    <code>massimo</code> (1 before); all 3 were already in <code>pool_exclude.csv</code>, so the pool did not change.
+    Opened at full size with the mask drawn: the 3 fallbacks (a caf&eacute; counter with the beans in a hopper, and two
+    plain piles of green beans on white that xl0_v8 still masks under the threshold), the four items with the lowest
+    IoU against <code>921303f</code> (0.31, 0.39, 0.59, 0.65; each new mask follows the pile, the difference is the
+    old mask) and two ordinary crops. <code>review_items.py --before 921303f</code> lists 18 items, all "iou below
+    0.95" (no fallback outside the exclusions, no "fallback before", no new photo): P3's list. The push (<code>dvc push</code> of the 20 <code>segcrop@</code> stages and
+    <code>merge_segpool</code>; 3,566 objects, 14.7 GiB) was started at 08:41 and runs at about 250 KB/s, perhaps
+    15&ndash;17 h; P2 is committed before it ends at the owner's word, and the remote check is recorded when it
+    does. P3's review starts meanwhile: it reads local files only. <code>scripts/check.sh</code> green.</p>
 
   <h2>5. P3 &mdash; the owner's crop review (D5) <span class="pill sm open">stop</span></h2>
   <div class="fields">
@@ -337,6 +351,11 @@
       <code>review_items.py</code> (<code>d640016</code>, D5); <code>compare.py</code> (<code>68d0785</code>). Each
       test red first, then green. The self-comparison of exp295&ndash;297 gives zero throughout
       (<code>compare_self.txt</code>). <code>scripts/check.sh</code> green. Departures in P1's "As run". Next: P2.</div>
+    <div><div class="when">2026-12-10</div>P1 merged at <code>0f844b7</code>. P2: <code>params.yaml</code> on xl0_v8 at
+      0.01745, the 20 sessions and the pool re-cropped (4 h 22 min). Every count unchanged (2,057 photos; the pool
+      1,993, 19 class folders, 64 excluded); fallbacks 17 to 3, all three already excluded. 18 review items, all IoU
+      below 0.95. The push is slow (about 250 KB/s); the owner: "commit P2 now and start the review". Next: P3, the
+      remote check when the push ends.</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43 ticket</a>,
