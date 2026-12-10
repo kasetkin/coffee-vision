@@ -1509,14 +1509,14 @@ stages:
       nfiles: 185
     - path: labels/ml3/pool_exclude.csv
       hash: md5
-      md5: 25805c14bd9960c6a320e6044706fef5
-      size: 6845
+      md5: efcc198c94dad694b97945eccadcb5c3
+      size: 6931
     outs:
     - path: data/segcropped/pool
       hash: md5
-      md5: a245ecbf8fe5f0a6e44f46730a0e0a9a.dir
-      size: 15005862067
-      nfiles: 3987
+      md5: 2a6d463b81d45b09041d7c072eba245a.dir
+      size: 15002505481
+      nfiles: 3985
   litert_export@dino3b16_segxl0v3_country_aug8_s123:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
       models/dino3b16_segxl0v3_country_aug8_s123.pt --profile gpu_split && 

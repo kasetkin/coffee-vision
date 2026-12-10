@@ -14,7 +14,7 @@
     2026-12-09; D1&ndash;D5 decided the same day, as recommended. Not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; planned (P1&ndash;P7); D6&ndash;D7 (the plan's Q1&ndash;Q2) 2026-12-09; D8&ndash;D12 (the grilling's Q1&ndash;Q5) 2026-12-09; P1 done 2026-12-10 (merged at 0f844b7); P2 re-crop done 2026-12-10, its push running; P3 next</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; planned (P1&ndash;P7); D6&ndash;D7 (the plan's Q1&ndash;Q2) 2026-12-09; D8&ndash;D12 (the grilling's Q1&ndash;Q5) 2026-12-09; P1 done 2026-12-10 (merged at 0f844b7); P2 re-crop and P3 review done 2026-12-10, their push running; P4 next</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
@@ -296,6 +296,10 @@
       one for IoU below 0.95 against <code>921303f</code> (lowest 0.31), none new, no fallback outside the exclusions.
       The push to the remote runs slowly; the owner: "commit P2 now and start the review". Its check is recorded when it
       ends.</div>
+    <div><div class="when">2026-12-10</div>P3: the owner reviewed D5's 18 photos (<code>labels/ml2/review/ml43_xl0v8_crops.decisions.jsonl</code>):
+      17 accepted, 1 declined, <code>2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_091125495.jpg</code>,
+      now in <code>pool_exclude.csv</code>. The pool: 1,992 photos (1,993 before), 65 excluded, 19 class folders in 11
+      countries; Peru Minca 165 to 164, every other class unchanged. The 64 earlier exclusions kept (D5).</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (xl0_v8, D3),

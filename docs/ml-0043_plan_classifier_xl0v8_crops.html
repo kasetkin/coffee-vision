@@ -205,20 +205,29 @@
 
   <h2>5. P3 &mdash; the owner's crop review (D5) <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-10; its push with P2's</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">P2's re-crop, committed at <code>2e1ec78</code></span></span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>python analysis/ml43/review_items.py --before 921303f --out
+    <li><span class="box done"></span><span><code>python analysis/ml43/review_items.py --before 921303f --out
       outputs/ml43/review</code>, with the item counts by reason (fallback, IoU below 0.95, new) in the
-      Activity.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: <code>python -m coffeecv.review_masks --items
+      Activity. <span class="result">Done 2026-12-10: 18 items, all IoU below 0.95.</span></span></li>
+    <li><span class="box done"></span><span>Stop for the owner: <code>python -m coffeecv.review_masks --items
       outputs/ml43/review/items.csv --name ml43_xl0v8_crops --canonical</code>. The decisions go into
-      <code>labels/ml2/review/ml43_xl0v8_crops.decisions.jsonl</code>.</span></li>
-    <li><span class="box"></span><span>Each decline becomes a row in <code>labels/ml3/pool_exclude.csv</code> with its
+      <code>labels/ml2/review/ml43_xl0v8_crops.decisions.jsonl</code>. <span class="result">Done 2026-12-10: 17 accepted, 1
+      declined.</span></span></li>
+    <li><span class="box done"></span><span>Each decline becomes a row in <code>labels/ml3/pool_exclude.csv</code> with its
       reason; then <code>dvc repro -s merge_segpool</code>, the pool's count before and after, and the push as in
-      P2. The 64 earlier exclusions stay as they are (D5). Committed (<code>ML-43 P3:</code>).</span></li>
+      P2. The 64 earlier exclusions stay as they are (D5). Committed (<code>ML-43 P3:</code>). <span class="result">Done 2026-12-10; the push runs with
+      P2's.</span></span></li>
   </ol>
+  <p><b>As run (2026-12-10).</b> The owner judged all 18 items: 17 accepted, 1 declined with no reason given,
+    <code>2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_091125495.jpg</code> (IoU 0.7179 against
+    <code>921303f</code>). It is in <code>pool_exclude.csv</code> as "mask declined", the file's wording for a declined
+    mask. The pool after <code>dvc repro -s merge_segpool</code>: 1,992 photos (1,993 before), 65 excluded, 19 class
+    folders; only Peru Minca (class 011) moved, 165 to 164. <code>dvc status</code> clean. P2's push, which
+    held DVC's lock, was stopped to run <code>merge_segpool</code> and restarted with the pool included (DVC skips
+    what the remote already holds); the remote check is recorded when it ends.</p>
 
   <h2>6. P4 &mdash; the baseline side (D4, D8, D12)</h2>
   <div class="fields">
@@ -356,6 +365,8 @@
       1,993, 19 class folders, 64 excluded); fallbacks 17 to 3, all three already excluded. 18 review items, all IoU
       below 0.95. The push is slow (about 250 KB/s); the owner: "commit P2 now and start the review". Next: P3, the
       remote check when the push ends.</div>
+    <div><div class="when">2026-12-10</div>P3: the owner's review, 17 of 18 accepted, 1 declined (Peru Minca,
+      IoU 0.72); the pool 1,993 to 1,992. Next: P4, the baseline side, once the push is checked.</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43 ticket</a>,
