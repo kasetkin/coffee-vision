@@ -13,7 +13,7 @@
     choice, and last the release. The first recorded numbers are the baseline side's, exp298&ndash;300.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09; Q1&ndash;Q2 answered 2026-12-09 (ticket D6, D7); re-ordered 2026-12-09 (ticket D8&ndash;D12); not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; Q1&ndash;Q2 answered 2026-12-09 (ticket D6, D7); re-ordered 2026-12-09 (ticket D8&ndash;D12); P1 done 2026-12-10</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0043_ticket_classifier_xl0v8_crops.html"><code>ml-0043_ticket_classifier_xl0v8_crops.html</code></a> (ML-43)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -101,44 +101,72 @@
 
   <h2>3. P1 &mdash; the review items, the scratch pool and the comparison, test-first</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">OPS-37</span> <span class="pill open">OPS-38</span> <span class="tag">the DVC cleanup, then the obsolete frozen stages removed (ticket D10)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-10: <code>cc25e32</code>, <code>c17d673</code>, <code>d640016</code>, <code>68d0785</code></span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">OPS-37 and OPS-38 P1, P2 merged into <code>main</code>, and <code>main</code> into this branch at <code>0e37124</code></span></span></div>
   </div>
   <p>Three analysis scripts and one change to the training driver, each with its tests. No script trains, crops or
     writes outside its <code>--out</code>.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>analysis/ml43/review_items.py --before &lt;rev&gt; --out
+    <li><span class="box done"></span><span><code>analysis/ml43/review_items.py --before &lt;rev&gt; --out
       outputs/ml43/review</code> writes D5's items for <code>coffeecv.review_masks</code>. These are every D18 fallback
       after the re-crop, and every photo whose new <code>__beanmask.png</code> has IoU below 0.95 with its mask at
       <code>--before</code>, read from the DVC cache as <code>p6_review_items.py</code> reads it. A photo with no mask
       before is counted as new. Photos already in <code>pool_exclude.csv</code> are left out. Each item records its
       IoU and why it is listed. Tests use made masks: IoU 1.0 is not listed, IoU 0.94 is, a fallback is always
-      listed, and an excluded photo never is.</span></li>
-    <li><span class="box"></span><span><code>analysis/ml43/scratch_pool.py --rev &lt;rev&gt; --exclude
+      listed, and an excluded photo never is. <span class="result">Done 2026-12-10.</span></span></li>
+    <li><span class="box done"></span><span><code>analysis/ml43/scratch_pool.py --rev &lt;rev&gt; --exclude
       labels/ml3/pool_exclude.csv --out outputs/ml43/v7r_crops/pool</code> builds the baseline's scratch pool (ticket
       D8): the pool as <code>dvc.lock</code> had it at <code>--rev</code>, read from the DVC cache (links where the
       cache allows, else copies), minus every photo <code>--exclude</code> names. Its <code>merge_manifest.json</code>
       lists what is left and gains a <code>segmenter</code> field, the one every session's
       <code>segcrop_manifest.json</code> names at <code>--rev</code>; it refuses sessions that disagree (ticket D12). Tests
       on a made cache: a photo excluded is absent, the rest byte-identical, the field present, two segmenters
-      refused.</span></li>
-    <li><span class="box"></span><span><code>coffeecv.fit_frozen_head --pool</code> takes <code>seg_decoder</code>,
+      refused. <span class="result">Done 2026-12-10.</span></span></li>
+    <li><span class="box done"></span><span><code>coffeecv.fit_frozen_head --pool</code> takes <code>seg_decoder</code>,
       <code>seg_decoder_sha256</code> and <code>seg_min_area_frac</code> from the scratch pool's
       <code>merge_manifest.json</code> <code>segmenter</code> in place of <code>params.yaml</code>'s, and refuses a
       scratch pool without it (ticket D12). Tests: <code>frozen_config</code> with such a pool records its segmenter,
-      without one it raises, and without <code>--pool</code> nothing changes.</span></li>
-    <li><span class="box"></span><span><code>analysis/ml43/compare.py --base 298 299 300 --new 301 302 303</code> writes
+      without one it raises, and without <code>--pool</code> nothing changes. <span class="result">Done 2026-12-10.</span></span></li>
+    <li><span class="box done"></span><span><code>analysis/ml43/compare.py --base 298 299 300 --new 301 302 303</code> writes
       <code>analysis/ml43/compare_&lt;label&gt;.txt</code>. It takes ADR 0002's paired print, the photo bootstrap of the
       mean test change, and each class's change with its interval from <code>p7_compare.py</code>'s functions, with no
       bar and no verdict. It adds each class's photo count per split, and Nicaragua's photos per split with the
       twins of finding 2 marked. It also lists the photo answers that changed and the patch share that changed. It
-      refuses runs whose <code>metrics.json</code> <code>class_ids</code> differ (experiments.md).</span></li>
-    <li><span class="box"></span><span>Checks: the tests above red first, then green. <code>compare.py --base 295 296 297
+      refuses runs whose <code>metrics.json</code> <code>class_ids</code> differ (experiments.md). <span class="result">Done 2026-12-10.</span></span></li>
+    <li><span class="box done"></span><span>Checks: the tests above red first, then green. <code>compare.py --base 295 296 297
       --new 295 296 297 --label self</code> gives zero deltas, an interval of zero and no changed answers.
-      <code>scripts/check.sh</code> green.</span></li>
+      <code>scripts/check.sh</code> green. <span class="result">Done 2026-12-10.</span></span></li>
   </ol>
 
-  <h2>4. P2 &mdash; xl0_v8 in <code>params.yaml</code>; the pool re-cropped (D2)</h2>
+  
+
+  <p><b>As run (2026-12-10).</b> Four commits, each test module red first, then green:
+    <code>tests/test_fit_frozen_head_pool.py</code> (<code>cc25e32</code>), <code>tests/test_ml43_scratch_pool.py</code>
+    (<code>c17d673</code>), <code>tests/test_ml43_review_items.py</code> (<code>d640016</code>) and
+    <code>tests/test_ml43_compare.py</code> (<code>68d0785</code>), all on made data. Where it departs from the task
+    list: <code>fit_frozen_head --pool</code> takes all eight of the segmenter's <code>seg_*</code> fields from the
+    scratch pool (weights, decoder, their sha256s, prompt, mask selection, keep fraction, threshold), not only the
+    three named, and refuses a <code>segmenter</code> missing any. <code>review_items.py</code> places each crop mask
+    in the frame at its report's box before the IoU (the crop masks cover the D4 box only), skips a photo whose
+    full-frame <code>mask_sha256</code> is unchanged, and also lists a photo that was a D18 fallback at
+    <code>--before</code> and is cropped now ("fallback before", no IoU), which D5 does not name. A photo renamed since
+    <code>--before</code> counts as new. <code>compare.py</code> recomputes each run's training photos with
+    <code>dataset.split_photos_by_class</code> from the pool the run read (<code>dvc.lock</code>'s pool listing at the
+    run's commit, read from the DVC cache, or a scratch pool on disk) and refuses a split whose val and test photos
+    are not the run's predictions'. When the listing is gone, only val and test are counted. Read-only checks on real data:
+    <code>scratch_pool.py</code>'s inputs at <code>921303f</code> hold 1,993 photos, 64 excluded and every one of
+    the 3,987 objects in <code>/workspace</code>'s cache, cut by one segmenter (xl0_v7r_s123 at 0.028521). Before the
+    re-crop, <code>review_items.py</code> against <code>921303f</code> lists nothing, because all 17 of today's D18
+    fallbacks are already in <code>pool_exclude.csv</code>.
+    <code>compare.py --base 295 296 297 --new 295 296 297 --label self</code>
+    (<code>analysis/ml43/compare_self.txt</code>, from the worktree, reading <code>/workspace</code>'s cache): every
+    delta +0.0000, the test interval [+0.0000, +0.0000] (val's too), every class +0.0000 [+0.0000, +0.0000], no
+    photo answer changed, 0/1600 patches changed at each seed. Its training-photo counts are "?". The pool listing at
+    exp295&ndash;297's commit (<code>95d5dbe&hellip;.dir</code> at <code>617c944</code>) left the cache in
+    OPS-37. Nicaragua is not in their classes. Not run in P1: the scripts' real entry points on the
+    re-cropped pool and the fit's <code>--smoke</code> on a scratch pool. Those are P3's and P4's first steps.</p>
+
+<h2>4. P2 &mdash; xl0_v8 in <code>params.yaml</code>; the pool re-cropped (D2)</h2>
   <div class="fields">
     <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
@@ -268,7 +296,7 @@
 
   <h2>10. Verification</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>P1: each script's tests red first; <code>compare.py</code> on exp295&ndash;297
+    <li><span class="box done"></span><span>P1: each script's tests red first; <code>compare.py</code> on exp295&ndash;297
       against itself gives zero.</span></li>
     <li><span class="box"></span><span>P4, P5: each config diffed against its reference before the run, with only the
       named keys differing; P4's names xl0_v7r_s123.</span></li>
@@ -303,6 +331,12 @@
       "arm" is now "side" (D9).</div>
     <div><div class="when">2026-12-09</div>The owner puts the disk cleanup in OPS-37, implemented before ML-43: the
       plan and P1 are blocked by it (ticket D10, amended).</div>
+    <div><div class="when">2026-12-10</div>P1 done on branch <code>ml43-p1</code>, from <code>0e37124</code>:
+      <code>fit_frozen_head --pool</code> records a scratch pool's own segmenter and refuses one without it
+      (<code>cc25e32</code>, D12); <code>scratch_pool.py</code> (<code>c17d673</code>, D8, D12);
+      <code>review_items.py</code> (<code>d640016</code>, D5); <code>compare.py</code> (<code>68d0785</code>). Each
+      test red first, then green. The self-comparison of exp295&ndash;297 gives zero throughout
+      (<code>compare_self.txt</code>). <code>scripts/check.sh</code> green. Departures in P1's "As run". Next: P2.</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43 ticket</a>,
