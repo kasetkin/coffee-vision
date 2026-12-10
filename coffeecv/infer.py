@@ -63,7 +63,7 @@ from PIL import Image
 from coffeecv import model_io
 from coffeecv.bean_scale import estimate_bean_pitch, pitch_kwargs
 from coffeecv.class_list import load_classes
-from coffeecv.config import CHECKPOINTS_DIR, REPO_ROOT, RunConfig
+from coffeecv.config import REPO_ROOT, RunConfig
 from coffeecv.crop_tray import locate_bean_crop
 from coffeecv.geometry import (compute_valid_region_rect, sample_bean_unit_patch_boxes,
                               sample_masked_bean_unit_boxes)
@@ -885,7 +885,7 @@ def _print_cli_verdict(name: str, entry: dict, ref: dict | None) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--images-dir", required=True)
-    p.add_argument("--checkpoint", default=str(CHECKPOINTS_DIR / "best.pt"))
+    p.add_argument("--checkpoint", required=True)
     p.add_argument("--config", default=None,
                    help="a run's archived config.json; defaults to params.yaml. The checkpoint and the "
                         "patch geometry have to come from the same run or the parity this file exists "
@@ -894,7 +894,7 @@ def main() -> None:
                    help="defaults to <checkpoint>.ood_reference.json, so the guard travels with the model")
     p.add_argument("--ood-probe", default=None,
                    help="defaults to <checkpoint>.ood_probe.json when it exists; fit one with "
-                        "`python -m coffeecv.fit_ood_probe`")
+                        "`python -m coffeecv.fit_ood_probe --checkpoint <checkpoint>`")
     p.add_argument("--ood-method", default="auto", choices=("auto", "centroid", "linear_probe"),
                    help="'auto' uses the probe when one sits beside the checkpoint and the Phase 10 "
                         "centroid metric otherwise. 'centroid' forces the pre-probe behaviour even "
@@ -927,7 +927,7 @@ def main() -> None:
     ref = load_ood_reference(Path(args.checkpoint), classifier.embedding_dim, ref_path)
     if ref is None:
         print(f"OOD guard UNAVAILABLE: no reference at {ref_path}. Build one with "
-              f"`python -m coffeecv.build_ood_reference`. Predictions below are unguarded.")
+              f"`python -m coffeecv.build_ood_reference --checkpoint {args.checkpoint}`. Predictions below are unguarded.")
 
     probe = None
     if args.ood_method != "centroid":

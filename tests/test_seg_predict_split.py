@@ -98,25 +98,23 @@ class ModelArgument(unittest.TestCase):
             seg_predict.main(argv)
         return calls
 
-    def test_a_registered_name_writes_under_its_name_by_default(self):
-        self.assertEqual(self.run_main(["xl0_v3", "--split", "test", "--threads", "1"]),
-                         [("xl0_v3", "test", seg_predict.ML5_MASK_ROOT / "xl0_v3", False)])
+    MASKS = REPO_ROOT / "data" / "seg_masks_ml19"
 
-    def test_out_moves_the_masks(self):
-        out = REPO_ROOT / "data" / "seg_masks_ml9" / "xl0_v3"
-        self.assertEqual(self.run_main(["xl0_v3", "--split", "test", "--threads", "1", "--out", str(out)]),
-                         [("xl0_v3", "test", out, False)])
+    def test_every_model_needs_out(self):   # OPS-38: a name's default folder was seg_ml5_predict's, removed
+        for model in ("xl0_v3", self.UNREGISTERED):
+            with self.subTest(model), self.assertRaises(SystemExit):
+                self.run_main([model, "--split", "test", "--threads", "1"])
 
-    def test_weights_and_decoder_need_out(self):
-        with self.assertRaises(SystemExit):
-            self.run_main([self.UNREGISTERED, "--split", "test", "--threads", "1"])
-        out = REPO_ROOT / "data" / "seg_masks_ml9" / "candidate"
-        self.assertEqual(self.run_main([self.UNREGISTERED, "--split", "test", "--threads", "1", "--out", str(out)]),
-                         [(self.UNREGISTERED, "test", out, False)])
+    def test_out_is_where_the_masks_go(self):
+        for model in ("xl0_v3", self.UNREGISTERED):
+            with self.subTest(model):
+                self.assertEqual(self.run_main([model, "--split", "test", "--threads", "1", "--out", str(self.MASKS)]),
+                                 [(model, "test", self.MASKS, False)])
 
     def test_full_predicts_every_photo(self):   # ML-26
-        self.assertEqual(self.run_main(["xl0_v3", "--split", "test", "--threads", "1", "--full"]),
-                         [("xl0_v3", "test", seg_predict.ML5_MASK_ROOT / "xl0_v3", True)])
+        self.assertEqual(self.run_main(["xl0_v3", "--split", "test", "--threads", "1", "--out", str(self.MASKS),
+                                        "--full"]),
+                         [("xl0_v3", "test", self.MASKS, True)])
 
     def test_unknown_weights_are_refused(self):
         with self.assertRaises(SystemExit):

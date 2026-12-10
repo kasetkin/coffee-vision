@@ -1,17 +1,16 @@
-"""Ticket ML-5 P8 (D22): the `seg_ml5_predict@<model>` stage. A named segmenter's masks of one split of the
-segmenter dataset (labels/ml5/seg_dataset.yaml), every source, negatives included, computed once and stored,
-because mask bits differ by a few pixels across CPUs and thread counts (ML-2 P0). The blind paired session
-(seg_review paired) reads two of these and never recomputes a mask.
+"""Ticket ML-5 P8 (D22): a segmenter's masks of one split of the segmenter dataset (labels/ml5/seg_dataset.yaml),
+every source, negatives included, computed once and stored, because mask bits differ by a few pixels across CPUs
+and thread counts (ML-2 P0). The blind paired session (seg_review paired) reads two of these and never recomputes a
+mask. The stage today is seg_ml19_predict.
 
-    python -m coffeecv.seg_predict xl0_v3 --split test --threads 4    # seg_ml5_predict@xl0_v3
+    python -m coffeecv.seg_predict xl0_v7r_s123 --split test --threads 4 --out data/seg_masks_ml19/xl0_v7r_s123
     python -m coffeecv.seg_predict WEIGHTS:DECODER --split test --threads 4 --out DIR
 
 The segmenter is a name in segment_beans.NAMED_SEGMENTERS, or (ticket ML-9 P2) WEIGHTS:DECODER for a candidate
 not registered yet, as named_params takes it: registering one edits segment_beans.py, a dep of every segcrop
-stage. Either runs at the serving box prompt and params.yaml's seg_mask_select. Out: data/seg_masks_ml5/<name>/
-or --out (required for WEIGHTS:DECODER), <id>.png (1-bit) + index.csv, one row per photo: its source and split,
-the photo and mask sha256, area fraction, the selected output's predicted IoU, and the D4 crop box (empty if the
-mask is empty).
+stage. Either runs at the serving box prompt and params.yaml's seg_mask_select. Out: the --out folder, <id>.png
+(1-bit) + index.csv, one row per photo: its source and split, the photo and mask sha256, area fraction, the
+selected output's predicted IoU, and the D4 crop box (empty if the mask is empty).
 
 Since ticket ML-26 a stage's run predicts only the photos new or changed since its last run, when nothing else
 changed (coffeecv.incremental reads dvc.lock: the code, the model, the params and the command; the canonical photos'
@@ -21,7 +20,9 @@ recorded; a photo no longer in the split loses its mask. Anything else, or --ful
 the same bytes either way. A folder no dvc.lock stage writes is predicted in full and never cleaned.
 
 ML-2's mode, masks of labels/ml2's eval lists (seg_predict@<model>, seg_predict_ft), was removed with its stages
-on 2026-10-21; it is in git history.
+on 2026-10-21; it is in git history. So were the frozen stages that ran this module (seg_ml5_predict and the
+predict stages after it) on 2026-12-09 (ticket OPS-38), with the default --out, data/seg_masks_ml5/<name>, that
+only seg_ml5_predict used.
 """
 from __future__ import annotations
 
@@ -39,8 +40,6 @@ from coffeecv.canonical_store import load_for_record
 from coffeecv.config import REPO_ROOT, RunConfig
 from coffeecv.seg_dataset import load_seg_dataset, photo_id
 from coffeecv.segment_beans import NAMED_SEGMENTERS, BeanSegmenter, d4_box, mask_sha256, named_params
-
-ML5_MASK_ROOT = REPO_ROOT / "data" / "seg_masks_ml5"
 
 
 def split_entries(split: str) -> list[dict]:
@@ -146,7 +145,7 @@ def main(argv: list[str] | None = None) -> None:
                     help="the split of labels/ml5/seg_dataset.yaml to predict")
     ap.add_argument("--threads", type=int, required=True,
                     help="torch.set_num_threads; pinned in dvc.yaml, because it changes mask bits")
-    ap.add_argument("--out", type=Path, help="the masks' folder (default: data/seg_masks_ml5/<model> for a name)")
+    ap.add_argument("--out", type=Path, required=True, help="the masks' folder")
     ap.add_argument("--full", action="store_true", help="predict every photo (ticket ML-26)")
     args = ap.parse_args(argv)
     if args.model not in NAMED_SEGMENTERS:
@@ -156,10 +155,8 @@ def main(argv: list[str] | None = None) -> None:
             named_params(args.model)
         except ValueError as e:
             ap.error(str(e))
-        if args.out is None:
-            ap.error("--out is required for WEIGHTS:DECODER")
     torch.set_num_threads(args.threads)
-    run_split(args.model, args.split, args.out or ML5_MASK_ROOT / args.model, args.full)
+    run_split(args.model, args.split, args.out, args.full)
 
 
 if __name__ == "__main__":
