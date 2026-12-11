@@ -13,7 +13,7 @@
     choice, and last the release. The first recorded numbers are the baseline side's, exp298&ndash;300.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; Q1&ndash;Q2 answered 2026-12-09 (ticket D6, D7); re-ordered 2026-12-09 (ticket D8&ndash;D12); P1 done 2026-12-10</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; Q1&ndash;Q2 answered 2026-12-09 (ticket D6, D7); re-ordered 2026-12-09 (ticket D8&ndash;D12); P1&ndash;P6 done by 2026-12-11; P7 running</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0043_ticket_classifier_xl0v8_crops.html"><code>ml-0043_ticket_classifier_xl0v8_crops.html</code></a> (ML-43)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -168,7 +168,7 @@
 
 <h2>4. P2 &mdash; xl0_v8 in <code>params.yaml</code>; the pool re-cropped (D2)</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">re-crop done 2026-12-10; the push running, its check open</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-11, the remote checked</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">P1 merged at <code>0f844b7</code></span></span></div>
   </div>
   <ol class="tasks">
@@ -183,11 +183,12 @@
       <code>dvc repro -s merge_segpool</code>, never a plain <code>dvc repro</code> (experiments.md). <span class="result">Done 2026-12-10, 4 h 22 min.</span></span></li>
     <li><span class="box done"></span><span>A handful of crops opened at full size with the mask drawn, every D18 fallback
       among them (CODING_STANDARDS). <span class="result">Done 2026-12-10.</span></span></li>
-    <li><span class="box"></span><span>Checks: the pool's photo and class counts before and after, per country, in the
+    <li><span class="box done"></span><span>Checks: the pool's photo and class counts before and after, per country, in the
       ticket's Activity, with any difference explained. The fallbacks before (17) and after. <code>dvc push</code> of
       the 20 sessions and the pool by explicit targets, every object checked on the remote (dvc.md). Committed
-      (<code>ML-43 P2:</code>). <span class="result">Counts, fallbacks and the commit done 2026-12-10; the push running, the
-      remote check open.</span></span></li>
+      (<code>ML-43 P2:</code>). <span class="result">Counts, fallbacks and the commit done 2026-12-10; pushed 2026-12-11 (2,425
+      files, 10:19 to 20:00, after P5), and all 3,587 objects the 20 segcrop stages and merge_segpool name are on the
+      remote at their sizes.</span></span></li>
   </ol>
   <p><b>As run (2026-12-10).</b> The 20 sessions re-cropped one by one, then the pool, from 04:12 to 08:34; <code>dvc
     status</code> clean after. Every session holds the photos it held before (2,057), the pool too: 1,993 photos, 19
