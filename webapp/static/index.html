@@ -1326,7 +1326,9 @@ function renderTruth(example) {
 }
 
 function render(data) {
-  if (data.verdict === 'refused_scale' || data.verdict === 'refused_ood' || data.verdict === 'refused_unreadable') {
+  // no_answer (ML-43 D13): the model's top country is one it withholds, so it gives none; shown as a refusal is.
+  if (data.verdict === 'refused_scale' || data.verdict === 'refused_ood' || data.verdict === 'refused_unreadable' ||
+      data.verdict === 'no_answer') {
     renderRefused(data.message);
     return;
   }

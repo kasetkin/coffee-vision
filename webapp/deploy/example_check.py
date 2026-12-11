@@ -53,7 +53,7 @@ def expected(example: dict) -> str:
 
 
 def outcome(answer: str) -> str:
-    """What an /analyze answer comes to: a refusal's verdict, else the top-1 country; or what went wrong. Its last
+    """What an /analyze answer comes to: a refusal's verdict or no_answer, else the top-1 country; or what went wrong. Its last
     part, as the answer-parts module reads it (OPS-33). A line that is JSON but not an object, up to the last part,
     is what went wrong: before OPS-33 it stopped the check, which failed it, so it fails it still (OPS-33 review); a
     line that is not JSON is read past, as it always was."""
@@ -69,7 +69,7 @@ def outcome(answer: str) -> str:
     if last.error_outcome is not None:
         return f"error: {last.part.get('message', '?')}"
     verdict = last.part.get("verdict", "")
-    if verdict.startswith("refused"):
+    if verdict.startswith("refused") or verdict == "no_answer":   # no_answer: a withheld top class (ML-43 D13)
         return verdict
     top = answer_parts.top1(parts)
     return top if top is not None else f"no ranking ({verdict})"

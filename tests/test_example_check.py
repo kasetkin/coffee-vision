@@ -282,6 +282,8 @@ class Outcome(unittest.TestCase):
         self.assertEqual(example_check.outcome(REFUSED), "refused_ood")
         scale = part(part="preview") + part(part="classification", verdict="refused_scale", message="m")
         self.assertEqual(example_check.outcome(scale), "refused_scale")
+        no_answer = part(part="preview") + part(part="classification", verdict="no_answer", message="m")
+        self.assertEqual(example_check.outcome(no_answer), "no_answer")   # ML-43 D13: a withheld class
         self.assertEqual(example_check.outcome(part(part="preview") + part(part="error", message="boom")),
                          "error: boom")
         self.assertEqual(example_check.outcome(part(part="preview")), "no classification")

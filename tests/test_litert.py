@@ -314,6 +314,14 @@ class TestWarmUp(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "no answer"):
             self.warm({"verdict": "REFUSED (unmeasurable)", "error": "too small"})
 
+    def test_the_withheld_classes_reach_the_answer(self):
+        # ML-43 D13: the boot runs /analyze's path, withheld classes included; "no answer" still keeps the list.
+        entry = {"verdict": "NO ANSWER (withheld class)", "ranked": [("a", "A", 0.9), ("b", "B", 0.1)], "ood": None}
+        with mock.patch.object(infer, "classify_one", return_value=entry) as classify:
+            out = infer.warm_up(self.photo, *self.args, withheld=frozenset({"a"}))
+        self.assertEqual(classify.call_args.kwargs["withheld"], frozenset({"a"}))
+        self.assertEqual(out["verdict"], "NO ANSWER (withheld class)")
+
     def test_a_missing_photo_fails_the_boot(self):
         with self.assertRaisesRegex(SystemExit, "missing"):
             self.warm({}, self.photo.with_name("absent.png"))

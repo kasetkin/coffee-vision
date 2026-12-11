@@ -120,5 +120,65 @@ class TestProbeRunsOnCropAndWholeFrame(unittest.TestCase):
         self.assertEqual(passed["verdict"], "predicted")
 
 
+
+class FixedClassifier:
+    """Every patch gets the same class probabilities; the embeddings are zeros (the probe reads its bias only)."""
+
+    def __init__(self, probs: list[float]):
+        self.probs = np.asarray(probs)
+
+    def probs_and_embeddings(self, x, tta=False):
+        return np.tile(self.probs, (len(x), 1)), np.zeros((len(x), 3))
+
+
+class TestWithheldClasses(unittest.TestCase):
+    """Ticket ML-43 D13: a withheld class is never the answer. A photo whose top class is withheld gets no answer;
+    every other photo's ranked list leaves the withheld classes out, renormalized. The OOD guard decides first."""
+
+    IDS, LABELS = ["a", "b", "c"], {"a": "A", "b": "B", "c": "C"}
+
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.photo = Path(tmp.name) / "photo.png"
+        Image.fromarray(np.random.default_rng(0).integers(0, 256, (H, W, 3), dtype=np.uint8)).save(cls.photo)
+
+    def classify(self, probs, withheld, probe=None, ref=REF) -> dict:
+        probe = probe_scoring(0.01) if probe is None else probe
+        with mock.patch.object(infer, "segmenter_for", return_value=StubSegmenter(PILE)), \
+                mock.patch.object(infer, "estimate_bean_pitch", return_value=60.0):
+            return infer.classify_one(self.photo, CFG, self.IDS, self.LABELS, FixedClassifier(probs), ref,
+                                      n_patches=8, tta=False, probe=probe, withheld=frozenset(withheld))
+
+    def test_a_withheld_top_class_gets_no_answer_with_the_full_list_kept_for_logs(self):
+        entry = self.classify([0.2, 0.5, 0.3], {"b"})
+        self.assertEqual(entry["verdict"], "NO ANSWER (withheld class)")
+        self.assertEqual([c for c, _, _ in entry["ranked"]], ["b", "c", "a"])
+        self.assertAlmostEqual(entry["ranked"][0][2], 0.5)
+
+    def test_otherwise_the_list_leaves_them_out_renormalized(self):
+        entry = self.classify([0.5, 0.3, 0.2], {"b"})
+        self.assertEqual(entry["verdict"], "predicted")
+        self.assertEqual([(c, label) for c, label, _ in entry["ranked"]], [("a", "A"), ("c", "C")])
+        self.assertAlmostEqual(entry["ranked"][0][2], 0.5 / 0.7)
+        self.assertAlmostEqual(entry["ranked"][1][2], 0.2 / 0.7)
+
+    def test_nothing_withheld_changes_nothing(self):
+        entry = self.classify([0.5, 0.3, 0.2], set())
+        self.assertEqual(entry["verdict"], "predicted")
+        self.assertEqual([(c, round(p, 6)) for c, _, p in entry["ranked"]], [("a", 0.5), ("b", 0.3), ("c", 0.2)])
+
+    def test_the_ood_guard_refuses_first(self):
+        entry = self.classify([0.2, 0.5, 0.3], {"b"}, probe=probe_scoring(0.99))
+        self.assertEqual(entry["verdict"], "REFUSED (out of distribution)")
+
+    def test_an_unguarded_model_withholds_too(self):
+        self.assertEqual(self.classify([0.2, 0.5, 0.3], {"b"}, ref=None)["verdict"], "NO ANSWER (withheld class)")
+        unguarded = self.classify([0.5, 0.3, 0.2], {"b"}, ref=None)
+        self.assertEqual(unguarded["verdict"], "UNGUARDED")
+        self.assertEqual([c for c, _, _ in unguarded["ranked"]], ["a", "c"])
+
+
 if __name__ == "__main__":
     unittest.main()
