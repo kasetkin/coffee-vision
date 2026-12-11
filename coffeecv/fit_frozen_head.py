@@ -622,11 +622,18 @@ def seed_summary(exp: int, seed_exps: list[int], config: dict, arm: Arm | None =
     return out
 
 
-def ship(exp: int, name: str, seed_exps: list[int] | None = None, arm: Arm | None = None) -> None:
+def ship(exp: int, name: str, seed_exps: list[int] | None = None, arm: Arm | None = None,
+         withhold: list[str] | None = None) -> None:
     """experiments/exp<N> + its fitted head -> models/<name>.pt with card and frozen class list. `arm`
-    Arm.UNAUGMENTED ships the run's unaugmented head instead of its augmented one (ticket ML-8 P7's option)."""
+    Arm.UNAUGMENTED ships the run's unaugmented head instead of its augmented one (ticket ML-8 P7's option).
+    `withhold` names class ids the head keeps but serving never answers (ticket ML-43 D13): the card's
+    `withheld_classes`, which coffeecv.infer.withheld_classes_for reads."""
     [exp_dir] = list(EXPERIMENTS_DIR.glob(f"exp{exp}__*"))
     config = json.loads((exp_dir / "config.json").read_text())
+    unknown = [c for c in withhold or [] if c not in config["class_ids"]]
+    if unknown or len(set(withhold or [])) != len(withhold or []):
+        raise SystemExit(f"--withhold {withhold}: each once, and each one of exp{exp}'s classes "
+                         f"{config['class_ids']} (not {unknown})")
     metrics = json.loads((exp_dir / "metrics.json").read_text())
     augment_record = (config.get("dino") or {}).get("augment")
     if arm is not None and not augment_record:
@@ -692,6 +699,7 @@ def ship(exp: int, name: str, seed_exps: list[int] | None = None, arm: Arm | Non
                           "segmenter dataset's training and validation negatives (fit_ood_probe) and measured on "
                           "its test split (ood_eval)")}
            if not per_folder else {}),
+        **({"withheld_classes": list(withhold)} if withhold else {}),
         "training_config": training_config,
         "dino": dino,
     }
@@ -722,12 +730,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--label", help="with --pool: appended to the runs' names and notes")
     p.add_argument("--arm", type=Arm, choices=list(Arm),
                    help="with --ship: which of an augmented run's two heads (default: the run's head, augmented)")
+    p.add_argument("--withhold", nargs="+", metavar="CLASS",
+                   help="with --ship: class ids the head keeps but serving never answers; a photo whose top class "
+                        "is one gets no answer (ML-43 D13)")
     args = p.parse_args(argv)
 
+    if args.withhold and args.ship is None:
+        raise SystemExit("--withhold is a property of a shipped model: use it with --ship")
     if args.ship is not None:
         if not args.name:
             raise SystemExit("--ship needs --name")
-        ship(args.ship, args.name, args.seed_exps, args.arm)
+        ship(args.ship, args.name, args.seed_exps, args.arm, withhold=args.withhold)
         return 0
     if args.pool is not None:
         # The split keys on the capture dir's basename (dataset.CapturePhoto), so only a pool named as the tracked

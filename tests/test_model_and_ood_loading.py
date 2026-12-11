@@ -20,7 +20,8 @@ from coffeecv.backbones import MODELS_PRETRAINED, SPECS
 from coffeecv.config import REPO_ROOT
 from coffeecv.dataset import CAPTURES
 from coffeecv.infer import (LEGACY_CONFIG_NOTE, config_for_checkpoint, embedding_dim_of, load_model,
-                            load_ood_probe, load_ood_reference, probe_path_for, reference_path_for)
+                            load_ood_probe, load_ood_reference, probe_path_for, reference_path_for,
+                            withheld_classes_for)
 
 
 DEPLOYED = REPO_ROOT / "models" / "dino3b16_segxl0v7r_country_aug8_ml37lin_s123.pt"
@@ -187,6 +188,40 @@ class TestServingBlock(unittest.TestCase):
         explicit.write_text(json.dumps(self.TRAINED))
         cfg, _ = config_for_checkpoint(self.card(serving=self.SERVING), str(explicit))
         self.assertEqual(cfg.seg_decoder, "models/seg/old.pt")
+
+
+class TestWithheldClasses(unittest.TestCase):
+    """Ticket ML-43 D13: a card's `withheld_classes` are classes the head keeps but serving never answers."""
+
+    IDS = ["Ethiopia", "Kenya", "Nicaragua"]
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+
+    def card(self, **extra) -> Path:
+        ckpt = self.tmp / "m.pt"
+        ckpt.with_suffix(".json").write_text(json.dumps({"training_config": {}, **extra}))
+        return ckpt
+
+    def test_a_card_without_the_key_withholds_nothing(self):
+        self.assertEqual(withheld_classes_for(self.card(), self.IDS), frozenset())
+        self.assertEqual(withheld_classes_for(DEPLOYED, ["unused"]), frozenset())   # the live card, in git
+
+    def test_no_card_withholds_nothing(self):
+        self.assertEqual(withheld_classes_for(self.tmp / "none.pt", self.IDS), frozenset())
+
+    def test_the_card_names_them(self):
+        self.assertEqual(withheld_classes_for(self.card(withheld_classes=["Nicaragua"]), self.IDS),
+                         frozenset({"Nicaragua"}))
+
+    def test_a_class_the_head_lacks_is_refused_at_load(self):
+        with self.assertRaisesRegex(ValueError, "Panama"):
+            withheld_classes_for(self.card(withheld_classes=["Panama"]), self.IDS)
+
+    def test_withholding_every_class_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "every class"):
+            withheld_classes_for(self.card(withheld_classes=self.IDS), self.IDS)
 
 
 class TestPredictionsProvenance(unittest.TestCase):
