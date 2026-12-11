@@ -324,6 +324,14 @@
     <div class="field"><span class="k">Blocked by</span><span class="v">P6</span></div>
   </div>
   <p>If adopted:</p>
+  <p><b>Ticket D13 (2026-12-11):</b> seed 123 ships with Nicaragua withheld from the answers, once its OOD probe
+    shows nothing wrong. The head keeps its 11 classes. Serving reads the withheld classes from the model's card
+    (<code>withheld_classes</code>, written by <code>--ship --withhold Nicaragua</code>); in
+    <code>infer.classify_segmented</code>, shared by the CLI and the web app, a photo whose top class is withheld gets
+    the verdict "NO ANSWER (withheld class)", and every other photo's ranked list leaves the withheld classes out,
+    the rest renormalized to sum to 1. The web app answers it as a 200, <code>verdict: "no_answer"</code>, message "No
+    certain answer"; <code>openapi.json</code> and <code>index.html</code> learn the verdict. Built test-first before
+    the ship; the deploy's expected answers re-made with it.</p>
   <ol class="tasks">
     <li><span class="box"></span><span><code>python -m coffeecv.fit_frozen_head --ship &lt;exp&gt; --name dino3b16_segxl0v8_s&lt;seed&gt;
       --seed-exps 301 302 303</code>. The chosen seed's OOD probe is fitted on <code>models/&lt;name&gt;.pt</code>,
