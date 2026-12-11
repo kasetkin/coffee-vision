@@ -276,7 +276,7 @@
 
   <h2>7. P5 &mdash; the xl0_v8 side</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">running since 2026-12-10 22:30</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-11</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
   </div>
   <ol class="tasks">
@@ -285,9 +285,19 @@
       <code>seg_min_area_frac</code> and <code>train_capture_dirs</code> may differ. Then <code>python -m
       coffeecv.fit_frozen_head --seeds 42 123 7 --start-exp 301</code>. <span class="result">Done 2026-12-10 at 5187d95: <code>dvc status</code> clean; the
       config differs from exp298's in those four keys only.</span></span></li>
-    <li><span class="box"></span><span>Checks: three runs archived with 11 <code>class_ids</code>, the same photos per
+    <li><span class="box done"></span><span>Checks: three runs archived with 11 <code>class_ids</code>, the same photos per
       split as exp298&ndash;300's at each seed; committed (<code>ML-43 P5:</code>).</span></li>
   </ol>
+  <p><b>As run (2026-12-10 22:19 to 2026-12-11 10:19).</b> The first launch refused the plan's uncommitted edit; it ran
+    from <code>466deb0</code>, 229, 228 and 223 min a seed. The three runs have 11 <code>class_ids</code> and name
+    xl0_v8 at 0.01745; at each seed every class's train, val and test photos are exp298&ndash;300's (train recomputed
+    from the tracked pool at <code>466deb0</code>): 1,394, 299 and 299 photos.</p>
+  <table>
+    <tr><th>Seed</th><th>Run</th><th>Val macro-F1, base &rarr; xl0_v8</th><th>Test macro-F1, base &rarr; xl0_v8</th><th>Test without Nicaragua</th></tr>
+    <tr><td>42</td><td>exp301</td><td>0.9003 &rarr; 0.9001</td><td>0.8415 &rarr; 0.8388</td><td>0.9613 &rarr; 0.9587</td></tr>
+    <tr><td>123</td><td>exp302</td><td>0.9579 &rarr; 0.9579</td><td>0.8438 &rarr; 0.8466</td><td>0.9694 &rarr; 0.9719</td></tr>
+    <tr><td>7</td><td>exp303</td><td>0.9634 &rarr; 0.9611</td><td>0.9370 &rarr; 0.9346</td><td>0.9310 &rarr; 0.9284</td></tr>
+  </table>
 
   <h2>8. P6 &mdash; the paired comparison and the OOD probe <span class="pill sm open">stop</span></h2>
   <div class="fields">
@@ -393,6 +403,9 @@
       SM-S921B photo fails at seeds 42 and 123. <code>pool_exclude.csv</code> now derived from the review by
       <code>mask_review.py</code> (<code>4b965f7</code>), which <code>test_seg_parity</code> requires. Next: P5, then
       the push overnight (the owner: "run P5 straight after P4, push overnight").</div>
+    <div><div class="when">2026-12-11</div>P5: exp301&ndash;303 on xl0_v8's crops, the same photos per split as
+      exp298&ndash;300 at each seed; test macro-F1 0.8388, 0.8466, 0.9346 against the baseline's 0.8415, 0.8438,
+      0.9370. Next: the push (P2's remote check), then P6.</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43 ticket</a>,
