@@ -301,22 +301,39 @@
 
   <h2>8. P6 &mdash; the paired comparison and the OOD probe <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-11</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>python analysis/ml43/compare.py --base 298 299 300 --new 301 302 303 --label
+    <li><span class="box done"></span><span><code>python analysis/ml43/compare.py --base 298 299 300 --new 301 302 303 --label
       xl0v8</code>. Both sides hold the same photos and the same split (ticket D8), so every test photo is compared
       by photo; the photos P3 declined are listed apart, as the xl0_v8 crops the owner refused.</span></li>
-    <li><span class="box"></span><span>The OOD probe fitted on each of the xl0_v8 side's three seeds
+    <li><span class="box done"></span><span>The OOD probe fitted on each of the xl0_v8 side's three seeds
       (<code>coffeecv.fit_ood_probe</code> on its run, as ML-37 P7 did with exp293; ticket D11), its time
       recorded. Measured with
       <code>coffeecv.ood_eval</code> on the segmenter dataset's test split: negatives caught and bean photos refused,
       beside the live probe's 164/164 and 2/308 (ADR 0016). The test split has grown since then, so its counts are
       given too, per seed.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: adopt or not, and which seed. The
+    <li><span class="box done"></span><span>Stop for the owner: adopt or not, and which seed. The
       decision goes into the ticket as the next D-number.</span></li>
   </ol>
+  <p><b>As run (2026-12-11).</b> <code>compare.py --base 298 299 300 --new 301 302 303 --label xl0v8 --prior 295 296
+    297</code> wrote <code>analysis/ml43/compare_xl0v8.txt</code> (its section 7, macro-F1 without Nicaragua, added at
+    the owner's ask, <code>0887889</code>). Mean paired change in test macro-F1 &minus;0.0007, 95% interval
+    [&minus;0.0034, +0.0019]; val &minus;0.0008. Six test photo answers changed over the three seeds, four of them
+    wrong to right. P3's one declined photo is in neither side's pool, so it is in no split.</p>
+  <p>The OOD probe on today's test split (538 photos: 166 negatives, 372 bean photos), each fitted on its run's test
+    photos less those in a group with a segmenter test photo:</p>
+  <table>
+    <tr><th>Model</th><th>Fit</th><th>Negatives caught</th><th>Bean photos refused</th></tr>
+    <tr><td>seed 42 (exp301)</td><td>250 bean + 470 negatives, 2 h 05 min; measured 1 h 32 min</td><td>166/166</td><td>4/372</td></tr>
+    <tr><td>seed 123 (exp302)</td><td>255 bean + 470 negatives, 2 h 05 min; measured 1 h 33 min</td><td>166/166</td><td>4/372</td></tr>
+    <tr><td>the live model, as served</td><td>its own probe (ML-37)</td><td>166/166</td><td>4/372</td></tr>
+  </table>
+  <p>The same four bean photos are refused by all three: a Brazil pool photo (20261104_120916, score 1.0 for every
+    model), a Colombia segmenter positive (20261103_104614, 0.72&ndash;0.77) and two ArabicaLLC segmenter positives
+    (0.56&ndash;0.60). The live probe's earlier 164/164 and 2/308 were on a smaller test split. Seed 7's probe was not
+    run: the owner chose seed 123 (ticket D13) and asked for the live probe on today's split in its place.</p>
 
   <h2>9. P7 &mdash; ship, convert, release <span class="pill sm open">stop</span></h2>
   <div class="fields">
@@ -414,6 +431,10 @@
     <div><div class="when">2026-12-11</div>P5: exp301&ndash;303 on xl0_v8's crops, the same photos per split as
       exp298&ndash;300 at each seed; test macro-F1 0.8388, 0.8466, 0.9346 against the baseline's 0.8415, 0.8438,
       0.9370. Next: the push (P2's remote check), then P6.</div>
+    <div><div class="when">2026-12-11</div>P6: the paired comparison, mean test change &minus;0.0007 [&minus;0.0034,
+      +0.0019]; the OOD probe on seeds 42 and 123 and the live model, 166/166 negatives and the same 4/372 bean
+      photos refused by each. The owner's D13: seed 123, Nicaragua withheld ("no certain answer"), built test-first
+      and merged at <code>0401e43</code>. Next: P7.</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43 ticket</a>,
