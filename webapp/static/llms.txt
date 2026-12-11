@@ -54,6 +54,8 @@ be read. The last line is always the result or an error; an agent can skip every
    - `predicted`: `ranked` lists every country as `{"id", "label", "score"}`, best first; `label` is the country.
    - `warned`: the same `ranked`, plus `warning` ("Uncertain", "Uncertain framing"): say the answer is unsure.
    - `refused_ood`: the photo does not look like coffee beans the model knows. There is no country to report.
+   - `no_answer`: the beans look most like a country the model does not answer yet. There is no certain country to
+     report; `message` is "No certain answer".
    - `refused_unreadable`: the photo could not be read as beans.
 
    Or `{"part": "error", "outcome": ..., "message": ...}` in place of the lines still to come. With `"refused"`, the

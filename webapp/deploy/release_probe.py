@@ -112,7 +112,8 @@ def classify(photos: list[Path]) -> None:
     entries = {}
     for photo in photos:
         entry = classify_one(photo, app.cfg, app.class_ids, app.class_labels, app.classifier, app.ref,
-                             n_patches=app.N_PATCHES, tta=app.TTA, probe=app.probe, segmenter=app.segmenter)
+                             n_patches=app.N_PATCHES, tta=app.TTA, probe=app.probe, segmenter=app.segmenter,
+                             withheld=app.withheld)
         entry.pop("timing_ms", None)   # wall-clock, the one field that legitimately differs
         entries[photo.name] = entry
     import numpy
@@ -294,10 +295,11 @@ def classify_torch(photos: list[Path], checkpoint: Path) -> None:
     ref = infer.load_ood_reference(checkpoint, clf.embedding_dim)
     probe = infer.load_ood_probe(checkpoint, embedding_dim=clf.embedding_dim)
     seg = infer.segmenter_for(cfg) if cfg.crop_method == "segment" else None
+    withheld = infer.withheld_classes_for(checkpoint, ids)   # as the service does (ML-43 D13)
     entries = {}
     for photo in photos:
         entry = infer.classify_one(photo, cfg, ids, labels, clf, ref, n_patches=40, tta=False, probe=probe,
-                                   segmenter=seg)
+                                   segmenter=seg, withheld=withheld)
         entry.pop("timing_ms", None)
         entries[photo.name] = entry
     _emit({"build": {"model_sha": infer._sha(checkpoint)}, "entries": entries, "python": sys.version.split()[0],

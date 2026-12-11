@@ -45,7 +45,7 @@ from coffeecv.config import REPO_ROOT  # noqa: E402 -- after BOOT_T0, so the boo
 from coffeecv.class_list import load_classes  # noqa: E402
 from coffeecv.infer import (_sha, classify_segmented, config_for_checkpoint, PROBE_THRESHOLD,  # noqa: E402
                             inference_tta_for, load_ood_probe, load_ood_reference, probe_path_for,
-                            reference_path_for, segment_decoded, sig12, warm_up)
+                            reference_path_for, segment_decoded, sig12, warm_up, withheld_classes_for)
 from coffeecv.litert import gpu_idle_ms, gpu_mapped, gpu_proof, litert_dir_for, load_models  # noqa: E402
 from coffeecv import answer_parts  # noqa: E402 -- the answer's part names and its error line (OPS-33 D1, D3)
 from coffeecv import canonical  # noqa: E402
@@ -83,6 +83,10 @@ logger.info("loaded checkpoint config from %s", cfg_source)
 # countries after it. class_ids is in output order.
 classes = load_classes(REPO_ROOT / cfg.classes_file)
 class_ids, class_labels = list(classes.keys), dict(classes.labels)
+# Ticket ML-43 D13: classes the head keeps but never answers, from the card; a bad id fails the boot.
+withheld = withheld_classes_for(CHECKPOINT, class_ids)
+if withheld:
+    logger.info("withheld classes (answered 'no certain answer'): %s", sorted(withheld))
 # COFFEE_CV_LITERT_ON_CPU=1: every graph on this machine's CPU at fp32 whatever the manifest names, for runs off the
 # serving host (the deploy's local expected answers, ML-7 P10). Never set by the service.
 models = load_models(LITERT_DIR, LITERT_RUNTIME, on_cpu=os.environ.get("COFFEE_CV_LITERT_ON_CPU") == "1")
@@ -360,6 +364,9 @@ def _entry_to_response(entry: dict) -> tuple[dict, int]:
     percentile and the reasoning. A phone user just needs the decision, not the
     diagnostic; "warned"/"refused_ood" below carry that decision, in a few words
     ("Likely not coffee beans", OPS-31 D6: "likely" because the guard can be wrong).
+
+    A photo whose top class the model withholds (ticket ML-43 D13) is a 200 too, "no_answer": no country, and no
+    ranked list, since its first entry would be the withheld one.
     """
     verdict = entry["verdict"]
     if verdict == "REFUSED (unmeasurable)":
@@ -367,6 +374,8 @@ def _entry_to_response(entry: dict) -> tuple[dict, int]:
                 "message": "Couldn't read this as a photo of coffee beans."}, 400
     if verdict == "REFUSED (out of distribution)":
         return {"verdict": "refused_ood", "message": "Likely not coffee beans"}, 200
+    if verdict == "NO ANSWER (withheld class)":
+        return {"verdict": "no_answer", "message": "No certain answer"}, 200
 
     response = {
         "verdict": "predicted",
@@ -516,7 +525,7 @@ def _analyze_stream(seg, segmentation: dict):
         yield json.dumps(segmentation) + "\n"
         try:
             entry = classify_segmented(seg, cfg, class_ids, class_labels, classifier, ref, n_patches=N_PATCHES,
-                                       tta=TTA, probe=probe)
+                                       tta=TTA, probe=probe, withheld=withheld)
             body, _ = _entry_to_response(entry)   # the status went out with the segmentation
             _log_classify_fields(entry, body)
             line, ending = {"part": answer_parts.CLASSIFICATION, **body}, "complete"
@@ -573,7 +582,8 @@ def warm_up_photo() -> Path:
 
 
 _idle0, _t0 = gpu_idle_ms(), time.monotonic()
-WARM_UP = warm_up(warm_up_photo(), cfg, class_ids, class_labels, classifier, ref, probe, segmenter, N_PATCHES)
+WARM_UP = warm_up(warm_up_photo(), cfg, class_ids, class_labels, classifier, ref, probe, segmenter, N_PATCHES,
+                 withheld=withheld)
 if models.on_gpu:
     _idle1 = gpu_idle_ms()
     WARM_UP["gpu"] = gpu_proof(gpu_mapped(), None if None in (_idle0, _idle1) else _idle1 - _idle0,
