@@ -14,7 +14,7 @@
     2026-12-09; D1&ndash;D5 decided the same day, as recommended. Not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; planned (P1&ndash;P7); D6&ndash;D7 (the plan's Q1&ndash;Q2) 2026-12-09; D8&ndash;D12 (the grilling's Q1&ndash;Q5) 2026-12-09; P1 done 2026-12-10 (merged at 0f844b7); P2 re-crop, P3 review and P4 baseline (exp298&ndash;300) done 2026-12-10; P5 (exp301&ndash;303) done 2026-12-11; D13 decided 2026-12-11 (seed 123, Nicaragua withheld); P6 done 2026-12-11, the OOD probe showing nothing wrong; the push running; P7 running</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; planned (P1&ndash;P7); D6&ndash;D7 (the plan's Q1&ndash;Q2) 2026-12-09; D8&ndash;D12 (the grilling's Q1&ndash;Q5) 2026-12-09; P1 done 2026-12-10 (merged at 0f844b7); P2 re-crop, P3 review and P4 baseline (exp298&ndash;300) done 2026-12-10; P5 (exp301&ndash;303) done 2026-12-11; D13 decided 2026-12-11 (seed 123, Nicaragua withheld); P6 done 2026-12-11, the OOD probe showing nothing wrong; P7 shipped and documented 2026-12-12 (dino3b16_segxl0v8_s123), awaiting the owner's go-ahead to merge and deploy</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
@@ -323,6 +323,10 @@
       at the owner's ask in place of seed 7, the live model, all on today's test split: 166/166 negatives caught, the
       same 4/372 bean photos refused by each. The owner decides D13: seed 123 with Nicaragua withheld, its serving
       change built and merged (<code>0401e43</code>). Next: P7.</div>
+    <div><div class="when">2026-12-12</div>P7: <code>dino3b16_segxl0v8_s123</code> shipped from exp302 with Nicaragua
+      withheld (D13), converted (ML-7 D7 passed on 13 fixtures) and pushed; its own probe 166/166 negatives and the
+      same 4/372 bean photos refused as P6; the four examples answered right by the app on the conversion. Not yet
+      live. Next: the code review, then the owner's go-ahead to merge, push and deploy.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (xl0_v8, D3),

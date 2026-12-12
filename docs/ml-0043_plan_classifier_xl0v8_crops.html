@@ -13,7 +13,7 @@
     choice, and last the release. The first recorded numbers are the baseline side's, exp298&ndash;300.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; Q1&ndash;Q2 answered 2026-12-09 (ticket D6, D7); re-ordered 2026-12-09 (ticket D8&ndash;D12); P1&ndash;P6 done by 2026-12-11; P7 running</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-09; Q1&ndash;Q2 answered 2026-12-09 (ticket D6, D7); re-ordered 2026-12-09 (ticket D8&ndash;D12); P1&ndash;P6 done by 2026-12-11; P7 shipped and documented 2026-12-12, at the owner's stop</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0043_ticket_classifier_xl0v8_crops.html"><code>ml-0043_ticket_classifier_xl0v8_crops.html</code></a> (ML-43)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -338,7 +338,7 @@
 
   <h2>9. P7 &mdash; ship, convert, release <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">tasks 1&ndash;3 done 2026-12-12; at the owner's stop</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P6</span></div>
   </div>
   <p>If adopted:</p>
@@ -351,15 +351,15 @@
     certain answer"; <code>openapi.json</code> and <code>index.html</code> learn the verdict. Built test-first before
     the ship; the deploy's expected answers re-made with it.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>python -m coffeecv.fit_frozen_head --ship &lt;exp&gt; --name dino3b16_segxl0v8_s&lt;seed&gt;
+    <li><span class="box done"></span><span><code>python -m coffeecv.fit_frozen_head --ship &lt;exp&gt; --name dino3b16_segxl0v8_s&lt;seed&gt;
       --seed-exps 301 302 303</code>. The chosen seed's OOD probe is fitted on <code>models/&lt;name&gt;.pt</code>,
       its counts matching P6's for that seed. The card's
       <code>training_config</code> names xl0_v8 at 0.01745, and it has no <code>serving</code> block (finding
       3).</span></li>
-    <li><span class="box"></span><span><code>litert_export@&lt;name&gt;</code> added to <code>dvc.yaml</code>'s foreach and run
+    <li><span class="box done"></span><span><code>litert_export@&lt;name&gt;</code> added to <code>dvc.yaml</code>'s foreach and run
       through ML-7 D7's bars (<a href="adr/0020-converted-models-pass-d7-before-they-serve.md">ADR 0020</a>). The
       checkpoint, probe and conversion pushed to DVC and checked on the remote.</span></li>
-    <li><span class="box"></span><span>The examples re-made (<code>scripts/make_example_photos.py</code>) and the deploy's
+    <li><span class="box done"></span><span>The examples re-made (<code>scripts/make_example_photos.py</code>) and the deploy's
       expected answers re-made, as in ML-37 P8. <code>docs/status.md</code> and
       <code>docs/inference_path.html</code> name the model, 11 countries, and the end of ML-40 D3's mismatch.
       <code>webapp/app.py</code>'s default <code>CHECKPOINT</code> and the model named in
@@ -370,6 +370,19 @@
       <code>Merge branch 'ml43-classifier-xl0v8' (ML-43: ...)</code> (ADR 0017); git pushed; then the release with
       <code>--verify</code>, which counts as deployed only once verified on the live site.</span></li>
   </ol>
+  <p><b>As run (2026-12-11 to 2026-12-12):</b> <code>dino3b16_segxl0v8_s123</code> shipped from exp302 with
+    <code>--withhold Nicaragua</code> (<code>fe4d145</code>): the head byte for byte P6's seed 123, the card's
+    <code>training_config</code> on xl0_v8 at 0.01745 with 11 classes and no <code>serving</code> block. Its OOD
+    reference and probe refitted on it (<code>887a883</code>, <code>analysis/ml43/p7_ood_*.txt</code>): 166/166
+    negatives caught and 4/372 bean photos refused, the same four as P6's seed 123 and the live model. The conversion
+    passed D7 on the 13 fixtures; checkpoint and conversion pushed, all 9 objects on the remote. The examples, re-made,
+    are byte-identical, so none changed; the deploy re-makes the expected answers itself. As the front re-encodes them,
+    answered by the web app locally on the conversion (LiteRT on CPU): Brazil 0.982, Ethiopia 0.879, Indonesia 0.990,
+    the cappuccino refused. <code>webapp/app.py</code>, the four tests naming the live model and
+    <code>test_class_list</code> (the first frozen list with 019) name the new model; <code>docs/status.md</code>
+    gives it as shipped, not yet live, and <code>docs/inference_path.html</code> names it. The rehearsal script's
+    lines naming the old model are records of past rehearsals and stay; the next one's record names the new model.
+    <code>scripts/check.sh</code> passed.</p>
   <p>If not adopted (Q2, ticket D7): the branch is merged anyway at the owner's word, <code>params.yaml</code> on xl0_v8, the live head serving through its <code>serving</code> block; the reasons in the ticket. The live model is untouched either way, and the reasons go in the
     ticket.</p>
 
@@ -436,6 +449,10 @@
       +0.0019]; the OOD probe on seeds 42 and 123 and the live model, 166/166 negatives and the same 4/372 bean
       photos refused by each. The owner's D13: seed 123, Nicaragua withheld ("no certain answer"), built test-first
       and merged at <code>0401e43</code>. Next: P7.</div>
+    <div><div class="when">2026-12-12</div>P7: <code>dino3b16_segxl0v8_s123</code> shipped with Nicaragua withheld,
+      converted (D7 passed), pushed and checked on the remote; its probe 166/166 and the same 4/372 as P6; the four
+      examples answered right by the app on the conversion; the app, tests and docs name it; the fast check passed.
+      Next: the code review, then the owner's go-ahead to merge, push and deploy.</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43 ticket</a>,
