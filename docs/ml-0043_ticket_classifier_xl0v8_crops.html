@@ -14,7 +14,7 @@
     2026-12-09; D1&ndash;D5 decided the same day, as recommended. Not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; planned (P1&ndash;P7); D6&ndash;D7 (the plan's Q1&ndash;Q2) 2026-12-09; D8&ndash;D12 (the grilling's Q1&ndash;Q5) 2026-12-09; P1 done 2026-12-10 (merged at 0f844b7); P2 re-crop, P3 review and P4 baseline (exp298&ndash;300) done 2026-12-10; P5 (exp301&ndash;303) done 2026-12-11; D13 decided 2026-12-11 (seed 123, Nicaragua withheld); P6 done 2026-12-11, the OOD probe showing nothing wrong; P7 done 2026-12-12: dino3b16_segxl0v8_s123 merged at 1edb859 and released as 20261212T0357Z-1edb859, verified on the site; for the owner to close</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">closed by the owner 2026-12-12; live in release <code>20261212T0357Z-1edb859</code>; written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; planned (P1&ndash;P7); D6&ndash;D7 (the plan's Q1&ndash;Q2) 2026-12-09; D8&ndash;D12 (the grilling's Q1&ndash;Q5) 2026-12-09; P1 done 2026-12-10 (merged at 0f844b7); P2 re-crop, P3 review and P4 baseline (exp298&ndash;300) done 2026-12-10; P5 (exp301&ndash;303) done 2026-12-11; D13 decided 2026-12-11 (seed 123, Nicaragua withheld); P6 done 2026-12-11, the OOD probe showing nothing wrong; P7 done 2026-12-12: dino3b16_segxl0v8_s123 merged at 1edb859 and released as 20261212T0357Z-1edb859, verified on the site; for the owner to close</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
@@ -333,6 +333,11 @@
       deployed as <code>20261212T0357Z-1edb859-dino3b16_segxl0v8_s123</code>; <code>--verify</code> passed on both hosts
       and through the domain, each example its country and the cappuccino refused; photo answers down 50 s. Live.
       Next: the owner closes the ticket.</div>
+    <div><div class="when">2026-12-12</div>The owner, after trying photos on the live site: "site is live and works
+      fine". At the owner's ask, the two releases' heads on the 227 test photos neither was trained on
+      (<code>analysis/ml43/release_compare.txt</code>): photo top-1 216 old, 226 new; 9 of the 11 changes are ML-38's
+      intake, whose shoots the new head trained on; on the 189 both held out, 187 and 188. Closed by the owner ("ok,
+      close ML-43").</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (xl0_v8, D3),
