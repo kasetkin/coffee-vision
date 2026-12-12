@@ -34,7 +34,7 @@ _spec.loader.exec_module(cmp43)
 
 CLASSES = ["Kenya", "Nicaragua"]
 FRAC = {"train": 0.7, "val": 0.15, "test": 0.15}
-TWINS = ("20261123_103229_Pixel_9_Pro_Nicaragua__cropped.jxl", "20261123_103231_Pixel_9_Pro_Nicaragua__cropped.jxl")
+[TWINS] = cmp43.TWINS   # the one pair, compare.py's own
 NICARAGUA = [*TWINS, "20261123_103130_Pixel_9_Pro_Nicaragua__cropped.jxl",
              "20261123_103202_Pixel_9_Pro_Nicaragua__cropped.jxl", "20261123_103315_Pixel_9_Pro_Nicaragua__cropped.jxl",
              "20261123_103322_Pixel_9_Pro_Nicaragua__cropped.jxl", "20261206_200159_SM-S921B_Nicaragua_Ilia__cropped.jxl"]

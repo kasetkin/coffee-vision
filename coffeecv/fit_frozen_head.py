@@ -73,7 +73,7 @@ from coffeecv.dino_classifier import is_frozen_model, save_frozen_checkpoint
 from coffeecv.dataset import CAPTURES, PatchMeta
 from coffeecv.fold_data import build_fold_datasets
 from coffeecv.geometry import Region
-from coffeecv.infer import classes_path_for
+from coffeecv.infer import check_withheld, classes_path_for
 from coffeecv.linear_head import cross_entropy, fit_head, fit_head_at, predict
 from coffeecv.metrics import build_metrics_json, compute_split_metrics, write_predictions_csv
 from coffeecv.repo_files import atomic_write, differing_keys, remove_tree, tree_sha256
@@ -630,10 +630,10 @@ def ship(exp: int, name: str, seed_exps: list[int] | None = None, arm: Arm | Non
     `withheld_classes`, which coffeecv.infer.withheld_classes_for reads."""
     [exp_dir] = list(EXPERIMENTS_DIR.glob(f"exp{exp}__*"))
     config = json.loads((exp_dir / "config.json").read_text())
-    unknown = [c for c in withhold or [] if c not in config["class_ids"]]
-    if unknown or len(set(withhold or [])) != len(withhold or []):
-        raise SystemExit(f"--withhold {withhold}: each once, and each one of exp{exp}'s classes "
-                         f"{config['class_ids']} (not {unknown})")
+    try:
+        check_withheld(withhold or [], config["class_ids"], f"--withhold for exp{exp}")
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
     metrics = json.loads((exp_dir / "metrics.json").read_text())
     augment_record = (config.get("dino") or {}).get("augment")
     if arm is not None and not augment_record:

@@ -231,6 +231,24 @@ def serving_block(block: dict, card: Path) -> dict:
     return dict(block)
 
 
+# The verdict of a photo whose top class is withheld (ticket ML-43 D13); webapp.app answers it no_answer.
+NO_ANSWER = "NO ANSWER (withheld class)"
+
+
+def check_withheld(withheld: list[str], class_ids: list[str], where: str) -> frozenset[str]:
+    """`withheld` as a set, refused (ValueError naming `where`) if an id repeats, is not among `class_ids`, or the
+    ids cover every class, so nothing would be answered. Shared by fit_frozen_head's --withhold, which writes a card,
+    and withheld_classes_for, which reads one, so a card the first writes the second loads (ticket ML-43 D13)."""
+    unknown = sorted(set(withheld) - set(class_ids))
+    if unknown:
+        raise ValueError(f"{where}: withheld_classes {unknown} are not among the head's classes {class_ids}")
+    if len(set(withheld)) != len(withheld):
+        raise ValueError(f"{where}: withheld_classes {withheld} name a class twice")
+    if set(withheld) >= set(class_ids):
+        raise ValueError(f"{where}: withheld_classes {withheld} withhold every class, so nothing would be answered")
+    return frozenset(withheld)
+
+
 def withheld_classes_for(checkpoint: Path, class_ids: list[str]) -> frozenset[str]:
     """The classes this checkpoint's head keeps but serving never answers (ticket ML-43 D13): its card's
     `withheld_classes`, written by `fit_frozen_head --ship --withhold`. A card without the key, or no card, withholds
@@ -238,12 +256,7 @@ def withheld_classes_for(checkpoint: Path, class_ids: list[str]) -> frozenset[st
     silently withholding nothing (or everything) per request. `classify_segmented` applies it."""
     card = checkpoint.with_suffix(".json")
     withheld = (json.loads(card.read_text()) if card.exists() else {}).get("withheld_classes") or []
-    unknown = sorted(set(withheld) - set(class_ids))
-    if unknown:
-        raise ValueError(f"{card}: withheld_classes {unknown} are not among the head's classes {class_ids}")
-    if set(withheld) >= set(class_ids):
-        raise ValueError(f"{card}: withheld_classes {withheld} withhold every class, so nothing would be answered")
-    return frozenset(withheld)
+    return check_withheld(withheld, class_ids, str(card))
 
 
 def config_for_checkpoint(checkpoint: Path, explicit: str | None) -> tuple[RunConfig, str]:
@@ -842,7 +855,7 @@ def _withhold(entry: dict, withheld: frozenset[str]) -> dict:
     if not withheld:
         return entry
     if entry["ranked"][0][0] in withheld:
-        return {**entry, "verdict": "NO ANSWER (withheld class)"}
+        return {**entry, "verdict": NO_ANSWER}
     kept = [r for r in entry["ranked"] if r[0] not in withheld]
     total = sum(p for _, _, p in kept)
     return {**entry, "ranked": [(c, label, p / total) for c, label, p in kept]}
@@ -912,7 +925,7 @@ def _print_cli_verdict(name: str, entry: dict, ref: dict | None) -> None:
             return
 
     cid, label, pr = entry["ranked"][0]
-    if entry["verdict"] == "NO ANSWER (withheld class)":
+    if entry["verdict"] == NO_ANSWER:
         # The web app's "No certain answer" (ML-43 D13); the CLI names the withheld class it would have given.
         print(f"  -> NO ANSWER: no certain answer (top class {cid} {label} p={pr:.3f} is withheld)")
         return
@@ -998,7 +1011,7 @@ def main() -> None:
         _print_cli_verdict(path.name, entry, ref)
 
     n_ref = sum(1 for r in results.values() if r["verdict"].startswith("REFUSED"))
-    n_none = sum(1 for r in results.values() if r["verdict"] == "NO ANSWER (withheld class)")
+    n_none = sum(1 for r in results.values() if r["verdict"] == NO_ANSWER)
     print(f"\n{len(results) - n_ref - n_none}/{len(results)} photos predicted, {n_ref} refused"
           + (f", {n_none} given no answer (withheld class)." if withheld else "."))
 

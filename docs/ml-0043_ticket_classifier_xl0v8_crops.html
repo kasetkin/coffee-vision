@@ -22,7 +22,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review, adoption, release)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
-    <div class="field"><span class="k">Production impact</span><span class="v">At the release step only. The live head and its OOD probe are replaced, and the site answers 11 countries (D3). The segmenter served stays xl0_v8.</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">At the release step only. The live head and its OOD probe are replaced, and the head scores 11 countries (D3), Nicaragua among them withheld from the answers (D13): a photo whose top class is Nicaragua gets "No certain answer". The segmenter served stays xl0_v8.</span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">OPS-37</span> <span class="pill open">OPS-38</span> <span class="tag">OPS-37, the DVC cleanup of both stores (D10), then OPS-38, the obsolete frozen stages removed, each merged into main, which this branch then merges in; ML-41's photos and ML-42's labels are on main</span></span></div>
   </div>
 
@@ -104,7 +104,7 @@
         <li><code>params.yaml</code>, every crop and the head all use xl0_v8 at the served threshold (D2).</li>
         <li>Two recorded sides of three seeds each on today's pool, paired by seed, with per-class F1 (Nicaragua's
           marked as resting on 1 photo).</li>
-        <li>If adopted: a head named for xl0_v8, its OOD probe, its LiteRT conversion through ML-7 D7's bars, released.
+        <li>If adopted: a head named for xl0_v8, its OOD probe, its LiteRT conversion through ML-7 D7's bars, released, with any class D13 withholds left out of its answers.
           status.md is updated and the <code>serving</code> override is no longer needed.</li>
       </ul>
     </div>
@@ -212,7 +212,8 @@
       <tr><td class="id">D11</td><td>Which xl0_v8 seed gets the OOD probe before the owner picks one?</td>
         <td>(a) All three, fitted and measured, so the owner picks with each seed's probe numbers (recommended).
           (b) The best by val macro-F1, refitted in P7 if the owner picks another.</td>
-        <td>(a), 2026-12-09.</td></tr>
+        <td>(a), 2026-12-09. Amended 2026-12-11 by the owner: seeds 42 and 123 probed, and the live model's probe on the same
+          split in place of seed 7's ("yes, run the live probe instead of s7"); seed 7, the lowest val, was not picked.</td></tr>
       <tr><td class="id">D12</td><td>After D8 the baseline runs once <code>params.yaml</code> names xl0_v8, and
           <code>fit_frozen_head --pool</code> takes its <code>seg_*</code> fields from <code>params.yaml</code>, so
           exp298&ndash;300 would record xl0_v8 for xl0_v7r_s123's crops. How does the baseline record its segmenter?</td>

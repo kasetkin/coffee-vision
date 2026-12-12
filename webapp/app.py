@@ -45,7 +45,7 @@ from coffeecv.config import REPO_ROOT  # noqa: E402 -- after BOOT_T0, so the boo
 from coffeecv.class_list import load_classes  # noqa: E402
 from coffeecv.infer import (_sha, classify_segmented, config_for_checkpoint, PROBE_THRESHOLD,  # noqa: E402
                             inference_tta_for, load_ood_probe, load_ood_reference, probe_path_for,
-                            reference_path_for, segment_decoded, sig12, warm_up, withheld_classes_for)
+                            NO_ANSWER, reference_path_for, segment_decoded, sig12, warm_up, withheld_classes_for)
 from coffeecv.litert import gpu_idle_ms, gpu_mapped, gpu_proof, litert_dir_for, load_models  # noqa: E402
 from coffeecv import answer_parts  # noqa: E402 -- the answer's part names and its error line (OPS-33 D1, D3)
 from coffeecv import canonical  # noqa: E402
@@ -374,7 +374,7 @@ def _entry_to_response(entry: dict) -> tuple[dict, int]:
                 "message": "Couldn't read this as a photo of coffee beans."}, 400
     if verdict == "REFUSED (out of distribution)":
         return {"verdict": "refused_ood", "message": "Likely not coffee beans"}, 200
-    if verdict == "NO ANSWER (withheld class)":
+    if verdict == NO_ANSWER:
         return {"verdict": "no_answer", "message": "No certain answer"}, 200
 
     response = {

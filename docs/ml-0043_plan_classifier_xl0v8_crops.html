@@ -362,8 +362,9 @@
     <li><span class="box done"></span><span>The examples re-made (<code>scripts/make_example_photos.py</code>) and the deploy's
       expected answers re-made, as in ML-37 P8. <code>docs/status.md</code> and
       <code>docs/inference_path.html</code> name the model, 11 countries, and the end of ML-40 D3's mismatch.
-      <code>webapp/app.py</code>'s default <code>CHECKPOINT</code> and the model named in
-      <code>scripts/rehearse_deploy_local.sh</code>'s comments move to the new name.</span></li>
+      <code>webapp/app.py</code>'s default <code>CHECKPOINT</code> moves to the new name. (Amended at P7: the model named in
+      <code>scripts/rehearse_deploy_local.sh</code>'s comments stays, since each such line records a past rehearsal and the
+      model it ran; the next rehearsal's record names the new one.)</span></li>
     <li><span class="box"></span><span>Stop for the owner: the go-ahead to merge, push and deploy (deploy.md). Photo
       answers are down during the flip.</span></li>
     <li><span class="box"></span><span><code>git merge --no-ff ml43-classifier-xl0v8</code> with the message
@@ -453,6 +454,13 @@
       converted (D7 passed), pushed and checked on the remote; its probe 166/166 and the same 4/372 as P6; the four
       examples answered right by the app on the conversion; the app, tests and docs name it; the fast check passed.
       Next: the code review, then the owner's go-ahead to merge, push and deploy.</div>
+    <div><div class="when">2026-12-12</div>The code review (standards and spec): <code>--withhold</code> and the loader share
+      one check, so <code>ship</code> no longer writes a card withholding every class that the boot then refuses (test
+      added); the verdict string one constant, <code>infer.NO_ANSWER</code>; the Nicaragua twins one list,
+      <code>compare.py</code>'s; the ticket's D11 amendment and production impact match the run and D13. Left as
+      they are: the duplicated DVC lookups in the one-off <code>analysis/ml43</code> scripts, the hand-kept
+      <code>POOL_SEGMENTER_FIELDS</code> map, and the long parameter list of <code>classify_one</code>, which predates
+      the branch. Next: the owner's go-ahead to merge, push and deploy.</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43 ticket</a>,
