@@ -14,7 +14,7 @@
     2026-12-09; D1&ndash;D5 decided the same day, as recommended. Not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; planned (P1&ndash;P7); D6&ndash;D7 (the plan's Q1&ndash;Q2) 2026-12-09; D8&ndash;D12 (the grilling's Q1&ndash;Q5) 2026-12-09; P1 done 2026-12-10 (merged at 0f844b7); P2 re-crop, P3 review and P4 baseline (exp298&ndash;300) done 2026-12-10; P5 (exp301&ndash;303) done 2026-12-11; D13 decided 2026-12-11 (seed 123, Nicaragua withheld); P6 done 2026-12-11, the OOD probe showing nothing wrong; P7 shipped and documented 2026-12-12 (dino3b16_segxl0v8_s123), awaiting the owner's go-ahead to merge and deploy</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; planned (P1&ndash;P7); D6&ndash;D7 (the plan's Q1&ndash;Q2) 2026-12-09; D8&ndash;D12 (the grilling's Q1&ndash;Q5) 2026-12-09; P1 done 2026-12-10 (merged at 0f844b7); P2 re-crop, P3 review and P4 baseline (exp298&ndash;300) done 2026-12-10; P5 (exp301&ndash;303) done 2026-12-11; D13 decided 2026-12-11 (seed 123, Nicaragua withheld); P6 done 2026-12-11, the OOD probe showing nothing wrong; P7 done 2026-12-12: dino3b16_segxl0v8_s123 merged at 1edb859 and released as 20261212T0357Z-1edb859, verified on the site; for the owner to close</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
@@ -239,24 +239,24 @@
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span><code>params.yaml</code> on xl0_v8 with its sha256 and D2's threshold.
+    <li><span class="box done"></span><span><code>params.yaml</code> on xl0_v8 with its sha256 and D2's threshold.
       Every <code>segcrop</code> stage re-run with <code>dvc repro -s</code>, then <code>merge_segpool</code>. The
       pool's counts before and after are in the Activity.</span></li>
-    <li><span class="box"></span><span>The owner's review as D5 decides, its declines in
+    <li><span class="box done"></span><span>The owner's review as D5 decides, its declines in
       <code>labels/ml3/pool_exclude.csv</code>, <code>merge_segpool</code> re-run.</span></li>
-    <li><span class="box"></span><span>The baseline side (D4, D8) recorded at seeds 42, 123 and 7, on today's
+    <li><span class="box done"></span><span>The baseline side (D4, D8) recorded at seeds 42, 123 and 7, on today's
       xl0_v7r_s123 crops of the photos the review kept.</span></li>
-    <li><span class="box"></span><span>The xl0_v8 side recorded at seeds 42, 123 and 7. Its config diffed key by key
+    <li><span class="box done"></span><span>The xl0_v8 side recorded at seeds 42, 123 and 7. Its config diffed key by key
       against the baseline's, where only the segmenter fields differ.</span></li>
-    <li><span class="box"></span><span>The paired print: per seed, val and test macro-F1 for both sides, the deltas,
+    <li><span class="box done"></span><span>The paired print: per seed, val and test macro-F1 for both sides, the deltas,
       their mean and range, per-class F1 (Nicaragua with its photo count), and the photo answers that changed. The
       owner decides whether to adopt, and which seed.</span></li>
-    <li><span class="box"></span><span>The OOD probe fitted on each xl0_v8 seed and measured on the segmenter
-      dataset's test split (ADR 0016, D11), before the owner picks.</span></li>
-    <li><span class="box"></span><span>If adopted: the chosen seed's probe on the shipped head;
+    <li><span class="box done"></span><span>The OOD probe fitted on each xl0_v8 seed and measured on the segmenter
+      dataset's test split (ADR 0016, D11), before the owner picks. (As D11 was amended: seeds 42 and 123, and the live model's probe in place of seed 7's.)</span></li>
+    <li><span class="box done"></span><span>If adopted: the chosen seed's probe on the shipped head;
       <code>litert_export@&lt;name&gt;</code> through ML-7 D7's bars (ADR 0020);
       DVC pushed and checked; released at the owner's word; status.md updated.</span></li>
-    <li><span class="box"></span><span><code>scripts/check.sh</code> green. The branch merged into <code>main</code>
+    <li><span class="box done"></span><span><code>scripts/check.sh</code> green. The branch merged into <code>main</code>
       by <code>--no-ff</code> at the owner's word.</span></li>
   </ul>
 
@@ -329,6 +329,10 @@
       withheld (D13), converted (ML-7 D7 passed on 13 fixtures) and pushed; its own probe 166/166 negatives and the
       same 4/372 bean photos refused as P6; the four examples answered right by the app on the conversion. Not yet
       live. Next: the code review, then the owner's go-ahead to merge, push and deploy.</div>
+    <div><div class="when">2026-12-12</div>Released at the owner's go-ahead: merged at <code>1edb859</code>, pushed, and
+      deployed as <code>20261212T0357Z-1edb859-dino3b16_segxl0v8_s123</code>; <code>--verify</code> passed on both hosts
+      and through the domain, each example its country and the cappuccino refused; photo answers down 50 s. Live.
+      Next: the owner closes the ticket.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (xl0_v8, D3),
