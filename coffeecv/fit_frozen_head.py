@@ -42,7 +42,8 @@ numbers.
 
 Every fit reads the segmenter's crops (dataset.CAPTURES) with crop_method "segment", so patches are placed
 by the D17 rule against each photo's mask and the checkpoint serves through the segmenter; params.yaml's seg_*
-fields name it. Until ticket ML-3 P2b this took `--pools cropped|segcropped` and defaulted to the tray
+fields name it. A --pool's crops name their own: the seg_* fields come from the scratch pool's merge_manifest.json
+`segmenter`, and a pool without one is refused (ticket ML-43 D12, `pool_segmenter`). Until ticket ML-3 P2b this took `--pools cropped|segcropped` and defaulted to the tray
 heuristic's pools, which are retired (Q3). Runs and models are named without `allrigs` since ML-8 (D10).
 """
 from __future__ import annotations
@@ -72,7 +73,7 @@ from coffeecv.dino_classifier import is_frozen_model, save_frozen_checkpoint
 from coffeecv.dataset import CAPTURES, PatchMeta
 from coffeecv.fold_data import build_fold_datasets
 from coffeecv.geometry import Region
-from coffeecv.infer import classes_path_for
+from coffeecv.infer import check_withheld, classes_path_for
 from coffeecv.linear_head import cross_entropy, fit_head, fit_head_at, predict
 from coffeecv.metrics import build_metrics_json, compute_split_metrics, write_predictions_csv
 from coffeecv.repo_files import atomic_write, differing_keys, remove_tree, tree_sha256
@@ -116,8 +117,35 @@ def frozen_config(backbone: str, seed: int, smoke: bool, pool: str | None = None
                          "applies (its augmentation is head_augment, ticket ML-8 D4). Set it back to "
                          f"{RESNET_ERA_KNOBS} for a frozen fit.")
     dirs = (pool,) if pool is not None else tuple(CAPTURES)
-    cfg = replace(base, seed=seed, train_capture_dirs=dirs, crop_method="segment", model_name=backbone)
+    cfg = replace(base, seed=seed, train_capture_dirs=dirs, crop_method="segment", model_name=backbone,
+                  **(pool_segmenter(pool) if pool is not None else {}))
     return replace(cfg, **SMOKE_BUDGET) if smoke else cfg
+
+
+# A segcrop_manifest.json "segmenter" key -> the RunConfig field it is (segcrop_session writes the former from the
+# latter through segment_beans.seg_params). fill_rgb is SegParams' own, no params.yaml field.
+POOL_SEGMENTER_FIELDS = {"weights": "seg_weights", "weights_sha256": "seg_weights_sha256", "decoder": "seg_decoder",
+                         "decoder_sha256": "seg_decoder_sha256", "prompt": "seg_prompt",
+                         "mask_select": "seg_mask_select", "keep_frac": "seg_keep_frac",
+                         "min_area_frac": "seg_min_area_frac"}
+
+
+def pool_segmenter(pool: str) -> dict:
+    """The seg_* fields of the segmenter that cut a scratch pool's crops, from its merge_manifest.json `segmenter`
+    (ticket ML-43 D12: analysis/ml43/scratch_pool.py writes it from its sessions' segcrop_manifest.json). A scratch
+    pool's crops need not be params.yaml's segmenter's, so a pool without the field, or missing one of its keys, is
+    refused rather than recorded as params.yaml's."""
+    path = REPO_ROOT / pool / "merge_manifest.json"
+    if not path.is_file():
+        raise ValueError(f"--pool {pool}: no merge_manifest.json, so no segmenter to record (ML-43 D12)")
+    seg = json.loads(path.read_text()).get("segmenter")
+    if not isinstance(seg, dict):
+        raise ValueError(f"--pool {pool}: its merge_manifest.json names no segmenter (ML-43 D12); build the pool "
+                         "with analysis/ml43/scratch_pool.py")
+    missing = sorted(k for k in POOL_SEGMENTER_FIELDS if k not in seg)
+    if missing:
+        raise ValueError(f"--pool {pool}: its merge_manifest.json segmenter lacks {', '.join(missing)}")
+    return {field: (seg[k] if seg[k] is not None else "") for k, field in POOL_SEGMENTER_FIELDS.items()}
 
 
 def run_slug(backbone: str, readout: str, views: int, seed: int) -> str:
@@ -594,11 +622,18 @@ def seed_summary(exp: int, seed_exps: list[int], config: dict, arm: Arm | None =
     return out
 
 
-def ship(exp: int, name: str, seed_exps: list[int] | None = None, arm: Arm | None = None) -> None:
+def ship(exp: int, name: str, seed_exps: list[int] | None = None, arm: Arm | None = None,
+         withhold: list[str] | None = None) -> None:
     """experiments/exp<N> + its fitted head -> models/<name>.pt with card and frozen class list. `arm`
-    Arm.UNAUGMENTED ships the run's unaugmented head instead of its augmented one (ticket ML-8 P7's option)."""
+    Arm.UNAUGMENTED ships the run's unaugmented head instead of its augmented one (ticket ML-8 P7's option).
+    `withhold` names class ids the head keeps but serving never answers (ticket ML-43 D13): the card's
+    `withheld_classes`, which coffeecv.infer.withheld_classes_for reads."""
     [exp_dir] = list(EXPERIMENTS_DIR.glob(f"exp{exp}__*"))
     config = json.loads((exp_dir / "config.json").read_text())
+    try:
+        check_withheld(withhold or [], config["class_ids"], f"--withhold for exp{exp}")
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
     metrics = json.loads((exp_dir / "metrics.json").read_text())
     augment_record = (config.get("dino") or {}).get("augment")
     if arm is not None and not augment_record:
@@ -664,6 +699,7 @@ def ship(exp: int, name: str, seed_exps: list[int] | None = None, arm: Arm | Non
                           "segmenter dataset's training and validation negatives (fit_ood_probe) and measured on "
                           "its test split (ood_eval)")}
            if not per_folder else {}),
+        **({"withheld_classes": list(withhold)} if withhold else {}),
         "training_config": training_config,
         "dino": dino,
     }
@@ -689,16 +725,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seed-exps", type=int, nargs="+",
                    help="with --ship: every seed's experiment of the shipped fit, for the card's mean and range")
     p.add_argument("--pool", help="fit on this scratch pool (repo-relative, named 'pool') in place of "
-                                  f"{CAPTURES[0]}: a comparison's crops outside DVC (ML-29 P10)")
+                                  f"{CAPTURES[0]}: a comparison's crops outside DVC (ML-29 P10); its "
+                                  "merge_manifest.json must name its segmenter (ML-43 D12)")
     p.add_argument("--label", help="with --pool: appended to the runs' names and notes")
     p.add_argument("--arm", type=Arm, choices=list(Arm),
                    help="with --ship: which of an augmented run's two heads (default: the run's head, augmented)")
+    p.add_argument("--withhold", nargs="+", metavar="CLASS",
+                   help="with --ship: class ids the head keeps but serving never answers; a photo whose top class "
+                        "is one gets no answer (ML-43 D13)")
     args = p.parse_args(argv)
 
+    if args.withhold and args.ship is None:
+        raise SystemExit("--withhold is a property of a shipped model: use it with --ship")
     if args.ship is not None:
         if not args.name:
             raise SystemExit("--ship needs --name")
-        ship(args.ship, args.name, args.seed_exps, args.arm)
+        ship(args.ship, args.name, args.seed_exps, args.arm, withhold=args.withhold)
         return 0
     if args.pool is not None:
         # The split keys on the capture dir's basename (dataset.CapturePhoto), so only a pool named as the tracked
@@ -710,6 +752,10 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"--pool {args.pool}: no directory there")
         if not args.label:
             raise SystemExit("--pool needs --label, which names its runs")
+        try:
+            pool_segmenter(args.pool)
+        except ValueError as e:
+            raise SystemExit(str(e)) from e
     if not args.smoke and args.start_exp is None:
         raise SystemExit("--start-exp is required for a real run (the ids must not collide with another machine's)")
     if not args.allow_dirty:

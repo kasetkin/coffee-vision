@@ -84,6 +84,10 @@ judged one by one on its canonical photo: seven declines, six of class 019's Nic
 fallback. The two fallbacks were each judged on their frame and declined, "D18 fallback with background"
 (ML41_FALLBACKS); every other decline "mask declined". The owner then removed tasty_coffee's fallback from the dataset
 (REMOVED).
+Since 2026-12-10 it also holds the owner's review for ticket ML-43 of the 18 masks xl0_v8 changed most against the
+crops of 921303f, IoU under 0.95 (labels/ml2/review/ml43_xl0v8_crops.decisions.jsonl, 18 items, from
+analysis/ml43/review_items.py), every one judged one by one on its canonical photo and none a fallback: one decline,
+"mask declined".
 A photo the owner moved out of its session leaves the file with it (MOVED_OUT), and so does one the owner removed
 from the dataset (REMOVED): there is no crop left for merge_rig to exclude, and it refuses a row that matches none.
 The decisions stay in the review files.
@@ -164,6 +168,8 @@ ML41_FALLBACKS = {   # the D18 fallbacks among ML-41's items, as segcrop recorde
     "dataset/random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131248_Pixel_9_Pro_Nicaragua.jpg",
     "dataset/tasty_coffee/class_008__Ethiopia_Yirgacheffe/20261202_153309_Pixel_9_Pro_Ethiopia_Yirgacheffe.jpg",
 }
+ML43_DECISIONS = REPO_ROOT / "labels" / "ml2" / "review" / "ml43_xl0v8_crops.decisions.jsonl"
+ML43_ITEMS = 18
 ML16_FALLBACKS = {   # the D18 fallbacks among ML-16's items, as segcrop recorded them with xl0_v7r_s123
     "dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_121749_Pixel_9_Pro_Ethiopia.jpg",
     "dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122859_OnePlus_Ethiopia.jpg",
@@ -280,6 +286,7 @@ def exclusions() -> list[dict]:
     rows += ml36_exclusions()
     rows += ml38_exclusions()
     rows += ml41_exclusions()
+    rows += ml43_exclusions()
     for it in its:
         declined = dec[it["item"]]["decision"] == "decline"
         if it["path"] in BACKGROUND_FALLBACKS:
@@ -445,6 +452,14 @@ def ml41_exclusions() -> list[dict]:
     if len(dec) != ML41_ITEMS:
         raise ValueError(f"ML-41: {len(dec)} items judged, not all {ML41_ITEMS}")
     return declined_rows(list(dec.values()), lambda r: r["path"] in ML41_FALLBACKS)
+
+
+def ml43_exclusions() -> list[dict]:
+    """Ticket ML-43's declines (see the module docstring): every item of its review judged, none a fallback."""
+    dec = last_decisions(ML43_DECISIONS)
+    if len(dec) != ML43_ITEMS:
+        raise ValueError(f"ML-43: {len(dec)} items judged, not all {ML43_ITEMS}")
+    return declined_rows(list(dec.values()), lambda r: False)
 
 
 def exclude() -> int:

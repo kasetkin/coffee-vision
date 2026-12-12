@@ -36,7 +36,7 @@ PHOTO = REPO / next(line.split()[2] for line in (REPO / "webapp/deploy/fixtures.
                     if line.startswith("smoke "))
 # The model webapp.app will load: COFFEE_CV_CHECKPOINT, else the same default as its CHECKPOINT. The literal is
 # repeated because webapp.app cannot be imported to read it before this check: the import loads the model.
-MODEL = REPO / os.environ.get("COFFEE_CV_CHECKPOINT", "models/dino3b16_segxl0v7r_country_aug8_ml37lin_s123.pt")
+MODEL = REPO / os.environ.get("COFFEE_CV_CHECKPOINT", "models/dino3b16_segxl0v8_s123.pt")
 
 
 def _post(client, data: bytes, skip_crop: bool = False, buffered: bool = True):
@@ -164,7 +164,8 @@ class TestAnalyze(unittest.TestCase):
         from coffeecv.infer import classify_one
         app = self.app
         entry = classify_one(self.canon_path, app.cfg, app.class_ids, app.class_labels, app.classifier, app.ref,
-                             n_patches=app.N_PATCHES, tta=app.TTA, probe=app.probe, segmenter=app.segmenter)
+                             n_patches=app.N_PATCHES, tta=app.TTA, probe=app.probe, segmenter=app.segmenter,
+                             withheld=app.withheld)
         body, status = app._entry_to_response(entry)
         self.assertEqual(status, 200)
         self.assertEqual(self.parts[1], {"part": "classification", **body})
@@ -173,6 +174,20 @@ class TestAnalyze(unittest.TestCase):
     def test_the_ood_guards_refusal_says_likely_not_coffee_beans(self):   # OPS-31 D6, D7
         body, status = self.app._entry_to_response({"verdict": "REFUSED (out of distribution)"})
         self.assertEqual((body, status), ({"verdict": "refused_ood", "message": "Likely not coffee beans"}, 200))
+
+    NO_ANSWER = {"verdict": "NO ANSWER (withheld class)", "ranked": [("Nicaragua", "Nicaragua", 0.6),
+                                                                     ("Ethiopia", "Ethiopia", 0.4)]}
+
+    def test_a_withheld_top_class_says_no_certain_answer(self):   # ML-43 D13
+        body, status = self.app._entry_to_response(self.NO_ANSWER)
+        self.assertEqual((body, status), ({"verdict": "no_answer", "message": "No certain answer"}, 200))
+
+    def test_no_answer_logs_the_class_it_withheld(self):   # ML-43 D13: the ranked list is kept for the logs
+        with self.app.app.test_request_context():
+            body, _ = self.app._entry_to_response(self.NO_ANSWER)
+            self.app._log_classify_fields(self.NO_ANSWER, body)
+            from flask import g
+            self.assertEqual((g.verdict, g.top1_class, g.top1_score), ("no_answer", "Nicaragua", 0.6))
 
     def test_one_log_line_with_the_classify_fields_and_how_it_ended(self):
         lines = self._log_lines(self.response)

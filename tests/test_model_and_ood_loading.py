@@ -3,7 +3,7 @@ ResNet18 embedding contract went with its code, 2026-10-20; the frozen head's is
 
     python -m unittest discover -s tests -p 'test_model_and_ood_loading.py'
 
-On real artifacts: the live checkpoint `models/dino3b16_segxl0v7r_country_aug8_ml37lin_s123.pt` (ML-37, exp293 on xl0_v7r_s123) with its own OOD
+On real artifacts: the live checkpoint `models/dino3b16_segxl0v8_s123.pt` (ML-43, exp302 on xl0_v8) with its own OOD
 reference and probe, ML-6's card (`models/allrigs_dino3b16_segxl0v3_country_s42.json`) for the pools before ML-8, and real bean patches from `coffeecv_dino.reference`. The checkpoint is DVC-tracked and
 its ViT-B/16 backbone is not in git, so the tests that need them skip with a reason when either is absent.
 """
@@ -16,14 +16,16 @@ import unittest
 from pathlib import Path
 
 
+from coffeecv.class_list import load_classes
 from coffeecv.backbones import MODELS_PRETRAINED, SPECS
 from coffeecv.config import REPO_ROOT
 from coffeecv.dataset import CAPTURES
 from coffeecv.infer import (LEGACY_CONFIG_NOTE, config_for_checkpoint, embedding_dim_of, load_model,
-                            load_ood_probe, load_ood_reference, probe_path_for, reference_path_for)
+                            load_ood_probe, load_ood_reference, probe_path_for, reference_path_for,
+                            withheld_classes_for)
 
 
-DEPLOYED = REPO_ROOT / "models" / "dino3b16_segxl0v7r_country_aug8_ml37lin_s123.pt"
+DEPLOYED = REPO_ROOT / "models" / "dino3b16_segxl0v8_s123.pt"
 # Fitted on the four camera pools before ticket ML-8 (D2) merged them into one: its card still names them.
 FOUR_POOLS = REPO_ROOT / "models" / "allrigs_dino3b16_segxl0v3_country_s42.pt"
 HAVE_DEPLOYED = (DEPLOYED.exists() and reference_path_for(DEPLOYED).exists() and probe_path_for(DEPLOYED).exists()
@@ -34,7 +36,9 @@ HAVE_DEPLOYED = (DEPLOYED.exists() and reference_path_for(DEPLOYED).exists() and
 class TestOodLoaders(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        _, cls.head = load_model(DEPLOYED, "dinov3_vitb16", 10)
+        cfg, _ = config_for_checkpoint(DEPLOYED, None)
+        n_classes = len(load_classes(REPO_ROOT / cfg.classes_file).keys)   # its own country list, as webapp.app reads it
+        _, cls.head = load_model(DEPLOYED, "dinov3_vitb16", n_classes)
         cls.dim = embedding_dim_of(cls.head)
 
     def _copy_with(self, tmp: Path, suffix: str, **overrides) -> Path:
@@ -187,6 +191,40 @@ class TestServingBlock(unittest.TestCase):
         explicit.write_text(json.dumps(self.TRAINED))
         cfg, _ = config_for_checkpoint(self.card(serving=self.SERVING), str(explicit))
         self.assertEqual(cfg.seg_decoder, "models/seg/old.pt")
+
+
+class TestWithheldClasses(unittest.TestCase):
+    """Ticket ML-43 D13: a card's `withheld_classes` are classes the head keeps but serving never answers."""
+
+    IDS = ["Ethiopia", "Kenya", "Nicaragua"]
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+
+    def card(self, **extra) -> Path:
+        ckpt = self.tmp / "m.pt"
+        ckpt.with_suffix(".json").write_text(json.dumps({"training_config": {}, **extra}))
+        return ckpt
+
+    def test_a_card_without_the_key_withholds_nothing(self):
+        self.assertEqual(withheld_classes_for(self.card(), self.IDS), frozenset())
+        self.assertEqual(withheld_classes_for(FOUR_POOLS, ["unused"]), frozenset())   # a shipped card from before D13
+
+    def test_no_card_withholds_nothing(self):
+        self.assertEqual(withheld_classes_for(self.tmp / "none.pt", self.IDS), frozenset())
+
+    def test_the_card_names_them(self):
+        self.assertEqual(withheld_classes_for(self.card(withheld_classes=["Nicaragua"]), self.IDS),
+                         frozenset({"Nicaragua"}))
+
+    def test_a_class_the_head_lacks_is_refused_at_load(self):
+        with self.assertRaisesRegex(ValueError, "Panama"):
+            withheld_classes_for(self.card(withheld_classes=["Panama"]), self.IDS)
+
+    def test_withholding_every_class_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "every class"):
+            withheld_classes_for(self.card(withheld_classes=self.IDS), self.IDS)
 
 
 class TestPredictionsProvenance(unittest.TestCase):

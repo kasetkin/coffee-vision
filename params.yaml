@@ -108,7 +108,9 @@ seg_mask_select: multi3
 # XL0-v7, xl0_v7r_s123 (ML-16 D9, the owner, 2026-11-06): kept, not re-derived ("Reuse 0.028521 const."). The owner
 # judged 70 of its 200 canonical test-positive masks (61 accepted, 9 declined; "in general masks are good", some with
 # small holes); 4 of the 200 fall under it.
-seg_min_area_frac: 0.028521
+# xl0_v8 (ML-43 D2, the owner, 2026-12-09): 0.01745, the value xl0_v8 serves at (ML-40 D7), so the training
+# crops are cut as serving cuts them; 0.028521 before.
+seg_min_area_frac: 0.01745
 
 # Ticket ML-2 P3 (plan §6): where the bean region comes from. segment = the segmenter
 # below, at both ends (segcrop stage -> data/segcropped, live segmentation in
@@ -130,11 +132,13 @@ crop_method: segment
 # every session re-cropped with it in ML-13 P7. XL0-v7, xl0_v7r_s123 (ML-16 D8, the owner, 2026-11-06): XL0-v6's
 # recipe on canonical photos and pass16, seed 42 (xl0_v7_s42), then refined from its chosen decoder at 2e-5, seed 123
 # (models/seg/xl0_v7r_s123.json; val mIoU 0.981, neg_select empty 1.000, score 0.9903 against xl0_v7_s42's 0.9792),
-# chosen by the owner on these scores; seg_min_area_frac above kept (D9).
+# chosen by the owner on these scores; seg_min_area_frac above kept (D9). xl0_v8 (ML-40 D15, the owner, 2026-12-03:
+# xl0_v8_s42 adopted as xl0_v8, models/seg/xl0_v8.json), served since ML-40 over the head's training_config; every
+# session re-cropped with it in ML-43 P2 (D2), at seg_min_area_frac above.
 seg_weights: efficientvit_sam/efficientvit_sam_xl0.pt
 seg_weights_sha256: 9bc2f87bd23d6e6d1f7b5beff910f98835c7c333fac73e695bac0bec685968f8
-seg_decoder: models/seg/xl0_v7r_s123.pt
-seg_decoder_sha256: 996bddf8742d02cf47eaece90306f705a48d7ec4436aba16848f009e471e6f5b
+seg_decoder: models/seg/xl0_v8.pt
+seg_decoder_sha256: c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
 # D4: keep >= 95% of the bean region (cut 1.25% of its pixels per side).
 seg_keep_frac: 0.95
 # D17: reject a patch box under 80% bean region; after 20 x n candidates, top up

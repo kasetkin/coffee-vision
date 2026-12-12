@@ -85,6 +85,49 @@ class TestShipCard(unittest.TestCase):
         self.assertAlmostEqual(card["expected_performance"]["this_run_in_distribution"]["val"]["macro_f1"], 0.9567,
                                places=4)
 
+    def test_withheld_classes_go_on_the_card(self):
+        # Ticket ML-43 D13: the head keeps its classes; serving refuses an answer whose top class is withheld.
+        with (tempfile.TemporaryDirectory(dir=fit_frozen_head.REPO_ROOT / "outputs") as tmp,
+              exp271_with_its_own_class_list(),
+              mock.patch.object(fit_frozen_head, "MODELS_DIR", Path(tmp))):
+            fit_frozen_head.ship(271, "t", [270, 271, 272], withhold=["Rwanda", "Kenya"])
+            fit_frozen_head.ship(271, "u", [270, 271, 272])
+            withheld = json.loads((Path(tmp) / "t.json").read_text())["withheld_classes"]
+            plain = json.loads((Path(tmp) / "u.json").read_text())
+        self.assertEqual(withheld, ["Rwanda", "Kenya"])
+        self.assertNotIn("withheld_classes", plain)
+
+    def test_a_withheld_class_the_head_lacks_is_refused_before_anything_is_written(self):
+        with (tempfile.TemporaryDirectory(dir=fit_frozen_head.REPO_ROOT / "outputs") as tmp,
+              exp271_with_its_own_class_list(),
+              mock.patch.object(fit_frozen_head, "MODELS_DIR", Path(tmp))):
+            with self.assertRaisesRegex(SystemExit, "Nicaragua"):
+                fit_frozen_head.ship(271, "t", [270, 271, 272], withhold=["Nicaragua"])
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_withholding_every_class_is_refused_as_the_loader_would(self):
+        # The card --withhold writes must be one infer.withheld_classes_for loads (the code review, 2026-12-12).
+        with (tempfile.TemporaryDirectory(dir=fit_frozen_head.REPO_ROOT / "outputs") as tmp,
+              exp271_with_its_own_class_list(),
+              mock.patch.object(fit_frozen_head, "MODELS_DIR", Path(tmp))):
+            classes = json.loads(next(fit_frozen_head.EXPERIMENTS_DIR.glob("exp271__*/config.json"))
+                                 .read_text())["class_ids"]
+            with self.assertRaisesRegex(SystemExit, "every class"):
+                fit_frozen_head.ship(271, "t", [270, 271, 272], withhold=classes)
+            with self.assertRaisesRegex(SystemExit, "twice"):
+                fit_frozen_head.ship(271, "t", [270, 271, 272], withhold=["Kenya", "Kenya"])
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_the_cli_passes_withheld_classes(self):
+        with mock.patch.object(fit_frozen_head, "ship") as ship:
+            fit_frozen_head.main(["--ship", "271", "--name", "t", "--seed-exps", "270", "271", "272",
+                                  "--withhold", "Rwanda", "Kenya"])
+        self.assertEqual(ship.call_args.kwargs["withhold"], ["Rwanda", "Kenya"])
+
+    def test_withhold_without_ship_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "--withhold"):
+            fit_frozen_head.main(["--withhold", "Rwanda", "--smoke"])
+
     def test_the_cli_names_the_arms(self):
         with mock.patch.object(fit_frozen_head, "ship") as ship:
             fit_frozen_head.main(["--ship", "271", "--name", "t", "--seed-exps", "270", "271", "272",

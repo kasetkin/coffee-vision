@@ -1,0 +1,6 @@
+config: models/dino3b16_segxl0v8_s123.json (training_config)
+
+fitting on 255 bean photos (test split; 44 dropped: in the segmenter test split's groups) + 470 training and validation negatives (0 dropped: ambiguous patch labels)
+  29000 patches (10200 bean / 18800 not-bean), 0 photos declined as unmeasurable
+  fitted negatives above 0.5 (in-sample): 470/470
+Wrote models/dino3b16_segxl0v8_s123.ood_probe.json  (117 KB)

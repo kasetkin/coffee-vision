@@ -17,7 +17,7 @@ different weights the numbers are not wrong so much as meaningless, so `infer.py
 refuses to pair them rather than reporting a confident distance in a space the
 checkpoint never defined.
 
-    python -m coffeecv.build_ood_reference --checkpoint models/dino3b16_segxl0v7r_country_aug8_ml37lin_s123.pt
+    python -m coffeecv.build_ood_reference --checkpoint models/dino3b16_segxl0v8_s123.pt
 """
 from __future__ import annotations
 

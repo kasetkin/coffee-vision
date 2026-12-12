@@ -231,6 +231,34 @@ def serving_block(block: dict, card: Path) -> dict:
     return dict(block)
 
 
+# The verdict of a photo whose top class is withheld (ticket ML-43 D13); webapp.app answers it no_answer.
+NO_ANSWER = "NO ANSWER (withheld class)"
+
+
+def check_withheld(withheld: list[str], class_ids: list[str], where: str) -> frozenset[str]:
+    """`withheld` as a set, refused (ValueError naming `where`) if an id repeats, is not among `class_ids`, or the
+    ids cover every class, so nothing would be answered. Shared by fit_frozen_head's --withhold, which writes a card,
+    and withheld_classes_for, which reads one, so a card the first writes the second loads (ticket ML-43 D13)."""
+    unknown = sorted(set(withheld) - set(class_ids))
+    if unknown:
+        raise ValueError(f"{where}: withheld_classes {unknown} are not among the head's classes {class_ids}")
+    if len(set(withheld)) != len(withheld):
+        raise ValueError(f"{where}: withheld_classes {withheld} name a class twice")
+    if set(withheld) >= set(class_ids):
+        raise ValueError(f"{where}: withheld_classes {withheld} withhold every class, so nothing would be answered")
+    return frozenset(withheld)
+
+
+def withheld_classes_for(checkpoint: Path, class_ids: list[str]) -> frozenset[str]:
+    """The classes this checkpoint's head keeps but serving never answers (ticket ML-43 D13): its card's
+    `withheld_classes`, written by `fit_frozen_head --ship --withhold`. A card without the key, or no card, withholds
+    nothing. A withheld id the head does not output, or all of them, is refused here, at load, rather than
+    silently withholding nothing (or everything) per request. `classify_segmented` applies it."""
+    card = checkpoint.with_suffix(".json")
+    withheld = (json.loads(card.read_text()) if card.exists() else {}).get("withheld_classes") or []
+    return check_withheld(withheld, class_ids, str(card))
+
+
 def config_for_checkpoint(checkpoint: Path, explicit: str | None) -> tuple[RunConfig, str]:
     """The config that *this checkpoint* was trained with, not whatever params.yaml
     happens to say now.
@@ -692,7 +720,7 @@ def classify_one(path: Path, cfg: RunConfig, class_ids: list[str], class_labels:
                   classifier, ref: dict | None, n_patches: int = 40,
                   seed_key: list[int] | None = None, tta: bool = True,
                   skip_crop: bool = False, probe: dict | None = None,
-                  ood_method: str = "auto", segmenter=None) -> dict:
+                  ood_method: str = "auto", segmenter=None, withheld: frozenset[str] = frozenset()) -> dict:
     """Classify a single photo. One call = exactly one iteration of the CLI's batch
     loop below, extracted so the CLI and any other caller (the web service) are
     provably running one code path rather than two that can silently drift
@@ -712,15 +740,21 @@ def classify_one(path: Path, cfg: RunConfig, class_ids: list[str], class_labels:
     except (ValueError, OSError) as exc:
         return {"verdict": "REFUSED (unmeasurable)", "error": str(exc)}
     return classify_segmented(seg, cfg, class_ids, class_labels, classifier, ref, n_patches=n_patches,
-                              seed_key=seed_key, tta=tta, probe=probe, ood_method=ood_method)
+                              seed_key=seed_key, tta=tta, probe=probe, ood_method=ood_method, withheld=withheld)
 
 
 def classify_segmented(seg: SegmentedPhoto, cfg: RunConfig, class_ids: list[str], class_labels: dict[str, str],
                        classifier, ref: dict | None, n_patches: int = 40, seed_key: list[int] | None = None,
-                       tta: bool = True, probe: dict | None = None, ood_method: str = "auto") -> dict:
+                       tta: bool = True, probe: dict | None = None, ood_method: str = "auto",
+                       withheld: frozenset[str] = frozenset()) -> dict:
     """`classify_one`'s second step, on a photo `segment_photo` has decoded and segmented: the patches, the model
     and the OOD guard. A photo whose bean pitch cannot be measured is "REFUSED (unmeasurable)", as in
-    `classify_one`."""
+    `classify_one`.
+
+    `withheld` (`withheld_classes_for`, ticket ML-43 D13) are classes the head keeps but is never to answer. After
+    the OOD guard, which decides first, a photo whose top class is withheld gets "NO ANSWER (withheld class)", its
+    full ranked list kept for the logs; any other photo's ranked list leaves them out, the rest renormalized to
+    sum to 1."""
     if seed_key is None:
         seed_key = [42, 0]
 
@@ -744,7 +778,7 @@ def classify_segmented(seg: SegmentedPhoto, cfg: RunConfig, class_ids: list[str]
     if ref is None:
         entry["verdict"] = "UNGUARDED"
         entry["ood"] = None
-        return entry
+        return _withhold(entry, withheld)
 
     scores, _ = ood_scores(embeds, ref)
     median = float(np.median(scores))
@@ -813,11 +847,23 @@ def classify_segmented(seg: SegmentedPhoto, cfg: RunConfig, class_ids: list[str]
         entry["ood"]["note"] = refuse_note
         return entry
     entry["verdict"] = "predicted"
-    return entry
+    return _withhold(entry, withheld)
+
+
+def _withhold(entry: dict, withheld: frozenset[str]) -> dict:
+    """ML-43 D13 on an answered entry: no answer if its top class is withheld, else the withheld ones left out."""
+    if not withheld:
+        return entry
+    if entry["ranked"][0][0] in withheld:
+        return {**entry, "verdict": NO_ANSWER}
+    kept = [r for r in entry["ranked"] if r[0] not in withheld]
+    total = sum(p for _, _, p in kept)
+    return {**entry, "ranked": [(c, label, p / total) for c, label, p in kept]}
 
 
 def warm_up(photo: Path, cfg: RunConfig, class_ids: list[str], class_labels: dict[str, str], classifier,
-            ref: dict | None, probe: dict | None, segmenter, n_patches: int = 40) -> dict:
+            ref: dict | None, probe: dict | None, segmenter, n_patches: int = 40,
+            withheld: frozenset[str] = frozenset()) -> dict:
     """The web service's /analyze path on `photo`, once, before its first request (ADR 0021): every graph set up at
     its served batch and precision. `classify_one` is that whole path: /analyze runs its two steps, and the preview
     between them reads the segmentation the first step already made, so no graph runs outside it (ticket OPS-7
@@ -827,7 +873,7 @@ def warm_up(photo: Path, cfg: RunConfig, class_ids: list[str], class_labels: dic
     if not photo.is_file():
         raise SystemExit(f"warm-up photo {photo} is missing (ADR 0021)")
     entry = classify_one(photo, cfg, class_ids, class_labels, classifier, ref, n_patches=n_patches, tta=False,
-                         probe=probe, segmenter=segmenter)
+                         probe=probe, segmenter=segmenter, withheld=withheld)
     if "ranked" not in entry:
         raise SystemExit(f"warm-up on {photo.name} gave no answer: {entry.get('verdict')} {entry.get('error', '')}")
     scores = [p for _, _, p in entry["ranked"]] + [v for v in (entry.get("ood") or {}).values()
@@ -879,6 +925,10 @@ def _print_cli_verdict(name: str, entry: dict, ref: dict | None) -> None:
             return
 
     cid, label, pr = entry["ranked"][0]
+    if entry["verdict"] == NO_ANSWER:
+        # The web app's "No certain answer" (ML-43 D13); the CLI names the withheld class it would have given.
+        print(f"  -> NO ANSWER: no certain answer (top class {cid} {label} p={pr:.3f} is withheld)")
+        return
     print(f"  -> {cid} {label}  p={pr:.3f}" + ("" if ref else "   (unguarded)"))
 
 
@@ -922,6 +972,9 @@ def main() -> None:
     class_ids, class_labels = list(classes.keys), dict(classes.labels)
     classifier = TorchClassifier(*load_model(Path(args.checkpoint), cfg.model_name, len(class_ids)))
     tta = False if args.no_tta else inference_tta_for(Path(args.checkpoint), cfg.model_name)
+    withheld = withheld_classes_for(Path(args.checkpoint), class_ids)
+    if withheld:
+        print(f"withheld classes (never answered, ML-43 D13): {sorted(withheld)}")
 
     ref_path = Path(args.ood_reference) if args.ood_reference else reference_path_for(Path(args.checkpoint))
     ref = load_ood_reference(Path(args.checkpoint), classifier.embedding_dim, ref_path)
@@ -953,12 +1006,14 @@ def main() -> None:
         # trace to someone holding a phone.
         entry = classify_one(path, cfg, class_ids, class_labels, classifier, ref,
                               n_patches=args.n_patches, seed_key=[args.seed, idx], tta=tta,
-                              probe=probe, ood_method=args.ood_method)
+                              probe=probe, ood_method=args.ood_method, withheld=withheld)
         results[path.name] = entry
         _print_cli_verdict(path.name, entry, ref)
 
     n_ref = sum(1 for r in results.values() if r["verdict"].startswith("REFUSED"))
-    print(f"\n{len(results) - n_ref}/{len(results)} photos predicted, {n_ref} refused.")
+    n_none = sum(1 for r in results.values() if r["verdict"] == NO_ANSWER)
+    print(f"\n{len(results) - n_ref - n_none}/{len(results)} photos predicted, {n_ref} refused"
+          + (f", {n_none} given no answer (withheld class)." if withheld else "."))
 
     if args.out:
         out = Path(args.out)
@@ -971,6 +1026,7 @@ def main() -> None:
             "n_patches_per_image": args.n_patches,
             "tta": tta,
             "ood_reference": str(ref_path) if ref else None,
+            "withheld_classes": sorted(withheld),
             "per_image": results,
         }, indent=2))
         print(f"Wrote {out}")

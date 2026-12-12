@@ -122,6 +122,12 @@ _Avoid_: Position, rank, place in line (each off by one from photos ahead), back
 The one page that lists every ticket with its ID, title, status and plan (`docs/tickets.html`). A ticket is on it from the commit that writes the ticket; the ticket itself stays the record of what is done.
 _Avoid_: Dashboard, ticket index, ticket list, backlog
 
+## Evaluation
+
+**Side**:
+One recipe's runs in a paired comparison, one run per seed. A comparison puts two sides against each other seed by seed (ADR 0002), e.g. a baseline side and a candidate side, and differs between them in one thing only.
+_Avoid_: Arm (one of an augmented run's two heads, ADR 0025), run set
+
 ## Mask quality
 
 **Judge**:

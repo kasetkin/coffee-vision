@@ -1,0 +1,5 @@
+outs:
+- md5: 6733792ae93201837938a210166a085c
+  size: 69845
+  hash: md5
+  path: dino3b16_segxl0v8_s123.pt

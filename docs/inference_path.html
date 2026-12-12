@@ -285,11 +285,11 @@
     ADR 0043).
   </p>
   <div class="scope">
-    <span>model: dino3b16_segxl0v7r_country_aug8_ml37lin_s123</span>
+    <span>model: dino3b16_segxl0v8_s123</span>
     <span>segmenter: EfficientViT-SAM XL0 + xl0_v8 decoder</span>
     <span>classifier: DINOv3 ViT-B/16, frozen, + linear head</span>
     <span>runtime: LiteRT on the host's GPU, no torch</span>
-    <span>as of 2026-11-28 (ML-16: xl0_v7r_s123; ML-19: canonical photos; ML-21: the decode threaded; OPS-22: the front's own canonical photo; ML-29: colour declarations, HDR tone-mapped, JPEG XL extra channels, gain maps, its model trained on them; ML-31: JPEG XL LinearRaw DNGs; 2026-11-26, ML-37 P1&ndash;P4: the preview made at the front, the host's segmentation line, OPS-25's trial ended; the models' two resizes give float; ML-37 P8: its model, the head refitted on the linear store's crops; live with ML-37's release; 2026-12-03, ML-40: the XL0-v8 segmenter and its threshold, by the card's serving block; 2026-12-03, OPS-8: the front's queue, its progress lines and GET /queue, the limits in serving.toml, live with OPS-8's release; 2026-12-04, OPS-30 P2: the answer opened at admission, progress lines through the canonicalization, its refusals error lines, not yet live; 2026-12-04, OPS-31 P1: the OOD refusal&rsquo;s message &ldquo;Likely not coffee beans&rdquo;, not yet live; 2026-12-06, OPS-33: the host's error line carries <code>"outcome": "failed"</code> and its lines take their part names from <code>coffeecv/answer_parts.py</code>, live with OPS-33's release)</span>
+    <span>as of 2026-11-28 (ML-16: xl0_v7r_s123; ML-19: canonical photos; ML-21: the decode threaded; OPS-22: the front's own canonical photo; ML-29: colour declarations, HDR tone-mapped, JPEG XL extra channels, gain maps, its model trained on them; ML-31: JPEG XL LinearRaw DNGs; 2026-11-26, ML-37 P1&ndash;P4: the preview made at the front, the host's segmentation line, OPS-25's trial ended; the models' two resizes give float; ML-37 P8: its model, the head refitted on the linear store's crops; live with ML-37's release; 2026-12-03, ML-40: the XL0-v8 segmenter and its threshold, by the card's serving block; 2026-12-03, OPS-8: the front's queue, its progress lines and GET /queue, the limits in serving.toml, live with OPS-8's release; 2026-12-04, OPS-30 P2: the answer opened at admission, progress lines through the canonicalization, its refusals error lines, not yet live; 2026-12-04, OPS-31 P1: the OOD refusal&rsquo;s message &ldquo;Likely not coffee beans&rdquo;, not yet live; 2026-12-06, OPS-33: the host's error line carries <code>"outcome": "failed"</code> and its lines take their part names from <code>coffeecv/answer_parts.py</code>, live with OPS-33's release; 2026-12-11, ML-43 D13: a card's withheld classes, answered <code>no_answer</code>, not yet live: the live card withholds none; 2026-12-12, ML-43 P7: its model, the head fitted on xl0_v8&rsquo;s crops, its card withholding Nicaragua, not yet live)</span>
   </div>
 
   <div class="callout">
@@ -614,7 +614,7 @@ photo = readback.to_srgb(rec)                  <span class="c"># 8-bit sRGB, the
 seg = segment_decoded(photo, cfg, skip_crop=skip_crop, segmenter=segmenter)
 <span class="k">yield</span> json.dumps(_segmentation_part(seg)) + <span class="s">"\n"</span>   <span class="c"># line 1: mask and box (ML-37 D24)</span>
 entry = classify_segmented(seg, cfg, class_ids, class_labels, classifier, ref,
-                           n_patches=40, tta=TTA, probe=probe)
+                           n_patches=40, tta=TTA, probe=probe, withheld=withheld)
 <span class="k">yield</span> json.dumps({<span class="s">"part"</span>: answer_parts.CLASSIFICATION, **body}) + <span class="s">"\n"</span>   <span class="c"># line 2; on a failure, answer_parts.error_line(FAILED, ...)</span></pre>
   </div>
 
@@ -698,6 +698,25 @@ ranked = sorted(zip(class_ids, mean), key=<span class="k">lambda</span> t: -t[1]
 <span class="c"># classify_segmented()</span>
 <span class="k">if</span> score &gt; PROBE_THRESHOLD:                     <span class="c"># 0.5</span>
     verdict = <span class="r">"REFUSED (out of distribution)"</span>      <span class="c"># no ranked list sent</span></pre>
+  </div>
+
+  <div class="card guard">
+    <div class="card-head">
+      <span class="card-num">5</span>
+      <h3>Withheld classes &mdash; no certain answer (ML-43 D13)</h3>
+      <span class="file">coffeecv/infer.py &middot; withheld_classes_for(), classify_segmented()</span>
+    </div>
+    <p>A model's card may name classes its head keeps but serving never answers, <code>withheld_classes</code>, written
+      by <code>fit_frozen_head --ship --withhold</code>; an id the head does not output fails the boot. After the OOD
+      guard, which decides first, a photo whose top class is withheld gets the verdict "NO ANSWER (withheld class)",
+      sent as <code>{"verdict": "no_answer", "message": "No certain answer"}</code> with no ranked list (the log keeps
+      its top class and score); every other photo's ranked list leaves the withheld classes out, the rest renormalized
+      to sum to 1. The live card withholds none, so the live model answers as before. The diagram above does not draw
+      this step.</p>
+    <pre><span class="k">if</span> ranked[0] <span class="k">in</span> withheld:
+    verdict = <span class="r">"NO ANSWER (withheld class)"</span>         <span class="c"># no_answer, "No certain answer"</span>
+<span class="k">else</span>:
+    ranked = renormalized(ranked minus withheld)</pre>
   </div>
 
   <footer>

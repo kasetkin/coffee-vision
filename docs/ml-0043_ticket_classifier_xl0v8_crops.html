@@ -14,7 +14,7 @@
     2026-12-09; D1&ndash;D5 decided the same day, as recommended. Not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-09 at b6c63f5; D1&ndash;D5 decided 2026-12-09; planned (P1&ndash;P7); D6&ndash;D7 (the plan's Q1&ndash;Q2) 2026-12-09; D8&ndash;D12 (the grilling's Q1&ndash;Q5) 2026-12-09; P1 done 2026-12-10 (merged at 0f844b7); P2 re-crop, P3 review and P4 baseline (exp298&ndash;300) done 2026-12-10; P5 (exp301&ndash;303) done 2026-12-11; D13 decided 2026-12-11 (seed 123, Nicaragua withheld); P6 done 2026-12-11, the OOD probe showing nothing wrong; P7 shipped and documented 2026-12-12 (dino3b16_segxl0v8_s123), awaiting the owner's go-ahead to merge and deploy</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
@@ -22,8 +22,8 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review, adoption, release)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-09</span></div>
-    <div class="field"><span class="k">Production impact</span><span class="v">At the release step only. The live head and its OOD probe are replaced, and the site answers 11 countries (D3). The segmenter served stays xl0_v8.</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">ML-41's photos and ML-42's labels are on main</span></span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">At the release step only. The live head and its OOD probe are replaced, and the head scores 11 countries (D3), Nicaragua among them withheld from the answers (D13): a photo whose top class is Nicaragua gets "No certain answer". The segmenter served stays xl0_v8.</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">OPS-37</span> <span class="pill open">OPS-38</span> <span class="tag">OPS-37, the DVC cleanup of both stores (D10), then OPS-38, the obsolete frozen stages removed, each merged into main, which this branch then merges in; ML-41's photos and ML-42's labels are on main</span></span></div>
   </div>
 
   <div class="callout info">
@@ -42,10 +42,10 @@
     segmenter again.</p>
   <p>The parts, in order:</p>
   <ol>
-    <li>The baseline arm (D4), on today's xl0_v7r_s123 crops.</li>
     <li><code>params.yaml</code> to xl0_v8 and its threshold (D2).</li>
     <li>Every session re-cropped, then the owner's review of the crops that changed (D5).</li>
-    <li>The xl0_v8 arm at seeds 42, 123 and 7.</li>
+    <li>The baseline side (D4, D8), on today's xl0_v7r_s123 crops of the photos the review kept.</li>
+    <li>The xl0_v8 side at seeds 42, 123 and 7.</li>
     <li>The paired comparison; the owner decides.</li>
     <li>The OOD probe, the LiteRT conversion and the release at the owner's word.</li>
   </ol>
@@ -81,7 +81,7 @@
       country (ADR 0012). Seeds 42, 123 and 7, paired against a baseline at the same seeds, with no numeric gate
       (<a href="adr/0002-paired-multi-seed-evidence.md">ADR 0002</a>).</li>
     <li><strong>Cost</strong> (estimates, not measured for this pool). A head fit embeds for about 2.3 h per seed
-      at 8 views (ADR 0025), so about 7 h per arm. Re-cropping roughly 2,100 photos with XL0 at about 6 s each on
+      at 8 views (ADR 0025), so about 7 h per side. Re-cropping roughly 2,100 photos with XL0 at about 6 s each on
       this CPU (ML-42's prepare runs) takes about 3.5 h. Each needs the machine to itself.</li>
     <li><strong>Serving takes any class count.</strong> The site reads the model's own frozen class list, and no
       country is named in <code>webapp/</code> outside the deploy fixtures, which need no Nicaragua photo.</li>
@@ -102,9 +102,9 @@
       <h3>After</h3>
       <ul>
         <li><code>params.yaml</code>, every crop and the head all use xl0_v8 at the served threshold (D2).</li>
-        <li>Two recorded arms of three seeds each on today's pool, paired by seed, with per-class F1 (Nicaragua's
+        <li>Two recorded sides of three seeds each on today's pool, paired by seed, with per-class F1 (Nicaragua's
           marked as resting on 1 photo).</li>
-        <li>If adopted: a head named for xl0_v8, its OOD probe, its LiteRT conversion through D7's bars, released.
+        <li>If adopted: a head named for xl0_v8, its OOD probe, its LiteRT conversion through ML-7 D7's bars, released, with any class D13 withholds left out of its answers.
           status.md is updated and the <code>serving</code> override is no longer needed.</li>
       </ul>
     </div>
@@ -130,17 +130,17 @@
           so a near-twin can land on both sides. Mitigation: report its F1 apart with its photo count, list which
           of its photos fell in each split, and let the owner weigh it (D3).</td></tr>
       <tr><td class="id">R2</td><td><strong>The comparison cannot separate the segmenter from the new data.</strong></td>
-        <td>exp292-294 are on 1,811 photos and 10 countries. Mitigation: a baseline arm on today's pool with
+        <td>exp292-294 are on 1,811 photos and 10 countries. Mitigation: a baseline side on today's pool with
           today's crops (D4), as ML-37 D29 did with exp295-297.</td></tr>
       <tr><td class="id">R3</td><td><strong>The re-crop changes crops nobody has looked at.</strong></td>
         <td>experiments.md has the owner judge a photo new to the crops before it trains. Mitigation: D5's
-          review, before the xl0_v8 arm runs.</td></tr>
+          review, before the xl0_v8 side runs.</td></tr>
       <tr><td class="id">R4</td><td><strong>The effect is below the noise.</strong></td>
         <td>Scores sit near ceiling, and ML-40's check moved test by +0.002. Mitigation: the paired print with
           its range and photo-level changes. The owner decides (ADR 0002); no win is claimed from one seed.</td></tr>
       <tr><td class="id">R5</td><td><strong>A day of CPU time, lost to a reboot.</strong></td>
         <td>Each fit writes its embeddings as it goes and resumes (ADR 0025 as amended by ML-13 D8). Mitigation:
-          run each arm alone on the machine, and commit the code before each run (experiments.md).</td></tr>
+          run each side alone on the machine, and commit the code before each run (experiments.md).</td></tr>
     </tbody>
   </table></div>
 
@@ -165,35 +165,96 @@
           it has more photos. Training refuses a class with no pool photos today, so this needs a way to leave a
           declared class out, as a D-number of its own.</td>
         <td>(a), 2026-12-09. Nicaragua is learned, 11 countries, its F1 reported apart with its photo count.</td></tr>
-      <tr><td class="id">D4</td><td>What is the xl0_v8 arm compared with?</td>
+      <tr><td class="id">D4</td><td>What is the xl0_v8 side compared with?</td>
         <td>(a) ML-37's recipe refitted on today's pool, on today's xl0_v7r_s123 crops, same 11 countries, same
           seeds, run before the re-crop (recommended: only the segmenter differs, as ML-37 D29). (b) exp292-294,
           the live runs (no extra fit, but the pool and class count differ, R2).</td>
-        <td>(a), 2026-12-09. A baseline arm of ML-37's recipe on today's pool and crops, run before the re-crop.</td></tr>
-      <tr><td class="id">D5</td><td>Which re-cropped photos does the owner judge before the xl0_v8 arm trains, and
+        <td>(a), 2026-12-09. A baseline side of ML-37's recipe on today's pool and crops, run before the re-crop.
+          Amended by D8: it runs after the review, on today's crops of the photos the review kept.</td></tr>
+      <tr><td class="id">D5</td><td>Which re-cropped photos does the owner judge before the xl0_v8 side trains, and
           what happens to the 64 exclusions?</td>
         <td>(a) Every D18 fallback under xl0_v8, and every photo whose xl0_v8 mask has IoU below 0.95 with xl0_v7r_s123's
           (ML-40 D6's cut); the 64 exclusions kept as they are (recommended). (b) (a), and the 64 excluded photos
           shown again on xl0_v8's crops. (c) Only the D18 fallbacks.</td>
         <td>(a), 2026-12-09. Every D18 fallback and every photo with mask IoU below 0.95 against xl0_v7r_s123; the 64 exclusions kept.</td></tr>
+      <tr><td class="id">D6</td><td>The shipped head's name? (plan Q1)</td>
+        <td>(a) <code>dino3b16_segxl0v8_country_aug8_ml43_s&lt;seed&gt;</code>, as earlier names. (b) Shorter.</td>
+        <td>(b), 2026-12-09: "make name simplier like dino3b16_segxl0v8_&lt;seed&gt;". Recorded as
+          <code>dino3b16_segxl0v8_s&lt;seed&gt;</code>, e.g. <code>dino3b16_segxl0v8_s123</code>.</td></tr>
+      <tr><td class="id">D7</td><td>If the xl0_v8 head is not adopted, what happens to the branch? (plan Q2)</td>
+        <td>(a) Merged anyway: the six runs, the re-crop and the review's declines on <code>main</code>,
+          <code>params.yaml</code> on xl0_v8, the live head serving through its <code>serving</code> block
+          (recommended). (b) Not merged, as ML-37 D21.</td>
+        <td>(a), 2026-12-09: "Q2 as recommended".</td></tr>
+      <tr><td class="id">D8</td><td>A photo the review declines changes its country's photo count, and
+          <code>dataset.split_photos_by_class</code> shuffles a country's whole split by its count, so every
+          photo of that country can change split. Run before the review (D4), the baseline would be scored on other
+          test photos than the xl0_v8 side. How are the sides kept on one split?</td>
+        <td>(a) The baseline runs after the review, by <code>fit_frozen_head --pool</code> on a scratch pool named
+          <code>pool</code>: today's xl0_v7r_s123 crops, restored from the DVC cache at 921303f, minus the review's
+          declines. Same photos, same split; only the crops differ (recommended). (b) The order kept; the baseline
+          refitted as in (a) if the review declines anything. (c) The order kept; the comparison skips the countries
+          whose split moved.</td>
+        <td>(a), 2026-12-09: "Q1-Q4 as recommended". D4's "before the re-crop" becomes "today's crops, the same
+          photos".</td></tr>
+      <tr><td class="id">D9</td><td>"Arm" names one of an augmented run's two heads in
+          <code>fit_frozen_head</code> and <code>metrics.json</code> (ADR 0025). What is a comparison's set of
+          seeded runs called?</td>
+        <td>(a) A side, in <code>GLOSSARY.md</code> (recommended). (b) A run set. (c) Arm, for both.</td>
+        <td>(a), 2026-12-09. This ticket and its plan say side.</td></tr>
+      <tr><td class="id">D10</td><td><code>/workspace</code> had 44 GB free on 2026-12-09. The re-crop adds about
+          29 GB to the DVC cache and D8's scratch pool up to 14 GB. Who makes room?</td>
+        <td>(a) Claude measures before the re-crop and stops before deleting anything. (b) The owner frees space
+          first.</td>
+        <td>(b), 2026-12-09: "I will free disk space myself". Claude measures the room before the re-crop and
+          before the scratch pool, and stops if it is short. Amended 2026-12-09 by the owner: the cleanup is ticket
+          OPS-37, implemented before ML-43 starts, which it blocks.</td></tr>
+      <tr><td class="id">D11</td><td>Which xl0_v8 seed gets the OOD probe before the owner picks one?</td>
+        <td>(a) All three, fitted and measured, so the owner picks with each seed's probe numbers (recommended).
+          (b) The best by val macro-F1, refitted in P7 if the owner picks another.</td>
+        <td>(a), 2026-12-09. Amended 2026-12-11 by the owner: seeds 42 and 123 probed, and the live model's probe on the same
+          split in place of seed 7's ("yes, run the live probe instead of s7"); seed 7, the lowest val, was not picked.</td></tr>
+      <tr><td class="id">D12</td><td>After D8 the baseline runs once <code>params.yaml</code> names xl0_v8, and
+          <code>fit_frozen_head --pool</code> takes its <code>seg_*</code> fields from <code>params.yaml</code>, so
+          exp298&ndash;300 would record xl0_v8 for xl0_v7r_s123's crops. How does the baseline record its segmenter?</td>
+        <td>(a) The scratch pool's <code>merge_manifest.json</code> carries the segmenter of its sessions at 921303f, and
+          <code>fit_frozen_head --pool</code> takes its <code>seg_*</code> fields from there, refusing a scratch pool
+          without them; test-first (recommended). (b) The true segmenter in the runs' notes only. (c) The baseline run
+          from a commit with <code>params.yaml</code> set back to xl0_v7r_s123.</td>
+        <td>(a), 2026-12-09: "Q5 as recommended".</td></tr>
+      <tr><td class="id">D13</td><td>P6's stop: adopt xl0_v8, and which seed? Nicaragua has 7 pool photos, 6 of them
+          one two-minute shoot; its one other photo fails whenever it is the test photo (P4, P5), so its answers are not
+          to be trusted yet.</td>
+        <td>(a) Ship a seed with 11 answers. (b) Ship a seed with Nicaragua withheld from the answers: the head keeps
+          its 11 classes, and a photo whose top class is Nicaragua gets "no certain answer" rather than a country.
+          (c) Do not adopt.</td>
+        <td>(b) with seed 123 (exp302), 2026-12-11, if its OOD probe shows nothing wrong: "we will ship s123 model but
+          remove Nicaragua output class. If the answer is Nicaragua -- we can just show something like 'no certain
+          answer'". On P5's photos that withholds 0 of 298 other-country test photos at seed 123 (1 val photo at seed
+          7), and gives "no certain answer" for the Pixel shoot's Nicaragua photos; the SM-S921B photo is still
+          answered Ethiopia. Confirmed 2026-12-12 by the owner after the code review: when Nicaragua is not the top
+          class, the other countries' scores are renormalized to sum to 1 ("that's good, keep it").</td></tr>
     </tbody>
   </table></div>
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>The baseline arm (D4) recorded at seeds 42, 123 and 7.</span></li>
     <li><span class="box"></span><span><code>params.yaml</code> on xl0_v8 with its sha256 and D2's threshold.
       Every <code>segcrop</code> stage re-run with <code>dvc repro -s</code>, then <code>merge_segpool</code>. The
       pool's counts before and after are in the Activity.</span></li>
     <li><span class="box"></span><span>The owner's review as D5 decides, its declines in
       <code>labels/ml3/pool_exclude.csv</code>, <code>merge_segpool</code> re-run.</span></li>
-    <li><span class="box"></span><span>The xl0_v8 arm recorded at seeds 42, 123 and 7. Its config diffed key by key
+    <li><span class="box"></span><span>The baseline side (D4, D8) recorded at seeds 42, 123 and 7, on today's
+      xl0_v7r_s123 crops of the photos the review kept.</span></li>
+    <li><span class="box"></span><span>The xl0_v8 side recorded at seeds 42, 123 and 7. Its config diffed key by key
       against the baseline's, where only the segmenter fields differ.</span></li>
-    <li><span class="box"></span><span>The paired print: per seed, val and test macro-F1 for both arms, the deltas,
+    <li><span class="box"></span><span>The paired print: per seed, val and test macro-F1 for both sides, the deltas,
       their mean and range, per-class F1 (Nicaragua with its photo count), and the photo answers that changed. The
       owner decides whether to adopt, and which seed.</span></li>
-    <li><span class="box"></span><span>If adopted: the OOD probe refitted on the shipped head and measured on the
-      segmenter dataset's test split (ADR 0016); <code>litert_export@&lt;name&gt;</code> through D7's bars (ADR 0020);
+    <li><span class="box"></span><span>The OOD probe fitted on each xl0_v8 seed and measured on the segmenter
+      dataset's test split (ADR 0016, D11), before the owner picks.</span></li>
+    <li><span class="box"></span><span>If adopted: the chosen seed's probe on the shipped head;
+      <code>litert_export@&lt;name&gt;</code> through ML-7 D7's bars (ADR 0020);
       DVC pushed and checked; released at the owner's word; status.md updated.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh</code> green. The branch merged into <code>main</code>
       by <code>--no-ff</code> at the owner's word.</span></li>
@@ -217,6 +278,57 @@
       the re-crop at 0.01745; Nicaragua in, 11 countries; a baseline arm on today's pool and crops first; the crop
       review of every D18 fallback and every mask below IoU 0.95 against xl0_v7r_s123, the 64 exclusions kept. Next:
       the plan.</div>
+    <div><div class="when">2026-12-09</div>Plan written: <a href="ml-0043_plan_classifier_xl0v8_crops.html">the
+      plan</a>, P1&ndash;P7, on branch <code>ml43-classifier-xl0v8</code>. Eight findings not in this ticket, among
+      them Nicaragua's near-copies (6 of its 7 pool photos from one two-minute shoot, a JPEG/DNG twin pair among them),
+      which make its F1 optimistic. Q1 (the shipped name) and Q2 (the branch if not adopted) open.</div>
+    <div><div class="when">2026-12-09</div>The owner answers the plan's Q1 and Q2: D6, the name
+      <code>dino3b16_segxl0v8_s&lt;seed&gt;</code>; D7, the branch merged even if the head is not adopted.</div>
+    <div><div class="when">2026-12-09</div>Grilled with the owner. A decline reshuffles its country's split
+      (<code>split_photos_by_class</code>), which the plan's order missed. The owner decides D8&ndash;D11: "Q1-Q4 as
+      recommended, I will free disk space myself". The baseline after the review on a scratch pool of today's crops;
+      "side" for a comparison's set of seeded runs (<code>GLOSSARY.md</code>); the owner frees the disk; the probe on
+      every xl0_v8 seed. "D7's bars" now reads "ML-7 D7's bars", this ticket having a D7 of its own. The plan
+      re-ordered to match.</div>
+    <div><div class="when">2026-12-09</div>The owner decides D12, "Q5 as recommended": a scratch pool carries its
+      segmenter, and <code>fit_frozen_head --pool</code> records it, so the baseline's <code>config.json</code> names
+      xl0_v7r_s123 at 0.028521. Added to the plan's P1.</div>
+    <div><div class="when">2026-12-09</div>The owner: "disk cleanup will be done in OPS-37 and it should be
+      implemented before ML-43". D10 amended; ML-43 and its plan's P1 are blocked by OPS-37 (not yet written).</div>
+    <div><div class="when">2026-12-09</div>The owner, in OPS-37's grilling: ML-43 is blocked by OPS-37 and by OPS-38
+      (the obsolete frozen stages removed, written that day), in that order; each merges into <code>main</code> first,
+      and this branch takes <code>main</code> in by a merge before P1 (OPS-37 D16).</div>
+    <div><div class="when">2026-12-10</div><code>main</code> merged in at <code>0e37124</code>. P1 done: the review
+      items, the scratch pool, <code>fit_frozen_head --pool</code> recording the pool's segmenter (D12) and the
+      comparison, test-first (merged at <code>0f844b7</code>).</div>
+    <div><div class="when">2026-12-10</div>P2: <code>params.yaml</code> on xl0_v8 at 0.01745 (D2); every session
+      re-cropped, then the pool. The pool's counts before and after are equal per country and per session: 1,993
+      photos, 19 class folders in 11 countries, 64 excluded; every session holds the photos it held (2,057). D18
+      fallbacks 17 before, 3 after (2 in <code>2026-10-21__new_green</code>, 1 in <code>random_date_raccoon</code>),
+      all three already in <code>pool_exclude.csv</code>, so nothing in the pool moved. D5's list: 18 photos, every
+      one for IoU below 0.95 against <code>921303f</code> (lowest 0.31), none new, no fallback outside the exclusions.
+      The push to the remote runs slowly; the owner: "commit P2 now and start the review". Its check is recorded when it
+      ends.</div>
+    <div><div class="when">2026-12-10</div>P3: the owner reviewed D5's 18 photos (<code>labels/ml2/review/ml43_xl0v8_crops.decisions.jsonl</code>):
+      17 accepted, 1 declined, <code>2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_091125495.jpg</code>,
+      now in <code>pool_exclude.csv</code>. The pool: 1,992 photos (1,993 before), 65 excluded, 19 class folders in 11
+      countries; Peru Minca 165 to 164, every other class unchanged. The 64 earlier exclusions kept (D5).</div>
+    <div><div class="when">2026-12-10</div>P4, the baseline side on today's crops: exp298&ndash;300, test macro-F1
+      0.8415, 0.8438, 0.9370; without Nicaragua (its patches dropped) 0.9613, 0.9694, 0.9310, against the 10-class
+      exp295&ndash;297's 0.9516, 0.9524, 0.9389 on an older pool's photos. Nicaragua's one SM-S921B photo is its test
+      photo at seeds 42 and 123 and fails (mostly Ethiopia); at seed 7 a JPEG/DNG twin is, F1 0.997. The push was
+      stopped for P4 and runs after P5.</div>
+    <div><div class="when">2026-12-11</div>P5, the xl0_v8 side: exp301&ndash;303, the same photos per split as P4's at
+      each seed; test macro-F1 0.8388, 0.8466, 0.9346 (baseline 0.8415, 0.8438, 0.9370). Next: the push, then P6.</div>
+    <div><div class="when">2026-12-11</div>P6: xl0_v8 against the baseline, mean paired test change &minus;0.0007
+      [&minus;0.0034, +0.0019] (<code>analysis/ml43/compare_xl0v8.txt</code>). The OOD probe on seeds 42 and 123 and,
+      at the owner's ask in place of seed 7, the live model, all on today's test split: 166/166 negatives caught, the
+      same 4/372 bean photos refused by each. The owner decides D13: seed 123 with Nicaragua withheld, its serving
+      change built and merged (<code>0401e43</code>). Next: P7.</div>
+    <div><div class="when">2026-12-12</div>P7: <code>dino3b16_segxl0v8_s123</code> shipped from exp302 with Nicaragua
+      withheld (D13), converted (ML-7 D7 passed on 13 fixtures) and pushed; its own probe 166/166 negatives and the
+      same 4/372 bean photos refused as P6; the four examples answered right by the app on the conversion. Not yet
+      live. Next: the code review, then the owner's go-ahead to merge, push and deploy.</div>
   </div>
 
   <footer>Related: <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (xl0_v8, D3),

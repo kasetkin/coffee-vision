@@ -161,8 +161,8 @@
         "properties": {
           "part": {"const": "classification"},
           "verdict": {
-            "enum": ["predicted", "warned", "refused_ood", "refused_unreadable"],
-            "description": "predicted: ranked holds the answer. warned: the same, but say it is unsure (see warning). refused_ood: the photo does not look like coffee beans the model knows; there is no country to report. refused_unreadable: the photo could not be read as beans."
+            "enum": ["predicted", "warned", "refused_ood", "no_answer", "refused_unreadable"],
+            "description": "predicted: ranked holds the answer. warned: the same, but say it is unsure (see warning). refused_ood: the photo does not look like coffee beans the model knows; there is no country to report. no_answer: the beans look most like a country the model does not answer yet, so there is no certain country to report (message: No certain answer). refused_unreadable: the photo could not be read as beans."
           },
           "ranked": {
             "type": "array",
@@ -178,7 +178,7 @@
             }
           },
           "warning": {"type": "string", "description": "Why the answer is unsure: Uncertain, Uncertain framing, or both. Present for warned."},
-          "message": {"type": "string", "description": "A short reason, for the refusals."}
+          "message": {"type": "string", "description": "A short reason, for the refusals and no_answer."}
         }
       },
       "ErrorPart": {
