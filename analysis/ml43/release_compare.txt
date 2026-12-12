@@ -1,0 +1,72 @@
+The two releases' classifiers on the photos neither was trained on: ML-43's dino3b16_segxl0v8_s123 (live from 2026-12-12) against ML-37's dino3b16_segxl0v7r_country_aug8_ml37lin_s123 (live 2026-11-28 to 2026-12-12), the owner's ask of 2026-12-12. Research only: nothing is refitted or written outside analysis/ml43/ and tmp/ml43_release/.
+
+exp302's test split: 299 photos; by their place in exp293's split: new since 20, old test 189, old train 71, old val 19
+
+Neither trained on (exp302's test, less exp293's training split): 227 photos of the 10 countries both answer (and 1 Nicaragua, left out: the old model cannot answer it)
+  photo top-1   old 0.9515 (216/227)   new 0.9956 (226/227; 0 given no answer)   change +0.0441
+  patch macro-F1 (10 classes)   old 0.8909   new 0.9702   change +0.0792, 95% photo bootstrap [+0.0411, +0.1278] (4000 resamples)
+  per country, photo top-1 old -> new (photos):
+    Ethiopia     31 ->  32 of  33
+    Kenya        14 ->  14 of  14
+    Colombia     23 ->  24 of  24
+    CostaRica    17 ->  17 of  17
+    Guatemala    14 ->  16 of  16
+    Brazil       47 ->  47 of  47
+    Vietnam       5 ->  11 of  11
+    Indonesia    23 ->  23 of  23
+    Peru         24 ->  24 of  24
+    Rwanda       18 ->  18 of  18
+  photo top-1 by where the photo stands in exp293's split (old -> new):
+    old test   187 -> 188 of 189
+    old val     19 ->  19 of  19
+    new since   10 ->  19 of  19
+  answers that changed: 11
+    20261125_191332_G8441_Guatemala__cropped.jxl: true Guatemala, old Peru, new Guatemala   [new since]
+    20261126_100356_Pixel_9_Pro_Guatemala__cropped.jxl: true Guatemala, old Peru, new Guatemala   [new since]
+    20261127_152832_Pixel_9_Pro_Ethiopia_Sidamo__cropped.jxl: true Ethiopia, old Peru, new Ethiopia   [new since]
+    20261128_181824-jpg_Pixel_9_Pro_Robusta__cropped.jxl: true Vietnam, old Brazil, new Vietnam   [new since]
+    20261128_181838-jpg_Pixel_9_Pro_Robusta__cropped.jxl: true Vietnam, old Brazil, new Vietnam   [new since]
+    20261128_181849-jpg_Pixel_9_Pro_Robusta__cropped.jxl: true Vietnam, old Rwanda, new Vietnam   [new since]
+    20261128_182535_Pixel_9_Pro_Robusta__cropped.jxl: true Vietnam, old Brazil, new Vietnam   [new since]
+    20261128_183510_Pixel_9_Pro_Robusta__cropped.jxl: true Vietnam, old Brazil, new Vietnam   [new since]
+    20261128_204209_G8441_Robusta__cropped.jxl: true Vietnam, old Indonesia, new Vietnam   [new since]
+    PXL_20260809_131258734__cropped.jxl: true Ethiopia, old Guatemala, new Kenya   [old test]
+    PXL_20260809_132606780__cropped.jxl: true Colombia, old Guatemala, new Colombia   [old test]
+    Nicaragua 20261206_200159_SM-S921B_Nicaragua_Ilia__cropped.jxl: new Ethiopia, old Ethiopia
+
+Stricter, also less exp293's validation split (which chose its seed): 208 photos of the 10 countries both answer (and 1 Nicaragua, left out: the old model cannot answer it)
+  photo top-1   old 0.9471 (197/208)   new 0.9952 (207/208; 0 given no answer)   change +0.0481
+  patch macro-F1 (10 classes)   old 0.8644   new 0.9674   change +0.1031, 95% photo bootstrap [+0.0566, +0.1590] (4000 resamples)
+  per country, photo top-1 old -> new (photos):
+    Ethiopia     26 ->  27 of  28
+    Kenya        14 ->  14 of  14
+    Colombia     20 ->  21 of  21
+    CostaRica    17 ->  17 of  17
+    Guatemala     8 ->  10 of  10
+    Brazil       44 ->  44 of  44
+    Vietnam       3 ->   9 of   9
+    Indonesia    23 ->  23 of  23
+    Peru         24 ->  24 of  24
+    Rwanda       18 ->  18 of  18
+  photo top-1 by where the photo stands in exp293's split (old -> new):
+    old test   187 -> 188 of 189
+    new since   10 ->  19 of  19
+  answers that changed: 11
+    20261125_191332_G8441_Guatemala__cropped.jxl: true Guatemala, old Peru, new Guatemala   [new since]
+    20261126_100356_Pixel_9_Pro_Guatemala__cropped.jxl: true Guatemala, old Peru, new Guatemala   [new since]
+    20261127_152832_Pixel_9_Pro_Ethiopia_Sidamo__cropped.jxl: true Ethiopia, old Peru, new Ethiopia   [new since]
+    20261128_181824-jpg_Pixel_9_Pro_Robusta__cropped.jxl: true Vietnam, old Brazil, new Vietnam   [new since]
+    20261128_181838-jpg_Pixel_9_Pro_Robusta__cropped.jxl: true Vietnam, old Brazil, new Vietnam   [new since]
+    20261128_181849-jpg_Pixel_9_Pro_Robusta__cropped.jxl: true Vietnam, old Rwanda, new Vietnam   [new since]
+    20261128_182535_Pixel_9_Pro_Robusta__cropped.jxl: true Vietnam, old Brazil, new Vietnam   [new since]
+    20261128_183510_Pixel_9_Pro_Robusta__cropped.jxl: true Vietnam, old Brazil, new Vietnam   [new since]
+    20261128_204209_G8441_Robusta__cropped.jxl: true Vietnam, old Indonesia, new Vietnam   [new since]
+    PXL_20260809_131258734__cropped.jxl: true Ethiopia, old Guatemala, new Kenya   [old test]
+    PXL_20260809_132606780__cropped.jxl: true Colombia, old Guatemala, new Colombia   [old test]
+    Nicaragua 20261206_200159_SM-S921B_Nicaragua_Ilia__cropped.jxl: new Ethiopia, old Ethiopia
+
+Reading it: the "new since" photos are ML-38's intake of 2026-11-25 to 2026-11-28, after exp293 was fitted.
+Their shoots' other photos are in exp302's training split (Vietnam 34, Guatemala 59, Ethiopia 22 of that
+intake), so they are in-distribution for the new head and never seen by the old one: their gain is the new
+photos' coverage, measured optimistically. On the photos both models had held out ("old test"), the
+two heads are close.
