@@ -97,19 +97,19 @@
 
   <h2>4. P2 &mdash; The review page and the kept list</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-13: started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-13: <code>e3693b0</code>; <code>coffeecv.negative_review</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <p>D14: the owner sees every candidate's overlay, near-duplicates together. A static page per batch, in its review
     folder (gitignored), and a kept list beside it that the intake reads.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Near-duplicate groups: shots 3 s apart, as ADR 0029 groups them, and
+    <li><span class="box done"></span><span>Near-duplicate groups: shots 3 s apart, as ADR 0029 groups them, and
       <code>coffeecv.find_duplicates</code>' similarity within the batch.</span></li>
-    <li><span class="box"></span><span>The page shows each group's overlays with the kind and mask area; the kept
+    <li><span class="box done"></span><span>The page shows each group's overlays with the kind and mask area; the kept
       list starts with one photo kept per group, and the owner edits it (keeps more, drops any with beans, D7).</span></li>
-    <li><span class="box"></span><span>Test first, on fixtures: grouping, the kept list's first state, reading it
+    <li><span class="box done"></span><span>Test first, on fixtures: grouping, the kept list's first state, reading it
       back.</span></li>
-    <li><span class="box"></span><span>Checks: the fast check green.</span></li>
+    <li><span class="box done"></span><span>Checks: the fast check green.</span></li>
   </ol>
 
   <h2>5. P3 &mdash; The intake's names and part 2's front check</h2>
@@ -232,6 +232,18 @@
       may fail part 2's check). The 486 photos already in <code>user_realworld/</code>'s form get their own names back.
       Fast check: green but for <code>coverage_report</code> and 3 <code>test_ship_card</code> tests, which need the main
       checkout's DVC data and <code>outputs/</code>, absent from the worktree.</div>
+    <div><div class="when">2026-12-13</div>P2 done (<code>e3693b0</code>): <code>python -m coffeecv.negative_review
+      BATCH</code> writes <code>BATCH/review.html</code> and, if the batch has none, <code>BATCH/kept.txt</code>, one
+      <code>keep</code> or <code>drop</code> line per candidate, the first of each group kept; the page's boxes save an
+      edited list, and a rebuild keeps the owner's list and appends what a running scan found since.
+      <code>coffeecv.negative_intake.kept_photos</code> reads it back for P7, refusing an unknown line, a name twice or one
+      not in <code>review/</code>. Groups: shots of one camera chained within 3 s (ADR 0029), the time from EXIF or the
+      original's name, never the modification time (a copied folder shares one); and photos at or above
+      <code>find_duplicates</code>' copy threshold, 0.97 (<code>--similar</code>). The page is refused where git would
+      publish it (R1). 15 tests. On a scratch copy of 15 neighbouring photos of the first batch (marked as candidates;
+      no candidates in it yet): 5 groups, the bursts 1&ndash;2 s apart together, scoring 0.93&ndash;0.995 by
+      similarity. Fast check: green but for <code>coverage_report</code> and 5 <code>test_ship_card</code> tests, which
+      need the main checkout's DVC data and <code>outputs/</code>.</div>
   </div>
 
   <footer>Related: <a href="ml-0044_ticket_negatives_fp_scan.html">ML-44 ticket</a>,
