@@ -15,6 +15,9 @@ intake_names.csv, and the intake (P7) reads it. The originals' names and folders
 front-check: part 2's check (D3). Each photo canonicalizes as the front canonicalizes an upload -- the front's size and
 pixel ceilings from webapp/serving.toml, then canonical.canonicalize_with with FRONT_SETTINGS -- or its reason is
 printed in the front's words. Exit 1 if any does not. How the models answer on it is another ticket's (D3).
+
+kept_photos(BATCH): the candidates the owner kept from a scan batch, read from the kept list coffeecv.negative_review
+writes beside its review/ and the owner edits (P2, D14).
 """
 from __future__ import annotations
 
@@ -41,7 +44,7 @@ class Named:
     time_source: str
 
 
-def _exif(paths: list[Path]) -> dict[Path, dict]:
+def exif_tags(paths: list[Path]) -> dict[Path, dict]:
     """EXIF DateTimeOriginal and Model of each photo, by one exiftool run (the paths on its stdin, so a batch of
     thousands fits). A photo without them has an empty entry; an exiftool that read nothing is an error, never a
     batch named from modification times."""
@@ -92,7 +95,7 @@ def shot_time(path: Path, tags: dict) -> tuple[datetime, str]:
 
 
 def name_photos(paths: list[Path], dest: Path) -> list[Named]:
-    tags = _exif(paths)
+    tags = exif_tags(paths)
     taken = {f.stem.lower() for f in Path(dest).iterdir()} if Path(dest).is_dir() else set()
     dated = sorted(((*shot_time(p, tags.get(p, {})), p) for p in paths), key=lambda r: (r[0], str(r[2])))
     out = {}
@@ -132,6 +135,39 @@ def write_map(named: list[Named], path: Path) -> None:
         w = csv.DictWriter(f, MAP_FIELDS)
         w.writeheader()
         w.writerows({"original": str(n.original), "new": n.new, "time_source": n.time_source} for n in named)
+
+
+# A scan batch's kept list (P2, D14): beside the batch's review/, written by coffeecv.negative_review and edited by the
+# owner. One line per candidate, KEEP or DROP and the candidate's name in review/; a line starting with # is a note.
+KEPT_LIST = "kept.txt"
+KEEP, DROP = "keep", "drop"
+
+
+def kept_list(batch: Path) -> list[tuple[str, bool]]:
+    """Every candidate BATCH/kept.txt lists, as (its name in review/, kept), in the list's order. A line that is
+    neither a note, KEEP nor DROP, a name twice, or a name with no photo in review/ is an error, never a photo
+    silently left out."""
+    review, entries, seen = Path(batch) / "review", [], set()
+    for n, line in enumerate((Path(batch) / KEPT_LIST).read_text().splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        word, _, name = line.strip().partition(" ")
+        name = name.strip()
+        where = f"{Path(batch) / KEPT_LIST}, line {n}"
+        if word not in (KEEP, DROP) or not name:
+            raise ValueError(f"{where}: {line!r} is not '{KEEP} NAME' or '{DROP} NAME'")
+        if name in seen:
+            raise ValueError(f"{where}: {name} is listed twice")
+        if not (review / name).is_file():
+            raise ValueError(f"{where}: no {name} in {review}")
+        seen.add(name)
+        entries.append((name, word == KEEP))
+    return entries
+
+
+def kept_photos(batch: Path) -> list[Path]:
+    """The photos the owner kept from a scan batch (D14): kept_list's KEEP lines, as paths in BATCH/review/."""
+    return [Path(batch) / "review" / name for name, keep in kept_list(batch) if keep]
 
 
 def front_limits() -> tuple[int, int, int]:

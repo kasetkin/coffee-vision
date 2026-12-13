@@ -16,7 +16,7 @@ walks another folder's queue), results.csv (a row per photo answered), skipped.t
 reading it, D19), errors.txt (one it cannot read or answer, with why) and review/ (each candidate's photo and its
 overlay, copied: the originals stay in PHOTOS, plan finding 3). A rerun on the same BATCH carries on where the last
 stopped. Ten errors in a row stop the run; Ctrl-C or SIGTERM finishes the current photo. The batch's counts by kind
-print at the end.
+print at the end. The owner reviews the candidates on the page `python -m coffeecv.negative_review BATCH` writes (P2).
 """
 from __future__ import annotations
 
