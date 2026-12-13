@@ -244,6 +244,31 @@
       no candidates in it yet): 5 groups, the bursts 1&ndash;2 s apart together, scoring 0.93&ndash;0.995 by
       similarity. Fast check: green but for <code>coverage_report</code> and 5 <code>test_ship_card</code> tests, which
       need the main checkout's DVC data and <code>outputs/</code>.</div>
+    <div><div class="when">2026-12-13</div>Code review of P1&ndash;P3; fixed. (1) P7's path from a batch:
+      <code>negative_intake names --kept BATCH</code> (repeatable, with or without SRC) names only the kept list's
+      <code>keep</code> lines, never an overlay or a dropped candidate. (2) D20's time and the review's 3 s groups take a
+      name's time from the original's own file name, <code>results.csv</code>'s path, not the review copy's
+      <code>folder__file</code>, where a dated folder won. (3) Ten errors in a row are a broken setup: the scan holds a
+      run of errors back from <code>errors.txt</code> until it moves past them, so a stop leaves those ten for a rerun to
+      read again. (4) The page's save button is gone: a browser download lands in Downloads, not beside the page. The
+      page shows each photo's word in <code>kept.txt</code> and says to edit that file and rebuild. (5) D14's
+      near-duplicates: <code>--similar</code> now defaults to 0.85, not <code>find_duplicates</code>' 0.97 for a copy.
+      0.85 sits between two measurements: two hand-held shots of one grinder 12 s apart, another framing, scored 0.71
+      (<code>find_duplicates</code>' docstring) and stay apart, and the first batch's bursts 1&ndash;2 s apart scored
+      0.93&ndash;0.995 (above) and join. It is also <code>find_duplicates</code>' own bar for a pair worth a look. Not
+      covered: a fixed camera's frames of a changing scene, which may group though the owner would keep both; the owner's
+      <code>keep</code> lines are the override. (6) The recorded <code>mask_area_any</code> is the area the live site
+      compares with <code>seg_min_area_frac</code>: <code>mask_and_crop</code> counts the same mask's pixels before
+      any crop. This is now in the docstring, with a test, and needs no new column. (7) The vectorised similarity moved
+      into <code>find_duplicates.similar_pairs</code>, tested against <code>similarity</code>. (8) The batch folder's
+      names, <code>flat_name</code> and the kept list's format (writer and reader, now <code>first_kept_list</code> and
+      <code>read_kept_list</code>) are in one module, <code>coffeecv.scan_batch</code>. (9) The front's limits and
+      pixel-ceiling choice are in one place, <code>coffeecv.front_upload</code>, used by the scan and the front check.
+      (10) Not fixed: <code>served()</code> still reads <code>webapp/app.py</code>'s text. Importing the app loads
+      Flask and the LiteRT models, and moving its constants out would change the served app's files. That means the
+      release manifest, the serving path page and a release, for an offline tool, while a test already pins the two
+      values. The first batch's files read and resume unchanged: the same <code>results.csv</code> columns and file
+      names (checked read-only on the running batch: queue 13,628, 105 done).</div>
   </div>
 
   <footer>Related: <a href="ml-0044_ticket_negatives_fp_scan.html">ML-44 ticket</a>,

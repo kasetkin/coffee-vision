@@ -4,19 +4,23 @@ live path.
 
     python scripts/find_false_positives.py PHOTOS BATCH [--checkpoint models/<live>.pt]   # rerun to resume
 
-Each photo is read as the live site reads an upload (D5): its bytes canonicalized with the front's settings
-(canonical.FRONT_SETTINGS) and read back to 8-bit sRGB, then segmented and classified by the functions /analyze calls
-(infer.segment_decoded, infer.classify_segmented), with the served checkpoint's card, OOD probe, reference and withheld
-classes, on PyTorch. A photo is a candidate (D4) when the live site keeps the segmenter's mask (at least the card's
-seg_min_area_frac, 1.745%: no seg_fallback) or the OOD guard lets it past (any verdict but a refusal): kind
-"segmenter", "guard" or "both"; else "none". The mask's area at any pixel is recorded beside it.
+Each photo is read as the live site reads an upload (D5): its bytes canonicalized as the front does
+(coffeecv.front_upload: canonical.FRONT_SETTINGS, the front's pixel ceilings) and read back to 8-bit sRGB, then
+segmented and classified by the functions /analyze calls (infer.segment_decoded, infer.classify_segmented), with the
+served checkpoint's card, OOD probe, reference and withheld classes, on PyTorch. A photo is a candidate (D4) when the
+live site keeps the segmenter's mask (at least the card's seg_min_area_frac, 1.745%: no seg_fallback) or the OOD guard
+lets it past (any verdict but a refusal): kind "segmenter", "guard" or "both"; else "none". The mask's area at any pixel
+(mask_area_any) is recorded beside it: the area the live site counts, since segment_beans.mask_and_crop takes
+mask_area_frac from the same mask's pixels before any crop, so seg_fallback is exactly mask_area_any under
+seg_min_area_frac (or no pixel), on a fallback or not.
 
-BATCH holds one batch: queue.txt (every file under PHOTOS, shuffled once), source.txt (PHOTOS, so a batch folder never
-walks another folder's queue), results.csv (a row per photo answered), skipped.txt (a file the site refuses before
-reading it, D19), errors.txt (one it cannot read or answer, with why) and review/ (each candidate's photo and its
-overlay, copied: the originals stay in PHOTOS, plan finding 3). A rerun on the same BATCH carries on where the last
-stopped. Ten errors in a row stop the run; Ctrl-C or SIGTERM finishes the current photo. The batch's counts by kind
-print at the end. The owner reviews the candidates on the page `python -m coffeecv.negative_review BATCH` writes (P2).
+BATCH holds one batch (coffeecv.scan_batch): queue.txt (every file under PHOTOS, shuffled once), source.txt (PHOTOS, so
+a batch folder never walks another folder's queue), results.csv (a row per photo answered), skipped.txt (a file the site
+refuses before reading it, D19), errors.txt (one it cannot read or answer, with why) and review/ (each candidate's photo
+and its overlay, copied: the originals stay in PHOTOS, plan finding 3). A rerun on the same BATCH carries on where the
+last stopped. Ten errors in a row stop the run as a broken setup, and are not recorded, so a rerun reads them again;
+Ctrl-C or SIGTERM finishes the current photo. The batch's counts by kind print at the end. The owner reviews the
+candidates on the page `python -m coffeecv.negative_review BATCH` writes (P2).
 """
 from __future__ import annotations
 
@@ -39,13 +43,9 @@ sys.path.insert(0, str(REPO))
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
-from coffeecv import canonical, readback  # noqa: E402
-from webapp import serving  # noqa: E402
+from coffeecv import canonical, front_upload, readback  # noqa: E402
+from coffeecv.scan_batch import RESULTS, REVIEW, flat_name  # noqa: E402
 
-# The front's limits (webapp/serving.toml [front]), which refuse a photo before the inference host sees it.
-FRONT = serving.load()["front"]
-MAX_UPLOAD_BYTES = FRONT["max_upload_mb"] * 2**20
-MAX_PIXELS, RAW_MAX_PIXELS = FRONT["max_pixels"], FRONT["raw_max_pixels"]
 KINDS = ("segmenter", "guard", "both", "none")
 MAX_ERRORS_IN_A_ROW = 10      # a broken setup rather than broken photos
 OVERLAY_MAX_DIM = 1600
@@ -65,8 +65,9 @@ def candidate_kind(seg_fallback: bool, verdict: str) -> str:
 def site_refuses(path: Path) -> str | None:
     """Why the live site refuses this file before reading it, as the front's check does (webapp/front/upload_check.py,
     check_service.py): not an accepted format (ADR 0034; the TIFF, D19) or over the upload size. None if it reads it."""
-    if path.stat().st_size > MAX_UPLOAD_BYTES:
-        return f"over the front's {FRONT['max_upload_mb']} MB upload limit"
+    limits = front_upload.limits()
+    if path.stat().st_size > limits.max_upload_bytes:
+        return f"over the front's {limits.max_upload_mb} MB upload limit"
     with open(path, "rb") as f:
         head = f.read(canonical.HEAD_BYTES)
     if canonical.recognise(head, path.name) is None:
@@ -75,11 +76,10 @@ def site_refuses(path: Path) -> str | None:
 
 
 def front_picture(data: bytes, name: str) -> np.ndarray:
-    """The picture the live models read from an upload (D5): the front's canonical photo, made as its check service
-    makes it (canonicalize_with, FRONT_SETTINGS, its pixel ceiling, a RAW photo's its own), then read as /analyze reads
-    it (decode_canonical, readback.to_srgb). Raises canonical.Unreadable (TooLarge included) where the front refuses."""
-    raw = Path(name).suffix.lower() in canonical.RAW_EXTENSIONS
-    made = canonical.canonicalize_with(data, name, canonical.FRONT_SETTINGS, RAW_MAX_PIXELS if raw else MAX_PIXELS)
+    """The picture the live models read from an upload (D5): the front's canonical photo (front_upload.canonicalize),
+    then read as /analyze reads it (decode_canonical, readback.to_srgb). Raises canonical.Unreadable (TooLarge
+    included) where the front refuses."""
+    made = front_upload.canonicalize(data, name)
     return readback.to_srgb(canonical.decode_canonical(made.canonical))
 
 
@@ -98,12 +98,6 @@ class Answer:
 
 class TooManyErrors(RuntimeError):
     """MAX_ERRORS_IN_A_ROW photos in a row could not be read or answered."""
-
-
-def flat_name(rel: str) -> str:
-    """A photo's name in the review folder: its path under the photos folder, "/" as "__", so two folders' photos of
-    one name stay apart."""
-    return rel.replace("/", "__")
 
 
 def overlay(a: Answer) -> Image.Image:
@@ -153,8 +147,8 @@ def _done(batch: Path) -> set[str]:
     for name in ("errors.txt", "skipped.txt"):
         if (batch / name).exists():
             done |= {line.split("\t", 1)[0] for line in (batch / name).read_text().splitlines() if line}
-    if (batch / "results.csv").exists():
-        with open(batch / "results.csv", newline="") as f:
+    if (batch / RESULTS).exists():
+        with open(batch / RESULTS, newline="") as f:
             done |= {r["photo"] for r in csv.DictReader(f)}
     return done
 
@@ -162,6 +156,13 @@ def _done(batch: Path) -> set[str]:
 def _append(path: Path, line: str) -> None:
     with open(path, "a") as f:
         f.write(line + "\n")
+
+
+def _settle(batch: Path, streak: list[str]) -> None:
+    """The held-back errors written to errors.txt: the run moved past them, so they are the photos' own."""
+    for line in streak:
+        _append(batch / "errors.txt", line)
+    streak.clear()
 
 
 def scan(photos: Path, batch: Path, analyze: Callable[[bytes, str], Answer], stop: Callable[[], bool] = lambda: False,
@@ -173,11 +174,14 @@ def scan(photos: Path, batch: Path, analyze: Callable[[bytes, str], Answer], sto
     queue = _queue(photos, batch, log)
     done = _done(batch)
     todo = [n for n in queue if n not in done]
-    review = batch / "review"
+    review = batch / REVIEW
     review.mkdir(exist_ok=True)
-    new_results = not (batch / "results.csv").exists()
-    errors_in_row, t_start, n_done = 0, time.perf_counter(), 0
-    with open(batch / "results.csv", "a", newline="") as rf:
+    new_results = not (batch / RESULTS).exists()
+    # A run of errors is held back from errors.txt until a photo is answered after it, or the run ends otherwise: a
+    # stop at MAX_ERRORS_IN_A_ROW drops it, so a resume once the setup is fixed reads those photos again.
+    streak: list[str] = []
+    t_start, n_done = time.perf_counter(), 0
+    with open(batch / RESULTS, "a", newline="") as rf:
         results = csv.DictWriter(rf, RESULTS_FIELDS)
         if new_results:
             results.writeheader()
@@ -195,13 +199,13 @@ def scan(photos: Path, batch: Path, analyze: Callable[[bytes, str], Answer], sto
             try:
                 a = analyze(src.read_bytes(), src.name)
             except Exception as exc:   # noqa: BLE001 -- any failure on one photo is that photo's, listed with why
-                errors_in_row += 1
-                _append(batch / "errors.txt", f"{rel}\t{type(exc).__name__}: {exc}")
+                streak.append(f"{rel}\t{type(exc).__name__}: {exc}")
                 log(f"{rel}: ERROR {type(exc).__name__}: {exc}")
-                if errors_in_row >= MAX_ERRORS_IN_A_ROW:
-                    raise TooManyErrors(f"{MAX_ERRORS_IN_A_ROW} errors in a row: see {batch / 'errors.txt'}") from exc
+                if len(streak) >= MAX_ERRORS_IN_A_ROW:
+                    raise TooManyErrors(f"{MAX_ERRORS_IN_A_ROW} errors in a row, a broken setup: none recorded, a "
+                                        f"rerun reads them again; the last: {type(exc).__name__}: {exc}") from exc
                 continue
-            errors_in_row = 0
+            _settle(batch, streak)
             kind = candidate_kind(a.seg_fallback, a.verdict)
             if kind != "none":
                 flat = flat_name(rel)
@@ -217,14 +221,15 @@ def scan(photos: Path, batch: Path, analyze: Callable[[bytes, str], Answer], sto
             left = len(todo) - i - 1
             log(f"{rel}: {kind} (mask {a.mask.mean():.4f}{', fallback' if a.seg_fallback else ''}; {a.verdict}) "
                 f"{secs:.1f}s | {left} left, ~{left * rate / 3600:.1f} h")
+    _settle(batch, streak)
     return summary(batch)
 
 
 def summary(batch: Path) -> Counter:
     """The batch's counts so far: by kind, "skipped" and "errors"."""
     counts = Counter({k: 0 for k in KINDS})
-    if (batch / "results.csv").exists():
-        with open(batch / "results.csv", newline="") as f:
+    if (batch / RESULTS).exists():
+        with open(batch / RESULTS, newline="") as f:
             counts.update(r["kind"] for r in csv.DictReader(f))
     for key, name in (("skipped", "skipped.txt"), ("errors", "errors.txt")):
         path = batch / name
@@ -325,7 +330,7 @@ def main() -> None:
     except TooManyErrors as exc:
         raise SystemExit(str(exc)) from exc
     print("batch so far: " + ", ".join(f"{k} {counts[k]}" for k in (*KINDS, "skipped", "errors"))
-          + f"; candidates in {args.batch / 'review'}", flush=True)
+          + f"; candidates in {args.batch / REVIEW}", flush=True)
 
 
 if __name__ == "__main__":

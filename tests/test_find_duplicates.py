@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from coffeecv import find_duplicates as fd
 from coffeecv.find_duplicates import THRESHOLD, main, signature, similarity
 
 
@@ -73,6 +74,23 @@ class TestFindDuplicates(unittest.TestCase):
             self.assertEqual(main([str(new), "--against", str(self.original), "--jobs", "1"]), 0)
             scene(1).rotate(270, expand=True).resize((480, 640)).save(new / "photo_3.jpg", quality=60)
             self.assertEqual(main([str(new), "--against", str(self.original), "--jobs", "1"]), 1)
+
+
+class SimilarPairs(unittest.TestCase):
+    def test_every_pair_scored_as_find_duplicates_scores_one(self):
+        """The rewrite against the original: the pairs at or above the bar are those find_duplicates.similarity puts
+        there, rotations, mirrorings and aspect ratios included."""
+        rng = np.random.default_rng(3)
+        base = [rng.normal(size=(fd.THUMB, fd.THUMB)) for _ in range(3)]
+        thumbs = [base[0], np.rot90(base[0]), base[0][:, ::-1] + 0.3 * rng.normal(size=base[0].shape), base[1],
+                  base[1] + 0.2 * rng.normal(size=base[1].shape), base[2], np.rot90(base[2], 3)]
+        sizes = [(400, 300), (300, 400), (400, 300), (400, 300), (402, 300), (500, 300), (300, 500)]
+        sigs = [((t - t.mean()) / np.linalg.norm(t - t.mean()), s) for t, s in zip(thumbs, sizes)] + [None]
+        for bar in (0.5, 0.9, 0.97):
+            expected = [(i, j) for i in range(7) for j in range(i + 1, 7)
+                        if max(fd.similarity(sigs[i], sigs[j])[0], fd.similarity(sigs[j], sigs[i])[0]) >= bar]
+            self.assertTrue(expected)
+            self.assertEqual(fd.similar_pairs(sigs, bar), expected)
 
 
 if __name__ == "__main__":
