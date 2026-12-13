@@ -1,0 +1,224 @@
+<title>Implementation plan: negatives chosen by a false-positive scan, and one per camera and format</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · ML-44 · coffee-vision · implementation</div>
+  <h1>Implementation plan: negatives chosen by a false-positive scan, and one per camera and format</h1>
+  <p class="lede">The order of work for <a href="ml-0044_ticket_negatives_fp_scan.html">ticket ML-44</a>. Three tools
+    first, none of which changes a number: the scan (P1), the review page (P2) and the intake's naming and front check
+    (P3). Then the scan's batches and the owner's review until 1,500 are kept (P4, P5), part 2's photos from the owner
+    (P6), and one intake of both (P7), the first step that changes a number. Nothing is pushed until P8, at the
+    owner's word.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-13; no questions open; not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0044_ticket_negatives_fp_scan.html"><code>ml-0044_ticket_negatives_fp_scan.html</code></a> (ML-44)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-13</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D20 decided 2026-12-13; P5 and P6 wait on the owner</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>75959dc</code>, not from the ticket alone. Four things the ticket does
+      not cover turned up. They are folded in below; none needs a decision.</p>
+    <ol>
+      <li><b>The live path is already a chain of functions.</b> <code>webapp/app.py</code>'s <code>/analyze</code>
+        runs <code>canonical.decode_canonical</code>, <code>readback.to_srgb</code>,
+        <code>infer.segment_decoded</code> and <code>infer.classify_segmented</code>; the card's
+        <code>serving</code> block sets <code>seg_min_area_frac</code> 0.01745, so "a mask under 1.745% is no mask"
+        is <code>seg_fallback</code>, and <code>withheld_classes_for</code> gives Nicaragua. The scan calls these, after
+        <code>canonical.canonicalize_with(…, FRONT_SETTINGS)</code> and with <code>infer.TorchClassifier</code>,
+        rather than copying them (P1).</li>
+      <li><b>"The guard accepts it" is any verdict past the probe.</b> <code>classify_segmented</code> gives
+        "predicted", "NO ANSWER (withheld class)" (the guard passed, the top class is withheld), "REFUSED (out of
+        distribution)" or "REFUSED (unmeasurable)". A guard candidate is either of the first two; the verdict is
+        recorded for every photo (P1).</li>
+      <li><b>Candidates are copied out of <code>photos/</code>, not moved.</b> The owner empties
+        <code>photos/</code> between batches (D15), so a candidate and its overlay are copied to a review folder
+        outside it, and the original is left where it was (P1).</li>
+      <li><b>The manifest's <code>source_title</code> cannot carry the original name.</b> Earlier rows wrote it
+        there ("20230628_150943.jpg (user capture, …)"); these names carry dates, places and people's names (R1).
+        New rows say "user capture, metadata stripped &lt;date&gt;"; the map from original to new name is kept in the
+        gitignored <code>VERY_BIG_NEGATIVES/</code> (P3, P7).</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1&ndash;P3 add tools and change no output. P1 and P3 are independent; P2 reads P1's results. P4 runs P1 over the
+    first batch, a day or more (R5). P5 and P6 are the owner's: the review, more batches until 1,500 are kept, and
+    part 2's photos. P7 is the one intake (D15), and the first step that changes a number: the segmenter dataset's
+    counts and the store's outputs.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The scan script and its test; the October leftovers deleted</td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P2</td><td>The review page and the kept list (D14)</td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P3</td><td>The intake's names (D20) and part 2's front check (D3)</td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P4</td><td>Scan of the first batch</td><td>local, a day or more</td><td>no: candidates only</td></tr>
+      <tr><td class="id">P5</td><td>The owner's review; more batches until 1,500 kept <span class="pill sm open">stop</span></td><td>owner, local</td><td>no</td></tr>
+      <tr><td class="id">P6</td><td>Part 2's photos from the owner, each checked <span class="pill sm open">stop</span></td><td>owner, local</td><td>no</td></tr>
+      <tr><td class="id">P7</td><td>The intake: names, strip, manifests, DVC, the store, the segmenter dataset</td><td>local</td><td>the segmenter dataset's counts; the store's outputs</td></tr>
+      <tr><td class="id">P8</td><td>Merge and push <span class="pill sm open">stop</span></td><td>owner, remote</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>None: the read of the code raised nothing D1&ndash;D20 do not settle.</p>
+
+  <h2>3. P1 &mdash; The scan script</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p><code>scripts/find_false_positives.py</code>, from the October script (D6), on the live path (D5): each photo
+    read as bytes, canonicalized with <code>FRONT_SETTINGS</code>, read back, segmented and classified by the
+    functions <code>/analyze</code> runs (finding 1), with <code>dino3b16_segxl0v8_s123</code>'s card, probe,
+    reference and withheld classes, no TTA. Folders as arguments; a progress folder per batch, so a run resumes and
+    a new batch does not walk an old queue.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Per photo, a results row: the photo, the mask's area at any pixel and as
+      the live site counts it (<code>seg_fallback</code>), the verdict, the probe score, the kind (segmenter, guard,
+      both or none, D4 and finding 2) and the seconds. A candidate's photo and its overlay (mask and box, upright) are
+      copied to the batch's review folder (finding 3).</span></li>
+    <li><span class="box"></span><span>A file that is not an accepted format (the TIFF, D19) is skipped with the
+      reason; one that does not canonicalize or read goes to the errors file with the reason. Ten errors in a row
+      stop the run; Ctrl-C finishes the current photo. A summary prints the counts by kind.</span></li>
+    <li><span class="box"></span><span>Test first (<code>tests/test_find_false_positives.py</code>): the kind from
+      a mask area and a verdict, the queue and resume, the skip and the errors, on the test fixtures.</span></li>
+    <li><span class="box"></span><span>The October leftovers deleted (D8): <code>VERY_BIG_NEGATIVES/_progress/</code>
+      and the two empty review folders.</span></li>
+    <li><span class="box"></span><span>Checks: a short run on a few test-split negatives (among them some of the 8
+      xl0_v8 masks, <code>status.md</code>) and a bean photo gives the verdicts the live path gives; the fast
+      check green.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; The review page and the kept list</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+  </div>
+  <p>D14: the owner sees every candidate's overlay, near-duplicates together. A static page per batch, in its review
+    folder (gitignored), and a kept list beside it that the intake reads.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Near-duplicate groups: shots 3 s apart, as ADR 0029 groups them, and
+      <code>coffeecv.find_duplicates</code>' similarity within the batch.</span></li>
+    <li><span class="box"></span><span>The page shows each group's overlays with the kind and mask area; the kept
+      list starts with one photo kept per group, and the owner edits it (keeps more, drops any with beans, D7).</span></li>
+    <li><span class="box"></span><span>Test first, on fixtures: grouping, the kept list's first state, reading it
+      back.</span></li>
+    <li><span class="box"></span><span>Checks: the fast check green.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The intake's names and part 2's front check</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>D20's name for a photo: <code>YYYYMMDD_HHMMSS_&lt;camera&gt;_ood_negative.&lt;ext&gt;</code>,
+      the time from EXIF, else from the original name if it holds one, else the modification time; the camera
+      token as the folder's names write it, <code>unknown</code> without one; <code>-2</code>, <code>-3</code> on a
+      clash with the folder or the batch. The map from original to new name written to a gitignored file
+      (finding 4).</span></li>
+    <li><span class="box"></span><span>Part 2's check (D3): a photo canonicalizes with
+      <code>FRONT_SETTINGS</code>, or the reason it does not; nothing else is asked of it.</span></li>
+    <li><span class="box"></span><span>Test first, on fixtures: each source of the time, the clash suffix, the
+      camera token, a photo that canonicalizes and one that does not.</span></li>
+    <li><span class="box"></span><span>Checks: the fast check green.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; Scan of the first batch</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>P1's script over <code>VERY_BIG_NEGATIVES/photos/</code> on this machine
+      (D17), in the background; resumed after any stop.</span></li>
+    <li><span class="box"></span><span>Checks: every photo in the results or the errors file with its reason; the
+      counts by kind (segmenter, guard, both) and the errors reported in the Activity.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; The owner's review, and batches until 1,500 kept <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2, P4</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: review the batch's page and edit its kept list (D14).</span></li>
+    <li><span class="box"></span><span>Under 1,500 kept: stop for the owner to replace <code>photos/</code>; scan
+      the new batch as P4 and review it. Repeat until 1,500 are kept (D15). Each batch's counts and kept number in the
+      Activity.</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; Part 2's photos <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: photos for the 12 camera models, the 15 model-and-format
+      pairs and CR3, JPEG XL and GIF (ticket §2), in a folder of their own, past the scan (D11).</span></li>
+    <li><span class="box"></span><span>Each checked with P3's front check; a slot filled, one not supplied, or a
+      file that does not canonicalize (reported, not fixed) noted in the ticket. A format new to the strip gets a
+      strip test (D18).</span></li>
+  </ol>
+
+  <h2>9. P7 &mdash; The intake</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P5, P6</span></div>
+  </div>
+  <p>One intake of every kept candidate and part 2's photos, as ML-41's (its plan's P2&ndash;P5).</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>No file a duplicate of a photo in <code>dataset/</code>
+      (<code>coffeecv.find_duplicates</code>); each renamed (P3, D20) into <code>user_realworld/</code> (D12).</span></li>
+    <li><span class="box"></span><span><code>coffeecv.strip_metadata</code> with rows in
+      <code>labels/ml3/strip_manifest.csv</code>; an audit failure on an unknown tag fixed in the strip with a test
+      (R7). Manifest rows (finding 4) with a seeded dev/holdout split as the README's batches; the README's paragraph
+      on the folder grown to say so (D12).</span></li>
+    <li><span class="box"></span><span><code>dvc add</code>; the store's stages re-run, only the new photos' outputs
+      added (ADR 0037); the segmenter dataset appended, 60/15/25 with shots 3 s apart together (D13).</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh --full</code> green; the leak check on every
+      staged file; the segmenter dataset's earlier splits unchanged.</span></li>
+  </ol>
+
+  <h2>10. P8 &mdash; Merge and push <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P7</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: the merge into <code>main</code> by
+      <code>git merge --no-ff</code> (ADR 0017), then git and DVC pushed by explicit targets and the objects checked
+      on the remote (<code>docs/agents/dvc.md</code>).</span></li>
+  </ol>
+
+  <h2>11. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: a short run's verdicts are the live path's.</span></li>
+    <li><span class="box"></span><span>P4, P5: every photo of every batch scanned or listed with its reason; at least
+      1,500 kept.</span></li>
+    <li><span class="box"></span><span>P6: every slot filled or noted.</span></li>
+    <li><span class="box"></span><span>P7: no published file name carries an original name; earlier splits and
+      outputs unchanged.</span></li>
+    <li><span class="box"></span><span>Fast check green at each phase's last commit; the full check at P7.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope".</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-13</div>Claude reads ticket ML-44 at <code>75959dc</code> and writes this
+      plan. 4 findings not in the ticket, none needing a decision; no questions open. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0044_ticket_negatives_fp_scan.html">ML-44 ticket</a>,
+    <a href="ml-0041_plan_intake_2026_12_07.html">ML-41 plan</a> (the last intake).</footer>
+</main>
