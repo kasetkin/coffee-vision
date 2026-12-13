@@ -147,6 +147,33 @@ class Command(unittest.TestCase):
         with out.open(newline="") as f:
             self.assertEqual([r["new"] for r in csv.DictReader(f)], ["20230628_150943_GM1910_ood_negative.jpg"])
 
+    def test_names_of_a_batchs_kept_photos_only_timed_by_the_originals_own_name(self):
+        """P7's path from a scan batch: the kept list's KEEP lines, never an overlay or a dropped candidate, each timed
+        from its original's own file name, not the dated folder its review/ copy's flat name starts with."""
+        batch = self.tmp / "batch"
+        (batch / "review").mkdir(parents=True)
+        rows = ["photo,kind,mask_area_any,seg_fallback,verdict,probe,seconds"]
+        for rel, kind in (("20190820_200454 trip/IMG_20260505_110109.jpg", "segmenter"),
+                          ("20190820_200454 trip/IMG_20260505_120000.jpg", "guard"),
+                          ("other/plain.jpg", "none")):
+            rows.append(f"{rel},{kind},0.05,0,REFUSED (out of distribution),0.9,9.0")
+            if kind != "none":
+                flat = rel.replace("/", "__")
+                (batch / "review" / flat).write_bytes(jpeg())
+                (batch / "review" / f"{flat}.overlay.jpg").write_bytes(jpeg())
+        (batch / "results.csv").write_text("\n".join(rows) + "\n")
+        (batch / "kept.txt").write_text("# group 1: 2 photos\n"
+                                        "keep  20190820_200454 trip__IMG_20260505_110109.jpg\n"
+                                        "drop  20190820_200454 trip__IMG_20260505_120000.jpg\n")
+        out = self.tmp / "map.csv"
+        code = ni.main(["names", "--kept", str(batch), "--dest", str(self.tmp / "dest"), "--map", str(out)])
+        self.assertEqual(code, 0)
+        with out.open(newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual([(r["original"], r["new"], r["time_source"]) for r in rows],
+                         [(str(batch / "review" / "20190820_200454 trip__IMG_20260505_110109.jpg"),
+                           "20260505_110109_unknown_ood_negative.jpg", "name")])
+
     def test_front_check_exits_1_when_a_photo_does_not_canonicalize(self):
         photos = self.tmp / "photos"
         self.assertEqual(ni.main(["front-check", str(photos)]), 0)

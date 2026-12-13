@@ -41,6 +41,22 @@ class Kind(unittest.TestCase):
         self.assertEqual(ffp.candidate_kind(True, "REFUSED (unmeasurable)"), "none")
 
 
+class RecordedArea(unittest.TestCase):
+    """P1's "the mask's area as the live site counts it": the live site's mask_area_frac, which seg_fallback is decided
+    by, is the predicted mask's area at any pixel, the area results.csv records, on a fallback or not."""
+
+    def test_the_recorded_area_is_the_one_the_live_site_compares(self):
+        from coffeecv.segment_beans import MASK_SELECT, SegParams, mask_and_crop
+        p = SegParams(mask_select=MASK_SELECT[0], min_area_frac=0.01745)
+        for rows, fallback in ((20, False), (1, True), (0, True)):
+            with self.subTest(rows=rows):
+                mask = np.zeros((48, 64), bool)
+                mask[:rows, : 64 if rows != 1 else 40] = True
+                live = mask_and_crop(np.zeros((48, 64, 3), np.uint8), mask, p).info
+                self.assertEqual(live["mask_area_frac"], mask.mean())
+                self.assertEqual(live["fallback"], fallback)
+
+
 def image_bytes(fmt: str, size=(64, 48), colour=(120, 90, 60)) -> bytes:
     buf = io.BytesIO()
     Image.new("RGB", size, colour).save(buf, fmt)
@@ -193,6 +209,40 @@ class Scan(unittest.TestCase):
         with self.assertRaises(ffp.TooManyErrors):
             ffp.scan(self.photos, self.batch, self.live, log=lambda s: None)
         self.assertEqual(len(self.live.calls), ffp.MAX_ERRORS_IN_A_ROW)
+
+    def test_a_stop_for_ten_errors_in_a_row_leaves_them_retryable(self):
+        """Ten in a row is a broken setup, not ten broken photos: a resume once it is fixed reads them again. An error
+        the run moved past stays listed, and is not retried."""
+        (self.photos / "broken.jpg").unlink()
+        for name in ("masked.jpg", "accepted.jpg", "trip/both.jpg", "plain.jpg"):
+            (self.photos / name).unlink()
+        (self.photos / "broken_alone.jpg").write_bytes(image_bytes("JPEG"))
+        for i in range(ffp.MAX_ERRORS_IN_A_ROW):
+            (self.photos / f"down{i:02}.jpg").write_bytes(image_bytes("JPEG"))
+        queue = ["broken_alone.jpg", "plain.jpg"] + [f"down{i:02}.jpg" for i in range(ffp.MAX_ERRORS_IN_A_ROW)]
+        (self.photos / "plain.jpg").write_bytes(image_bytes("JPEG"))
+        self.batch.mkdir()
+        (self.batch / "queue.txt").write_text("".join(q + "\n" for q in queue))
+        (self.batch / "source.txt").write_text(str(self.photos.resolve()) + "\n")
+
+        def setup_down(data, name):
+            if name.startswith("down"):
+                raise RuntimeError("the model host is gone")
+            return self.live(data, name)
+
+        with self.assertRaises(ffp.TooManyErrors):
+            ffp.scan(self.photos, self.batch, setup_down, log=lambda s: None)
+        self.assertEqual((self.batch / "errors.txt").read_text(),
+                         "broken_alone.jpg\tUnreadable: not a photo it can read\n")
+        retried = []
+
+        def fixed(data, name):
+            retried.append(name)
+            return answer(np.full((48, 64, 3), 128, np.uint8), 1, True, "REFUSED (out of distribution)")
+
+        counts = ffp.scan(self.photos, self.batch, fixed, log=lambda s: None)
+        self.assertEqual(sorted(retried), [f"down{i:02}.jpg" for i in range(ffp.MAX_ERRORS_IN_A_ROW)])
+        self.assertEqual(counts["errors"], 1)
 
 
 class Served(unittest.TestCase):

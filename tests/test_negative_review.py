@@ -1,5 +1,5 @@
 """coffeecv.negative_review (ticket ML-44 P2, D14): a scan batch's candidates in near-duplicate groups, the review page,
-the kept list's first state, and the list read back (coffeecv.negative_intake.kept_photos). Plain unittest, on batch
+the kept list's first state, and the list read back (coffeecv.scan_batch.kept_photos). Plain unittest, on batch
 folders made here as scripts/find_false_positives.py lays them out; needs exiftool.
 
     python -m unittest discover -s tests -p 'test_negative_review.py'
@@ -17,8 +17,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from coffeecv import negative_intake as ni
 from coffeecv import negative_review as nr
+from coffeecv import scan_batch as sb
 
 FIELDS = ["photo", "kind", "mask_area_any", "seg_fallback", "verdict", "probe", "seconds"]
 
@@ -91,6 +91,12 @@ class Groups(Batch):
         b = self.put("day/IMG_20260505_110102.jpg", jpeg(scene(2)))
         self.assertEqual(self.groups(), [[a, b]])
 
+    def test_the_time_is_the_original_files_own_not_its_dated_folders(self):
+        """review/'s copy is named folder__file: a date and time in the folder's name is not the photo's."""
+        a = self.put("20190820_200454 trip/IMG_20260505_110100.jpg", jpeg(scene(1)))
+        b = self.put("20190820_200454 trip/IMG_20260505_120000.jpg", jpeg(scene(2)))
+        self.assertEqual(sorted(self.groups()), [[a], [b]])
+
     def test_the_modification_time_never_groups(self):
         """A folder copied at once gives every photo one modification time."""
         when = datetime(2026, 12, 1, 9, 0, 0)
@@ -106,29 +112,21 @@ class Groups(Batch):
         c = self.put("c.jpg", jpeg(scene(2), "Pixel 9 Pro", "2026:05:05 18:00:00"))
         self.assertEqual(self.groups(), [[a, b], [c]])
 
+    def test_a_near_duplicate_groups_by_default_whatever_its_time(self):
+        """D14's near-duplicates: a second shot of one scene, short of find_duplicates' 0.97 for a copy."""
+        from coffeecv import find_duplicates as fd
+        a = self.put("a.jpg", jpeg(scene(1), "Pixel 9 Pro", "2026:05:05 11:01:00"))
+        shifted = np.roll(scene(1), 4, axis=1)
+        b = self.put("b.jpg", jpeg(shifted, "Pixel 9 Pro", "2026:05:05 15:00:00"))
+        score = fd.similarity(fd.signature(self.batch / "review" / a), fd.signature(self.batch / "review" / b))[0]
+        self.assertTrue(nr.NEAR_DUPLICATE <= score < fd.THRESHOLD, score)
+        self.assertEqual(self.groups(), [[a, b]])
+
     def test_a_turned_copy_groups(self):
         """A copy with its rotation baked into the pixels (find_duplicates' 8 rotations and mirrorings)."""
         a = self.put("a.jpg", jpeg(scene(1), "Pixel 9 Pro", "2026:05:05 11:01:00"))
         b = self.put("b.jpg", jpeg(np.ascontiguousarray(np.rot90(scene(1)))))
         self.assertEqual(self.groups(), [[a, b]])
-
-
-class SimilarPairs(unittest.TestCase):
-    def test_every_pair_scored_as_find_duplicates_scores_one(self):
-        """The rewrite against the original: the pairs at or above the bar are those find_duplicates.similarity puts
-        there, rotations, mirrorings and aspect ratios included."""
-        from coffeecv import find_duplicates as fd
-        rng = np.random.default_rng(3)
-        base = [rng.normal(size=(fd.THUMB, fd.THUMB)) for _ in range(3)]
-        thumbs = [base[0], np.rot90(base[0]), base[0][:, ::-1] + 0.3 * rng.normal(size=base[0].shape), base[1],
-                  base[1] + 0.2 * rng.normal(size=base[1].shape), base[2], np.rot90(base[2], 3)]
-        sizes = [(400, 300), (300, 400), (400, 300), (400, 300), (402, 300), (500, 300), (300, 500)]
-        sigs = [((t - t.mean()) / np.linalg.norm(t - t.mean()), s) for t, s in zip(thumbs, sizes)] + [None]
-        for bar in (0.5, 0.9, 0.97):
-            expected = [(i, j) for i in range(7) for j in range(i + 1, 7)
-                        if max(fd.similarity(sigs[i], sigs[j])[0], fd.similarity(sigs[j], sigs[i])[0]) >= bar]
-            self.assertTrue(expected)
-            self.assertEqual(nr.similar_pairs(sigs, bar), expected)
 
 
 class KeptList(Batch):
@@ -140,7 +138,7 @@ class KeptList(Batch):
         self.put("d.jpg", jpeg(scene(4)), kind="none")
 
     def kept(self) -> list[str]:
-        return [p.name for p in ni.kept_photos(self.batch)]
+        return [p.name for p in sb.kept_photos(self.batch)]
 
     def test_first_state_one_photo_kept_per_group(self):
         nr.build(self.batch)
@@ -169,7 +167,7 @@ class KeptList(Batch):
                 text = (self.batch / "kept.txt").read_text()
                 self.edit(old, new)
                 with self.assertRaises(ValueError):
-                    ni.kept_photos(self.batch)
+                    sb.kept_photos(self.batch)
                 (self.batch / "kept.txt").write_text(text)
 
     def test_a_rebuild_keeps_the_owners_list_and_adds_what_the_scan_found_since(self):
@@ -185,24 +183,25 @@ class KeptList(Batch):
 
 
 class Page(Batch):
-    """review.html: every candidate's overlay, its group, kind and mask area, and a box per photo as the list has it."""
+    """review.html: every candidate's overlay, its group, kind and mask area, and its word in the kept list."""
 
     def page(self) -> dict:
         from html.parser import HTMLParser
         from urllib.parse import unquote
-        found = {"img": [], "box": {}, "group": [], "text": ""}
+        found = {"img": [], "kept": {}, "group": [], "text": ""}
 
         class P(HTMLParser):
             def handle_starttag(self, tag, attrs):
                 a = dict(attrs)
                 if tag == "img":
                     found["img"].append(unquote(a["src"]))
-                if tag == "input" and a.get("type") == "checkbox":
-                    found["box"][a["data-name"]] = "checked" in a
                 if tag == "section":
                     found["group"].append([])
                 if tag == "figure":
                     found["group"][-1].append(a["data-name"])
+                    found["kept"][a["data-name"]] = a["data-list"] == "keep"
+                if tag in ("input", "button", "script"):
+                    found["controls"] = True
 
             def handle_data(self, data):
                 found["text"] += data
@@ -220,15 +219,23 @@ class Page(Batch):
         self.assertEqual(sorted(p["img"]), sorted(f"review/{n}.overlay.jpg" for n in (a, b, c)))
         for text in ("5.12%", "30.00%", "0.00%", "segmenter", "both", "guard"):
             self.assertIn(text, p["text"])
-        self.assertEqual(p["box"], {a: True, b: False, c: True})
+        self.assertEqual(p["kept"], {a: True, b: False, c: True})
 
-    def test_the_boxes_follow_the_owners_list(self):
+    def test_the_page_shows_the_list_and_has_nothing_to_save(self):
+        """The owner edits kept.txt itself (D14): a browser's download would land in Downloads, not beside the page."""
+        self.put("a.jpg", jpeg(scene(1), "Pixel 9 Pro", "2026:05:05 11:01:00"))
+        nr.build(self.batch)
+        p = self.page()
+        self.assertNotIn("controls", p)
+        self.assertIn("edit kept.txt", p["text"])
+
+    def test_the_page_follows_the_owners_list(self):
         a = self.put("a.jpg", jpeg(scene(1), "Pixel 9 Pro", "2026:05:05 11:01:00"))
         b = self.put("b.jpg", jpeg(scene(2), "Pixel 9 Pro", "2026:05:05 11:01:02"))
         nr.build(self.batch)
         (self.batch / "kept.txt").write_text(f"drop  {a}\nkeep  {b}\n")
         nr.build(self.batch)
-        self.assertEqual(self.page()["box"], {a: False, b: True})
+        self.assertEqual(self.page()["kept"], {a: False, b: True})
 
     def test_the_page_is_refused_where_git_would_publish_it(self):
         """R1: the candidates' names carry dates, places and people's names."""
@@ -247,4 +254,4 @@ class EntryPoint(Batch):
             self.assertEqual(nr.main([str(self.batch), "--jobs", "1"]), 0)
         self.assertIn("2 candidates in 1 groups, 1 kept", out.getvalue())
         self.assertTrue((self.batch / "review.html").is_file())
-        self.assertEqual(ni.kept_photos(self.batch), [self.batch / "review" / a])
+        self.assertEqual(sb.kept_photos(self.batch), [self.batch / "review" / a])

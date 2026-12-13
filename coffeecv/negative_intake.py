@@ -1,23 +1,25 @@
 """The intake's names and part 2's front check (ticket ML-44 P3).
 
-    python -m coffeecv.negative_intake names SRC... --dest dataset/ood_negatives/user_realworld [--map FILE]
+    python -m coffeecv.negative_intake names [SRC...] [--kept BATCH]... --dest dataset/ood_negatives/user_realworld
+                                             [--map FILE]
     python -m coffeecv.negative_intake front-check SRC...
 
-names: D20's name for each photo under SRC (an accepted format's extension), YYYYMMDD_HHMMSS_<camera>_ood_negative.<ext>
-as user_realworld/'s names since 2026-11-10. The time is EXIF DateTimeOriginal's, else a date and time in the original's
-name (IMG_20260505_110109_307.jpg), else the file's modification time, local; the camera is EXIF Model as those names
-write it (Pixel_9_Pro, GM1910, OnePlus: each EXIF string its own, D10), `unknown` without one; a stem the folder or the
-batch already holds, whatever its extension (a photo's id drops it), takes -2, -3 after the time. Nothing is renamed or
-copied here: the map from each original to its new name is written to FILE, by default VERY_BIG_NEGATIVES/
-intake_names.csv, and the intake (P7) reads it. The originals' names and folders carry dates, places and people's names
-(R1), so the map is refused anywhere git would publish it, and never overwritten.
+names: D20's name for each photo under SRC (an accepted format's extension) and each photo the owner kept from a scan
+BATCH (its kept list's KEEP lines, coffeecv.scan_batch.kept_photos: never an overlay or a dropped candidate), named
+together, YYYYMMDD_HHMMSS_<camera>_ood_negative.<ext> as user_realworld/'s names since 2026-11-10. The time is EXIF
+DateTimeOriginal's, else a date and time in the original's own file name (IMG_20260505_110109_307.jpg; a kept photo's is
+its original's under the photos folder, results.csv's, not its review/ copy's folder__file), else the file's
+modification time, local; the camera is EXIF Model as those names write it (Pixel_9_Pro, GM1910, OnePlus: each EXIF
+string its own, D10), `unknown` without one; a stem the folder or the batch already holds, whatever its extension (a
+photo's id drops it), takes -2, -3 after the time. Nothing is renamed or copied here: the map from each original (a kept
+photo's review/ copy) to its new name is written to FILE, by default VERY_BIG_NEGATIVES/intake_names.csv, and the
+intake (P7) reads it. The originals' names and folders carry dates, places and people's names (R1), so the map is
+refused anywhere git would publish it, and never overwritten.
 
 front-check: part 2's check (D3). Each photo canonicalizes as the front canonicalizes an upload -- the front's size and
-pixel ceilings from webapp/serving.toml, then canonical.canonicalize_with with FRONT_SETTINGS -- or its reason is
-printed in the front's words. Exit 1 if any does not. How the models answer on it is another ticket's (D3).
-
-kept_photos(BATCH): the candidates the owner kept from a scan batch, read from the kept list coffeecv.negative_review
-writes beside its review/ and the owner edits (P2, D14).
+pixel ceilings from webapp/serving.toml, then canonical.canonicalize_with with FRONT_SETTINGS (coffeecv.front_upload) --
+or its reason is printed in the front's words. Exit 1 if any does not. How the models answer on it is another ticket's
+(D3).
 """
 from __future__ import annotations
 
@@ -31,7 +33,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from coffeecv import canonical
+from coffeecv import canonical, front_upload, scan_batch
 from coffeecv.config import REPO_ROOT
 
 SUFFIX = "_ood_negative"
@@ -86,18 +88,23 @@ def _exif_time(value: object) -> datetime | None:
         return None
 
 
-def shot_time(path: Path, tags: dict) -> tuple[datetime, str]:
+def shot_time(path: Path, tags: dict, name: str | None = None) -> tuple[datetime, str]:
+    """The photo's time and its source: EXIF ("exif"), else `name`, the original's own file name, by default the
+    path's ("name"), else the modification time ("mtime")."""
     if (when := _exif_time(tags.get("DateTimeOriginal"))) is not None:
         return when, "exif"
-    if (when := time_in_name(path.name)) is not None:
+    if (when := time_in_name(path.name if name is None else name)) is not None:
         return when, "name"
     return datetime.fromtimestamp(path.stat().st_mtime).replace(microsecond=0), "mtime"
 
 
-def name_photos(paths: list[Path], dest: Path) -> list[Named]:
-    tags = exif_tags(paths)
+def name_photos(paths: list[Path], dest: Path, original_names: dict[Path, str] | None = None) -> list[Named]:
+    """D20's names for `paths` (the module's docstring). `original_names` gives a photo's original file name where
+    its own is not (a scan batch's review/ copy)."""
+    tags, original_names = exif_tags(paths), original_names or {}
     taken = {f.stem.lower() for f in Path(dest).iterdir()} if Path(dest).is_dir() else set()
-    dated = sorted(((*shot_time(p, tags.get(p, {})), p) for p in paths), key=lambda r: (r[0], str(r[2])))
+    dated = sorted(((*shot_time(p, tags.get(p, {}), original_names.get(p)), p) for p in paths),
+                   key=lambda r: (r[0], str(r[2])))
     out = {}
     for shot, source, p in dated:
         camera, n = camera_token(tags.get(p, {}).get("Model")), 1
@@ -137,58 +144,25 @@ def write_map(named: list[Named], path: Path) -> None:
         w.writerows({"original": str(n.original), "new": n.new, "time_source": n.time_source} for n in named)
 
 
-# A scan batch's kept list (P2, D14): beside the batch's review/, written by coffeecv.negative_review and edited by the
-# owner. One line per candidate, KEEP or DROP and the candidate's name in review/; a line starting with # is a note.
-KEPT_LIST = "kept.txt"
-KEEP, DROP = "keep", "drop"
-
-
-def kept_list(batch: Path) -> list[tuple[str, bool]]:
-    """Every candidate BATCH/kept.txt lists, as (its name in review/, kept), in the list's order. A line that is
-    neither a note, KEEP nor DROP, a name twice, or a name with no photo in review/ is an error, never a photo
-    silently left out."""
-    review, entries, seen = Path(batch) / "review", [], set()
-    for n, line in enumerate((Path(batch) / KEPT_LIST).read_text().splitlines(), 1):
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        word, _, name = line.strip().partition(" ")
-        name = name.strip()
-        where = f"{Path(batch) / KEPT_LIST}, line {n}"
-        if word not in (KEEP, DROP) or not name:
-            raise ValueError(f"{where}: {line!r} is not '{KEEP} NAME' or '{DROP} NAME'")
-        if name in seen:
-            raise ValueError(f"{where}: {name} is listed twice")
-        if not (review / name).is_file():
-            raise ValueError(f"{where}: no {name} in {review}")
-        seen.add(name)
-        entries.append((name, word == KEEP))
-    return entries
-
-
-def kept_photos(batch: Path) -> list[Path]:
-    """The photos the owner kept from a scan batch (D14): kept_list's KEEP lines, as paths in BATCH/review/."""
-    return [Path(batch) / "review" / name for name, keep in kept_list(batch) if keep]
-
-
-def front_limits() -> tuple[int, int, int]:
-    """The front's ceilings from webapp/serving.toml: the upload's bytes, and the pixels of a photo and of a RAW one."""
-    from webapp import serving
-    front = serving.load()["front"]
-    return front["max_upload_mb"] * 2**20, front["max_pixels"], front["raw_max_pixels"]
+def kept_originals(batch: Path) -> dict[Path, str]:
+    """The photos the owner kept from a scan batch (scan_batch.kept_photos), each with its original's own file name,
+    from results.csv: its review/ name is folder__file, and a dated folder is not the photo's time."""
+    originals = scan_batch.originals(batch)
+    return {p: Path(originals[p.name]).name for p in scan_batch.kept_photos(batch)}
 
 
 def front_check(path: Path, max_pixels: int | None = None) -> str | None:
     """Part 2's check (D3): None if `path` canonicalizes as the front would canonicalize it -- its size and pixel
-    ceilings, then canonical.canonicalize_with and FRONT_SETTINGS -- else the reason, in the front's words. How the
-    models answer on it is not asked (D3)."""
-    max_bytes, photo_pixels, raw_pixels = front_limits()
+    ceilings, then front_upload.canonicalize -- else the reason, in the front's words. How the models answer on it is
+    not asked (D3). `max_pixels` overrides the front's ceiling, for a test."""
+    limits = front_upload.limits()
     if max_pixels is None:
-        max_pixels = raw_pixels if path.suffix.lower() in canonical.RAW_EXTENSIONS else photo_pixels
+        max_pixels = limits.pixel_ceiling(path.name)
     data = Path(path).read_bytes()
-    if len(data) > max_bytes:
-        return f"this photo is {len(data) / 2**20:.1f} MB; the limit is {max_bytes // 2**20} MB"
+    if len(data) > limits.max_upload_bytes:
+        return f"this photo is {len(data) / 2**20:.1f} MB; the limit is {limits.max_upload_mb} MB"
     try:
-        canonical.canonicalize_with(data, path.name, canonical.FRONT_SETTINGS, max_pixels)
+        front_upload.canonicalize(data, path.name, max_pixels)
     except canonical.TooLarge:
         return f"this photo has too many pixels; the limit is {max_pixels} pixels"
     except canonical.Unreadable as exc:
@@ -214,12 +188,16 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m coffeecv.negative_intake", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="command", required=True)
     names = sub.add_parser("names", help="D20's names for the photos under SRC, and the map to them")
-    names.add_argument("src", nargs="+", help="photos, or folders of them")
+    names.add_argument("src", nargs="*", help="photos, or folders of them")
+    names.add_argument("--kept", type=Path, action="append", default=[], metavar="BATCH",
+                       help="a scan batch whose kept photos to name (its kept.txt); repeat for more batches")
     names.add_argument("--dest", type=Path, required=True, help="the folder they go into (its names are taken)")
     names.add_argument("--map", type=Path, default=DEFAULT_MAP, help=f"where the map goes (default {DEFAULT_MAP})")
     check = sub.add_parser("front-check", help="part 2's check: each photo canonicalizes with the front's settings")
     check.add_argument("src", nargs="+", help="photos, or folders of them")
     args = ap.parse_args(argv)
+    if args.command == "names" and not (args.src or args.kept):
+        ap.error("names: give photos or folders (SRC), a scan batch (--kept BATCH), or both")
 
     files = files_under(args.src)
     photos = [p for p in files if canonical.is_photo(p)]
@@ -227,7 +205,8 @@ def main(argv: list[str] | None = None) -> int:
         if not canonical.is_photo(p):
             print(f"skipped, not an accepted format's extension: {p}")
     if args.command == "names":
-        named = name_photos(photos, args.dest)
+        kept = {p: name for batch in args.kept for p, name in kept_originals(batch).items()}
+        named = name_photos(photos + list(kept), args.dest, kept)
         write_map(named, args.map)
         by = {s: sum(n.time_source == s for n in named) for s in ("exif", "name", "mtime")}
         print(f"{len(named)} names, time from EXIF {by['exif']}, the name {by['name']}, the modification time "
