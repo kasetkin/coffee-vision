@@ -1,0 +1,309 @@
+<title>New OOD and segmenter negatives chosen by a false-positive scan, and one negative from every camera in the dataset</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket ML-44 · coffee-vision · OOD negatives and the segmenter dataset</div>
+  <h1>New negatives enter the dataset only if the live models get them wrong, and every camera in the dataset has one</h1>
+  <p class="lede">Two intakes into <code>dataset/ood_negatives/</code>. First, the owner's large set of photos without
+    coffee beans is scanned with the live models, and only a photo that triggers a false positive (the segmenter marks
+    beans, or the OOD guard accepts it) becomes a candidate negative. Second, every camera model that took a dataset
+    photo gets at least one negative, so the guard and the segmenter are checked on each model's files and formats.
+    Written 2026-12-13 from the files and the October scan script; decisions open, not planned, not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-13 at 6f28f3c; candidate photos and dataset cameras counted; decisions open; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Data: new negatives</span></div>
+    <div class="field"><span class="k">Component</span><span class="v"><code>VERY_BIG_NEGATIVES/find_false_positives.py</code> (gitignored today, D2);
+      <code>dataset/ood_negatives/</code>, its manifests, README and <code>.dvc</code>; <code>labels/ml3/strip_manifest.csv</code>;
+      <code>labels/ml5/seg_dataset.yaml</code>; the incremental store stages (ADR 0037)</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the candidate review, the per-camera photos)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-13</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D9 open; part 2 waits on the owner's photos from the cameras in Section 2</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-13.</strong> "Create new ML ticket for intake of new OOD and segmenter negatives.
+      Idea is not to take blindly all photos, but scan them first and add only if a photo triggers false-positive in
+      the segmenter or in the classifier. We already have script for such thing in
+      <code>VERY_BIG_NEGATIVES/find_false_positives.py</code>, but it should be updated before use. I already added some
+      photos inside <code>VERY_BIG_NEGATIVES/photos/</code> folder, if we will not get enough photos that will be
+      false-positives after scanning all existing files, I will delete these files and bring more photos. Also we have
+      second task this time: I want you to analyze how many different devices were used to take photos. And then add
+      to the <code>OOD_NEGATIVES</code> dataset at least one photo from each device. We need this to verify that our code
+      works well with different models and different formats."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Today the segmenter dataset holds 636 negatives (382 train, 88 validation, 166 test), all from
+    <code>dataset/ood_negatives/</code>, and the live model's guard catches all 166 test ones while <code>xl0_v8</code>
+    masks 8 of them (<a href="status.md">status.md</a>). Easy negatives teach the segmenter and the OOD probe little;
+    the photos the live models get wrong are the ones worth adding. After this ticket:</p>
+  <ul>
+    <li><strong>Part 1, the scan.</strong> The scan script, brought up to the live pipeline (Section 2), has run over every
+      photo in <code>VERY_BIG_NEGATIVES/photos/</code>; the owner has reviewed its candidates; the kept ones are stripped,
+      renamed and in <code>dataset/ood_negatives/</code> with manifest rows, in DVC, in the store and in the segmenter
+      dataset. If too few are found (D5), the owner replaces the photos and the scan runs again.</li>
+    <li><strong>Part 2, the cameras.</strong> Every camera model that took a photo in <code>dataset/</code> has at least
+      one negative in <code>dataset/ood_negatives/</code>, in each format it wrote (D7), and the guard's and the
+      segmenter's answers on them are reported by camera.</li>
+  </ul>
+  <p>No model is retrained and nothing live changes here: a fine-tune of the segmenter or a refit of the probe on the
+    grown data is a later ticket's.</p>
+
+  <h2>2. Background</h2>
+  <h3>The scan script is out of date</h3>
+  <p><code>VERY_BIG_NEGATIVES/find_false_positives.py</code> was written 2026-10-10 and is gitignored with its folder.
+    Read against today's pipeline:</p>
+  <ul>
+    <li><strong>Its checkpoint is retired.</strong> It loads <code>models/allrigs_dino3b16_segxl0_country_s123.pt</code>,
+      which is no longer in <code>models/</code>. The live model is <code>dino3b16_segxl0v8_s123</code> (ML-43, segmenter
+      <code>xl0_v8</code>).</li>
+    <li><strong>It does not read photos as the live site does.</strong> It decodes the original with
+      <code>load_rgb_image</code>, no EXIF rotation. Since ADR 0033, 0036 and 0042 the site reads a canonical photo: the
+      front's settings (<code>canonical.FRONT_SETTINGS</code>: rotated, at most 15 MP, linear Rec.2020 JPEG XL), read
+      back to 8-bit sRGB by <code>coffeecv/readback.py</code>, with any gain map applied (ADR 0041).</li>
+    <li><strong>It checks only the segmenter, and at any mask pixel.</strong> The live site treats a mask under 1.745% of
+      the photo as no mask (ML-40 D7) and classifies the whole frame. The classifier side, the OOD probe at 0.5 (ADR 0016)
+      and the withheld Nicaragua class (ML-43 D13), is not run at all.</li>
+    <li><strong>Its split constant contradicts its comment</strong> (<code>STRONG_AREA_FRAC = 0.1</code>, "over 1%").</li>
+    <li><strong>Its October state is still there.</strong> <code>_progress/queue.txt</code> holds 7,835 paths of an earlier
+      photo set, none of them under <code>photos/</code>; the script resumes an existing queue, so a run today would walk
+      the old list and find nothing. <code>_progress/errors.txt</code> has one <code>ValueError: zero-size array to
+      reduction</code> from that run, not explained.</li>
+  </ul>
+  <p>The October run scanned 3,550 photos with the segmenter of the time, about 2.5 s a photo: 1,719 had a mask pixel,
+    813 a mask of at least 1.745%. That segmenter had not yet been fine-tuned on negatives; <code>xl0_v8</code> masks
+    8 of 164 test negatives (about 5%), so far fewer hits are expected now. That is an estimate, not a measurement.</p>
+
+  <h3>The candidate photos</h3>
+  <p><code>VERY_BIG_NEGATIVES/photos/</code> (gitignored) holds 13,628 files in three folders, about 50 GB: 13,113
+    <code>.jpg</code>, 514 <code>.jpeg</code> and one <code>.tif</code>; one of the three folders is empty so far.
+    5,676 have no camera model in EXIF. The rest come from 21 models, none of them a camera in the dataset except the
+    OnePlus GM1910 (860) and the Sony G8441 (260): the most are a Xiaomi Redmi 4 (1,594), Samsung SM-G960F (1,074) and
+    SM-G950F (1,050), then Canon EOS 550D, iPhone X, Xiaomi Mi 9T, Canon EOS 100D, Samsung SM-N970F, iPhone 7 Plus and
+    others, down to two GoPro HERO9 Black shots. They are mostly older collections taken by several people; some may
+    show people, some may show coffee.</p>
+  <p>A TIFF is not an accepted format (ADR 0034) and will not canonicalize; the scan reports it and moves on.</p>
+
+  <h3>The cameras in the dataset</h3>
+  <p><code>exiftool</code> over every file in <code>dataset/</code> (3,154 files; <code>tmp/ticket_draft/devices.tsv</code>,
+    not committed), counted by EXIF Make and Model as written:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Camera (Make, Model)</th><th>Files and formats</th><th>OOD negatives today</th></tr></thead>
+    <tbody>
+      <tr><td>Google Pixel 9 Pro</td><td>1,211 JPEG, 106 DNG</td><td>202 JPEG, 1 DNG</td></tr>
+      <tr><td>OnePlus 7 Pro, as <code>GM1911 (OnePlus7Pro)</code> / <code>OnePlus</code></td><td>561 JPEG</td><td>68 JPEG</td></tr>
+      <tr><td>Sony G8441</td><td>495 JPEG</td><td>16 JPEG</td></tr>
+      <tr><td>OnePlus GM1910</td><td>215 JPEG, 1 DNG</td><td>215 JPEG, 1 DNG</td></tr>
+      <tr><td>Apple iPhone 15</td><td>108 HEIC</td><td><strong>none</strong></td></tr>
+      <tr><td>Samsung Galaxy Z Fold8 Ultra</td><td>64 JPEG, 5 DNG</td><td><strong>none</strong></td></tr>
+      <tr><td>OnePlus KB2005</td><td>54 JPEG</td><td>2 JPEG</td></tr>
+      <tr><td>Apple iPhone 15 Pro Max</td><td>37 HEIC, 4 DNG</td><td><strong>none</strong></td></tr>
+      <tr><td>Canon EOS 90D</td><td>19 CR3 (and 19 JPEG XL developments without EXIF, ML-28 D4)</td><td><strong>none</strong></td></tr>
+      <tr><td>Samsung Galaxy Z Fold6</td><td>13 JPEG</td><td><strong>none</strong></td></tr>
+      <tr><td>OnePlus GM1911</td><td>13 JPEG</td><td>13 JPEG</td></tr>
+      <tr><td>Xiaomi Redmi Note 14 Pro</td><td>9 JPEG</td><td>9 JPEG</td></tr>
+      <tr><td>Google Pixel 7</td><td>9 JPEG</td><td><strong>none</strong></td></tr>
+      <tr><td>Apple iPhone 16 Pro Max</td><td>8 HEIC</td><td><strong>none</strong></td></tr>
+      <tr><td>Apple iPhone 13</td><td>6 HEIC</td><td><strong>none</strong></td></tr>
+      <tr><td>Apple iPhone 15 Pro</td><td>4 HEIC</td><td><strong>none</strong></td></tr>
+      <tr><td>Samsung SM-G973F (Galaxy S10)</td><td>3 JPEG</td><td><strong>none</strong></td></tr>
+      <tr><td>Apple iPhone 17 Pro</td><td>3 HEIC</td><td>2 HEIC</td></tr>
+      <tr><td>Samsung SM-S921B (Galaxy S24)</td><td>2 JPEG</td><td><strong>none</strong></td></tr>
+      <tr><td>Apple iPhone 16 Pro</td><td>1 HEIC, 1 DNG</td><td><strong>none</strong></td></tr>
+      <tr><td>Sony DSC-S650</td><td>1 JPEG</td><td>1 JPEG</td></tr>
+      <tr><td>Nikon D5100</td><td>1 JPEG</td><td>1 JPEG</td></tr>
+      <tr><td>No camera in EXIF</td><td>155 JPEG, 20 PNG, 19 JPEG XL, 1 GIF (and 3 JSON, 2 TXT that are not photos)</td><td>95 JPEG, 10 PNG</td></tr>
+    </tbody>
+  </table></div>
+  <p>So 22 Make/Model strings, 20 camera models once the OnePlus 7 Pro's three spellings (GM1910 and GM1911 are two
+    regional variants of it) are counted as one, or 21 if GM1910 and GM1911 stay apart. <strong>12 models have no
+    negative</strong>: iPhone 13, 15, 15 Pro, 15 Pro Max, 16 Pro, 16 Pro Max; Galaxy Z Fold6, Z Fold8 Ultra, SM-G973F,
+    SM-S921B; Pixel 7; Canon EOS 90D. With formats, the gaps are 15 model-and-format pairs (the 12 models, plus
+    iPhone 15 Pro Max DNG, iPhone 16 Pro DNG and Z Fold8 Ultra DNG), and two formats with no negative at all: CR3 and
+    the EXIF-less JPEG XL and GIF.</p>
+  <p>Most of these models' photos came from other people (in <code>random_date_raccoon</code>,
+    <code>segmenter_positives</code>, <code>2026-08-25__iphone</code>, <code>random_income</code>), so a non-bean photo
+    from each has to come from the owner, through the same people. None of the 12 models appears in
+    <code>VERY_BIG_NEGATIVES/photos/</code>.</p>
+  <p>One fact bears on what part 2 checks: every file in <code>dataset/</code> is already canonicalized by the store's
+    <code>canonicalize</code> stage, so the decoders already read each of these models' files. What a negative per model
+    adds is the guard's and the segmenter's answer on a no-beans photo in that model's colour, processing and format.</p>
+
+  <h3>Where negatives go</h3>
+  <p>The <code>dataset/ood_negatives/README.md</code> rules hold: no class folders, never in <code>train_capture_dirs</code>
+    or <code>merge_segpool</code>; a new negative gets a manifest row and no tag or camera column (ML-8 D2, D9), and goes
+    into <code>user_realworld/</code> (ML-8 D5). The segmenter dataset is append-only and splits negatives 60/15/25 within
+    each batch, grouped by shots 3 s apart (ADR 0029); the OOD probe fits on its train and validation negatives (ADR 0016);
+    <code>coffeecv.ood_eval</code> reports by batch. Every photo is stripped with <code>coffeecv.strip_metadata</code>
+    before <code>dvc add</code> (ADR 0013), and file names are published through the strip manifest and
+    <code>seg_dataset.yaml</code>.</p>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>The scan script runs a retired checkpoint on undecoded originals, segmenter only, any mask pixel.</li>
+        <li>13,628 candidate photos unscanned; the October queue would hide them.</li>
+        <li>636 negatives in the segmenter dataset, chosen without regard to whether the models get them wrong.</li>
+        <li>12 of the dataset's camera models, and CR3, JPEG XL and GIF, have no negative.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>The script runs the live path (D1, D3) and records both models' answers for each photo.</li>
+        <li>Every candidate scanned; the owner's chosen false positives in the dataset, stripped, renamed, in DVC, the
+          store and the segmenter dataset.</li>
+        <li>Every camera model in the dataset, in each format it wrote, has at least one negative, and a report of the
+          guard's and segmenter's answers by camera.</li>
+        <li><code>scripts/check.sh --full</code> green; pushed to git and DVC at the owner's word.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The live models.</strong> Nothing is retrained or shipped; the scan only reads them.</li>
+    <li><strong>The isolation of <code>ood_negatives</code> from the classifier's training.</strong> The README's rules stay.</li>
+    <li><strong>Earlier photos' split and stage outputs.</strong> The segmenter dataset is append-only (ML-5 D11), and a
+      store re-run adds only the new photos' outputs (ADR 0037).</li>
+    <li><strong>Canonicalization, the accepted formats and the strip's rules.</strong> A candidate that does not
+      canonicalize is reported, not fixed here.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>Private names or places reach the public repo through file names.</strong></td>
+        <td>The candidates' names and folders carry dates, places and people's names; the strip manifest and
+          <code>seg_dataset.yaml</code> list every dataset path and are committed. Mitigation: rename every kept photo to
+          the folder's <code>YYYYMMDD_HHMMSS_&lt;camera&gt;_ood_negative.&lt;ext&gt;</code> before the strip (D6), and the
+          pre-commit leak check on every staged file.</td></tr>
+      <tr><td class="id">R2</td><td><strong>A "negative" that shows coffee beans, or a person who did not agree to be in a dataset.</strong></td>
+        <td>A false positive is exactly where beans may really be: some of these collections may show coffee. Mitigation:
+          the owner reviews every candidate before it is kept (D4); the scan only proposes.</td></tr>
+      <tr><td class="id">R3</td><td><strong>Too many hard negatives tilt the segmenter dataset.</strong></td>
+        <td>At a 5% hit rate the scan proposes about 680 photos, more than the 636 negatives there today, against 1,134
+          pool and 345 segmenter-positive photos. Mitigation: a cap and one photo per near-duplicate group (D4, D5),
+          decided with the scan's counts in hand.</td></tr>
+      <tr><td class="id">R4</td><td><strong>Negatives chosen for fooling the models make the test split harder than before.</strong></td>
+        <td>Selection by the live models' errors is the point, but the guard's "166/166 negatives caught" will not
+          compare with the number after the intake. Mitigation: their own batch, so <code>ood_eval</code> reports them
+          apart (D6); the split as D8 decides.</td></tr>
+      <tr><td class="id">R5</td><td><strong>The scan takes a day or more.</strong></td>
+        <td>2.5 s a photo in October for the segmenter alone; canonicalization and the classifier add to that, so
+          13,628 photos may take 15&ndash;30 hours here. Mitigation: the script resumes after a stop, as today; a run on
+          the remote machine is possible by <code>docs/agents/remote-sweeps.md</code>, with the photos copied there.</td></tr>
+      <tr><td class="id">R6</td><td><strong>Part 2 stalls on photos only other people can take.</strong></td>
+        <td>12 models' negatives come from their owners, not from this repo. Mitigation: part 2 is its own phases, and
+          any model the owner cannot get is recorded as such (D7), so part 1 is not held up.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>What counts as a false positive?</td>
+        <td>(a) segmenter: a mask of at least 1.745% (what makes the live site crop to it); classifier: the OOD guard
+          accepts the photo (P(not beans) &le; 0.5), whether the answer is a country or the withheld Nicaragua; a photo is a
+          candidate if either fires; the any-pixel mask area is recorded too (recommended) (b) as the script today, any mask
+          pixel (c) the classifier's acceptance alone</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D2</td><td>Where does the updated script live?</td>
+        <td>(a) in the repo, e.g. <code>scripts/find_false_positives.py</code>, folders as arguments, reviewed against
+          <code>CODING_STANDARDS.md</code> with a test, so the record says how the photos were chosen (recommended)
+          (b) stays gitignored in <code>VERY_BIG_NEGATIVES/</code></td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D3</td><td>Which photo and models does the scan read?</td>
+        <td>(a) the live path in PyTorch: the front's canonical photo (<code>FRONT_SETTINGS</code>), read back, then
+          <code>dino3b16_segxl0v8_s123</code> with its probe and withheld class, as the web app runs it (recommended: the
+          question is what a visitor would be told) (b) the store's canonical photo, what training will read (c) the
+          LiteRT conversion, as served</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D4</td><td>How are candidates reviewed?</td>
+        <td>(a) the owner looks at every candidate's overlay (mask, box and the guard's answer) and keeps or drops each;
+          near-duplicates (bursts, shots 3 s apart, <code>find_duplicates</code>) shown together, one kept per group unless
+          the owner keeps more (recommended) (b) every candidate kept without review</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D5</td><td>How many is "enough", and is there a cap?</td>
+        <td>(a) decided after the scan, with its counts by kind (segmenter, guard, both) in front of the owner
+          (recommended) (b) a number now, e.g. at least 100 and at most 600</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D6</td><td>Which folder, and what names?</td>
+        <td>(a) a new batch, <code>dataset/ood_negatives/2026-12__fp_scan/</code>, with its own manifest, so the segmenter
+          dataset splits it on its own and <code>ood_eval</code> reports it apart; <strong>this departs from ML-8 D5</strong>
+          ("a new negative goes into <code>user_realworld/</code>") for the scan's photos only; part 2's photos go into
+          <code>user_realworld/</code> as ML-8 D5 says (recommended) (b) everything into <code>user_realworld/</code>.
+          Either way renamed to <code>YYYYMMDD_HHMMSS_&lt;camera&gt;_ood_negative.&lt;ext&gt;</code> (R1); a photo
+          without EXIF named from its file date, <code>unknown</code> for camera.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D7</td><td>Part 2: what is "each device"?</td>
+        <td>(a) each camera model by EXIF Make and Model, the OnePlus 7 Pro's spellings as one, and each format that model
+          wrote in the dataset: 15 model-and-format pairs to fill (Section 2); plus a CR3 from the Canon and one
+          EXIF-less JPEG XL and GIF negative; a pair the owner cannot get is recorded, not waited on (recommended) (b) each
+          model once, in its usual format: 12 photos (c) each Make/Model string as written, GM1910 and GM1911 apart</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D8</td><td>The scan's negatives in the segmenter dataset: which splits?</td>
+        <td>(a) as every batch, 60/15/25 grouped (recommended: the test split then measures hard negatives too, reported
+          apart by batch) (b) all to train, so the test split's negatives stay comparable with today's</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D9</td><td>The October run's leftovers in <code>VERY_BIG_NEGATIVES/</code> (<code>_progress/</code>,
+          the two empty review folders)?</td>
+        <td>(a) <code>_progress/</code> moved aside to <code>_progress_2026-10/</code>, the empty folders removed
+          (recommended) (b) deleted</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>The script updated as D1&ndash;D3 decide, with a test; a short run on a few known
+      negatives and a bean photo gives the answers the live site gives.</span></li>
+    <li><span class="box"></span><span>Every photo in <code>VERY_BIG_NEGATIVES/photos/</code> scanned, or listed in its errors
+      file with the reason; the counts by kind reported.</span></li>
+    <li><span class="box"></span><span>The owner's review of the candidates recorded (D4, D5); the kept photos renamed,
+      stripped with manifest rows, in the folder D6 names, with a README entry.</span></li>
+    <li><span class="box"></span><span>Part 2: for each pair D7 lists, a negative in <code>dataset/ood_negatives/</code> or a
+      note why not; the guard's and segmenter's answers on them reported by camera.</span></li>
+    <li><span class="box"></span><span>In DVC; the store stages re-run, only the new photos' outputs added; the segmenter
+      dataset with the new photos as D8 decides.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green; pushed to git and DVC at the owner's word,
+      by explicit targets, objects checked on the remote (<code>docs/agents/dvc.md</code>).</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Fine-tuning the segmenter or refitting the OOD probe on the new negatives, and any release.</li>
+    <li>Fixing a candidate that does not canonicalize (the TIFF, a broken file): reported only.</li>
+    <li>Cross-camera evaluation of the classifier (<code>.out-of-scope/cross-camera-evaluation.md</code>): part 2 checks
+      negatives per camera, it does not hold cameras out.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-13</div>Ticket written from the owner's request, the October scan script and its
+      <code>_progress/</code>, an <code>exiftool</code> pass over <code>dataset/</code> and
+      <code>VERY_BIG_NEGATIVES/photos/</code>, and <code>labels/ml5/seg_dataset.yaml</code>, at 6f28f3c. Decisions open.
+      Not planned, not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41</a> (the last intake),
+    <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43</a> (the live model),
+    <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (<code>xl0_v8</code>, the 1.745% threshold),
+    <a href="ml-0008_ticket_data_refresh_retrain.html">ML-8</a> (D2, D5, D9: where negatives go),
+    <a href="adr/0013-strip-private-photo-metadata.md">ADR 0013</a>,
+    <a href="adr/0016-ood-guard-probe-at-fixed-half.md">ADR 0016</a>,
+    <a href="adr/0029-segmenter-dataset-groups-shots-3-s-apart.md">ADR 0029</a>,
+    <a href="adr/0034-only-accepted-formats-reach-a-decoder.md">ADR 0034</a>,
+    <a href="adr/0036-the-front-makes-its-own-canonical-photo.md">ADR 0036</a>,
+    <code>dataset/ood_negatives/README.md</code>.</footer>
+</main>
