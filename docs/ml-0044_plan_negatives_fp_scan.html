@@ -70,7 +70,7 @@
 
   <h2>3. P1 &mdash; The scan script</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-13: <code>5090ed1</code>; the short run's answers the live <code>/analyze</code>'s on all 8 photos</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p><code>scripts/find_false_positives.py</code>, from the October script (D6), on the live path (D5): each photo
@@ -79,18 +79,18 @@
     reference and withheld classes, no TTA. Folders as arguments; a progress folder per batch, so a run resumes and
     a new batch does not walk an old queue.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Per photo, a results row: the photo, the mask's area at any pixel and as
+    <li><span class="box done"></span><span>Per photo, a results row: the photo, the mask's area at any pixel and as
       the live site counts it (<code>seg_fallback</code>), the verdict, the probe score, the kind (segmenter, guard,
       both or none, D4 and finding 2) and the seconds. A candidate's photo and its overlay (mask and box, upright) are
       copied to the batch's review folder (finding 3).</span></li>
-    <li><span class="box"></span><span>A file that is not an accepted format (the TIFF, D19) is skipped with the
+    <li><span class="box done"></span><span>A file that is not an accepted format (the TIFF, D19) is skipped with the
       reason; one that does not canonicalize or read goes to the errors file with the reason. Ten errors in a row
       stop the run; Ctrl-C finishes the current photo. A summary prints the counts by kind.</span></li>
-    <li><span class="box"></span><span>Test first (<code>tests/test_find_false_positives.py</code>): the kind from
+    <li><span class="box done"></span><span>Test first (<code>tests/test_find_false_positives.py</code>): the kind from
       a mask area and a verdict, the queue and resume, the skip and the errors, on the test fixtures.</span></li>
-    <li><span class="box"></span><span>The October leftovers deleted (D8): <code>VERY_BIG_NEGATIVES/_progress/</code>
+    <li><span class="box done"></span><span>The October leftovers deleted (D8): <code>VERY_BIG_NEGATIVES/_progress/</code>
       and the two empty review folders.</span></li>
-    <li><span class="box"></span><span>Checks: a short run on a few test-split negatives (among them some of the 8
+    <li><span class="box done"></span><span>Checks: a short run on a few test-split negatives (among them some of the 8
       xl0_v8 masks, <code>status.md</code>) and a bean photo gives the verdicts the live path gives; the fast
       check green.</span></li>
   </ol>
@@ -217,6 +217,14 @@
   <div class="log">
     <div><div class="when">2026-12-13</div>Claude reads ticket ML-44 at <code>75959dc</code> and writes this
       plan. 4 findings not in the ticket, none needing a decision; no questions open. Not implemented.</div>
+    <div><div class="when">2026-12-13</div>P1 done (<code>5090ed1</code>): <code>scripts/find_false_positives.py</code>
+      and its 16 tests; the October <code>_progress/</code> and the two empty review folders deleted (D8). Short run on
+      a scratch copy of 7 test-split negatives (5 of those <code>xl0_v8</code> masks, 2 it does not), one bean photo and
+      a TIFF: the 5 kind segmenter (any-pixel mask 0.087&ndash;0.989), the 2 none, the bean photo both, the TIFF
+      skipped, no errors; every photo's <code>seg_fallback</code> and verdict the same as the real <code>/analyze</code>
+      (LiteRT on CPU) gave on the same front canonical photo; 7&ndash;16 s a photo; a rerun resumed with nothing left. Fast
+      check: every step green but <code>coverage_report</code> and 5 <code>test_ship_card</code> tests, which need DVC
+      data and <code>outputs/</code> that this worktree does not have.</div>
     <div><div class="when">2026-12-13</div>P3 done (<code>729888d</code>): <code>python -m coffeecv.negative_intake
       names</code> gives D20's names and writes the map to the gitignored <code>VERY_BIG_NEGATIVES/intake_names.csv</code>
       (refused on a published path, never overwritten); <code>front-check</code> canonicalizes as the front does, its
