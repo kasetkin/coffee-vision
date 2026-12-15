@@ -132,13 +132,13 @@
 
   <h2>6. P4 &mdash; Scan of the first batch</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-13 at 56ef967, in the background on this machine; about 15 s a photo, some 57 h for the batch</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-15: batch 1, 13,628 files, run from 2026-12-13 at 56ef967; segmenter 25, guard 0, both 0, none 13,601, skipped 1, errors 1</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>P1's script over <code>VERY_BIG_NEGATIVES/photos/</code> on this machine
+    <li><span class="box done"></span><span>P1's script over <code>VERY_BIG_NEGATIVES/photos/</code> on this machine
       (D17), in the background; resumed after any stop.</span></li>
-    <li><span class="box"></span><span>Checks: every photo in the results or the errors file with its reason; the
+    <li><span class="box done"></span><span>Checks: every photo in the results or the errors file with its reason; the
       counts by kind (segmenter, guard, both) and the errors reported in the Activity.</span></li>
   </ol>
 
@@ -277,6 +277,7 @@
     <div><div class="when">2026-12-15</div>The owner reviews batch 1's next 3 candidates, found by 11,910 photos: "drop all three copies". All three copies of kept photos, from other folders. Batch 1: 13 of 22 candidates kept, 13 towards D15's 1,500.</div>
     <div><div class="when">2026-12-15</div>The owner reviews batch 1's 23rd candidate: "yes, drop 23rd", a copy of a kept photo from another folder. Batch 1: 13 of 23 candidates kept, 13 towards D15's 1,500.</div>
     <div><div class="when">2026-12-15</div>The owner reviews batch 1's 24th candidate: "yes, drop 24th", a copy of a kept photo from another folder. Batch 1: 13 of 24 candidates kept, 13 towards D15's 1,500.</div>
+    <div><div class="when">2026-12-15</div>P4 done: batch 1's scan over <code>VERY_BIG_NEGATIVES/photos/</code> ends after about 51 h at 11&ndash;14 s a photo. Of 13,628 files: 25 candidates, all segmenter (a kept mask of 2.2&ndash;28.0%; the guard refused every one), none past the guard; 13,601 not candidates; the TIFF skipped (D19); one error, a 20,368 x 3,808 panorama over the front's 60 MP limit, which the live site refuses too. A rate of 0.18%, against the ticket's 5% estimate from the test split: at this rate D15's 1,500 would need some 800,000 photos. The 25 are 13 scenes: 12 of them copies of one shot filed in more than one person's folder.</div>
   </div>
 
   <footer>Related: <a href="ml-0044_ticket_negatives_fp_scan.html">ML-44 ticket</a>,
