@@ -1,6 +1,15 @@
 # Running work on a remote machine
 
-Read before starting, watching or syncing a run on a machine other than this one. There is none now: the VM (`powervpsssh`) that ran sweeps and served the live site was shut down for good on 2026-10-12, so runs happen here until the owner names a new machine. Ask the owner before starting work on one; the rest of this page holds for any of them.
+Read before starting, watching or syncing a run on a machine other than this one. The remote machine now is `bighome` (below); the VM (`powervpsssh`) that ran sweeps and served the live site before it was shut down for good on 2026-10-12. Ask the owner before starting work on a remote machine; the rest of this page holds for any of them.
+
+## `bighome`
+
+A desktop on the owner's home LAN, added 2026-12-20. SSH alias `bighome` (in `.private_ssh/config`), user `coffee-cv`, key `coffee-vision-devcontainer`; the user has no password and no sudo, so anything that needs root is the owner's, by hand.
+
+- **CPU:** AMD Ryzen 7 2700X, 8 cores / 16 threads, 15 GiB RAM, about 110 GB free disk. Per core it is about 30% slower than this machine on single-threaded Python; on all cores it held about 4.6x this laptop's throughput under sustained load (measured 2026-12-20), so it is the place for parallel CPU work.
+- **GPU: not usable for training.** A GeForce GTX 770 (Kepler, compute capability 3.0, 2 GB) on the 470 legacy driver; current PyTorch builds do not support it. Treat `bighome` as CPU-only.
+- **Network: slow.** It reaches the LAN through a 2.4 GHz-only USB Wi-Fi dongle (RTL8188EUS); its Ethernet port is unplugged. Over SSH from this machine: about 3 MiB/s up, 3.5 MiB/s down, so about 6 minutes per GB sent. Move data to it once and keep it there, and bring back results, not caches. Whether it can reach the DVC remote directly is untested (it holds no key for it). Re-measure if the owner changes the link.
+- **Not set up yet (2026-12-20):** no checkout at `~/coffee-vision`, no `~/coffee-vision-venv`, no `uv`, no `dvc`; it has `git` and Python 3.12. `scripts/remote_launch.sh` defaults to those paths, so set them up before the first launch.
 
 ## Launching and waiting
 
