@@ -111,6 +111,48 @@ def samsung_trailer(blocks: dict[int, tuple[bytes, bytes]]) -> bytes:
 SAMSUNG = {0x0A01: (b"Image_UTC_Data", b"1700000000000"), 0x0AA1: (b"MCC_Data", b"262")}
 
 
+def jpeg_segment(marker: int, payload: bytes) -> bytes:
+    """A JPEG APPn segment: its marker, its length (counting itself) and `payload`."""
+    return bytes([0xFF, marker]) + struct.pack(">H", len(payload) + 2) + payload
+
+
+def insert_after_soi(path: Path, *segments: bytes) -> Path:
+    data = path.read_bytes()
+    path.write_bytes(data[:2] + b"".join(segments) + data[2:])
+    return path
+
+
+def gopro_app6(serial: bytes = b"C3281324758958") -> bytes:
+    """A GoPro's APP6 segment as a HERO7 or HERO9 writes one (ML-44 R7), with only its camera serial number: GPMF's
+    CASN key, type c, a string padded to 4 bytes (made-up value)."""
+    klv = b"CASN" + b"c" + bytes([1]) + struct.pack(">H", len(serial)) + serial + b"\0" * (-len(serial) % 4)
+    return jpeg_segment(0xE6, b"GoPro\0" + klv)
+
+
+def xmp_app1(serial: str = "053072036859") -> bytes:
+    """An XMP APP1 segment with a serial number and a lens, as a Canon EOS 100D's edited JPEG repeats it (ML-44 R7)."""
+    packet = ('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+              '<rdf:Description xmlns:aux="http://ns.adobe.com/exif/1.0/aux/" aux:SerialNumber="%s" '
+              'aux:Lens="EF-S10-18mm"/></rdf:RDF></x:xmpmeta>' % serial)
+    return jpeg_segment(0xE1, b"http://ns.adobe.com/xap/1.0/\0" + packet.encode())
+
+
+def set_mpf_image_type(path: Path, entry: int, attribute: int) -> None:
+    """Set MP entry `entry`'s (0-based) attribute in a JPEG's MPF index: 0x010001 is a Large Thumbnail (VGA
+    equivalent), which exiftool lists as PreviewImage."""
+    b = bytearray(path.read_bytes())
+    tiff = b.index(b"MPF\0") + 4
+    bo = "<" if b[tiff:tiff + 2] == b"II" else ">"
+    ifd = tiff + struct.unpack_from(bo + "I", b, tiff + 4)[0]
+    for k in range(struct.unpack_from(bo + "H", b, ifd)[0]):
+        tag, _, _, value = struct.unpack_from(bo + "HHII", b, ifd + 2 + 12 * k)
+        if tag == 0xB002:                                      # MPEntry: 16 bytes per image
+            struct.pack_into(bo + "I", b, tiff + value + 16 * entry, attribute)
+            path.write_bytes(bytes(b))
+            return
+    raise ValueError("no MPEntry")
+
+
 def flip_coded_byte(path: Path, item_id: int) -> None:
     """Change one bit in the middle of a HEIF item's coded data, stored in the file (iloc method 0)."""
     method, _, [(off, length), *_] = sm._heif_meta(path.read_bytes())["extents"][item_id]
@@ -149,6 +191,14 @@ class TestIsDenied(unittest.TestCase):
     def test_a_family_0_jpeg2000_tag_is_not_denied(self):
         self.assertFalse(sm.is_denied("Jpeg2000:Jpeg2000:ImageHeaderBox"))
         self.assertTrue(sm.is_compared("Jpeg2000:Jpeg2000:ImageHeaderBox"))
+
+    def test_a_gopros_app6_and_googles_older_xmp_blobs_are_denied(self):
+        """ML-44 R7: a GoPro's APP6 holds its serial number and a media id beside its settings, a maker note in all
+        but name; an older Pixel writes the HDR+ maker note and a shot log under names of their own."""
+        for key in ("APP6:GoPro:CameraSerialNumber", "APP6:GoPro:MediaUniqueID", "APP6:GoPro:Model",
+                    "XMP:XMP-GCamera:HDRPMakerNote", "XMP:XMP-GCamera:ShotLogData"):
+            self.assertTrue(sm.is_denied(key), key)
+        self.assertTrue(sm.is_compared("XMP:XMP-GCamera:GFileMetadata"))
 
 
 class TestAuditOnAC2paPixelJpeg(unittest.TestCase):
@@ -365,6 +415,65 @@ class TestStrip(unittest.TestCase):
         primary.save(self.tmp / "b.jpg", format="MPO", save_all=True, append_images=[gain], quality=90)
         self.assertEqual(Image.open(self.tmp / "b.jpg").n_frames, 2)
         self.assertEqual(sm.pixel_digest(self.tmp / "a.jpg"), sm.pixel_digest(self.tmp / "b.jpg"))
+
+    def test_a_gopros_app6_goes(self):
+        """ML-44 R7: exiftool cannot edit a GoPro's APP6 (its serial number), only delete the segment."""
+        path = insert_after_soi(write_fixture(self.tmp / "a.jpg"), gopro_app6())
+        self.assertIn("APP6:GoPro:CameraSerialNumber", sm.read_tags(path))
+        self.assert_clean_and_lossless(path)
+
+    def test_every_xmp_segment_goes(self):
+        """ML-44 R7: a Canon EOS 100D's edited JPEG holds three XMP segments, each with the serial number. exiftool
+        edits XMP only past a minor error (a duplicate property across them), and then merges them into one."""
+        path = insert_after_soi(write_fixture(self.tmp / "a.jpg"), xmp_app1(), xmp_app1())
+        self.assertIn("XMP:XMP-aux:SerialNumber", sm.read_tags(path))
+        self.assert_clean_and_lossless(path)
+        self.assertEqual(sm.read_tags(path).get("XMP:XMP-aux:Lens"), "EF-S10-18mm")
+
+    def test_googles_older_hdr_plus_maker_note_and_shot_log_go(self):
+        """ML-44 R7: a Pixel 7 Pro's HDR+ maker note is GCamera's HDRPMakerNote, not the Pixel 9 Pro's HdrPlusMakernote,
+        and a shot log sits beside it; both go."""
+        path = write_fixture(self.tmp / "a.jpg")
+        subprocess.run(["exiftool", "-q", "-overwrite_original", "-XMP-GCamera:HDRPMakerNote=abcd",
+                        "-XMP-GCamera:ShotLogData=efgh", str(path)], check=True)
+        self.assert_clean_and_lossless(path)
+        after = sm.read_tags(path)
+        for key in ("XMP:XMP-GCamera:HDRPMakerNote", "XMP:XMP-GCamera:ShotLogData"):
+            self.assertNotIn(key, after)
+
+    def mpo(self, preview: bool) -> Path:
+        """A JPEG with a second image after it in MPF, a VGA preview (a GoPro's) or not (a gain map's place), and the
+        fixture's private tags."""
+        rng = np.random.default_rng(0)
+        primary = Image.fromarray(rng.integers(0, 255, (64, 96, 3), dtype=np.uint8))
+        path = self.tmp / "a.jpg"
+        primary.save(path, format="MPO", save_all=True, append_images=[primary.resize((48, 32))], quality=90)
+        subprocess.run(["exiftool", "-q", "-overwrite_original", *PRIVATE, str(path)], check=True)
+        if preview:
+            set_mpf_image_type(path, 1, 0x010001)
+        return path
+
+    def test_an_mpf_preview_is_cut(self):
+        """ML-44 R7: a GoPro's JPEG carries a VGA preview of itself after the photo, which exiftool lists as an MPF
+        PreviewImage and does not delete; the trailer it sits in is cut. Its MPF index stays, as every MPF tag."""
+        path = self.mpo(preview=True)
+        self.assertIn("MPF:MPImage2:PreviewImage", sm.read_tags(path))
+        pixels = sm.pixel_digest(path)
+        row = sm.strip_one(path, dry_run=False)
+        self.assertEqual(row["problems"], [])
+        after = sm.read_tags(path)
+        self.assertEqual([k for k in after if sm.is_denied(k)], [])
+        self.assertEqual(sm.pixel_digest(path), pixels)
+        self.assertIn("MPF:MPImage2:PreviewImage", row["removed"].split())
+
+    def test_an_mpf_image_that_is_no_preview_stays(self):
+        """The trailer is cut only for a preview: a second MPF image of another type (a Pixel's gain map) stays, byte
+        for byte."""
+        path = self.mpo(preview=False)
+        before = sm.read_tags(path)["MPF:MPImage2:MPImage2"]
+        row = sm.strip_one(path, dry_run=False)
+        self.assertEqual(row["problems"], [])
+        self.assertEqual(sm.read_tags(path)["MPF:MPImage2:MPImage2"], before)
 
     def test_dry_run_changes_nothing(self):
         path = write_fixture(self.tmp / "a.jpg")
