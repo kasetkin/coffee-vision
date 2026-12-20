@@ -2927,6 +2927,336 @@ photos:
   batch: 2026-09__internet_proxy
   split: test
   group: dataset/ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+- path: dataset/ood_negatives/user_realworld/20190816_023113_unknown_ood_negative.jpg
+  sha256: 3e9456f59b2d5ee3871a0a21311e50dea184a508c2df6ed638e4f848dd1d1c22
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190816_023113_unknown_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190816_023403_SM_G950F_ood_negative.jpg
+  sha256: 28e45f0998723c16599ab1388a150ab1efeda04c29f895912da5dce30446fc93
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190816_023403_SM_G950F_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190819_093634_iPhone_X_ood_negative.jpeg
+  sha256: 0f103bdf5f56275ab9689ba501dea4bf833cd3b8b93c53fbd59a3bd1f9684b84
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190819_093634_iPhone_X_ood_negative.jpeg
+- path: dataset/ood_negatives/user_realworld/20190819_191655_Redmi_4_ood_negative.jpg
+  sha256: 4df7cdb3d27b3c79f4a401e3ebf735f916ffd84e027dd81f30bea8e39458f029
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190819_191655_Redmi_4_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190819_191702_unknown_ood_negative.jpg
+  sha256: 48ab1ba4c5a1879f2c25678dd2d6057a2304ae8d4b8c6b3860e739628ef7e793
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190819_191702_unknown_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190820_151104_SM_G960F_ood_negative.jpg
+  sha256: 98b4f4e4ed42020d743edc3136aa196866fa8f62273a433eebcb45b3ceeff048
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190820_151104_SM_G960F_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190820_153720_iPhone_8_ood_negative.jpg
+  sha256: 268be32b0ed404ef3bf63156ae5ce45086fff0bee6c808502a6adacd42280d60
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190820_153720_iPhone_8_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190820_195454_SM_N910F_ood_negative.jpg
+  sha256: 66a768894d8dfc466d84b39c7cd2a78eaa1d051993e2f2e623996171ff28a383
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20190820_195454_SM_N910F_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190821_074704_unknown_ood_negative.jpg
+  sha256: 8aa92ecc160bb89e1ff945c2a88f194f8d2fcc6dbe445ffd5aff1c8a879886b6
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20190821_074704_unknown_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190822_103143_Redmi_4_ood_negative.jpg
+  sha256: 5fc651627b578987a7ac2d26d0924f2196bde73cbff8b1ce9b14ada001364165
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190822_103143_Redmi_4_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190823_093339_Canon_EOS_100D_ood_negative.jpg
+  sha256: f248772ba02eb81be1ad7dc35d22e5a26d6e9ba5445a15af4f538b899e7b176b
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20190823_093339_Canon_EOS_100D_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190823_182754_Canon_EOS_550D_ood_negative.jpg
+  sha256: 3759d2a7c33b74b6c57f7d9d400423ebc3802441739b46a4ced871d8836e0279
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20190823_182754_Canon_EOS_550D_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190827_092604_unknown_ood_negative.jpg
+  sha256: 04da78114fed8d8d87bc038d41f1df0fcde09ceeaea1a4cc27c215ffea39bb58
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190827_092604_unknown_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190827_132254_HERO7_Black_ood_negative.jpg
+  sha256: 4bf5f1e8f5e04c15cc2fea2855ca163a05e25f7035b1c642acef1481f20b9e44
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190827_132254_HERO7_Black_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190828_160013_unknown_ood_negative.jpg
+  sha256: d53f07c982fd61420b319583df7cf6aa14ca9007c56128a3027d9ae4fa1e0241
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20190828_160013_unknown_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190828_164645_unknown_ood_negative.jpg
+  sha256: 6c60b898d93892187ab9fba50a53077ec62480645d945f4f44534ff8da546288
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20190828_164645_unknown_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190829_155459_SM_G950F_ood_negative.jpg
+  sha256: 015539a0a8cf61714262a85d4a5416ebe8488c9670aa3559b8910a40c0960965
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20190829_155459_SM_G950F_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190829_160137_SM_G950F_ood_negative.jpg
+  sha256: b9fe5a5cffeb86ff1189d32c062a3cd8c6a005e8e346693989c27638395fc135
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190829_160137_SM_G950F_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190829_192618_unknown_ood_negative.jpg
+  sha256: fa1f4e49048df781c9d74e4f9dfd3e3f7188b90a0c9da45d5b47b98c82835e8c
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190829_192618_unknown_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190829_192633_unknown_ood_negative.jpg
+  sha256: 7b4550ec794fdd27ab2aad80d43c735f18673005395dcb817bd509981fdf3940
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190829_192633_unknown_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190830_070956_Lumia_930_ood_negative.jpg
+  sha256: 3cb5c0d2d49dae9a8379dd173f4defddcf2720153caffea965446bb39547998c
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20190830_070956_Lumia_930_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190830_192431_unknown_ood_negative.jpg
+  sha256: f9c9ba37a86fde9f957186fb5806710b39383003676e4a1b796e20ac7e1ba938
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20190830_192431_unknown_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20190830_200638_SM_G950F_ood_negative.jpg
+  sha256: bf04bb4f0c56cac375f4e8133c6b01d79252fa92465e77a803ea06af13aaf595
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20190830_200638_SM_G950F_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20211017_102229_SM_A315F_ood_negative.jpg
+  sha256: 0761fd83e419454632f79980485f3b3634f40441a3ea276cf2f4d5c0ff18276f
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20211017_102229_SM_A315F_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20211018_162959_Redmi_Note_7_ood_negative.jpg
+  sha256: b63c4b91b677856a62b95d13fddf2c4bd3192bec4a7e17c716bbc40c68ddf2c1
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20211018_162959_Redmi_Note_7_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20211018_165550_Mi_9T_ood_negative.jpg
+  sha256: c67a0f8f720abd8f9c92a161d993cceb070606e74d665eb7807af4c37e1516a3
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20211018_165550_Mi_9T_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20211018_181635_SM_N970F_ood_negative.jpg
+  sha256: f24bce8612edb53b3bfe357e13e276b21c307b0461a91ca8c7a52effe9997658
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20211018_181635_SM_N970F_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20211019_113415_HERO9_Black_ood_negative.jpg
+  sha256: 6a27cb23878e687d2808ad59c84fb25bcaf8fd4d800a7e7a3f4b49225a768268
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20211019_113415_HERO9_Black_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20211021_170752_SM_M315F_ood_negative.jpg
+  sha256: f3ed60f0b5152942e52ffb10a59e1a2ff63ef5fc08576ef6715a5519cf363a73
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20211021_170752_SM_M315F_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20211022_111631_Neffos_C9A_ood_negative.jpg
+  sha256: 610cd80120faf34cb029c50e7954e4e125b683162f5462e3ec2db4183a22dc85
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20211022_111631_Neffos_C9A_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20211022_111719_iPhone_7_Plus_ood_negative.jpg
+  sha256: ae8b429bf8cef91a929b5ff99cc5ef0116bb933b7bf11ca39c07425fa7511b52
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20211022_111719_iPhone_7_Plus_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220103_130252_GM1910_ood_negative.jpg
+  sha256: d8a6ef15df0a7984d4e28b3b781311ded72de415711538adab8afda517674975
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20220103_130252_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220106_231110_KB2000_ood_negative.jpg
+  sha256: ecbececa2bbec4783d9d92bddfea51cb8b82a1ce8526a2e2759def20951d42b8
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20220106_231110_KB2000_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220129_134853_KB2000_ood_negative.jpg
+  sha256: 34363a5f41337cd016069f7aacae83864f7f5907fcccff0f5da11fec3644c64b
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20220129_134853_KB2000_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220129_174311_GM1910_ood_negative.jpg
+  sha256: 6a5867ee58d774a8c751e4ab0c643aa05f4c3ef504877cdd9869b7db94a79b1b
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20220129_174311_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220320_091202_AQM_LX1_ood_negative.jpg
+  sha256: af4781f83e2db3e1323bf57d33acd3de124dab16ca4d5c68a698ccc57c0cbf3b
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20220320_091202_AQM_LX1_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220320_101255_Canon_PowerShot_G7_X_ood_negative.jpg
+  sha256: 726272e92ede7dd6034716790c48a80b8e05ee7767dbaa71b62da69e49deac2f
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20220320_101255_Canon_PowerShot_G7_X_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220320_110320_M2004J19C_ood_negative.jpg
+  sha256: 8cc0f4b7481cf6bf80a2d4d7bbb9a539024892816af676d3d1ccc49c441e0bf7
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20220320_110320_M2004J19C_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220414_181355_Canon_EOS_R6_ood_negative.jpg
+  sha256: bb38eccbcf8a8085882ce41ee87a647db7fd987a32f0d326ff64e7127419aa2e
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20220414_181355_Canon_EOS_R6_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220414_200214_Canon_EOS_70D_ood_negative.jpg
+  sha256: c4f3bbd6adec4e7f8cea61e3eecb4108ff20209580997977a484baef8cd5df7d
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20220414_200214_Canon_EOS_70D_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220509_185518_Canon_EOS_60D_ood_negative.jpg
+  sha256: 3732cc52a03b80aeeb535b3a7fe614979c6fca12de3b325600e0e53f65decf06
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20220509_185518_Canon_EOS_60D_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220524_093553_GM1910_ood_negative.jpg
+  sha256: e2119c62d5e6144937794e68b86f5184d88410d566f0e66a6351d7c3f35e1b5f
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20220524_093553_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220715_220824_OnePlus_Nord2_5G_ood_negative.jpg
+  sha256: 62ed9abca5182da90dd697d26ecf51683ed1587e504ce364444d807b0c0703da
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20220715_220824_OnePlus_Nord2_5G_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220716_223416_SM_M215F_ood_negative.jpg
+  sha256: eb35032a73e8097b14376c6b81d2d9c5f8d8a56bba1b6cf08a87d093354479c5
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20220716_223416_SM_M215F_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+  sha256: 5f6ee612f4261df6cec3b061bf570f0b8238f42432316a2cc50c2e00781b359c
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20221001_161700_KB2005_ood_negative.jpg
+  sha256: 5bb1a1e237ddc9075c3f5bbd7e6c5961be6f1ab9499e1b912daf856fced7de9d
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20221001_161700_KB2005_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20221008_232528_NX1000_ood_negative.jpg
+  sha256: 67e9edffb231d7704c6fe1bed0fb019853ff13f4a5aa743eeca6b5437a48b2c4
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20221008_232528_NX1000_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20221009_184023_GM1910_ood_negative.jpg
+  sha256: 4f5697165769adcc50cc158163a466d384d983133a0a9bf0ae5a0e1e2e2c780f
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20221009_184023_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20221204_131223_Canon_EOS_550D_ood_negative.jpg
+  sha256: 1d76cdd5671290b72ab3c38379f7c5bb29c48e6d044de364dd88a8169e9fb81a
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20221204_131223_Canon_EOS_550D_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20230308_181035_GM1910_ood_negative.jpg
+  sha256: 6a4aa9c18f814a76aa5bb7d2360b907ac394c0bb37326ede3b28237d7372c6cb
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20230308_181035_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20230407_204741_GM1910_ood_negative.jpg
+  sha256: dcab9b958c00c8e5fd88fa178a934bdb8f1cdf71359000ca608725c65b941019
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20230407_204741_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20230408_211948_GM1910_ood_negative.jpg
+  sha256: ec6c8b62caae2482d27a4aa06e59caa55750b81c19cae8c6be22bc9d47848919
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20230408_211948_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20230408_211953_GM1910_ood_negative.jpg
+  sha256: 0a567b1df41e866cbe50bd56b21f5f2943eb9ef27c0480dac378705fa717e3f7
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20230408_211953_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20230520_121116_GM1910_ood_negative.jpg
+  sha256: ad088a7511cfe9062c565efdaf0f807fed1df4c891185952fc8735385d4148e2
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20230520_121116_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20230610_172127_KB2005_ood_negative.jpg
+  sha256: 6277c39fec68c9b7bca1f38ff670f1390a2804c87564431b804b67f5201a983f
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20230610_172127_KB2005_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20230628_150943_GM1910_ood_negative.jpg
   sha256: 8427871ba6ca2da487da13ecb1f92f28e67a3603a2432414e6ab7819d530d1e1
   source: negative
@@ -2981,18 +3311,42 @@ photos:
   batch: user_realworld
   split: validation
   group: dataset/ood_negatives/user_realworld/20230821_150632_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20230827_191915_GM1910_ood_negative.jpg
+  sha256: d165c4f0aad622d162ca4a85e0517a7b3310fd7b957fc093fa8e9289e21d00c4
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20230827_191915_GM1910_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20230831_124054_GM1910_ood_negative.jpg
   sha256: 7f89a9b99191dbf96eabe5affeb928f21418c034bd6c724b218d96bf8e4528b3
   source: negative
   batch: user_realworld
   split: train
   group: dataset/ood_negatives/user_realworld/20230831_124054_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20230903_131024_KB2005_ood_negative.jpg
+  sha256: 82c94c50581b13031618f2fbba58e3e6f5152e5d9cab2fb3306348032a719ab6
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20230903_131024_KB2005_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20230917_131148_KB2005_ood_negative.jpg
+  sha256: e3e75603ef75825795c386eeb3a2eb1604d871bb5c15bde6b3d3616398e24f10
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20230917_131148_KB2005_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20230917_164017_GM1910_ood_negative.jpg
   sha256: 4daa7203ba742071954579c58104439f27484a190f8e8084018252362689d796
   source: negative
   batch: user_realworld
   split: test
   group: dataset/ood_negatives/user_realworld/20230917_164017_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20230920_121042_EB2103_ood_negative.jpg
+  sha256: aab7c7c74a5135628def2cbc976c52ed276cd5341400eb1b261cdbc49096d2f7
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20230920_121042_EB2103_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20230920_142308_GM1910_ood_negative.jpg
   sha256: e446519618d95df81721f725e8d8e8e4027261f9ca3d46baf381edf7fd8f6809
   source: negative
@@ -3065,6 +3419,18 @@ photos:
   batch: user_realworld
   split: test
   group: dataset/ood_negatives/user_realworld/20231021_163443_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20231021_171422_KB2005_ood_negative.jpg
+  sha256: d74fe93264402b122f4f2e7c11dbfa208d05cd3dfa7d0cf91a11ae563bb5b612
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20231021_171422_KB2005_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20231024_221153_GM1910_ood_negative.jpg
+  sha256: 6c0940e4d2d49db838542685f3ecbc151d938b1767e64aed3d955417e329a60c
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20231024_221153_GM1910_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20231026_171808_GM1910_ood_negative.jpg
   sha256: ec82492b791f7b8d74740a50afbdfeb1ef41a95646a1ddecbaff2333930bbf11
   source: negative
@@ -3107,12 +3473,24 @@ photos:
   batch: user_realworld
   split: train
   group: dataset/ood_negatives/user_realworld/20231111_193538_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20231116_221400_KB2005_ood_negative.jpg
+  sha256: 7f33da01274130ace87c77b1a9b2d4829f4c8bad4e117a3c25be211197afbf59
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20231116_221400_KB2005_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20231118_002228_GM1910_ood_negative.jpg
   sha256: 29d39272ff6743aef22624d29b7409f533995ce7c062c2ce37c455883c792556
   source: negative
   batch: user_realworld
   split: train
   group: dataset/ood_negatives/user_realworld/20231118_002228_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20231118_191239_GM1910_ood_negative.jpg
+  sha256: efc1ae95d82586c1f0a22208675ca843846936534c2214531b1ffba00aaae9d7
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20231118_191239_GM1910_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20231202_152712_GM1910_ood_negative.jpg
   sha256: 1a2158540764fafccb141e2f0fed19246b75ae243d462a07ab7bb1897fa84ffe
   source: negative
@@ -3365,6 +3743,30 @@ photos:
   batch: user_realworld
   split: test
   group: dataset/ood_negatives/user_realworld/20240405_210530_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20240409_104806_KB2005_ood_negative.jpg
+  sha256: 147c1a7e59d07e0b5496f486222037d5ba06671eb884cb6e2bafabd6f0b49bbe
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20240409_104806_KB2005_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20240409_114952_GM1910_ood_negative.jpg
+  sha256: 93804e51dbcaf003cd0b8f101401e68817fc474b5b5d6d5e66a46cd9aa287493
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20240409_114952_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20240409_115009_GM1910_ood_negative.jpg
+  sha256: 63c5933474e56fbe1a32d40bf26ae6be438574122acdd1111291451380bd5196
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20240409_115009_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20240412_180820_GM1910_ood_negative.jpg
+  sha256: b14311d3056a17178a857e529ed11a83674645e0fff85660a2e3c38c21f86d49
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20240412_180820_GM1910_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20240422_103307_GM1910_ood_negative.jpg
   sha256: bd05ea18c752b79c24f1476da112b4915fe3d149a852784d62a06d531fe5173b
   source: negative
@@ -3389,6 +3791,12 @@ photos:
   batch: user_realworld
   split: train
   group: dataset/ood_negatives/user_realworld/20240424_100532_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20240426_192129_iPhone_13_ood_negative.heif
+  sha256: bfb7f35ae89f9c062697609d0dee8e77a352f332ef3090c61d5c0ab05f5bc39b
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20240426_192129_iPhone_13_ood_negative.heif
 - path: dataset/ood_negatives/user_realworld/20240508_211041_GM1910_ood_negative.jpg
   sha256: 9fd1159e2ac662d31ddeff106099fbd83bcd241745b2d7ccdf0f64384f35f9d5
   source: negative
@@ -3485,6 +3893,18 @@ photos:
   batch: user_realworld
   split: validation
   group: dataset/ood_negatives/user_realworld/20240528_192855_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20240602_120215_Pixel_7_Pro_ood_negative.jpg
+  sha256: ec4044e11fd3870e0097726dec5a3f71fc04ad88252160d783f5ae853fa4bb92
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20240602_120215_Pixel_7_Pro_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20240602_121329_iPhone_11_ood_negative.jpg
+  sha256: a2fee9cfb58b8dd23d3ed6e8cb66314c339c51a1db1b6f47df3c5dbb4db8dda5
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20240602_121329_iPhone_11_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20240607_101843_GM1910_ood_negative.jpg
   sha256: 8553ccd71ad409718a6f542c322180e3b34a4ad464d5086b5bbac95a19a70c9c
   source: negative
@@ -3497,6 +3917,12 @@ photos:
   batch: user_realworld
   split: validation
   group: dataset/ood_negatives/user_realworld/20240615_144727_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20240620_123228_KB2005_ood_negative.jpg
+  sha256: bb55a66a000d0d6ef2d98a0e4d289f5dbd43ef9b1d95acb8c496af3e49dc3c67
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20240620_123228_KB2005_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20240622_175224_GM1910_ood_negative.jpg
   sha256: 8b5978f0cac3f40ab015c1e49d843d0571842e17e184ea393739efc7647b2fc9
   source: negative
@@ -3545,6 +3971,12 @@ photos:
   batch: user_realworld
   split: validation
   group: dataset/ood_negatives/user_realworld/20240731_192030_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20240808_143318_KB2005_ood_negative.jpg
+  sha256: d3e2a32ada460b6f3c01b3ed65e4c346bb91995d1ba558510d6a76e9d63572ea
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20240808_143318_KB2005_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20240815_095200_GM1910_ood_negative.jpg
   sha256: a471f84165d8c4f3bae87a0e621760e14047c62b6f751b8b4d5b1ebcadf431b8
   source: negative
@@ -3605,6 +4037,12 @@ photos:
   batch: user_realworld
   split: validation
   group: dataset/ood_negatives/user_realworld/20241005_172512_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20241006_211924_KB2005_ood_negative.jpg
+  sha256: a136f9ad0b7b6d5948732e6c99ebb6db3ce526a030d3dc14759783cb6a6db47b
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20241006_211924_KB2005_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20241014_194625_GM1910_ood_negative.jpg
   sha256: 1033cc7ba87a455d69035aacb343d913b79ba7d75754b712166143da95b50007
   source: negative
@@ -3755,6 +4193,12 @@ photos:
   batch: user_realworld
   split: validation
   group: dataset/ood_negatives/user_realworld/20250113_154708_GM1910_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20250201_133834_Canon_EOS_R6m2_ood_negative.jpg
+  sha256: e0aeb270b2ecd178b78bec5a0b31bf546099d88eb54b904823b192609d036e1e
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20250201_133834_Canon_EOS_R6m2_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20250202_182303_GM1910_ood_negative.jpg
   sha256: 2004b046b6b00830e957bb3120b1a597d897bbe7be893611829d17258cbd45dc
   source: negative
@@ -4283,6 +4727,18 @@ photos:
   batch: user_realworld
   split: train
   group: dataset/ood_negatives/user_realworld/20250816_142734_GM1911_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20250821_104402_iPhone_11_ood_negative.heic
+  sha256: 7fb3b20af0085d60e44bda1da074eb3e705e587f86ca83cd0b6362519e532b22
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20250821_104402_iPhone_11_ood_negative.heic
+- path: dataset/ood_negatives/user_realworld/20250823_112705_21091116UG_ood_negative.jpg
+  sha256: 9086642c29753b8d00ade8a109b488bdffaafae731ce812e23de5e312f54ddca
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20250823_112705_21091116UG_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20250827_172159_GM1911_ood_negative.jpg
   sha256: 7c34632d40d639da6f2916ea2e0e2efc84bc88629fa52dedfc872efcbd8eb9f9
   source: negative
@@ -4625,6 +5081,36 @@ photos:
   batch: user_realworld
   split: train
   group: dataset/ood_negatives/user_realworld/20251210_234531_OnePlus_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20251216_120044_KB2005_ood_negative.jpg
+  sha256: a122e649e032e530885823d6d44fd0a2010633f694a0ffae4b9ee8b4839b43f5
+  source: negative
+  batch: user_realworld
+  split: validation
+  group: dataset/ood_negatives/user_realworld/20251216_120044_KB2005_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20251218_120910_KB2005_ood_negative.jpg
+  sha256: 84dbee0c372d10bba6a427ba3453c36548704e56a9a721e04c15641d1f1ed750
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20251218_120910_KB2005_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20251224_105048_KB2005_ood_negative.jpg
+  sha256: 04949884d7dd9eeac48042d5beae8bc5507909c234580d27262c66f5b04d0d3a
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20251224_105048_KB2005_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20251226_192114_KB2005_ood_negative.jpg
+  sha256: f26849d23dd44f19d5d9751ac724a54031028243a42e8195e7a616cabd8544a8
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20251226_192114_KB2005_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20251226_192716_OnePlus_ood_negative.jpg
+  sha256: a58015e71cc721bc1feb38bcd8110ab493dbd461c62d0c3c7e606af0e12c7e4b
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20251226_192716_OnePlus_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20251230_104129_OnePlus_ood_negative.jpg
   sha256: f4f2b1ca36ce8b63ca38e4beae4995d148317d911ac85eb8aa9f78ef561d6391
   source: negative
@@ -5537,12 +6023,36 @@ photos:
   batch: user_realworld
   split: train
   group: dataset/ood_negatives/user_realworld/20260627_143045_Pixel_9_Pro_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20260705_102001_Pixel_9_Pro_ood_negative.jpg
+  sha256: ec6c83f3599fed3522e664a860c3b7373fca7a648976dbd641cd156beabad5be
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20260705_102001_Pixel_9_Pro_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20260705_102004_Pixel_9_Pro_ood_negative.jpg
+  sha256: 0281ec363febfbc1d6302e8c0064e1f63e7edfd5e2e4bccc1c7a78641f48ecc3
+  source: negative
+  batch: user_realworld
+  split: test
+  group: dataset/ood_negatives/user_realworld/20260705_102001_Pixel_9_Pro_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20260705_143626_Pixel_9_Pro_ood_negative.jpg
+  sha256: 6e67bb64bbd3523185df16f446a901cc450a809848da1ae1b004dbae610165d3
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20260705_143626_Pixel_9_Pro_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20260727_184345_Pixel_9_Pro_ood_negative.jpg
   sha256: 61c17a0d44bdaaff9c474d72c3e24af6bd96e3f61687487b83b94b7ca98876c1
   source: negative
   batch: user_realworld
   split: validation
   group: dataset/ood_negatives/user_realworld/20260727_184345_Pixel_9_Pro_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20260905_070625_ILCE_7M3_ood_negative.jpg
+  sha256: bc5b3255b9127c42ceb8285c8dc4d19544afe5df4a92f9ed0adaa6d3656883c7
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20260905_070625_ILCE_7M3_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/20260905_125902_Redmi_Note_14_Pro_ood_negative.jpg
   sha256: 2a6bcdb1c9b40e5d7fc3f5d402e59d8dc4ee01bc36f7ca79f1270704b3dc4936
   source: negative
