@@ -1950,15 +1950,15 @@ stages:
       size: 13467
     - path: dataset/ood_negatives
       hash: md5
-      md5: 7e6a3dd3be272363d0651b00ba29ffae.dir
-      size: 2537766343
-      nfiles: 729
+      md5: c893d91baa5f962ba8fa2597363f71aa.dir
+      size: 2541893576
+      nfiles: 731
     outs:
     - path: data/canonical/ood_negatives
       hash: md5
-      md5: 497a4b807db9080d51b7d698db9864be.dir
-      size: 1675229789
-      nfiles: 721
+      md5: e22397f884f43eea02a4c2aeb53cb289.dir
+      size: 1678366086
+      nfiles: 723
   canonicalize@2026-08-09__pixel_cam:
     cmd: python -m coffeecv.canonicalize_folder 2026-08-09__pixel_cam --jobs 4
     deps:
@@ -2942,13 +2942,13 @@ stages:
       size: 13467
     - path: data/canonical
       hash: md5
-      md5: 218f26a2ec54dc68b7175e94598e2844.dir
-      size: 7674319104
-      nfiles: 3135
+      md5: 326ed25fd17f2fd687fb1a178dacd92f.dir
+      size: 7677455401
+      nfiles: 3137
     - path: labels/ml5/seg_dataset.yaml
       hash: md5
-      md5: 02d39f7b4ae3fd5e02c505e8adb2b463
-      size: 701835
+      md5: 44fd3d68c9a924ea63725f746b723646
+      size: 702463
     - path: models/seg/xl0_v7r_s123.pt
       hash: md5
       md5: 33f460a8fba55e7cea9e56157cb97b39
