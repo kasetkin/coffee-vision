@@ -97,34 +97,49 @@
 
   <h2>4. P2 &mdash; Environment and checkout on <code>bighome</code></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-20, this commit</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">ticket D4, D5, D10</span></span></div>
   </div>
   <p>Everything goes under <code>coffee-cv</code>'s home and needs no root. The repository is pushed from here, not
     cloned from GitHub, which lags local <code>main</code> whenever commits are unpushed.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Install uv 0.12.19 with its standalone installer at that version into the user's
-      home, then <code>uv python install 3.12.16</code> (D4).</span></li>
-    <li><span class="box"></span><span>Create an empty repository at <code>~/coffee-vision</code>. Here, add a git remote
-      <code>bighome</code> pointing at it and push <code>main</code>; there, check out <code>main</code>.</span></li>
-    <li><span class="box"></span><span>In that clone: <code>core.hooksPath=.githooks</code>, and the owner's name and
+    <li><span class="box done"></span><span>Install uv 0.12.19 with its standalone installer at that version into the user's
+      home, then <code>uv python install 3.12.16</code> (D4).</span> <span class="result">Done 2026-12-20.</span></li>
+    <li><span class="box done"></span><span>Create an empty repository at <code>~/coffee-vision</code>. Here, add a git remote
+      <code>bighome</code> pointing at it and push <code>main</code>; there, check out <code>main</code>.</span> <span class="result">Done 2026-12-20.</span></li>
+    <li><span class="box done"></span><span>In that clone: <code>core.hooksPath=.githooks</code>, and the owner's name and
       email in its local config (D10). Copy <code>.private_claude/leak_patterns.txt</code> to the same path there; it is
-      gitignored (D5).</span></li>
-    <li><span class="box"></span><span><code>UV_PROJECT_ENVIRONMENT=~/coffee-vision-venv uv sync --locked
-      --python 3.12.16</code>.</span></li>
-    <li><span class="box"></span><span>Test the hook: stage a scratch file holding a public IP and commit; the hook must
-      refuse it. Remove the file, leaving nothing staged.</span></li>
-    <li><span class="box"></span><span>Test the sync both ways (<code>remote-sweeps.md</code>, OPS-1 §7): a trivial
+      gitignored (D5).</span> <span class="result">Done 2026-12-20.</span></li>
+    <li><span class="box done"></span><span><code>UV_PROJECT_ENVIRONMENT=~/coffee-vision-venv uv sync --locked
+      --python 3.12.16</code>.</span> <span class="result">Done 2026-12-20.</span></li>
+    <li><span class="box done"></span><span>Test the hook: stage a scratch file holding a public IP and commit; the hook must
+      refuse it. Remove the file, leaving nothing staged.</span> <span class="result">Done 2026-12-20.</span></li>
+    <li><span class="box done"></span><span>Test the sync both ways (<code>remote-sweeps.md</code>, OPS-1 §7): a trivial
       commit there on a <code>tmp/</code> branch is fetched and merged here on a <code>tmp/</code> branch, and pushed
       back to its <code>tmp/from-local</code>. Delete every <code>tmp/</code> branch afterwards; nothing reaches
-      <code>main</code>.</span></li>
-    <li><span class="box"></span><span>In <code>remote-sweeps.md</code>'s sync procedure, add the step that copies the
-      patterns file at every code sync (D5).</span></li>
-    <li><span class="box"></span><span>Checks: <code>python --version</code> in the venv is 3.12.16;
+      <code>main</code>.</span> <span class="result">Done 2026-12-20.</span></li>
+    <li><span class="box done"></span><span>In <code>remote-sweeps.md</code>'s sync procedure, add the step that copies the
+      patterns file at every code sync (D5).</span> <span class="result">Done 2026-12-20.</span></li>
+    <li><span class="box done"></span><span>Checks: <code>python --version</code> in the venv is 3.12.16;
       <code>uv --version</code>, <code>ruff --version</code> and <code>dvc --version</code> match this laptop's;
       <code>git log -1</code> there is local <code>main</code>'s commit; <code>python -m coffeecv.leak_check</code> there
-      reports the private pattern count, not the "not found" note.</span></li>
+      reports the private pattern count, not the "not found" note.</span> <span class="result">Done 2026-12-20.</span></li>
   </ol>
+  <p><b>As run (2026-12-20).</b> Four things differed from the plan. (1) uv 0.12.19 offers no CPython 3.12.16 download
+    (its newest 3.12 is 3.12.14); 3.12.16 was installed with a newer uv, <code>uvx --from uv@latest uv python install
+    3.12.16</code>, into the same <code>~/.local</code> store, and the project's uv stays 0.12.19. (2) The system
+    <code>/usr/local/bin/exiftool</code> is broken (<code>Can't locate Image/ExifTool.pm</code>), so
+    <code>leak_check</code> failed on the first photo; exiftool 13.25, this laptop's version, was unpacked from CPAN
+    into <code>~/.local/opt</code> and linked from <code>~/.local/bin</code>. (3) That directory is not on the SSH
+    <code>PATH</code>, and adding it to <code>~/.bashrc</code> was not done (an automated permission check refused the
+    edit); commands that commit or run <code>leak_check</code> there export it first, as
+    <code>remote-sweeps.md</code> now says. Without it a commit with a photo is refused, never let through. (4) Local
+    <code>main</code> is <code>d49ed58</code>: OPS-39's own commits are on <code>ml45-intake-2026-12-20</code> and
+    this branch, not <code>main</code>, so the clone holds <code>d49ed58</code>, which has the same code. Checks: Python
+    3.12.16, ruff 0.16.10, DVC 3.67.1 and torch 2.14.0+cpu on both machines; <code>leak_check</code> there reports
+    1 private pattern; the hook refused a staged public IP (exit 1, nothing left staged); a <code>tmp/</code> commit
+    there was fetched, merged cleanly here and pushed back to its <code>tmp/from-local</code>, and every
+    <code>tmp/</code> branch was deleted on both sides.</p>
 
   <h2>5. P3 &mdash; The 37 GB on <code>bighome</code></h2>
   <div class="fields">
@@ -269,6 +284,8 @@
       run's host and torch threads and warns once on a mixed comparison; <code>302 --vs 301</code> runs without a
       warning. The fast tier in a fresh worktree fails only <code>test_ship_card</code> and the coverage report, which
       need <code>outputs/</code> and the pool's photos that a worktree lacks.</div>
+    <div><div class="when">2026-12-20</div>P2 done: uv 0.12.19, CPython 3.12.16, the clone with its hook and
+      identity, the patterns file, the venv, and a user-local exiftool on <code>bighome</code>. See its as-run note.</div>
   </div>
 
   <footer>Related: <a href="ops-0039_ticket_bighome_training_host.html">OPS-39 ticket</a>,
