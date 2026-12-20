@@ -122,14 +122,14 @@ def insert_after_soi(path: Path, *segments: bytes) -> Path:
     return path
 
 
-def gopro_app6(serial: bytes = b"C3281324758958") -> bytes:
+def gopro_app6(serial: bytes = b"C0000000000000") -> bytes:
     """A GoPro's APP6 segment as a HERO7 or HERO9 writes one (ML-44 R7), with only its camera serial number: GPMF's
     CASN key, type c, a string padded to 4 bytes (made-up value)."""
     klv = b"CASN" + b"c" + bytes([1]) + struct.pack(">H", len(serial)) + serial + b"\0" * (-len(serial) % 4)
     return jpeg_segment(0xE6, b"GoPro\0" + klv)
 
 
-def xmp_app1(serial: str = "053072036859") -> bytes:
+def xmp_app1(serial: str = "000000000000") -> bytes:
     """An XMP APP1 segment with a serial number and a lens, as a Canon EOS 100D's edited JPEG repeats it (ML-44 R7)."""
     packet = ('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
               '<rdf:Description xmlns:aux="http://ns.adobe.com/exif/1.0/aux/" aux:SerialNumber="%s" '
