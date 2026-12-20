@@ -4,9 +4,10 @@
     python -m coffeecv.strip_metadata DIR... --dry-run [--report FILE]   # what would go; nothing is written
 
 D13.1 as a deny list: GPS (EXIF, XMP and any GPS* tag), maker notes (Sony face info, Apple, Google HDR+
-maker note), C2PA/JUMBF (its signing certificate carries a device-stable id; denied whatever family-1 group exiftool files
+maker note, under either name and with an older Pixel's shot log, ML-44 R7), a GoPro's APP6 (its serial number), C2PA/JUMBF (its signing certificate carries a device-stable id; denied whatever family-1 group exiftool files
 a tag under, as its salt tags sit under Jpeg2000, ML-41 D5), extended XMP, embedded
-thumbnails and previews, device and lens serial numbers, owner/artist fields, and a Samsung JPEG's (or
+thumbnails and previews (a GoPro's MPF preview by cutting the trailer it sits in), device and lens serial numbers (in
+every XMP segment of a JPEG that holds several, ML-44 R7), owner/artist fields, and a Samsung JPEG's (or
 JPEG XL DNG's, ML-31) SEF trailer (MCC_Data, the network's country; Image_UTC_Data), cut from the file's end as exiftool cannot
 delete it (samsung_trailer_start, 2026-10-23). Everything else stays,
 Orientation and the ICC profile included: they are not private and they describe the photo. A RAW file's
@@ -102,18 +103,24 @@ DELETE_ARGS = [
     "-xmp:gps*=",                         # GPS in XMP (XMP-exif)
     "-makernotes:all=",                   # Sony (face info), Apple, Google, ...
     "-xmp-gcamera:hdrplusmakernote=",     # Google's HDR+ maker note, in extended XMP
+    "-xmp-gcamera:hdrpmakernote=",        # the same as an older Pixel (a 7 Pro) names it, and its shot log (ML-44 R7)
+    "-xmp-gcamera:shotlogdata=",
     "-xmp-xmpnote:all=",                  # HasExtendedXMP: the pointer to the extended XMP segments
     "-jumbf:all=",                        # C2PA
     "-ifd1:all=",                         # a JPEG's thumbnail IFD
+    "-app6:all=",                         # a GoPro's APP6, its serial number: exiftool cannot edit it (ML-44 R7)
     "-previewimage=",
     "-*serialnumber=",                    # SerialNumber, LensSerialNumber, InternalSerialNumber, ...
     "-artist=", "-copyright=", "-ownername=", "-xpauthor=", "-xmp-dc:creator=", "-xmp-dc:rights=",
     "-iptc:by-line=", "-iptc:by-linetitle=", "-iptc:copyrightnotice=",
 ]
 
-DENY_GROUPS = {"GPS", "JUMBF", "CBOR", "IFD1"}                 # family-1 groups; IFD1 is a JPEG's thumbnail
+# Family-1 groups; IFD1 is a JPEG's thumbnail, GoPro a GoPro's APP6 (its serial number and a media id beside its
+# settings: a maker note in all but name, ML-44 R7).
+DENY_GROUPS = {"GPS", "JUMBF", "CBOR", "IFD1", "GoPro"}
 DENY_TAGS = {"Artist", "Copyright", "OwnerName", "CameraOwnerName", "XPAuthor", "Creator", "Rights",
-             "By-line", "By-lineTitle", "CopyrightNotice", "HdrPlusMakernote", "HasExtendedXMP", "ThumbnailImage", "ThumbnailOffset",
+             "By-line", "By-lineTitle", "CopyrightNotice", "HdrPlusMakernote", "HDRPMakerNote", "ShotLogData",
+             "HasExtendedXMP", "ThumbnailImage", "ThumbnailOffset",
              "ThumbnailLength", "PreviewImage", "PreviewImageStart", "PreviewImageLength"}
 _DENY_TAG_RE = re.compile(r"^GPS|SerialNumber")
 
@@ -398,6 +405,19 @@ def compare(before: dict, after: dict, ext: str = "") -> tuple[list[str], list[s
     return removed, problems
 
 
+XMP_APP1 = b"http://ns.adobe.com/xap/1.0/\0"
+
+
+def xmp_segments(data: bytes) -> int:
+    """How many standard XMP segments (APP1, Adobe's XMP namespace) a JPEG holds before its image data."""
+    n, i = 0, 2
+    while i + 4 <= len(data) and data[i] == 0xFF and data[i + 1] not in (0xDA, 0xD9):    # SOS, EOI
+        length = int.from_bytes(data[i + 2:i + 4], "big")
+        n += data[i + 1] == 0xE1 and data[i + 4:i + 4 + len(XMP_APP1)] == XMP_APP1
+        i += 2 + length
+    return n
+
+
 def samsung_trailer_start(data: bytes) -> int | None:
     """Where a Samsung SEF trailer begins in `data`, or None if it has none. Samsung appends it after a JPEG's
     last image (the gain map's, when there is one); exiftool reads it (MakerNotes:Samsung) but cannot delete
@@ -471,7 +491,15 @@ def strip_one(path: Path, dry_run: bool, row: dict | None = None) -> dict:
     try:
         tmp.unlink()                                 # exiftool -o refuses to overwrite
         args = [a for a in DELETE_ARGS if a != "-makernotes:all="] + CR3_BLANK_ARGS if cr3 else DELETE_ARGS
-        proc = exiftool("-q", "-q", *args, "-o", str(tmp), str(path))
+        if any(_parts(k)[0] == "MPF" and _parts(k)[2] == "PreviewImage" for k in before):
+            # A GoPro's VGA preview of the photo, an MPF image after it: exiftool deletes it only with the trailer.
+            # A gain map in the same trailer would go too, and fail the audit as a lost MPF tag (ML-44 R7).
+            args = [*args, "-trailer:all="]
+        # -m for a JPEG with several XMP segments (a Canon's edited JPEG, ML-44 R7): a property repeated across them
+        # is a minor error, which otherwise skips the XMP edit without a word; past it exiftool merges them into one.
+        # Only then: -m also lets exiftool drop what it cannot rewrite (a malformed Samsung trailer) instead of failing.
+        several_xmp = path.suffix.lower() in {".jpg", ".jpeg"} and xmp_segments(path.read_bytes()) > 1
+        proc = exiftool("-q", "-q", *(["-m"] if several_xmp else []), *args, "-o", str(tmp), str(path))
         if proc.returncode != 0 or not tmp.exists():
             row["problems"].append(f"exiftool failed: {(proc.stderr or proc.stdout).strip()}")
             return row

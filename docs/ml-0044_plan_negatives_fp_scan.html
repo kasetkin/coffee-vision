@@ -1,0 +1,330 @@
+<title>Implementation plan: negatives chosen by a false-positive scan, and one per camera and format</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · ML-44 · coffee-vision · implementation</div>
+  <h1>Implementation plan: negatives chosen by a false-positive scan, and one per camera and format</h1>
+  <p class="lede">The order of work for <a href="ml-0044_ticket_negatives_fp_scan.html">ticket ML-44</a>. Three tools
+    first, none of which changes a number: the scan (P1), the review page (P2) and the intake's naming and front check
+    (P3). Then the scan's batches and the owner's review until 1,500 are kept (P4, P5), part 2's photos from the owner
+    (P6), and one intake of both (P7), the first step that changes a number. Nothing is pushed until P8, at the
+    owner's word.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-13; no questions open; not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0044_ticket_negatives_fp_scan.html"><code>ml-0044_ticket_negatives_fp_scan.html</code></a> (ML-44)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-13</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D20 decided 2026-12-13; P5 and P6 wait on the owner</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>75959dc</code>, not from the ticket alone. Four things the ticket does
+      not cover turned up. They are folded in below; none needs a decision.</p>
+    <ol>
+      <li><b>The live path is already a chain of functions.</b> <code>webapp/app.py</code>'s <code>/analyze</code>
+        runs <code>canonical.decode_canonical</code>, <code>readback.to_srgb</code>,
+        <code>infer.segment_decoded</code> and <code>infer.classify_segmented</code>; the card's
+        <code>serving</code> block sets <code>seg_min_area_frac</code> 0.01745, so "a mask under 1.745% is no mask"
+        is <code>seg_fallback</code>, and <code>withheld_classes_for</code> gives Nicaragua. The scan calls these, after
+        <code>canonical.canonicalize_with(…, FRONT_SETTINGS)</code> and with <code>infer.TorchClassifier</code>,
+        rather than copying them (P1).</li>
+      <li><b>"The guard accepts it" is any verdict past the probe.</b> <code>classify_segmented</code> gives
+        "predicted", "NO ANSWER (withheld class)" (the guard passed, the top class is withheld), "REFUSED (out of
+        distribution)" or "REFUSED (unmeasurable)". A guard candidate is either of the first two; the verdict is
+        recorded for every photo (P1).</li>
+      <li><b>Candidates are copied out of <code>photos/</code>, not moved.</b> The owner empties
+        <code>photos/</code> between batches (D15), so a candidate and its overlay are copied to a review folder
+        outside it, and the original is left where it was (P1).</li>
+      <li><b>The manifest's <code>source_title</code> cannot carry the original name.</b> Earlier rows wrote it
+        there ("20230628_150943.jpg (user capture, …)"); these names carry dates, places and people's names (R1).
+        New rows say "user capture, metadata stripped &lt;date&gt;"; the map from original to new name is kept in the
+        gitignored <code>VERY_BIG_NEGATIVES/</code> (P3, P7).</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1&ndash;P3 add tools and change no output. P1 and P3 are independent; P2 reads P1's results. P4 runs P1 over the
+    first batch, a day or more (R5). P5 and P6 are the owner's: the review, more batches until 1,500 are kept, and
+    part 2's photos. P7 is the one intake (D15), and the first step that changes a number: the segmenter dataset's
+    counts and the store's outputs.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The scan script and its test; the October leftovers deleted</td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P2</td><td>The review page and the kept list (D14)</td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P3</td><td>The intake's names (D20) and part 2's front check (D3)</td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P4</td><td>Scan of the first batch</td><td>local, a day or more</td><td>no: candidates only</td></tr>
+      <tr><td class="id">P5</td><td>The owner's review; more batches until 1,500 kept <span class="pill sm open">stop</span></td><td>owner, local</td><td>no</td></tr>
+      <tr><td class="id">P6</td><td>Part 2's photos from the owner, each checked <span class="pill sm open">stop</span></td><td>owner, local</td><td>no</td></tr>
+      <tr><td class="id">P7</td><td>The intake: names, strip, manifests, DVC, the store, the segmenter dataset</td><td>local</td><td>the segmenter dataset's counts; the store's outputs</td></tr>
+      <tr><td class="id">P8</td><td>Merge and push <span class="pill sm open">stop</span></td><td>owner, remote</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>None: the read of the code raised nothing D1&ndash;D20 do not settle.</p>
+
+  <h2>3. P1 &mdash; The scan script</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-13: <code>5090ed1</code>; the short run's answers the live <code>/analyze</code>'s on all 8 photos</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p><code>scripts/find_false_positives.py</code>, from the October script (D6), on the live path (D5): each photo
+    read as bytes, canonicalized with <code>FRONT_SETTINGS</code>, read back, segmented and classified by the
+    functions <code>/analyze</code> runs (finding 1), with <code>dino3b16_segxl0v8_s123</code>'s card, probe,
+    reference and withheld classes, no TTA. Folders as arguments; a progress folder per batch, so a run resumes and
+    a new batch does not walk an old queue.</p>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>Per photo, a results row: the photo, the mask's area at any pixel and as
+      the live site counts it (<code>seg_fallback</code>), the verdict, the probe score, the kind (segmenter, guard,
+      both or none, D4 and finding 2) and the seconds. A candidate's photo and its overlay (mask and box, upright) are
+      copied to the batch's review folder (finding 3).</span></li>
+    <li><span class="box done"></span><span>A file that is not an accepted format (the TIFF, D19) is skipped with the
+      reason; one that does not canonicalize or read goes to the errors file with the reason. Ten errors in a row
+      stop the run; Ctrl-C finishes the current photo. A summary prints the counts by kind.</span></li>
+    <li><span class="box done"></span><span>Test first (<code>tests/test_find_false_positives.py</code>): the kind from
+      a mask area and a verdict, the queue and resume, the skip and the errors, on the test fixtures.</span></li>
+    <li><span class="box done"></span><span>The October leftovers deleted (D8): <code>VERY_BIG_NEGATIVES/_progress/</code>
+      and the two empty review folders.</span></li>
+    <li><span class="box done"></span><span>Checks: a short run on a few test-split negatives (among them some of the 8
+      xl0_v8 masks, <code>status.md</code>) and a bean photo gives the verdicts the live path gives; the fast
+      check green.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; The review page and the kept list</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-13: <code>e3693b0</code>; <code>coffeecv.negative_review</code></span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+  </div>
+  <p>D14: the owner sees every candidate's overlay, near-duplicates together. A static page per batch, in its review
+    folder (gitignored), and a kept list beside it that the intake reads.</p>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>Near-duplicate groups: shots 3 s apart, as ADR 0029 groups them, and
+      <code>coffeecv.find_duplicates</code>' similarity within the batch.</span></li>
+    <li><span class="box done"></span><span>The page shows each group's overlays with the kind and mask area; the kept
+      list starts with one photo kept per group, and the owner edits it (keeps more, drops any with beans, D7).</span></li>
+    <li><span class="box done"></span><span>Test first, on fixtures: grouping, the kept list's first state, reading it
+      back.</span></li>
+    <li><span class="box done"></span><span>Checks: the fast check green.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The intake's names and part 2's front check</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-13: <code>729888d</code>; <code>coffeecv.negative_intake</code></span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>D20's name for a photo: <code>YYYYMMDD_HHMMSS_&lt;camera&gt;_ood_negative.&lt;ext&gt;</code>,
+      the time from EXIF, else from the original name if it holds one, else the modification time; the camera
+      token as the folder's names write it, <code>unknown</code> without one; <code>-2</code>, <code>-3</code> on a
+      clash with the folder or the batch. The map from original to new name written to a gitignored file
+      (finding 4).</span></li>
+    <li><span class="box done"></span><span>Part 2's check (D3): a photo canonicalizes with
+      <code>FRONT_SETTINGS</code>, or the reason it does not; nothing else is asked of it.</span></li>
+    <li><span class="box done"></span><span>Test first, on fixtures: each source of the time, the clash suffix, the
+      camera token, a photo that canonicalizes and one that does not.</span></li>
+    <li><span class="box done"></span><span>Checks: the fast check green.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; Scan of the first batch</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-15: batch 1, 13,628 files, run from 2026-12-13 at 56ef967; segmenter 25, guard 0, both 0, none 13,601, skipped 1, errors 1</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>P1's script over <code>VERY_BIG_NEGATIVES/photos/</code> on this machine
+      (D17), in the background; resumed after any stop.</span></li>
+    <li><span class="box done"></span><span>Checks: every photo in the results or the errors file with its reason; the
+      counts by kind (segmenter, guard, both) and the errors reported in the Activity.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; The owner's review, and batches until 1,500 kept <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">batch 1 done 2026-12-15: 13 of 25 kept (twelve copies dropped); batch 2 done 2026-12-17: 18 of 20 kept (a copy and a photo of a person dropped); 31 kept over both batches; batch 3 done 2026-12-20: 18 of 37 kept (copies and real bean photos past the guard dropped); 49 kept over all three batches</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2, P4</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: review the batch's page and edit its kept list (D14).</span></li>
+    <li><span class="box"></span><span>Under 1,500 kept: stop for the owner to replace <code>photos/</code>; scan
+      the new batch as P4 and review it. Repeat until 1,500 are kept (D15). Each batch's counts and kept number in the
+      Activity.</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; Part 2's photos <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-20: 36 photos: iPhone 13 (HEIC), one of the ticket's 12, and one from each of 34 cameras new to the dataset (18 from batch 1, 4 from batch 2, 12 from batch 3), with the iPhone 11 in both JPEG and HEIC, all canonicalize; 11 of the ticket's cameras and CR3, JPEG XL, GIF still open</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: photos for the 12 camera models, the 15 model-and-format
+      pairs and CR3, JPEG XL and GIF (ticket §2), in a folder of their own, past the scan (D11).</span></li>
+    <li><span class="box"></span><span>Each checked with P3's front check; a slot filled, one not supplied, or a
+      file that does not canonicalize (reported, not fixed) noted in the ticket. A format new to the strip gets a
+      strip test (D18).</span></li>
+  </ol>
+
+  <h2>9. P7 &mdash; The intake</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-20, 04a54e6 and this commit: 85 negatives (49 kept, not D15's 1,500, at the owner's word; part 2's 36), the strip taught four old cameras' tags (R7); check.sh --full green</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P5, P6</span></div>
+  </div>
+  <p>One intake of every kept candidate and part 2's photos, as ML-41's (its plan's P2&ndash;P5).</p>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>No file a duplicate of a photo in <code>dataset/</code>
+      (<code>coffeecv.find_duplicates</code>); each renamed (P3, D20) into <code>user_realworld/</code> (D12).</span></li>
+    <li><span class="box done"></span><span><code>coffeecv.strip_metadata</code> with rows in
+      <code>labels/ml3/strip_manifest.csv</code>; an audit failure on an unknown tag fixed in the strip with a test
+      (R7). Manifest rows (finding 4) with a seeded dev/holdout split as the README's batches; the README's paragraph
+      on the folder grown to say so (D12).</span></li>
+    <li><span class="box done"></span><span><code>dvc add</code>; the store's stages re-run, only the new photos' outputs
+      added (ADR 0037); the segmenter dataset appended, 60/15/25 with shots 3 s apart together (D13).</span></li>
+    <li><span class="box done"></span><span>Checks: <code>scripts/check.sh --full</code> green; the leak check on every
+      staged file; the segmenter dataset's earlier splits unchanged.</span></li>
+  </ol>
+
+  <h2>10. P8 &mdash; Merge and push <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-20, at the owner's word: DVC pushed by explicit targets, 1,700 objects checked on the remote; git merged into <code>main</code> by <code>--no-ff</code> and pushed</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P7</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>Stop for the owner: the merge into <code>main</code> by
+      <code>git merge --no-ff</code> (ADR 0017), then git and DVC pushed by explicit targets and the objects checked
+      on the remote (<code>docs/agents/dvc.md</code>).</span></li>
+  </ol>
+
+  <h2>11. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: a short run's verdicts are the live path's.</span></li>
+    <li><span class="box"></span><span>P4, P5: every photo of every batch scanned or listed with its reason; at least
+      1,500 kept.</span></li>
+    <li><span class="box"></span><span>P6: every slot filled or noted.</span></li>
+    <li><span class="box"></span><span>P7: no published file name carries an original name; earlier splits and
+      outputs unchanged.</span></li>
+    <li><span class="box"></span><span>Fast check green at each phase's last commit; the full check at P7.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope".</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-13</div>Claude reads ticket ML-44 at <code>75959dc</code> and writes this
+      plan. 4 findings not in the ticket, none needing a decision; no questions open. Not implemented.</div>
+    <div><div class="when">2026-12-13</div>P1 done (<code>5090ed1</code>): <code>scripts/find_false_positives.py</code>
+      and its 16 tests; the October <code>_progress/</code> and the two empty review folders deleted (D8). Short run on
+      a scratch copy of 7 test-split negatives (5 of those <code>xl0_v8</code> masks, 2 it does not), one bean photo and
+      a TIFF: the 5 kind segmenter (any-pixel mask 0.087&ndash;0.989), the 2 none, the bean photo both, the TIFF
+      skipped, no errors; every photo's <code>seg_fallback</code> and verdict the same as the real <code>/analyze</code>
+      (LiteRT on CPU) gave on the same front canonical photo; 7&ndash;16 s a photo; a rerun resumed with nothing left. Fast
+      check: every step green but <code>coverage_report</code> and 5 <code>test_ship_card</code> tests, which need DVC
+      data and <code>outputs/</code> that this worktree does not have.</div>
+    <div><div class="when">2026-12-13</div>P3 done (<code>729888d</code>): <code>python -m coffeecv.negative_intake
+      names</code> gives D20's names and writes the map to the gitignored <code>VERY_BIG_NEGATIVES/intake_names.csv</code>
+      (refused on a published path, never overwritten); <code>front-check</code> canonicalizes as the front does, its
+      ceilings from <code>webapp/serving.toml</code> included (a RAW over 16 MP is refused there, so a Canon EOS 90D CR3
+      may fail part 2's check). The 486 photos already in <code>user_realworld/</code>'s form get their own names back.
+      Fast check: green but for <code>coverage_report</code> and 3 <code>test_ship_card</code> tests, which need the main
+      checkout's DVC data and <code>outputs/</code>, absent from the worktree.</div>
+    <div><div class="when">2026-12-13</div>P2 done (<code>e3693b0</code>): <code>python -m coffeecv.negative_review
+      BATCH</code> writes <code>BATCH/review.html</code> and, if the batch has none, <code>BATCH/kept.txt</code>, one
+      <code>keep</code> or <code>drop</code> line per candidate, the first of each group kept; the page's boxes save an
+      edited list, and a rebuild keeps the owner's list and appends what a running scan found since.
+      <code>coffeecv.negative_intake.kept_photos</code> reads it back for P7, refusing an unknown line, a name twice or one
+      not in <code>review/</code>. Groups: shots of one camera chained within 3 s (ADR 0029), the time from EXIF or the
+      original's name, never the modification time (a copied folder shares one); and photos at or above
+      <code>find_duplicates</code>' copy threshold, 0.97 (<code>--similar</code>). The page is refused where git would
+      publish it (R1). 15 tests. On a scratch copy of 15 neighbouring photos of the first batch (marked as candidates;
+      no candidates in it yet): 5 groups, the bursts 1&ndash;2 s apart together, scoring 0.93&ndash;0.995 by
+      similarity. Fast check: green but for <code>coverage_report</code> and 5 <code>test_ship_card</code> tests, which
+      need the main checkout's DVC data and <code>outputs/</code>.</div>
+    <div><div class="when">2026-12-13</div>Code review of P1&ndash;P3; fixed. (1) P7's path from a batch:
+      <code>negative_intake names --kept BATCH</code> (repeatable, with or without SRC) names only the kept list's
+      <code>keep</code> lines, never an overlay or a dropped candidate. (2) D20's time and the review's 3 s groups take a
+      name's time from the original's own file name, <code>results.csv</code>'s path, not the review copy's
+      <code>folder__file</code>, where a dated folder won. (3) Ten errors in a row are a broken setup: the scan holds a
+      run of errors back from <code>errors.txt</code> until it moves past them, so a stop leaves those ten for a rerun to
+      read again. (4) The page's save button is gone: a browser download lands in Downloads, not beside the page. The
+      page shows each photo's word in <code>kept.txt</code> and says to edit that file and rebuild. (5) D14's
+      near-duplicates: <code>--similar</code> now defaults to 0.85, not <code>find_duplicates</code>' 0.97 for a copy.
+      0.85 sits between two measurements: two hand-held shots of one grinder 12 s apart, another framing, scored 0.71
+      (<code>find_duplicates</code>' docstring) and stay apart, and the first batch's bursts 1&ndash;2 s apart scored
+      0.93&ndash;0.995 (above) and join. It is also <code>find_duplicates</code>' own bar for a pair worth a look. Not
+      covered: a fixed camera's frames of a changing scene, which may group though the owner would keep both; the owner's
+      <code>keep</code> lines are the override. (6) The recorded <code>mask_area_any</code> is the area the live site
+      compares with <code>seg_min_area_frac</code>: <code>mask_and_crop</code> counts the same mask's pixels before
+      any crop. This is now in the docstring, with a test, and needs no new column. (7) The vectorised similarity moved
+      into <code>find_duplicates.similar_pairs</code>, tested against <code>similarity</code>. (8) The batch folder's
+      names, <code>flat_name</code> and the kept list's format (writer and reader, now <code>first_kept_list</code> and
+      <code>read_kept_list</code>) are in one module, <code>coffeecv.scan_batch</code>. (9) The front's limits and
+      pixel-ceiling choice are in one place, <code>coffeecv.front_upload</code>, used by the scan and the front check.
+      (10) Not fixed: <code>served()</code> still reads <code>webapp/app.py</code>'s text. Importing the app loads
+      Flask and the LiteRT models, and moving its constants out would change the served app's files. That means the
+      release manifest, the serving path page and a release, for an offline tool, while a test already pins the two
+      values. The first batch's files read and resume unchanged: the same <code>results.csv</code> columns and file
+      names (checked read-only on the running batch: queue 13,628, 105 done).</div>
+    <div><div class="when">2026-12-14</div>The owner reviews batch 1's first 10 candidates, found in its first 4,682 photos (all segmenter, none past the guard; about 0.2%, against the ticket's 5% estimate), and keeps all 10 (D14): "all these 10 photos are good, we will take them". Two of them are one shot in two folders, different bytes; both kept at the owner's word, so P7's duplicate check will name the pair. 10 kept towards D15's 1,500.</div>
+    <div><div class="when">2026-12-14</div>The owner drops one copy of the shot filed in two folders: "drop one copy and make it 9 good photos". Batch 1: 9 of 10 candidates kept, 9 towards D15's 1,500.</div>
+    <div><div class="when">2026-12-14</div>The owner reviews batch 1's next 5 candidates, found by 7,427 photos: "drop as proposed". Two copies of a shot filed in two folders dropped (one of them a copy of an earlier kept photo), and one second shot of an already kept scene, 15 s later. Batch 1: 11 of 15 candidates kept, 11 towards D15's 1,500.</div>
+    <div><div class="when">2026-12-14</div>Corrected by the owner: "drop B and C, keep A, D, and E". The second shot of the kept scene is kept after all; only the two copies are dropped. Batch 1: 12 of 15 candidates kept, 12 towards D15's 1,500.</div>
+    <div><div class="when">2026-12-15</div>The owner reviews batch 1's next 4 candidates, found by 10,443 photos: "keep N1 and drop N2, N3, N4". Three copies of kept photos, from other folders, dropped; one second shot of a kept scene, 7 s earlier, kept. Batch 1: 13 of 19 candidates kept, 13 towards D15's 1,500.</div>
+    <div><div class="when">2026-12-15</div>The owner reviews batch 1's next 3 candidates, found by 11,910 photos: "drop all three copies". All three copies of kept photos, from other folders. Batch 1: 13 of 22 candidates kept, 13 towards D15's 1,500.</div>
+    <div><div class="when">2026-12-15</div>The owner reviews batch 1's 23rd candidate: "yes, drop 23rd", a copy of a kept photo from another folder. Batch 1: 13 of 23 candidates kept, 13 towards D15's 1,500.</div>
+    <div><div class="when">2026-12-15</div>The owner reviews batch 1's 24th candidate: "yes, drop 24th", a copy of a kept photo from another folder. Batch 1: 13 of 24 candidates kept, 13 towards D15's 1,500.</div>
+    <div><div class="when">2026-12-15</div>P4 done: batch 1's scan over <code>VERY_BIG_NEGATIVES/photos/</code> ends after about 51 h at 11&ndash;14 s a photo. Of 13,628 files: 25 candidates, all segmenter (a kept mask of 2.2&ndash;28.0%; the guard refused every one), none past the guard; 13,601 not candidates; the TIFF skipped (D19); one error, a 20,368 x 3,808 panorama over the front's 60 MP limit, which the live site refuses too. A rate of 0.18%, against the ticket's 5% estimate from the test split: at this rate D15's 1,500 would need some 800,000 photos. The 25 are 13 scenes: 12 of them copies of one shot filed in more than one person's folder.</div>
+    <div><div class="when">2026-12-15</div>The owner reviews batch 1's 25th and last candidate: "yes, drop 25th", a copy of a kept photo from another folder. Batch 1 reviewed in full: 13 of 25 candidates kept, 12 copies dropped, none with coffee beans. 13 towards D15's 1,500; how the rest are found waits on the owner.</div>
+    <div><div class="when">2026-12-15</div>The owner closes batch 1's review: "P5 is done, we take 13 photos", and "batch 2 will come later". The owner asks for part 2's photos to be chosen from batch 1. exiftool over its 13,628 files: all JPEG but the TIFF; none of the 12 camera models without a negative, nor CR3, JPEG XL, GIF, HEIC or DNG; of the dataset's cameras only GM1910 and G8441, which have negatives. It brings 18 camera models new to the dataset, and 5,676 photos with no camera; every photo the scan answered was canonicalized with the front's settings and read back, which is D3's check. Nothing copied; reported to the owner.</div>
+    <div><div class="when">2026-12-15</div>At the owner's word ("yes, copy one photo per camera"), one photo from each of the 18 camera models batch 1 brings new to the dataset is copied to the gitignored <code>VERY_BIG_NEGATIVES/part2/</code>, file times kept: chosen with seed 20261215 among the photos the scan answered and did not flag, the originals listed in its <code>selection.csv</code>. <code>negative_intake front-check</code>: 18 of 18 canonicalize with the front's settings. Three show people's faces close up (R2), shown to the owner. The ticket's 12 cameras without a negative, and CR3, JPEG XL and GIF, are still open: batch 1 holds none of them.</div>
+    <div><div class="when">2026-12-15</div>At the owner's word ("replace the three photos with people"), part 2's HERO7 Black, Redmi 4 and SM-G950F photos replaced by photos from the same cameras without people, chosen by eye from a seeded sample (202612152) of each camera's unflagged photos; <code>selection.csv</code> updated. 18 of 18 canonicalize with the front's settings.</div>
+    <div><div class="when">2026-12-15</div>At the owner's word ("replace the other three photos with people too"), part 2's SM-G960F and iPhone X photos replaced by ones from the same cameras without people, chosen by eye from a seeded sample (202612153); <code>selection.csv</code> updated. HERO9 Black has no photo without people: batch 1 holds two, both of hikers on a trail; left for the owner. 18 of 18 canonicalize with the front's settings.</div>
+    <div><div class="when">2026-12-15</div>The owner keeps part 2's HERO9 Black trail photo, its hikers small and far off: "keep the HERO9 trail photo". Part 2 from batch 1: 18 photos, one per camera new to the dataset, final.</div>
+    <div><div class="when">2026-12-15</div>The owner puts batch 2 in photos/: 12,557 files (12,310 JPEG, 22 PNG, 21 DNG; the rest sidecars, tracks, documents and a video, which the scan lists as skipped or errors). "Process it in the same manner as first one": the scan started at 4bf6c70 into batches/batch2, in the background on this machine, about 13 s a photo, some 45 h. Its review page and the check for copies of the 13 kept follow as batch 1's did.</div>
+    <div><div class="when">2026-12-15</div>Batch 2's first candidate, at 321 of 12,557 files: a tabletop of shelled pine nuts, a jar and an open pine cone, the segmenter's mask 2.14% (cone scales and a few nuts), refused by the guard. Not a copy of batch 1's 13 kept (best similarity 0.148). The owner keeps it: batch 2 at 1 kept of 1.</div>
+    <div><div class="when">2026-12-16</div>Batch 2 at 3,839 of 12,557 files: three more candidates, all the segmenter's and refused by the guard: a printed leaflet (mask 49.5%), sliced zucchini under a pan's glass lid (3.04%), a sign of red and blue text on a stone wall (8.55%). None a copy of batch 1's 13 kept or of each other (best similarity 0.35). Four errors, panoramas over the front's 60 MP, as batch 1's one. The owner keeps all three: batch 2 at 4 kept of 4.</div>
+    <div><div class="when">2026-12-16</div>Batch 2 at 5,103 of 12,557 files: three more candidates, all the segmenter's and refused by the guard: a leaf on a wooden rail (mask 4.47%), crates of carrots and tomatoes on a tiled floor (15.0%), diced vegetables frying in a pan (12.6%). None a copy of batch 1's 13 kept or of batch 2's others (best similarity 0.32). The owner keeps all three: batch 2 at 7 kept of 7.</div>
+    <div><div class="when">2026-12-16</div>Batch 2 at 5,917 of 12,557 files: one more candidate, the segmenter's and refused by the guard: a covered pan in an oven, seen through the door, food under a fogged lid (mask 5.33%). Not a copy of batch 1's 13 kept or of batch 2's others (best similarity 0.393). The owner keeps it: batch 2 at 8 kept of 8.</div>
+    <div><div class="when">2026-12-16</div>Batch 2 at 6,390 of 12,557 files: two more candidates, the segmenter's and refused by the guard: a tabletop papered with comic pages (mask 78.6%, the largest of either batch), a clay pot of silk cocoons (4.77%). Neither a copy of batch 1's 13 kept or of batch 2's others (best similarity 0.232). The owner keeps both: batch 2 at 10 kept of 10.</div>
+    <div><div class="when">2026-12-16</div>Batch 2 at 6,660 of 12,557 files: one more candidate, the segmenter's and refused by the guard: a dome network camera's printed label (mask 13.2%). Not a copy of batch 1's 13 kept or of batch 2's others (best similarity 0.313). The label's serial number and MAC address are legible; told the owner, who keeps it as it is: batch 2 at 11 kept of 11.</div>
+    <div><div class="when">2026-12-16</div>Batch 2 at 7,714 of 12,557 files: two more candidates, the segmenter's and refused by the guard: a basket of wild mushrooms on a bus floor (mask 2.98%), and recycling bins with a person whose face shows (1.82%, on a backpack's print). Neither a copy (best similarity 0.243). The owner keeps the mushrooms and drops the photo with the person: batch 2 at 12 kept of 13.</div>
+    <div><div class="when">2026-12-17</div>Batch 2 at 11,033 of 12,557 files: five more candidates, all the segmenter's and refused by the guard: a sign with a QR code in a carved window frame (mask 7.14%), a cup of a foamy drink (4.72%), two clay pots of dye material (6.49%), the sign's photo again from a second folder (similarity 1.000), and a second shot of the leaflet, 5 s before the kept one (59.9%, similarity 0.578). The owner keeps the leaflet's second shot too and drops the copy: batch 2 at 16 kept of 18.</div>
+    <div><div class="when">2026-12-17</div>Batch 2's scan done: 12,557 files; segmenter 20, guard 0, both 0, none 12,321; 204 skipped (sidecars, documents, tracks, a video: formats the site refuses); 12 errors, all panoramas over the front's 60 MP. Its 21 DNG and 22 PNG answered. Candidates 0.16% of the photos answered, as batch 1's 0.18%. The last two, the segmenter's and refused by the guard: a market fruit stall (mask 11.5%) and an empty wooden room, the mask on the window (2.64%); neither a copy (best similarity 0.312). The owner keeps both: batch 2 at 18 kept of 20, 31 over both batches.</div>
+    <div><div class="when">2026-12-17</div>The owner asks for one photo per new camera from batch 2. exiftool over its 12,548 files: of the dataset's cameras the OnePlus GM1910 (6,222 JPEG, 21 DNG), the OnePlus KB2005 (5,660) and the Sony G8441 (12), which have negatives in both formats; none of the 12 camera models without a negative (a Pixel 7 Pro, not the dataset's Pixel 7), nor CR3, JPEG XL, GIF or HEIC. New to the dataset: Samsung NX1000, OnePlus EB2103, Google Pixel 7 Pro, Apple iPhone 11. One of each, among photos the scan answered and did not flag, chosen by eye from a seeded sample (20261217) to have no people: a mountain lake, a mattress, snowy peaks, a valley under clouds. Copied to part2/, all four canonicalize with the front's settings: part 2 at 22 photos.</div>
+    <div><div class="when">2026-12-17</div>The owner puts batch 3 in photos/: 17,993 files (17,526 JPEG, 324 HEIC, 31 HEIF, 39 PNG, 6 DNG; the rest videos, tracks, archives and documents, which the site refuses), none at a path of batch 1 or 2. "Batch 3 is ready, analyze it": the scan started at 1e3334e into batches/batch3, in the background on this machine, 15&ndash;18 s a photo, some 80 h. Its review and the check for copies of the 31 kept follow as before; exiftool reads its cameras for part 2.</div>
+    <div><div class="when">2026-12-17</div>exiftool over batch 3's 17,965 files: 31 iPhone 13 HEIC, one of the ticket's 12 cameras without a negative (one passes the front check), and 12 cameras new to the dataset. The owner asks for one photo of each and of the iPhone 13. Chosen by eye from seeded samples (20261218 onward) to have no people, as for batches 1 and 2: 9 of the 12 have one (dry hills' replacement a spotting scope by tents, a snowy forest, a mountain lake, a lake at sunset, a frozen lake, a yard with a grill, peaks over a fence, pines on a frozen shore, a guitar by a brick wall), copied to part2/, all 9 canonicalize: part 2 at 31 photos. Every photo looked at from the Canon EOS 70D (all 208), PowerShot G7 X (all 11), Samsung SM-M215F (all 10) and iPhone 13 (all 31) shows people; asked the owner. An SM-M215F photo with a person in a boat was copied by mistake and removed at once.</div>
+    <div><div class="when">2026-12-17</div>The owner on people in part 2's photos: "People in general are okay, especially if their faces are small or not visible. If there is a camera with only photos with people and with faces, keep one random photo anyway. DVC dataset is not public, so for now it's okay." So the four slots fill with the photo whose faces are smallest: iPhone 13, a classroom from its back (HEIC); Canon EOS 70D, one man on a stage; Canon PowerShot G7 X, four people far off on a frozen lake; Samsung SM-M215F, reeds with a distant person in a boat. All four canonicalize with the front's settings: part 2 at 35, the first of the ticket's 12 open cameras filled (iPhone 13).</div>
+    <div><div class="when">2026-12-17</div>Batch 3's first candidate, at 747 of 17,993 files: a game of Go, the segmenter's (mask 5.79%) and refused by the guard. Not a copy of batches 1 and 2's 31 kept (best similarity 0.295). The owner, who found it in review/, keeps it: batch 3 at 1 kept of 1, 32 over all batches.</div>
+    <div><div class="when">2026-12-17</div>Batch 3 at 916 of 17,993 files: its second candidate is the Go photo again, the same file under the same name in another folder (byte for byte, similarity 1.000). The owner drops the copy: batch 3 at 1 kept of 2. The OOD guard has refused every photo of all three batches; its score came under 0.999 three times (0.975, 0.925, 0.551), none a candidate.</div>
+    <div><div class="when">2026-12-17</div>Batch 3 at 1,146 of 17,993 files: a third candidate, the segmenter's and refused by the guard: a street stall's sign for longan juice, the mask on the fruit piled in the glass (3.16%). Not a copy (best similarity 0.280). The owner keeps it: batch 3 at 2 kept of 3, 33 over all batches.</div>
+    <div><div class="when">2026-12-18</div>Batch 3 at 4,285 of 17,993 files: the first photos past the OOD guard in any batch, two, both "predicted" with no mask (probe 0.0011 and 0.4057); the owner finds real coffee beans in both and drops them (D7): true positives, not false ones. The longan sign again from a second folder (similarity 1.000), dropped as a copy. Two new candidates, the segmenter's and refused by the guard: a small pine cone on a cloth bag by a ring (mask 3.05%; no other candidate of its aspect ratio, so no copy to compare), a cone in a hand (9.23%, best similarity 0.356). One photo "unmeasurable": a video's .THM thumbnail. Batch 3 at 4 kept of 8.</div>
+    <div><div class="when">2026-12-18</div>The owner keeps both pine cones: batch 3 at 4 kept of 8, 35 over all batches.</div>
+    <div><div class="when">2026-12-18</div>Batch 3 at 5,018 of 17,993 files: two more candidates, neither a copy (best similarity 0.380). A soup and bread lunch on a café table, the segmenter's and refused by the guard (mask 2.02%): kept. A display box of green coffee beans and dried cherries under a sign, past the guard (probe 0.478) with no mask, "predicted": real beans, a true positive, dropped (D7). Batch 3 at 5 kept of 10, 36 over all batches.</div>
+    <div><div class="when">2026-12-18</div>Batch 3 at 6,630 of 17,993 files: two more candidates. A clothing package's hanger and size tag, the segmenter's and refused by the guard (mask 2.62%, best similarity 0.363): kept. One of the dropped bean photos again from a second folder (similarity 1.000), past the guard: dropped. Batch 3 at 6 kept of 12, 37 over all batches.</div>
+    <div><div class="when">2026-12-18</div>Batch 3 at 8,138 of 17,993 files: three more candidates, none a copy (closest similarity 0.40). A fruit bowl, the mask on passion fruit seeds; a pot of water lilies, the mask on the lily pads, with one passer-by from behind; split firewood behind a sign. All three kept. Batch 3 at 9 kept of 15, 40 over all batches.</div>
+    <div><div class="when">2026-12-19</div>Batch 3 at 10,985 of 17,993 files: six more candidates. Paving stones by a lawn, the mask on the paving; a barcode tag on a shop hanger, the mask on the barcode and print (similarity 0.50 to the earlier hanger photo, not a copy); fir trees on a mountain slope. All three kept. Three copies (similarity 1.000) dropped: the fruit bowl from a second folder, and two of the dropped bean photos from second folders, again past the guard. Batch 3 at 12 kept of 21, 43 over all batches.</div>
+    <div><div class="when">2026-12-19</div>Batch 3 at 13,558 of 17,993 files: four more candidates. Small round berries in a thermos, the mask on the berries (a close crop confirms berries, not beans); a chalkboard menu, the mask on the painted letters; a shop's tree of red woven bags, the mask on the tree. All three kept, none a copy (closest similarity 0.37). A third copy of the dropped bean display photo (similarity 1.000), again past the guard: dropped. Batch 3 at 15 kept of 25, 46 over all batches.</div>
+    <div><div class="when">2026-12-19</div>Batch 3 at 14,405 of 17,993 files: three more candidates. A clay pot of baked food, the mask on the chopped tomato; a laptop on a bed, the mask on the keyboard keys. Both kept, neither a copy (closest similarity 0.50). The water lily pot from a third folder (similarity 1.000): dropped. Batch 3 at 17 kept of 28, 48 over all batches.</div>
+    <div><div class="when">2026-12-19</div>Batch 3 at 15,042 of 17,993 files: two more candidates, both copies (similarity 1.000) from a third folder: a dropped bean photo, again past the guard, and the kept longan juice sign. Both dropped. Batch 3 at 17 kept of 30, 48 over all batches.</div>
+    <div><div class="when">2026-12-19</div>Batch 3 at 15,236 of 17,993 files: two more candidates. The shop's tree of woven bags from a second folder (similarity 1.000): dropped. The kept pine cone in a hand from a second side, 3 s before the first: the review page grouped it by time and set it to drop, but it shows the cone side-on, the mask on a few scales just over the threshold, and the copy check does not match the two; kept at the owner's word. Batch 3 at 18 kept of 32, 49 over all batches.</div>
+    <div><div class="when">2026-12-20</div>Batch 3's N29&ndash;N33 dropped: each is a third copy of a photo already reviewed in two other folders (four kept once already, one a real bean photo). Batch 3 stays at 18 kept of 37, 49 over all batches.</div>
+    <div><div class="when">2026-12-20</div>Batch 3's scan finished: 17,881 photos scanned, 37 candidates (28 segmenter, 9 guard), 18 kept. 73 files skipped (52 in a format the live site refuses, 21 over the 40 MB upload limit) and 39 refused as over 60 megapixels. 49 kept over all three batches, well short of D15's 1,500: at a candidate rate near 0.2% the photo folders hold too few.</div>
+    <div><div class="when">2026-12-20</div>Part 2 against batch 3's camera-and-format pairs: one gap, the iPhone 11 in HEIC (324 photos), whose part 2 photo from batch 2 is a JPEG. The owner: "pick one iPhone 11 HEIC for part 2 and also keep jpg one from iPhone 11". Chosen by eye from a seeded sample (20261220) of its unflagged photos to have no people: a clear mountain stream over rocks. Copied to part2/, <code>selection.csv</code> updated; 36 of 36 canonicalize with the front's settings. No other of the ticket's 11 open cameras, nor CR3, JPEG XL or GIF, is in batch 3.</div>
+    <div><div class="when">2026-12-20</div>The owner: "start the P7 intake", with 49 kept and part 2's 36, not D15's 1,500 (the photo folders hold too few, P5). D20's names for the 85 (<code>coffeecv.negative_intake names</code>: 76 timed by EXIF, 9 by the original's name, none by the modification time), the map in the gitignored <code>VERY_BIG_NEGATIVES/intake_names.csv</code>; renamed copies staged beside it. <code>coffeecv.find_duplicates</code> against dataset/'s 3,149: no copy, and none among the 85; three pairs at 0.86 looked at, each two different scenes. The strip's dry run failed 4 of 85 (R7): a GoPro HERO7 and HERO9's APP6 (their serial number) and MPF preview, a Canon EOS 100D's serial number in the second and third of its three XMP segments, and a Pixel 7 Pro's <code>HasExtendedXMP</code>, rewritten because its extended XMP still held the HDR+ maker note, under the name an older Pixel gives it (<code>HDRPMakerNote</code>), and a shot log: neither was deny-listed, so the audit did not see them. No photo in dataset/ holds any of these tags. Fixed in <code>coffeecv.strip_metadata</code>, test-first: the GoPro group and the two GCamera tags denied and deleted, APP6 deleted, the trailer cut when an MPF image is a preview, and <code>-m</code> for a JPEG with several XMP segments only (it would also let exiftool drop a malformed Samsung trailer, which must fail). The strip's 48 tests green; the dry run on the 85: 76 to strip, 0 failing.</div>
+    <div><div class="when">2026-12-20</div>The strip's new tests held the GoPro's and the Canon's real serial numbers, copied from the two photos, where made-up values were meant; the leak check has no pattern for a serial number. Replaced by zeros. The commit before this one still holds them and is not pushed: left for the owner (P8), as history is not rewritten without the owner's word (ADR 0009).</div>
+    <div><div class="when">2026-12-20</div>The 85 into <code>user_realworld/</code> under their D20 names (no clash), stripped by <code>coffeecv.strip_metadata</code>: 85 checked, 76 stripped, 0 failing, 85 rows in <code>labels/ml3/strip_manifest.csv</code>; two HEIF thumbnails stay, as every HEIF's. A second look, every tag of each: no deny-listed tag; a second dry run over the folder finds its 587 clean. 85 manifest rows, <code>source_title</code> "user capture, metadata stripped 2026-12-20" (finding 4), a note naming the scan's batch or part 2, no camera or tag (ML-8 D2); split as the 443's, shots on one camera within 120 s one group: 81 groups, seed 20261220, 49 dev, 36 holdout. All 49 kept are the segmenter's; the guard let through only bean photos. The README's paragraph (D12). <code>dvc add</code>: 502 &rarr; 587 files, none removed or changed.</div>
+    <div><div class="when">2026-12-20</div>The segmenter dataset (D13): <code>coffeecv.seg_dataset build</code> adds the 85 as user_realworld negatives, 51 train, 13 validation, 21 test (2,126 &rarr; 2,211 photos; negatives 636 &rarr; 721, the test split's 166 &rarr; 187); every earlier entry as it was, the meta unchanged, the pool draw untouched. One group of two (the pine cone from two sides, 3 s apart), in one split. <code>test_seg_dataset</code>'s pinned count follows; its 56 tests green.</div>
+    <div><div class="when">2026-12-20</div>The store re-run (ADR 0037), the two stages <code>dvc status</code> named and no other. <code>canonicalize@ood_negatives</code> rebuilt its whole folder, 721 photos in 24 min: its recorded input listing, of <code>dataset/ood_negatives</code> made of three DVC-tracked folders, is in no cache, so ML-26's incremental run can never apply to it. Against dvc.lock before, file by file: the 636 earlier canonical photos byte-identical, 85 added. <code>seg_ml19_predict@xl0_v7r_s123</code> on the test split's 21 new photos: 21 masks added, the 538 earlier byte-identical, <code>index.csv</code> its rows kept and 21 added. <code>dvc status</code> up to date.</div>
+    <div><div class="when">2026-12-20</div><code>scripts/check.sh --full</code> green at 04a54e6: leak check, ticket check and board, lock check, ruff, <code>coverage_report</code> and every unit test (1,258 s). P7 done. P8, the merge and push, waits for the owner, with one question first: 2f846bb holds two real camera serial numbers (above).</div>
+    <div><div class="when">2026-12-20</div>Two more negatives at the owner's word: two Pixel 9 Pro photos of lattes in a ceramic cup (2026-12-07, 2026-12-09), no beans, which the owner put in <code>user_realworld/</code>. The same intake: renamed by D20, no copy in <code>dataset/</code> (nearest 0.54), stripped (2 of 2, 0 failing; all 589 clean on a second dry run), manifest rows and a README paragraph, both dev (seed 2026122002); DVC 0 removed, 0 changed, 2 added (8aca909). The segmenter dataset puts both in train (2,211 &rarr; 2,213; b68520d). The store re-run: <code>canonicalize@ood_negatives</code> rebuilt the folder, the 723 earlier outputs byte-identical and 2 added; <code>seg_ml19_predict@xl0_v7r_s123</code> predicted 0 photos, its masks unchanged.</div>
+    <div><div class="when">2026-12-20</div><code>scripts/check.sh --full</code> green again at 8dd7a77, the two lattes in (every unit test, 1,204 s). P7 done; P8 waits on the owner.</div>
+    <div><div class="when">2026-12-20</div>P8 at the owner's word, who keeps the two serial numbers in 2f846bb in history as they are. <code>dvc push</code> of <code>dataset/ood_negatives/user_realworld.dvc</code>, <code>canonicalize@ood_negatives</code> and <code>seg_ml19_predict@xl0_v7r_s123</code>: 198 files pushed (the 87 photos, their 87 canonical copies, the 21 masks, 3 listings). On the remote, every object the three name, 1,700, is there with an <code>md5sum</code> equal to its name: 0 missing, 0 bad. Then <code>ml44</code> into <code>main</code> by <code>git merge --no-ff</code> (ADR 0017), pushed.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0044_ticket_negatives_fp_scan.html">ML-44 ticket</a>,
+    <a href="ml-0041_plan_intake_2026_12_07.html">ML-41 plan</a> (the last intake).</footer>
+</main>

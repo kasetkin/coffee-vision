@@ -128,6 +128,26 @@ columns held.
   thumbnail item, which exiftool cannot remove (ticket ML-41). 32 s apart, so one group under the 120 s rule;
   seed 20261207 (`random.Random(20261207).random()` 0.956, not under 0.6): holdout.
 
+  85 more on 2026-12-20 (ticket ML-44): photos from the owner's own photo folders (`VERY_BIG_NEGATIVES/photos/`, three
+  batches), all into this folder (D12). 49 are false positives of the live models: the scan
+  (`scripts/find_false_positives.py`) ran the live path on 43,848 photos with no coffee, and the
+  owner reviewed every candidate, kept one of each group of near-copies and dropped any with beans (D7, D14). All 49
+  are the segmenter's, a mask over 1.745% of the photo, each refused by the OOD guard; the guard let through only
+  real bean photos. The other 36 are part 2's: one photo of each camera model and format new to the negatives
+  (iPhone 13 HEIF among them, and the iPhone 11 in JPEG and HEIC), each checked to canonicalize with the front's
+  settings (D3). Shot 2019-2026, on 39 cameras; named `YYYYMMDD_HHMMSS_<camera>_ood_negative.<ext>` (D20), the time
+  from EXIF or, for 9 without it, from the original's name (camera `unknown`). The originals' names, which carry
+  places and people's names, are not published: `source_title` says only "user capture". Private tags stripped by
+  `coffeecv.strip_metadata`, which learned a GoPro's APP6 and preview, a Canon's several XMP segments and an older
+  Pixel's HDR+ maker note for them; two HEIF thumbnails stay. Same rules as the 443: 81 groups, seed 20261220, one
+  `random()` per group in time order, under 0.6 dev: 49 dev, 36 holdout.
+
+  Two more the same day, shot 2026-12-07 and 2026-12-09 on a Pixel 9 Pro: lattes with foam art in a ceramic cup,
+  one on a café table and one on a printed drinks menu. A drink, no beans: hard negatives beside the bean photos.
+  The owner added them to this folder; renamed by D20 (time from EXIF), no copy of a photo in `dataset/` (nearest
+  0.54), stripped the same way (GPS, Google's C2PA manifest, the EXIF thumbnail). Two days apart, so two groups;
+  seed 2026122002, not the 85's, so the draws do not repeat theirs (0.027, 0.393): both dev.
+
   **This batch's holdout no longer means "unseen by every model"** (ticket ML-6 D1, from
   2026-10-12). The segmenter dataset (`labels/ml5/seg_dataset.yaml`) ignores the manifest's
   `split` column (ML-5 D16) and splits all 479 photos 60/15/25 itself, so about 120 holdout

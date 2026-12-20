@@ -69,6 +69,26 @@ def similarity(a: tuple[np.ndarray, tuple[int, int]], b: tuple[np.ndarray, tuple
     return best, how
 
 
+def similar_pairs(sigs: list, threshold: float) -> list[tuple[int, int]]:
+    """The pairs (i, j), i < j, whose `similarity` reaches `threshold` either way round, for every pair of `sigs` at
+    once: best over the 8 rotations and mirrorings whose aspect ratio matches, as `similarity` scores one pair. A None
+    signature (a photo that could not be read) pairs with nothing."""
+    idx = [i for i, s in enumerate(sigs) if s is not None]
+    if len(idx) < 2:
+        return []
+    thumbs = np.stack([sigs[i][0].ravel() for i in idx])                     # (n, THUMB²)
+    aspect = np.array([sigs[i][1][0] / sigs[i][1][1] for i in idx])          # width / height
+    best = np.full((len(idx), len(idx)), -1.0)
+    for k in range(4):
+        fits = np.abs(np.outer(1 / aspect if k % 2 else aspect, 1 / aspect) - 1) <= ASPECT_TOLERANCE
+        for flip in (False, True):
+            turned = np.stack([(np.rot90(sigs[i][0], k)[:, ::-1] if flip else np.rot90(sigs[i][0], k)).ravel()
+                               for i in idx])
+            best = np.where(fits, np.maximum(best, turned @ thumbs.T), best)
+    a, b = np.nonzero(np.triu(best >= threshold, 1) | np.tril(best >= threshold, -1).T)
+    return sorted({(idx[i], idx[j]) for i, j in zip(a, b)})
+
+
 def photos_in(paths: list[Path]) -> list[Path]:
     out = []
     for p in paths:
