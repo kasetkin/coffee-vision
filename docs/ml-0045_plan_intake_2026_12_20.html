@@ -1,0 +1,188 @@
+<title>Implementation plan: the 2026-12-20 intake, classes 005 and 013, segmenter positives, two bags</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · ML-45 · coffee-vision · implementation</div>
+  <h1>Implementation plan: the 2026-12-20 intake</h1>
+  <p class="lede">The order of work for <a href="ml-0045_ticket_intake_2026_12_20.html">ticket ML-45</a>. This is
+    ML-41's intake without its extra steps. There is no code change, no new class and no new folder, so the stages and
+    <code>params.yaml</code> stay as they are. The two renames (D1) come first, then the strip, the manifests and DVC,
+    then the segmenter dataset and the store re-run. After that come the owner's crop review of the 77 new pool photos
+    (D5) and the push at the owner's word. The first step that changes a number is P2's segmenter dataset.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20; no questions open; not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0045_ticket_intake_2026_12_20.html"><code>ml-0045_ticket_intake_2026_12_20.html</code></a> (ML-45)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-20</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D5 decided 2026-12-20</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code and data at <code>d49ed58</code>, not from the ticket alone. Two things the
+      ticket does not cover turned up. They are folded in below; neither needs a decision.</p>
+    <ol>
+      <li><b>The negatives' split seed.</b> ML-44 used seed 20261220 and seed 2026122002 today
+        (<code>dataset/ood_negatives/README.md</code>). The two bags are three days apart, so they form two groups,
+        and they take the next seed, 2026122003. In time order the draws are 0.520 (the 2026-12-12 bag, under 0.6: dev)
+        and 0.911 (the 2026-12-15 bag: holdout) (P1).</li>
+      <li><b>No stage wiring.</b> All three changed folders are already in their stages:
+        <code>random_date_raccoon</code> in <code>canonicalize</code>, <code>segcrop</code>,
+        <code>merge_segpool</code> and <code>seg_dataset.whole_folders</code>; <code>segmenter_positives</code> and
+        <code>ood_negatives</code> in <code>canonicalize</code>. Every recorded <code>.dir</code> is in the local cache.
+        So <code>canonicalize@ood_negatives</code> should not rebuild in full, as it did in ML-41 (P3).</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>The renames come before the strip, because the strip writes each photo's path into
+    <code>labels/ml3/strip_manifest.csv</code>. The segmenter dataset (P2) comes before the store re-run (P3), because
+    <code>seg_ml19_predict</code> predicts on the test split. P1 changes no earlier output, and P3 adds only the new
+    photos' outputs. Nothing is pushed until P6, at the owner's word.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>Branch; renames (D1); strip, manifests, <code>dvc add</code></td><td>local</td><td>no: 100 added, none removed or changed</td></tr>
+      <tr><td class="id">P2</td><td>The segmenter dataset</td><td>local</td><td>its counts; no photo moved</td></tr>
+      <tr><td class="id">P3</td><td>The store re-run</td><td>local</td><td>the new photos' outputs; the pool's count</td></tr>
+      <tr><td class="id">P4</td><td><code>check.sh --full</code>; the crop review items <span class="pill sm open">stop</span></td><td>local, owner</td><td>no</td></tr>
+      <tr><td class="id">P5</td><td>The review applied; <code>merge_segpool</code> re-run</td><td>local</td><td>the pool's count</td></tr>
+      <tr><td class="id">P6</td><td>Merge and push <span class="pill sm open">stop</span></td><td>owner, remote</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>None. The read of the code raised nothing that the ticket's D1&ndash;D5 do not settle.</p>
+
+  <h2>3. P1 &mdash; Renames, strip, manifests and DVC</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D4 decided</span></span></div>
+  </div>
+  <p>The files are renamed in the working tree before anything records them. The segmenter positives' names (D4) and
+    the bags' names are kept. The 62 class 005 photos stay where they are (D3).</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Branch <code>ml45-intake-2026-12-20</code> from <code>main</code>.</span></li>
+    <li><span class="box"></span><span>D1: <code>20261215_145533_Pixel_9_Pro_Guatemala.jpg</code> &rarr;
+      <code>20261215_145533-jpg_Pixel_9_Pro_Guatemala.jpg</code>, and <code>20261215_145556_&hellip;.jpg</code> &rarr;
+      <code>20261215_145556-jpg_&hellip;.jpg</code>, in <code>random_date_raccoon/class_005__Guatemala_Tata</code>.
+      The DNGs keep their names.</span></li>
+    <li><span class="box"></span><span>Checks before the strip: there are 100 new files, each with the sha256 it was
+      found with (copies in <code>tmp/intake_2026_12_20/new_all</code>), and no two photos of a folder share a
+      stem.</span></li>
+    <li><span class="box"></span><span><code>strip_metadata --jobs 8</code> on the three folders, leaving the photos
+      already in the manifest alone. Every check passes, and the run writes 100 rows in
+      <code>labels/ml3/strip_manifest.csv</code>; the gain maps are kept. Read the DNGs' previews and the HEICs'
+      thumbnails after the strip, and report them in the ticket.</span></li>
+    <li><span class="box"></span><span>A second look (exiftool <code>-a -G0:1 -ee -u</code>, every file, through
+      <code>is_denied</code>) finds no deny-listed tag, C2PA included. A second <code>--dry-run</code> finds
+      nothing to strip.</span></li>
+    <li><span class="box"></span><span>The 21 <code>segmenter_positives</code> manifest rows (batch
+      <code>2026-12-20</code>), with notes saying what each shows (D4), and a README batch entry. The two bags' rows in
+      <code>user_realworld.manifest.csv</code>, each noted as a closed retail coffee bag with no beans, the first
+      packaging-only negatives (D2). Their README paragraph uses seed 2026122003 (0.520: dev, 0.911: holdout).</span></li>
+    <li><span class="box"></span><span><code>dvc add</code> of <code>random_date_raccoon</code>,
+      <code>segmenter_positives</code> and <code>ood_negatives/user_realworld</code>. Against each listing at
+      <code>d49ed58</code>: random_date_raccoon 711 &rarr; 788, segmenter_positives 345 &rarr; 366, user_realworld
+      589 &rarr; 591. Each added set is exactly the new files (the two D1 names as renamed); none removed or
+      changed.</span></li>
+    <li><span class="box"></span><span>Checks: <code>leak_check</code> passes at the commit; <code>git status</code>
+      shows no photo; <code>coverage_report</code> passes. Commit <code>ML-45 P1: ...</code>. Not pushed.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; The segmenter dataset</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>python -m coffeecv.seg_dataset build</code>, then <code>counts</code>.
+      The 77 new pool photos go in full (<code>random_date_raccoon</code> is a whole folder), plus the 21 segmenter
+      positives and the 2 negatives. Nothing is moved or dropped (append-only, ML-5 D11).</span></li>
+    <li><span class="box"></span><span>Each twin pair, and the two G8441 positives 2 s apart, sits in one group and so
+      in one split (ADR 0029).</span></li>
+    <li><span class="box"></span><span><code>test_seg_dataset</code>'s pinned counts follow. Commit.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The store re-run</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <p>Run one stage at a time with <code>dvc repro -s</code>, only the stages <code>dvc status</code> names:
+    <code>canonicalize@</code> <code>random_date_raccoon</code>, <code>segmenter_positives</code> and
+    <code>ood_negatives</code>; <code>segcrop@random_date_raccoon</code>; <code>seg_ml19_predict@xl0_v7r_s123</code>
+    if the test split grew; and <code>merge_segpool</code>.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The stages run, none failing, and <code>dvc status</code> is up to date.
+      <code>canonicalize@ood_negatives</code> keeps its earlier outputs rather than rebuilding in full.</span></li>
+    <li><span class="box"></span><span>Ticket R3: compare every output's listing with <code>dvc.lock</code> at
+      <code>d49ed58</code>, file by file. Only the new photos' canonical photos, crops and masks are added, plus the
+      reports and manifests that count them; every earlier file is byte-identical. The two renamed JPEGs and their
+      DNGs each get their own crop.</span></li>
+    <li><span class="box"></span><span>List the D18 fallbacks among the new photos (an empty mask: the crop is the
+      whole frame). Commit <code>dvc.lock</code>.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; Checks and the crop review <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
+    <li><span class="box"></span><span>Build the items with <code>analysis/ml19/p6_review_items.py --before d49ed58
+      --new-only --session random_date_raccoon --out outputs/intake_2026-12-20/review</code>. Expect 77 new items, each
+      mask checked against the stage's hash.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the crop review (<code>python -m coffeecv.review_masks
+      --items outputs/intake_2026-12-20/review/items.csv --name ml45_new_crops_2026-12-20 --canonical</code>), every
+      new photo one by one (D5).</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; The review applied</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Add each decline to <code>labels/ml3/pool_exclude.csv</code>, as ML-41 P7, and
+      re-run <code>merge_segpool</code>. Record the pool's count before and after in the ticket's Activity.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green. Commit.</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; Merge and push <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: the merge into <code>main</code> by <code>git merge
+      --no-ff ml45-intake-2026-12-20</code> (ADR 0017), and the git push, at the owner's word.</span></li>
+    <li><span class="box"></span><span>Push DVC first, by explicit targets: the three <code>dataset/</code>
+      <code>.dvc</code> files and the stages P3 and P5 ran. Then check every object they name on the remote
+      (<code>docs/agents/dvc.md</code>).</span></li>
+  </ol>
+
+  <h2>9. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: 100 added, none removed or changed; no private tag left; no two photos of a
+      folder share a stem.</span></li>
+    <li><span class="box"></span><span>P2, P3: no listed photo moved; every earlier output byte-identical.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope": training on the grown classes, labelling the new masks, a
+      <code>segcrop</code> guard against shared stems.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-20</div>Claude reads ticket ML-45 at <code>d49ed58</code> and writes this plan. Two
+      findings are not in the ticket, and neither needs a decision. No questions open. Not implemented.</div>
+  </div>
+</main>
