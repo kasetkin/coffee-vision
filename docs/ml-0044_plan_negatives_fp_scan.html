@@ -188,11 +188,11 @@
 
   <h2>10. P8 &mdash; Merge and push <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-20, at the owner's word: DVC pushed by explicit targets, 1,700 objects checked on the remote; git merged into <code>main</code> by <code>--no-ff</code> and pushed</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P7</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>Stop for the owner: the merge into <code>main</code> by
+    <li><span class="box done"></span><span>Stop for the owner: the merge into <code>main</code> by
       <code>git merge --no-ff</code> (ADR 0017), then git and DVC pushed by explicit targets and the objects checked
       on the remote (<code>docs/agents/dvc.md</code>).</span></li>
   </ol>
@@ -322,6 +322,7 @@
     <div><div class="when">2026-12-20</div><code>scripts/check.sh --full</code> green at 04a54e6: leak check, ticket check and board, lock check, ruff, <code>coverage_report</code> and every unit test (1,258 s). P7 done. P8, the merge and push, waits for the owner, with one question first: 2f846bb holds two real camera serial numbers (above).</div>
     <div><div class="when">2026-12-20</div>Two more negatives at the owner's word: two Pixel 9 Pro photos of lattes in a ceramic cup (2026-12-07, 2026-12-09), no beans, which the owner put in <code>user_realworld/</code>. The same intake: renamed by D20, no copy in <code>dataset/</code> (nearest 0.54), stripped (2 of 2, 0 failing; all 589 clean on a second dry run), manifest rows and a README paragraph, both dev (seed 2026122002); DVC 0 removed, 0 changed, 2 added (8aca909). The segmenter dataset puts both in train (2,211 &rarr; 2,213; b68520d). The store re-run: <code>canonicalize@ood_negatives</code> rebuilt the folder, the 723 earlier outputs byte-identical and 2 added; <code>seg_ml19_predict@xl0_v7r_s123</code> predicted 0 photos, its masks unchanged.</div>
     <div><div class="when">2026-12-20</div><code>scripts/check.sh --full</code> green again at 8dd7a77, the two lattes in (every unit test, 1,204 s). P7 done; P8 waits on the owner.</div>
+    <div><div class="when">2026-12-20</div>P8 at the owner's word, who keeps the two serial numbers in 2f846bb in history as they are. <code>dvc push</code> of <code>dataset/ood_negatives/user_realworld.dvc</code>, <code>canonicalize@ood_negatives</code> and <code>seg_ml19_predict@xl0_v7r_s123</code>: 198 files pushed (the 87 photos, their 87 canonical copies, the 21 masks, 3 listings). On the remote, every object the three name, 1,700, is there with an <code>md5sum</code> equal to its name: 0 missing, 0 bad. Then <code>ml44</code> into <code>main</code> by <code>git merge --no-ff</code> (ADR 0017), pushed.</div>
   </div>
 
   <footer>Related: <a href="ml-0044_ticket_negatives_fp_scan.html">ML-44 ticket</a>,
