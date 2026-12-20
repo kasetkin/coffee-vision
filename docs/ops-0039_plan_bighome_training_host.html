@@ -1,0 +1,274 @@
+<title>Implementation plan: bighome prepared as the training host</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · OPS-39 · coffee-vision · implementation</div>
+  <h1>Implementation plan: bighome prepared as the training host</h1>
+  <p class="lede">The order of work for <a href="ops-0039_ticket_bighome_training_host.html">ticket OPS-39</a>. There
+    are three strands: one code change on this laptop (P1), the host itself (P2&ndash;P5: environment, data, unattended
+    runs, thread count), and the proof that it trains (P6, P7). P1 and P2 can start at once. P3 moves the data
+    everything after it needs. P6, the recorded seed-123 rerun, is the only step that changes a number, and it must
+    finish before <a href="ml-0045_ticket_intake_2026_12_20.html">ML-45</a>'s P6 changes the pool.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20; Q1 answered the same day (ticket D13); not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0039_ticket_bighome_training_host.html"><code>ops-0039_ticket_bighome_training_host.html</code></a> (OPS-39)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-20</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D13 decided</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>d7a26e7</code>, not from the ticket alone. Three things the ticket does
+      not cover turned up. They are folded in below, and the one that needed a decision is Q1 (§2).</p>
+    <ol>
+      <li><b>A run trained on <code>bighome</code> is shipped on <code>bighome</code>.</b> A run's heads
+        (<code>model.pt</code>, <code>model_unaugmented.pt</code>) are written to the gitignored
+        <code>outputs/frozen_head/s&lt;seed&gt;/</code>, and DVC does not track them. <code>--ship</code> copies the head
+        from the run directory its <code>config.json</code> records, a relative path
+        (<code>outputs/frozen_head/s123</code> for <code>exp302</code>), to <code>models/&lt;name&gt;.pt</code>, which is
+        then <code>dvc add</code>-ed. So a checkpoint reaches DVC only by shipping, and only on the host that trained it.
+        The next run of the same seed there overwrites the head. Folded into P7's runbook text; whether to test the way
+        out now was Q1.</li>
+      <li><b>The fit has no thread flag.</b> <code>fit_frozen_head</code> uses torch's default thread count, one per
+        physical core, and records <code>torch.get_num_threads()</code>. D7's count is therefore set by
+        <code>OMP_NUM_THREADS</code> in the launch payload. Folded into P5 and P6.</li>
+      <li><b>Peak memory needs measuring on its own.</b> <code>/usr/bin/time</code> has not been checked on
+        <code>bighome</code>. A process's peak is in <code>/proc/&lt;pid&gt;/status</code> (<code>VmHWM</code>), which
+        the timing script reads for itself; P6 samples the fit's. Folded into P5 and P6.</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 is a laptop-only code change that P6's comparison uses. P2 builds the environment and the checkout, P3 moves
+    the data, and P4 and P5 prove that unattended runs work and fix the thread count. P4 and P5 run one after the
+    other so they don't compete for the CPU. Neither gates the other. P6 is the first and only step that adds a
+    number to the record, and it must finish before ML-45's P6 (ticket D11). P7 writes the runbook's final account of
+    the host.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td><code>compare_experiments</code> names hosts and threads</td><td>local</td><td>no: a report's text only</td></tr>
+      <tr><td class="id">P2</td><td>Environment and checkout on <code>bighome</code></td><td><code>bighome</code>, local</td><td>no</td></tr>
+      <tr><td class="id">P3</td><td>The 37 GB on <code>bighome</code></td><td>local, <code>bighome</code></td><td>no: hash-checked copies</td></tr>
+      <tr><td class="id">P4</td><td>Unattended runs <span class="pill sm open">stop</span></td><td><code>bighome</code>, owner</td><td>no: a smoke run, nothing archived</td></tr>
+      <tr><td class="id">P5</td><td>Thread count</td><td><code>bighome</code></td><td>no: timings only</td></tr>
+      <tr><td class="id">P6</td><td>Recorded seed-123 rerun</td><td><code>bighome</code>, local</td><td>yes: a new experiment against <code>exp302</code></td></tr>
+      <tr><td class="id">P7</td><td>The runbook finished</td><td>local</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>Each comes from the code or the data, not from the ticket's decisions. Each has a recommendation, which this plan
+    assumes until it is answered.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">Q1</td><td>How is the way out for checkpoints tested (finding 1)? (a) Ship the rerun as a model
+          that serves nothing, <code>dino3b16_segxl0v8_bighome_s123</code>, and take it through D2's route. (b) A
+          throwaway <code>.dvc</code> file on a <code>tmp/</code> branch, which leaves an orphan on the store.
+          (c) Not now: test it when the first real <code>bighome</code> candidate ships.</td>
+        <td><span class="pill sm ok">Answered</span> (c), 2026-12-20: "will test later". Recommended was (a). Ticket
+          D13. P7 records the route as untested.</td><td>P7</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; <code>compare_experiments</code> names hosts and threads</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p>Ticket D6: mixed-machine comparisons are allowed, and the tool says when one is mixed. Each run's
+    <code>config.json</code> already records <code>dino.host</code> and <code>dino.torch_threads</code>. The comparison
+    prints both for every run, and warns once when the hosts or the thread counts differ. Older runs that lack the
+    fields show <code>unknown</code> and do not warn.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Write a failing test first (<code>/tdd</code>): two fixture runs with different
+      hosts give the warning, two with the same host and threads give none, and one without the fields shows
+      <code>unknown</code>.</span></li>
+    <li><span class="box"></span><span>Print host and threads beside each run, then the warning.</span></li>
+    <li><span class="box"></span><span>Checks: the new tests and the existing comparison tests pass;
+      <code>python -m coffeecv.compare_experiments 302 --vs 301</code> runs on the real record without a warning
+      (same host, same threads).</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; Environment and checkout on <code>bighome</code></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">ticket D4, D5, D10</span></span></div>
+  </div>
+  <p>Everything goes under <code>coffee-cv</code>'s home and needs no root. The repository is pushed from here, not
+    cloned from GitHub, which lags local <code>main</code> whenever commits are unpushed.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Install uv 0.12.19 with its standalone installer at that version into the user's
+      home, then <code>uv python install 3.12.16</code> (D4).</span></li>
+    <li><span class="box"></span><span>Create an empty repository at <code>~/coffee-vision</code>. Here, add a git remote
+      <code>bighome</code> pointing at it and push <code>main</code>; there, check out <code>main</code>.</span></li>
+    <li><span class="box"></span><span>In that clone: <code>core.hooksPath=.githooks</code>, and the owner's name and
+      email in its local config (D10). Copy <code>.private_claude/leak_patterns.txt</code> to the same path there; it is
+      gitignored (D5).</span></li>
+    <li><span class="box"></span><span><code>UV_PROJECT_ENVIRONMENT=~/coffee-vision-venv uv sync --locked
+      --python 3.12.16</code>.</span></li>
+    <li><span class="box"></span><span>Test the hook: stage a scratch file holding a public IP and commit; the hook must
+      refuse it. Remove the file, leaving nothing staged.</span></li>
+    <li><span class="box"></span><span>Test the sync both ways (<code>remote-sweeps.md</code>, OPS-1 §7): a trivial
+      commit there on a <code>tmp/</code> branch is fetched and merged here on a <code>tmp/</code> branch, and pushed
+      back to its <code>tmp/from-local</code>. Delete every <code>tmp/</code> branch afterwards; nothing reaches
+      <code>main</code>.</span></li>
+    <li><span class="box"></span><span>In <code>remote-sweeps.md</code>'s sync procedure, add the step that copies the
+      patterns file at every code sync (D5).</span></li>
+    <li><span class="box"></span><span>Checks: <code>python --version</code> in the venv is 3.12.16;
+      <code>uv --version</code>, <code>ruff --version</code> and <code>dvc --version</code> match this laptop's;
+      <code>git log -1</code> there is local <code>main</code>'s commit; <code>python -m coffeecv.leak_check</code> there
+      reports the private pattern count, not the "not found" note.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The 37 GB on <code>bighome</code></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <p>Ticket D1, D2, D3, D8, D12. DVC moves everything and verifies the hashes, over the Wi-Fi, in about 4 hours.
+    <code>dvc push</code> resumes by sending only what is missing, so a dropped connection costs only the object that
+    was in flight.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Here: <code>dvc remote add --local bighome
+      ssh://coffee-cv@bighome/home/coffee-cv/coffee-vision/.dvc/cache</code>, with its full URL in
+      <code>.dvc/config.local</code> (D2, <code>dvc.md</code>'s <code>--all-commits</code> rule).</span></li>
+    <li><span class="box"></span><span>Push by explicit targets (<code>dvc.md</code>): <code>merge_segpool</code>, every
+      <code>segcrop@</code> and <code>canonicalize@</code> stage it reads, <code>models/seg/xl0_v8.pt.dvc</code>, and the
+      DINOv3 ViT-B/16 and EfficientViT-SAM XL0 <code>.dvc</code> files. Launch it detached and log it, since it outlasts
+      an interactive session.</span></li>
+    <li><span class="box"></span><span>There: <code>dvc checkout</code> the same targets, as copies, the default
+      (D3).</span></li>
+    <li><span class="box"></span><span>Hash check: expand every <code>.dir</code> the targets name and test each object
+      in <code>bighome</code>'s cache (<code>dvc.md</code>, "Trusting the result"); none may be missing.</span></li>
+    <li><span class="box"></span><span>There: <code>python models_pretrained/verify.py</code>, <code>dvc status</code> on
+      <code>merge_segpool</code> and every <code>segcrop@</code> stage, and
+      <code>pytest tests/test_dino_backbone.py</code> (D12).</span></li>
+    <li><span class="box"></span><span>In <code>dvc.md</code>: a section on the <code>bighome</code> route in (this
+      phase) and out (fetch from <code>bighome</code>, push to <code>dvcnewremote</code>, untested per D13).</span></li>
+    <li><span class="box"></span><span>Checks: no object missing; <code>verify.py</code> passes; each stage's
+      <code>dvc status</code> is empty; the backbone test passes; <code>df</code> free space and the push's wall time are
+      recorded in the ticket.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; Unattended runs <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
+  </div>
+  <p>Ticket D9: <code>KillUserProcesses=no</code>, so no lingering. A test proves it.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>scripts/remote_launch.sh 'PYTHONUNBUFFERED=1 python -m coffeecv.fit_frozen_head
+      --smoke --allow-dirty' bighome</code>, with <code>scripts/remote_wait.sh bighome</code> in the background here;
+      it must end <code>SWEEP_DONE_EXIT=0</code>.</span></li>
+    <li><span class="box"></span><span>Launch a test job that writes a timestamp every 30 s for about 20 minutes, the same
+      way.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: log out of the desktop session while the test job runs and
+      log back in; and turn off automatic suspend on AC in the desktop's power settings.</span></li>
+    <li><span class="box"></span><span>Checks: the smoke run's exit is 0; the test job's log has no gap across the
+      logout and ends normally; the owner confirms the suspend setting, noted in the ticket's Activity.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; Thread count</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3 <span class="tag">run after P4, not beside it</span></span></div>
+  </div>
+  <p>Ticket D7: the faster of 8 and 16 threads, by any margin. The fit's embedding dominates its time
+    (<code>exp303</code>: 8,087 s of training views against 92 s of fitting), so the script times that step and
+    nothing else.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>analysis/ops39/thread_timing.py</code>: build the backbone as the fit does,
+      take a fixed set of real training patches from the pool (the same ones every time), and embed them in the fit's
+      batch size. Print ms per image, excluding a warm-up batch, and <code>VmHWM</code>. The thread count comes from
+      <code>OMP_NUM_THREADS</code>, and the script refuses to run if <code>torch.get_num_threads()</code> disagrees.
+      Run it at toy scale here first.</span></li>
+    <li><span class="box"></span><span>On <code>bighome</code>, run it four times, alternating: 8, 16, 8, 16, each long
+      enough for several minutes of steady clock.</span></li>
+    <li><span class="box"></span><span>Fix the winner in <code>remote-sweeps.md</code> as the launch payload's
+      <code>OMP_NUM_THREADS</code>, with the numbers.</span></li>
+    <li><span class="box"></span><span>Checks: both counts' runs agree within themselves; the winner, its margin and both
+      peak RSS figures are in the ticket.</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; Recorded seed-123 rerun</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1, P4, P5 <span class="tag">and before ML-45 P6 (ticket D11)</span></span></div>
+  </div>
+  <p>Ticket D11: the shipped classifier's seed 123, at the current <code>main</code>, on the same pool as
+    <code>exp302</code>. Since <code>exp302</code>'s commit <code>466deb02</code>, only <code>--ship</code> changed in the
+    fit, and the pool is the same. The difference between the two runs is therefore the machine and the thread count,
+    which is what a mixed comparison carries.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Sync <code>bighome</code> to local <code>main</code> (<code>remote-sweeps.md</code>,
+      patterns file included), and check <code>git log</code> there.</span></li>
+    <li><span class="box"></span><span>Launch <code>OMP_NUM_THREADS=&lt;P5&gt; PYTHONUNBUFFERED=1 python -m
+      coffeecv.fit_frozen_head --seeds 123 --start-exp &lt;next free&gt;</code> through <code>remote_launch.sh</code>.
+      A sampler beside it logs the fit's <code>VmHWM</code> and the disk's free space every minute.</span></li>
+    <li><span class="box"></span><span>Bring the experiment commit home by the runbook's merge on <code>tmp/</code>
+      branches, then <code>git merge --ff-only</code> into <code>main</code> (ADR 0009, ADR 0017).</span></li>
+    <li><span class="box"></span><span><code>python -m coffeecv.compare_experiments &lt;new&gt; --vs 302</code>: P1's
+      warning appears; record overall and per-class F1 differences, and the embeddings' agreement if the record holds
+      it, in the ticket and in <code>remote-sweeps.md</code>.</span></li>
+    <li><span class="box"></span><span>Checks: <code>config.json</code> records host <code>bighome</code>'s name and P5's
+      thread count; the pool's version in it equals <code>exp302</code>'s; wall time, peak RSS and lowest free disk are
+      in the ticket.</span></li>
+  </ol>
+
+  <h2>9. P7 &mdash; The runbook finished</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P6, Q1 <span class="tag">answered (c)</span></span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Replace <code>remote-sweeps.md</code>'s "Not set up yet" line with the host's setup:
+      paths, uv and Python, copies, the route through this laptop, the thread count, suspend, the patterns file in the
+      sync, and the measured machine difference.</span></li>
+    <li><span class="box"></span><span>Add finding 1: a run trained on <code>bighome</code> is shipped there, soon after
+      it runs, before another run of that seed overwrites its head. The <code>.dvc</code> file comes home by git, the
+      object by <code>dvc fetch -r bighome</code> and <code>dvc push</code>. Mark that route untested until the first
+      real candidate ships (D13).</span></li>
+    <li><span class="box"></span><span>Checks: <code>ticket_check</code> passes; the runbook and <code>dvc.md</code>
+      describe nothing this plan did not do or mark untested.</span></li>
+  </ol>
+
+  <h2>10. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: the comparison tests pass, and the real record compares without a false
+      warning.</span></li>
+    <li><span class="box"></span><span>P2: the versions match, the hook refuses the test commit, and the <code>tmp/</code>
+      round trip works and is cleaned up.</span></li>
+    <li><span class="box"></span><span>P3: no object missing, <code>verify.py</code>, clean crop stages, and the backbone
+      test.</span></li>
+    <li><span class="box"></span><span>P4: the smoke run exits 0, and the test job runs on across the logout.</span></li>
+    <li><span class="box"></span><span>P5: the winner is fixed, with numbers.</span></li>
+    <li><span class="box"></span><span>P6: the rerun is archived and merged, and the machine difference is recorded.</span></li>
+    <li><span class="box"></span><span>The fast test tier green at each phase's last commit that touches code (P1, P5).</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope".</li>
+    <li>Testing the way out for checkpoints, from <code>bighome</code> to <code>dvcnewremote</code> (Q1, D13): it waits
+      for the first real candidate shipped there.</li>
+    <li>A <code>--threads</code> flag on the fit: the environment variable is enough.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-20</div>Claude reads ticket OPS-39 at <code>d7a26e7</code> and writes this plan with
+      the owner (<code>/to-tickets</code>): seven phases, approved as proposed. Three findings not in the ticket. Q1
+      answered (c) the same day, ticket D13. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0039_ticket_bighome_training_host.html">OPS-39 ticket</a>,
+    <a href="ml-0045_plan_intake_2026_12_20.html">ML-45 plan</a> (its P6 waits for P6 here),
+    <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,
+    <a href="agents/experiments.md">experiments.md</a>.</footer>
+</main>

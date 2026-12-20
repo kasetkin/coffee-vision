@@ -9,11 +9,11 @@
   <p class="lede"><code>bighome</code> will run training soon, and today it has only <code>git</code> and Python 3.12.
     This ticket lists what a recorded <code>fit_frozen_head</code> run needs on that host, which is more than the data,
     the repository and the tools. It also covers moving results home, the commit hook, runs that outlive a logout or a
-    suspend, disk space, thread count and comparing runs across machines. Written 2026-12-20; D1&ndash;D12 decided the
-    same day in a grilling; not planned, not implemented.</p>
+    suspend, disk space, thread count and comparing runs across machines. Written 2026-12-20; D1&ndash;D13 decided the
+    same day; planned in seven phases; not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20 (<code>bfbd15b</code>); D1&ndash;D12 decided 2026-12-20; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20 (<code>bfbd15b</code>); D1&ndash;D13 decided 2026-12-20; planned (<a href="ops-0039_plan_bighome_training_host.html">P1&ndash;P7</a>); not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: remote training host</span></div>
@@ -21,7 +21,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, and the one step in the owner's desktop session: automatic suspend)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-20</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D12 decided; <a href="ml-0045_ticket_intake_2026_12_20.html">ML-45</a>'s merge into <code>main</code> waits for this ticket's seed-123 rerun (D11)</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D13 decided; <a href="ml-0045_ticket_intake_2026_12_20.html">ML-45</a>'s merge into <code>main</code> waits for this ticket's seed-123 rerun (D11)</span></span></div>
   </div>
 
   <div class="callout info">
@@ -224,6 +224,13 @@
         <td>(a) Only the smoke run and the rerun. (b) Those plus <code>tests/test_dino_backbone.py</code>. (c) Those
           plus the full Python suite.</td>
         <td>(b), 2026-12-20 (grilling Q17).</td></tr>
+      <tr><td class="id">D13</td><td>Is the way out for checkpoints, <code>bighome</code> to <code>dvcnewremote</code>,
+          tested in this ticket? A run's head is not in DVC until it is shipped, and it can only be shipped on the host
+          that trained it (plan, finding 1).</td>
+        <td>(a) Ship the rerun as a model that serves nothing and take it through D2's route. (b) A throwaway
+          <code>.dvc</code> file on a <code>tmp/</code> branch, leaving an orphan on the store. (c) Not now: test it when
+          the first real <code>bighome</code> candidate ships.</td>
+        <td>(c), 2026-12-20 (plan Q1): "will test later". The runbooks describe the route and mark it untested.</td></tr>
     </tbody>
   </table></div>
 
@@ -259,9 +266,9 @@
       before ML-45's merge. Its peak RSS, peak disk use and wall time are recorded. Its experiment commit comes home by
       the runbook's merge. <code>compare_experiments</code> against <code>exp302</code> gives the size of the machine
       difference, recorded in this ticket.</span></li>
-    <li><span class="box"></span><span>A checkpoint made on <code>bighome</code> reaches <code>dvcnewremote</code> by
-      D2's route and is verified there. If the rerun ships nothing, its <code>model.pt</code> is used for the test and
-      then removed.</span></li>
+    <li><span class="box"></span><span>The way out for checkpoints (ship on <code>bighome</code>, the
+      <code>.dvc</code> file home by git, <code>dvc fetch -r bighome</code>, <code>dvc push</code>) is described in the
+      runbooks and marked untested (D13).</span></li>
     <li><span class="box"></span><span><code>docs/agents/remote-sweeps.md</code>'s "Not set up yet" line is replaced by
       the host's setup: paths, Python, copies, the route through this laptop, the thread count, the patterns file in
       the sync, suspend, and the measured machine difference. <code>dvc.md</code> gains D2's route.</span></li>
@@ -275,6 +282,7 @@
     <li>Serving, the webapp's environments, and the JavaScript toolchain (Node, pnpm): <code>bighome</code> trains only.</li>
     <li>Canonicalization, re-crops and segmenter fine-tunes on <code>bighome</code> (D1): they stay on this laptop.</li>
     <li>A key for <code>bighome</code> on the DVC store, and Tailscale there (D2).</li>
+    <li>Testing the way out for checkpoints: with the first real candidate shipped on <code>bighome</code> (D13).</li>
     <li>Backups: <code>bighome</code> holds copies, and the DVC remote stays the last copy (ADR 0028).</li>
   </ul>
 
@@ -291,6 +299,9 @@
       the store's SSH port reachable through its public address. On this laptop: a run's feature store is about 0.4 GB,
       and the pool and the fit code have not changed since <code>exp301</code>&ndash;<code>exp303</code> but for
       <code>--ship</code>. ML-45's P6 is now blocked on D11. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-20</div>Planned with the owner (<code>/to-tickets</code>):
+      <a href="ops-0039_plan_bighome_training_host.html">P1&ndash;P7</a>, approved as proposed. The plan's Q1, how to
+      test the way out for checkpoints, answered (c) as D13. Not implemented.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,
