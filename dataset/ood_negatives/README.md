@@ -142,6 +142,12 @@ columns held.
   Pixel's HDR+ maker note for them; two HEIF thumbnails stay. Same rules as the 443: 81 groups, seed 20261220, one
   `random()` per group in time order, under 0.6 dev: 49 dev, 36 holdout.
 
+  Two more the same day, shot 2026-12-07 and 2026-12-09 on a Pixel 9 Pro: lattes with foam art in a ceramic cup,
+  one on a café table and one on a printed drinks menu. A drink, no beans: hard negatives beside the bean photos.
+  The owner added them to this folder; renamed by D20 (time from EXIF), no copy of a photo in `dataset/` (nearest
+  0.54), stripped the same way (GPS, Google's C2PA manifest, the EXIF thumbnail). Two days apart, so two groups;
+  seed 2026122002, not the 85's, so the draws do not repeat theirs (0.027, 0.393): both dev.
+
   **This batch's holdout no longer means "unseen by every model"** (ticket ML-6 D1, from
   2026-10-12). The segmenter dataset (`labels/ml5/seg_dataset.yaml`) ignores the manifest's
   `split` column (ML-5 D16) and splits all 479 photos 60/15/25 itself, so about 120 holdout
