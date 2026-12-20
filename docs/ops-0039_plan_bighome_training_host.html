@@ -173,7 +173,7 @@
 
   <h2>6. P4 &mdash; Unattended runs <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-20: suspend confirmed; test job running; smoke run waits for the pool</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <p>Ticket D9: <code>KillUserProcesses=no</code>, so no lingering. A test proves it.</p>
@@ -182,11 +182,16 @@
       --smoke --allow-dirty' bighome</code>, with <code>scripts/remote_wait.sh bighome</code> in the background here;
       it must end <code>SWEEP_DONE_EXIT=0</code>.</span></li>
     <li><span class="box"></span><span>Launch a test job that writes a timestamp every 30 s for about 20 minutes, the same
-      way.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: log out of the desktop session while the test job runs and
-      log back in; and turn off automatic suspend on AC in the desktop's power settings.</span></li>
-    <li><span class="box"></span><span>Checks: the smoke run's exit is 0; the test job's log has no gap across the
-      logout and ends normally; the owner confirms the suspend setting, noted in the ticket's Activity.</span></li>
+      way.</span> <span class="result">Launched 2026-12-20, 80 ticks over 40 minutes, its own log.</span></li>
+    <li><span class="box done"></span><span>Stop for the owner: <s>log out of the desktop session while the test job runs and
+      log back in; and</s> turn off automatic suspend on AC in the desktop's power settings.</span> <span class="result">Done
+      2026-12-20, the owner: suspend "is not a problem and never was". The logout is not needed: jobs run as
+      <code>coffee-cv</code>, and the desktop session is another user's, so its logout cannot reach them. What can is
+      the launching <code>coffee-cv</code> SSH session closing; the test job runs on in a session logind lists as
+      "closing".</span></li>
+    <li><span class="box"></span><span>Checks: the smoke run's exit is 0; the test job's log has no gap after its
+      launching session closed, and ends <code>SWEEP_DONE_EXIT=0</code>; the owner confirms the suspend setting, noted in
+      the ticket's Activity.</span></li>
   </ol>
 
   <h2>7. P5 &mdash; Thread count</h2>
@@ -261,7 +266,7 @@
       round trip works and is cleaned up.</span></li>
     <li><span class="box"></span><span>P3: no object missing, <code>verify.py</code>, clean crop stages, and the backbone
       test.</span></li>
-    <li><span class="box"></span><span>P4: the smoke run exits 0, and the test job runs on across the logout.</span></li>
+    <li><span class="box"></span><span>P4: the smoke run exits 0, and the test job runs on after its launching session closed.</span></li>
     <li><span class="box"></span><span>P5: the winner is fixed, with numbers.</span></li>
     <li><span class="box"></span><span>P6: the rerun is archived and merged, and the machine difference is recorded.</span></li>
     <li><span class="box"></span><span>The fast test tier green at each phase's last commit that touches code (P1, P5).</span></li>
@@ -291,6 +296,11 @@
       is running. <code>dvc.md</code> has the route. P5's timing script is written and passed a toy run here (2 threads,
       32 patches: 272 ms per image, 2.3 GiB peak); building seed 123's val split before the timing takes about 10
       minutes on this laptop, untimed. The timing runs on <code>bighome</code> wait for the owner (heavy CPU).</div>
+    <div><div class="when">2026-12-20</div>P4: the owner confirms automatic suspend on <code>bighome</code> is not a
+      problem and never was; that task is done. The logout step is dropped: jobs run as <code>coffee-cv</code>, not as the
+      desktop's user. P3's push was stopped and restarted with <code>merge_segpool</code> first, so P4's smoke run and P5
+      can start on the pool while the rest copies; 36 partial <code>.tmp</code> uploads the stop left on
+      <code>bighome</code> were deleted (DVC renames an object into place only when it is whole).</div>
   </div>
 
   <footer>Related: <a href="ops-0039_ticket_bighome_training_host.html">OPS-39 ticket</a>,
