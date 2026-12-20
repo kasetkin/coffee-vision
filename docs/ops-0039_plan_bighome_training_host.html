@@ -143,7 +143,7 @@
 
   <h2>5. P3 &mdash; The 37 GB on <code>bighome</code></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-20: the push is running</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <p>Ticket D1, D2, D3, D8, D12. DVC moves everything and verifies the hashes, over the Wi-Fi, in about 4 hours.
@@ -164,8 +164,8 @@
     <li><span class="box"></span><span>There: <code>python models_pretrained/verify.py</code>, <code>dvc status</code> on
       <code>merge_segpool</code> and every <code>segcrop@</code> stage, and
       <code>pytest tests/test_dino_backbone.py</code> (D12).</span></li>
-    <li><span class="box"></span><span>In <code>dvc.md</code>: a section on the <code>bighome</code> route in (this
-      phase) and out (fetch from <code>bighome</code>, push to <code>dvcnewremote</code>, untested per D13).</span></li>
+    <li><span class="box done"></span><span>In <code>dvc.md</code>: a section on the <code>bighome</code> route in (this
+      phase) and out (fetch from <code>bighome</code>, push to <code>dvcnewremote</code>, untested per D13).</span> <span class="result">Done 2026-12-20.</span></li>
     <li><span class="box"></span><span>Checks: no object missing; <code>verify.py</code> passes; each stage's
       <code>dvc status</code> is empty; the backbone test passes; <code>df</code> free space and the push's wall time are
       recorded in the ticket.</span></li>
@@ -198,11 +198,11 @@
     (<code>exp303</code>: 8,087 s of training views against 92 s of fitting), so the script times that step and
     nothing else.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>analysis/ops39/thread_timing.py</code>: build the backbone as the fit does,
+    <li><span class="box done"></span><span><code>analysis/ops39/thread_timing.py</code>: build the backbone as the fit does,
       take a fixed set of real training patches from the pool (the same ones every time), and embed them in the fit's
       batch size. Print ms per image, excluding a warm-up batch, and <code>VmHWM</code>. The thread count comes from
       <code>OMP_NUM_THREADS</code>, and the script refuses to run if <code>torch.get_num_threads()</code> disagrees.
-      Run it at toy scale here first.</span></li>
+      Run it at toy scale here first.</span> <span class="result">Done 2026-12-20.</span></li>
     <li><span class="box"></span><span>On <code>bighome</code>, run it four times, alternating: 8, 16, 8, 16, each long
       enough for several minutes of steady clock.</span></li>
     <li><span class="box"></span><span>Fix the winner in <code>remote-sweeps.md</code> as the launch payload's
@@ -286,6 +286,11 @@
       need <code>outputs/</code> and the pool's photos that a worktree lacks.</div>
     <div><div class="when">2026-12-20</div>P2 done: uv 0.12.19, CPython 3.12.16, the clone with its hook and
       identity, the patterns file, the venv, and a user-local exiftool on <code>bighome</code>. See its as-run note.</div>
+    <div><div class="when">2026-12-20</div>P3 started: the weights, the segmenter and the 15 reference photos are on
+      <code>bighome</code> (0.85 GB in 5 min 14 s, about 2.7 MiB/s); the 36 GB push of the crops and canonical photos
+      is running. <code>dvc.md</code> has the route. P5's timing script is written and passed a toy run here (2 threads,
+      32 patches: 272 ms per image, 2.3 GiB peak); building seed 123's val split before the timing takes about 10
+      minutes on this laptop, untimed. The timing runs on <code>bighome</code> wait for the owner (heavy CPU).</div>
   </div>
 
   <footer>Related: <a href="ops-0039_ticket_bighome_training_host.html">OPS-39 ticket</a>,
