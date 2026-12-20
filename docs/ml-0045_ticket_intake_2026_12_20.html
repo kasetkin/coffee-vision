@@ -29,7 +29,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-20</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D5 decided 2026-12-20</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">OPS-39</span> <span class="tag">D1&ndash;D5 decided 2026-12-20; P1&ndash;P5 are free, but P6, the merge into <code>main</code>, waits for OPS-39&rsquo;s seed-123 rerun on <code>bighome</code> to finish training (<a href="ops-0039_ticket_bighome_training_host.html">OPS-39</a> D11)</span></span></div>
   </div>
 
   <div class="callout info">
@@ -249,6 +249,10 @@
       check and canonicalization on copies (<code>tmp/intake_2026_12_20/</code>); <code>coverage_report</code>;
       <code>dvc status</code>; contact sheets of all 100 photos. Nothing in <code>dataset/</code> or
       <code>coffeecv/</code> changed. D1&ndash;D5 open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-20</div>Blocked by OPS-39 (its D11, the owner's word in OPS-39's grilling): the
+      pool this ticket changes must stay as it is on <code>main</code> until <code>bighome</code> has rerun seed 123 on
+      it, so that the rerun and <code>exp302</code> share one pool. P6 waits for that run; the work before the merge does
+      not.</div>
     <div><div class="when">2026-12-20</div>The owner decided D1&ndash;D5: "all as recommended, D3: all TataNahual".
       D1 renames the two same-stem JPEGs; D2 keeps the two bags as negatives; D3 keeps all 62 new photos in class 005,
       so <code>classes.txt</code> does not change; D4 keeps the segmenter positives' names; D5 reviews all 77 new pool
