@@ -78,7 +78,7 @@
 
   <h2>3. P1 &mdash; <code>compare_experiments</code> names hosts and threads</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-20, <code>a9dae39</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>Ticket D6: mixed-machine comparisons are allowed, and the tool says when one is mixed. Each run's
@@ -86,13 +86,13 @@
     prints both for every run, and warns once when the hosts or the thread counts differ. Older runs that lack the
     fields show <code>unknown</code> and do not warn.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Write a failing test first (<code>/tdd</code>): two fixture runs with different
+    <li><span class="box done"></span><span>Write a failing test first (<code>/tdd</code>): two fixture runs with different
       hosts give the warning, two with the same host and threads give none, and one without the fields shows
-      <code>unknown</code>.</span></li>
-    <li><span class="box"></span><span>Print host and threads beside each run, then the warning.</span></li>
-    <li><span class="box"></span><span>Checks: the new tests and the existing comparison tests pass;
+      <code>unknown</code>. <span class="result">Done 2026-12-20, <code>a9dae39</code>: <code>tests/test_compare_hosts.py</code>, single and paired.</span></span></li>
+    <li><span class="box done"></span><span>Print host and threads beside each run, then the warning. <span class="result">Done 2026-12-20.</span></span></li>
+    <li><span class="box done"></span><span>Checks: the new tests and the existing comparison tests pass;
       <code>python -m coffeecv.compare_experiments 302 --vs 301</code> runs on the real record without a warning
-      (same host, same threads).</span></li>
+      (same host, same threads). <span class="result">Done 2026-12-20: 26 tests pass; both runs print host <code>5ed6386bf503</code>, torch threads 6, no warning. The command had crashed on the null <code>best_epoch</code> of a frozen-head run before P1; <code>a9dae39</code> prints it as <code>None</code>.</span></span></li>
   </ol>
 
   <h2>4. P2 &mdash; Environment and checkout on <code>bighome</code></h2>
@@ -240,8 +240,8 @@
 
   <h2>10. Verification</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>P1: the comparison tests pass, and the real record compares without a false
-      warning.</span></li>
+    <li><span class="box done"></span><span>P1: the comparison tests pass, and the real record compares without a false
+      warning. <span class="result">Done 2026-12-20.</span></span></li>
     <li><span class="box"></span><span>P2: the versions match, the hook refuses the test commit, and the <code>tmp/</code>
       round trip works and is cleaned up.</span></li>
     <li><span class="box"></span><span>P3: no object missing, <code>verify.py</code>, clean crop stages, and the backbone
@@ -265,6 +265,10 @@
     <div><div class="when">2026-12-20</div>Claude reads ticket OPS-39 at <code>d7a26e7</code> and writes this plan with
       the owner (<code>/to-tickets</code>): seven phases, approved as proposed. Three findings not in the ticket. Q1
       answered (c) the same day, ticket D13. Not implemented.</div>
+    <div><div class="when">2026-12-20</div>P1 done, <code>a9dae39</code>: <code>compare_experiments</code> prints each
+      run's host and torch threads and warns once on a mixed comparison; <code>302 --vs 301</code> runs without a
+      warning. The fast tier in a fresh worktree fails only <code>test_ship_card</code> and the coverage report, which
+      need <code>outputs/</code> and the pool's photos that a worktree lacks.</div>
   </div>
 
   <footer>Related: <a href="ops-0039_ticket_bighome_training_host.html">OPS-39 ticket</a>,
