@@ -1950,15 +1950,15 @@ stages:
       size: 13467
     - path: dataset/ood_negatives
       hash: md5
-      md5: 05bd02944b56244177e401a216aeb06f.dir
-      size: 2185222147
-      nfiles: 644
+      md5: 7e6a3dd3be272363d0651b00ba29ffae.dir
+      size: 2537766343
+      nfiles: 729
     outs:
     - path: data/canonical/ood_negatives
       hash: md5
-      md5: 198236daee172a8d98d11d60c29bce9c.dir
-      size: 1458152013
-      nfiles: 636
+      md5: 497a4b807db9080d51b7d698db9864be.dir
+      size: 1675229789
+      nfiles: 721
   canonicalize@2026-08-09__pixel_cam:
     cmd: python -m coffeecv.canonicalize_folder 2026-08-09__pixel_cam --jobs 4
     deps:
@@ -2942,13 +2942,13 @@ stages:
       size: 13467
     - path: data/canonical
       hash: md5
-      md5: b5f9a61cac5921b94fed2c0eea31edf7.dir
-      size: 7457241328
-      nfiles: 3050
+      md5: 218f26a2ec54dc68b7175e94598e2844.dir
+      size: 7674319104
+      nfiles: 3135
     - path: labels/ml5/seg_dataset.yaml
       hash: md5
-      md5: 9917e74c42ef583171d79e58d9d26288
-      size: 675585
+      md5: 02d39f7b4ae3fd5e02c505e8adb2b463
+      size: 701835
     - path: models/seg/xl0_v7r_s123.pt
       hash: md5
       md5: 33f460a8fba55e7cea9e56157cb97b39
@@ -2969,9 +2969,9 @@ stages:
     outs:
     - path: data/seg_masks_ml19/xl0_v7r_s123
       hash: md5
-      md5: e1702a592e0964b62bdfcb49fb130988.dir
-      size: 4926412
-      nfiles: 539
+      md5: 2de7aee546acb6b71ba636800464f74a.dir
+      size: 5170526
+      nfiles: 560
   litert_export@dino3b16_segxl0v7r_country_aug8_s42:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
       models/dino3b16_segxl0v7r_country_aug8_s42.pt --profile gpu_split && 
