@@ -1,0 +1,264 @@
+<title>bighome prepared as the training host: data, checkout, tools, and what long CPU runs need there</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket OPS-39 · coffee-vision · remote training host</div>
+  <h1>bighome is set up to run recorded training runs: data, checkout, tools, and what long CPU runs need there</h1>
+  <p class="lede"><code>bighome</code> will run training soon, and today it has only <code>git</code> and Python 3.12.
+    This ticket lists what a recorded <code>fit_frozen_head</code> run needs on that host, which is more than the data,
+    the repository and the tools. It also covers moving results home, the commit hook, runs that outlive a logout or a
+    suspend, disk space, thread count and comparing runs across machines. Written 2026-12-20; decisions open; not
+    planned, not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Infrastructure: remote training host</span></div>
+    <div class="field"><span class="k">Component</span><span class="v"><code>bighome</code> (<code>~/coffee-vision</code>, <code>~/coffee-vision-venv</code>, its DVC cache), <code>scripts/remote_launch.sh</code>, <code>docs/agents/remote-sweeps.md</code>, <code>docs/agents/dvc.md</code>, <code>.dvc/config</code></span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, and every step that needs root on <code>bighome</code>)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-20</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">the owner's go to start work on <code>bighome</code> (<code>remote-sweeps.md</code>)</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-20.</strong> "Soon we will use bighome for training, create new OPS ticket to
+      prepare that host for that. I know 3 big points: dataset, git repository and binaries like python, ruff, uv, etc.
+      Find what else we need and write ticket."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Today <code>bighome</code> has no checkout, no environment and no data, and <code>scripts/remote_launch.sh</code>
+    expects <code>~/coffee-vision</code> and <code>~/coffee-vision-venv</code>. After this ticket, a recorded run launched
+    from here with <code>remote_launch.sh</code> runs there on the data <code>main</code> names, its commits and
+    checkpoints come home by the documented routes, and the runbook describes the host as it really is. The work has
+    eleven parts. The first three are the owner's: (1) the data, (2) the checkout, (3) the tools. The other eight came
+    out of reading the code and the runbooks: (4) disk space, (5) the route for data in and results out, (6) the commit
+    hook and the commit identity, (7) runs that survive a logout, a suspend or a reboot, (8) the thread count,
+    (9) comparing runs across machines, (10) a check that the host is ready, and (11) the runbook.</p>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>The host</strong> (<code>docs/agents/remote-sweeps.md</code>, measured 2026-12-20): Ryzen 7 2700X,
+      8 cores / 16 threads, 15 GiB RAM, about 110 GB free. CPU only, because the GTX 770 is not supported by current
+      PyTorch. User <code>coffee-cv</code> has no password and no sudo, so anything that needs root is done by the
+      owner, by hand. The network is a 2.4 GHz Wi-Fi dongle at about 3 to 3.5 MiB/s, about 6 minutes per GB, with the
+      Ethernet port unplugged. The host holds no key for the DVC remote.</li>
+    <li><strong>What a fit reads.</strong> <code>fit_frozen_head</code> reads <code>data/segcropped/pool</code>
+      (<code>dataset.CAPTURES</code>, 14 GB here) and the DINOv3 ViT-B/16 weights
+      (<code>models_pretrained/dinov3/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth</code>, 0.34 GB, DVC-tracked). It
+      refuses to start on stale crop stages (<code>repro_utils.stale_crop_stages</code>), which runs
+      <code>dvc status</code> on <code>merge_segpool</code> and every <code>segcrop@&lt;session&gt;</code>. Those
+      stages' deps and outs must therefore be on disk too: <code>data/canonical/*</code> (7.2 GB), the other
+      <code>data/segcropped/*</code> sessions (15 GB), <code>models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt</code>
+      and <code>models/seg/xl0_v8.pt</code> (<code>params.yaml</code> <code>seg_weights</code>,
+      <code>seg_decoder</code>). That comes to about <strong>37 GB</strong>, roughly 3.5 to 4 hours over the current link.
+      The originals in <code>dataset/</code> (14 GB) are read only by <code>canonicalize</code>, so a fit does not need
+      them. <code>labels/</code> is in git.</li>
+    <li><strong>Disk.</strong> DVC's default <code>cache.type</code> is <code>copy</code>, and this repo sets no other
+      (<code>.dvc/config</code>). A <code>dvc pull</code> therefore holds each file twice, once in
+      <code>.dvc/cache</code> and once in the workspace: about 74 GB of the 110 GB free. A run adds its feature store
+      under <code>outputs/</code> while it runs (<code>FeatureStore</code>, ADR 0025 amended), and the uv cache plus the
+      CPU torch environment add a few GB.</li>
+    <li><strong>Moving data.</strong> <code>dvc push</code>/<code>pull</code> are used because they verify hashes;
+      rsync/scp of cache objects is retired (<code>dvc.md</code>). The remote <code>dvcnewremote</code> is reached by
+      a Tailscale name (<code>.private_ssh/config</code>). <code>bighome</code> has neither Tailscale nor a key, so
+      whether it can reach the remote directly is untested.</li>
+    <li><strong>Git.</strong> History syncs both ways by simple merges (ADR 0009, OPS-1 §7,
+      <code>remote-sweeps.md</code>): <code>git fetch bighome main:tmp/vm-sweep</code> from here, and a push to its
+      <code>tmp/from-local</code>. The repo is public, so a clone over HTTPS needs no credentials. Pushing from here
+      works just as well.</li>
+    <li><strong>The commit hook</strong> (<code>.githooks/pre-commit</code>) runs <code>python -m coffeecv.leak_check</code>,
+      <code>ruff_staged</code>, <code>lock_check</code> and <code>ticket_board</code>. It runs only if
+      <code>core.hooksPath</code> is set to <code>.githooks</code> in the clone. It calls <code>python</code>, so the
+      venv must be active. <code>leak_check</code> needs the <code>exiftool</code> binary for photo metadata. It checks
+      the owner's private patterns only if <code>.private_claude/leak_patterns.txt</code> is present; when it is
+      absent, it prints a note and skips them. A commit on <code>bighome</code> without the hook could publish a leak
+      that history then keeps.</li>
+    <li><strong>Tools.</strong> <code>pyproject.toml</code> pins <code>requires-python = "==3.12.*"</code> and
+      <code>required-version = "==0.12.19"</code> for uv. Every environment is built with <code>uv sync --locked</code>
+      (ADR 0007). Ruff and DVC come from <code>uv.lock</code> (the <code>dev</code> group and <code>dvc[ssh]</code>),
+      so they are not installed separately. This laptop runs Python 3.12.16. <code>bighome</code>'s 3.12 patch level
+      has not been checked.</li>
+    <li><strong>Reproducibility</strong> (<code>experiments.md</code>): results are bit-identical only on the same
+      machine at the same thread count. Across CPUs, embeddings differ in float rounding (cosine &ge; 0.9999998).
+      <code>feature_fingerprint</code> includes <code>torch.get_num_threads()</code>, and a run records
+      <code>host</code> and <code>torch_threads</code>. A paired comparison (ADR 0002) between a <code>bighome</code>
+      run and a run from this laptop therefore mixes two machines.</li>
+    <li><strong>Unattended runs.</strong> <code>remote_launch.sh</code> detaches the job (<code>setsid</code>,
+      <code>nohup</code>), which protects it from a dropped SSH session. It does not protect it from systemd-logind
+      killing the user's processes at logout (<code>KillUserProcesses</code>) or from the desktop suspending.
+      <code>fit_frozen_head</code> resumes after a reboot from its feature store.</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>No checkout, venv, uv or DVC on <code>bighome</code>; <code>remote_launch.sh</code> would fail at its <code>cd</code>.</li>
+        <li>No data, and no tested route for data in or results out.</li>
+        <li>A commit made there would skip the leak check.</li>
+        <li>Nothing known about logind, suspend, swap or peak memory during a fit.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li><code>~/coffee-vision</code> on <code>main</code>, <code>~/coffee-vision-venv</code> from <code>uv sync --locked</code> with uv 0.12.19 and the chosen Python.</li>
+        <li>The fit's 37 GB on disk and hash-checked, the crop stages clean in <code>dvc status</code>, and room left for a run.</li>
+        <li>Commits there pass the same hook as here; checkpoints reach <code>dvcnewremote</code> by a verified route.</li>
+        <li>A run survives logout and does not stop when the desktop would suspend; the thread count is fixed and recorded.</li>
+        <li>A smoke run and one real seed have run there; <code>remote-sweeps.md</code> describes the host as set up.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The training code and its rules.</strong> The drivers still refuse a dirty tree, stale stages and a
+      detached HEAD. Training on <code>bighome</code> uses the same commands as here.</li>
+    <li><strong>The DVC remote stays the last copy</strong> (ADR 0028). Nothing on <code>bighome</code> becomes a
+      backup, and nothing leaves this machine's cache because <code>bighome</code> holds it.</li>
+    <li><strong>Simple merges only</strong> (ADR 0009, ADR 0017). The host's experiment commits come home by the
+      runbook's fetch-and-merge.</li>
+    <li><strong>No CPU-priority scheme</strong> (<code>.out-of-scope/cpu-priority-for-sweeps.md</code>). If the owner
+      uses the desktop during a run, both share the CPU.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>The disk fills during a pull or a run.</strong></td>
+        <td>With copies, 37 GB of data takes about 74 GB of the 110 GB free (§2), and the feature store and the
+          environment come on top. Mitigation: D3 (link type or a pruned cache), and measure the free space after the
+          pull and at the peak of the first real seed.</td></tr>
+      <tr><td class="id">R2</td><td><strong>A commit on <code>bighome</code> publishes private data.</strong></td>
+        <td>A fresh clone has no hook path, no <code>exiftool</code> and no private patterns (§2). Mitigation: P-step
+          for <code>core.hooksPath</code>, <code>exiftool</code>, and D5 on the patterns. The acceptance check makes a
+          test commit that the hook must refuse.</td></tr>
+      <tr><td class="id">R3</td><td><strong>A long run dies silently at logout or suspend.</strong></td>
+        <td>Neither is covered by <code>remote_launch.sh</code> (§2). Mitigation: the owner enables lingering for
+          <code>coffee-cv</code> and turns off automatic suspend, or confirms both are already off. Then a test job
+          must survive a logout of the owner's desktop session.</td></tr>
+      <tr><td class="id">R4</td><td><strong>A comparison mixes machines without saying so.</strong></td>
+        <td>Float order differs across CPUs and thread counts (<code>experiments.md</code>). Mitigation: D6.</td></tr>
+      <tr><td class="id">R5</td><td><strong>Memory runs out with 16 threads embedding ViT-B/16.</strong></td>
+        <td>15 GiB with no swap measured. This laptop has 13 GiB and runs the same fit, so the risk is likely low but
+          unmeasured. Mitigation: record peak RSS on the first real seed, and check the swap configuration.</td></tr>
+      <tr><td class="id">R6</td><td><strong>A truncated or stale copy trains silently.</strong></td>
+        <td>This has happened before (<code>dvc.md</code>, <code>remote-sweeps.md</code>). Mitigation: data moves only
+          by DVC, and the objects are checked as <code>dvc.md</code> shows. <code>models_pretrained/verify.py</code>
+          checks the weights. Before each run, <code>git log</code> there must match local <code>main</code>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Which data goes to <code>bighome</code>?</td>
+        <td>(a) What a fit reads plus what its stale-stage check reads, about 37 GB (§2). (b) (a) plus the
+          <code>dataset/</code> originals (14 GB), so that re-canonicalization can also run there. (c) Only
+          <code>data/segcropped/pool</code> and the weights, with every run under <code>--allow-dirty</code>, which
+          gives up the stale-stage check.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D2</td><td>How does data reach <code>bighome</code>, and how do checkpoints reach <code>dvcnewremote</code>?</td>
+        <td>(a) <code>bighome</code> pulls and pushes directly: the owner installs Tailscale there (root), and a new
+          key for <code>coffee-cv</code> is authorized on the store. (b) Through this laptop: a DVC remote here pointed
+          at <code>bighome</code>'s cache over SSH (<code>dvc push -r bighome</code> in, <code>dvc fetch -r bighome</code>
+          then <code>dvc push</code> out), hash-checked both ways, with no new key on the store. (c) (b) now, (a) later.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D3</td><td>How does the data fit on disk?</td>
+        <td>(a) <code>cache.type</code> <code>hardlink,symlink</code> in <code>bighome</code>'s
+          <code>.dvc/config.local</code>, so the data is held once. Workspace files become read-only and are unprotected
+          only by DVC. (b) Copies, as here, about 74 GB. (c) Copies, then drop the cache once the workspace is verified.
+          That leaves <code>bighome</code> unable to push those objects back, which matters only if it is their only
+          copy, and here it never is.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D4</td><td>Which Python?</td>
+        <td>(a) A uv-managed 3.12.16, the same patch level as this laptop, installed under the user's home. (b) The
+          system's 3.12, whatever its patch level, which a distribution upgrade can change under the venv.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D5</td><td>How is the commit hook made whole on <code>bighome</code>?</td>
+        <td>(a) <code>exiftool</code> (the owner installs the package, or the pure-Perl Image-ExifTool is unpacked
+          under the user's home if Perl is there), plus a copy of <code>.private_claude/leak_patterns.txt</code> kept
+          outside git on that host. (b) The same without the patterns, so a private pattern is caught only when the
+          commit is checked again here. (c) No commits on <code>bighome</code> other than the drivers' experiment
+          archives, checked here before they merge.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D6</td><td>How are <code>bighome</code> runs compared with this laptop's?</td>
+        <td>(a) A comparison uses runs from one machine only. Before the first <code>bighome</code> comparison, the
+          current baseline is rerun there at the chosen thread count. (b) Mixed comparisons are allowed, with the hosts
+          named in the report. (c) (a) for adoption decisions, (b) for screens.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D7</td><td>Which thread count do runs use?</td>
+        <td>(a) 8, one per physical core, which is torch's default. (b) 16, one per hardware thread, which the
+          2026-12-20 test favoured for pure Python but which is unmeasured for torch matmuls. (c) Measure both on the
+          smoke run and fix the faster one in the runbook.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D8</td><td>Is the network link changed first?</td>
+        <td>(a) The owner plugs in Ethernet before the 37 GB move, and the link is re-measured. (b) Keep the Wi-Fi and
+          accept about 4 hours, once.</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>Owner steps done or confirmed unneeded, each noted in Activity: lingering
+      enabled for <code>coffee-cv</code> (<code>loginctl enable-linger</code>), automatic suspend off, swap configuration
+      read, and as D2, D5 and D8 decide: Tailscale, <code>exiftool</code>, Ethernet.</span></li>
+    <li><span class="box"></span><span>uv 0.12.19 under the user's home, Python as D4 decides, and
+      <code>~/coffee-vision-venv</code> built by <code>uv sync --locked</code> (<code>UV_PROJECT_ENVIRONMENT</code>);
+      <code>ruff --version</code> and <code>dvc --version</code> there match this laptop's.</span></li>
+    <li><span class="box"></span><span><code>~/coffee-vision</code> is a clone at local <code>main</code>'s commit, with
+      <code>core.hooksPath=.githooks</code>, a commit identity set in that clone's config only, and the
+      <code>bighome</code> fetch/push of <code>remote-sweeps.md</code> tested both ways on a throwaway
+      <code>tmp/</code> branch.</span></li>
+    <li><span class="box"></span><span>A test commit there of a file holding a public IP is refused by the hook;
+      nothing from that test lands in any branch.</span></li>
+    <li><span class="box"></span><span>The data of D1 is on disk by the route of D2, with every object it names present and
+      matching its hash (<code>dvc.md</code>'s check). <code>models_pretrained/verify.py</code> passes, and
+      <code>dvc status</code> on <code>merge_segpool</code> and every <code>segcrop@</code> stage is clean. Free disk
+      after the pull is recorded.</span></li>
+    <li><span class="box"></span><span><code>python -m coffeecv.fit_frozen_head --smoke --allow-dirty</code> runs there
+      through <code>remote_launch.sh</code> and <code>remote_wait.sh</code>, and survives a logout of the owner's desktop
+      session, with a test job if the smoke run is too short.</span></li>
+    <li><span class="box"></span><span>One real seed runs there. Its peak RSS, peak disk use and wall time are recorded,
+      and so is its thread count as D7 decides. Its experiment commit comes home by the runbook's merge, and its
+      checkpoint, if shipped, reaches <code>dvcnewremote</code> by the route of D2 and is verified there.</span></li>
+    <li><span class="box"></span><span><code>docs/agents/remote-sweeps.md</code>'s "Not set up yet" line is replaced by
+      the host's setup: paths, Python, link type, the route for data, the thread count, the owner-only steps, and
+      D6's comparison rule. <code>dvc.md</code> gains the route of D2 if it adds a DVC remote.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>GPU training on <code>bighome</code>: the GTX 770 is not supported by current PyTorch.</li>
+    <li>The conversion environment (<code>convert/.venv</code>) and <code>litert_export</code>: converting a shipped
+      candidate stays on this laptop.</li>
+    <li>Serving, the webapp's environments, and the JavaScript toolchain (Node, pnpm): <code>bighome</code> trains only.</li>
+    <li>Segmenter fine-tunes and re-crops there, unless D1(b) brings the originals. Even then, a re-crop is its own
+      ticket's decision.</li>
+    <li>Backups: <code>bighome</code> holds copies, and the DVC remote stays the last copy (ADR 0028).</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-20</div>Ticket written from the owner's request, <code>docs/agents/remote-sweeps.md</code>,
+      <code>dvc.md</code>, <code>experiments.md</code>, <code>pyproject.toml</code>, <code>.githooks/pre-commit</code>,
+      <code>coffeecv/leak_check.py</code>, <code>coffeecv/repro_utils.py</code>, <code>coffeecv/fit_frozen_head.py</code>,
+      <code>dvc.yaml</code> and <code>params.yaml</code> at <code>d49ed58</code>, and sizes measured on this laptop. Nothing
+      was run on <code>bighome</code>. Decisions open. Not planned, not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,
+    <a href="agents/experiments.md">experiments.md</a>, <a href="adr/0007-uv-for-every-environment.md">ADR 0007</a>,
+    <a href="adr/0009-simple-merges-only.md">ADR 0009</a>, <a href="adr/0028-the-dvc-cache-is-never-the-last-copy.md">ADR 0028</a>,
+    <a href="ops-0001_ticket_webapp_release_isolation.html">OPS-1</a> §7.</footer>
+</main>
