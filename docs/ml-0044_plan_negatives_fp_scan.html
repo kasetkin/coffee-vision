@@ -169,20 +169,20 @@
 
   <h2>9. P7 &mdash; The intake</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-20 at the owner's word, with 49 kept, not D15's 1,500; the strip learns four old cameras' tags (R7)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-20, 04a54e6 and this commit: 85 negatives (49 kept, not D15's 1,500, at the owner's word; part 2's 36), the strip taught four old cameras' tags (R7); check.sh --full green</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P5, P6</span></div>
   </div>
   <p>One intake of every kept candidate and part 2's photos, as ML-41's (its plan's P2&ndash;P5).</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>No file a duplicate of a photo in <code>dataset/</code>
+    <li><span class="box done"></span><span>No file a duplicate of a photo in <code>dataset/</code>
       (<code>coffeecv.find_duplicates</code>); each renamed (P3, D20) into <code>user_realworld/</code> (D12).</span></li>
-    <li><span class="box"></span><span><code>coffeecv.strip_metadata</code> with rows in
+    <li><span class="box done"></span><span><code>coffeecv.strip_metadata</code> with rows in
       <code>labels/ml3/strip_manifest.csv</code>; an audit failure on an unknown tag fixed in the strip with a test
       (R7). Manifest rows (finding 4) with a seeded dev/holdout split as the README's batches; the README's paragraph
       on the folder grown to say so (D12).</span></li>
-    <li><span class="box"></span><span><code>dvc add</code>; the store's stages re-run, only the new photos' outputs
+    <li><span class="box done"></span><span><code>dvc add</code>; the store's stages re-run, only the new photos' outputs
       added (ADR 0037); the segmenter dataset appended, 60/15/25 with shots 3 s apart together (D13).</span></li>
-    <li><span class="box"></span><span>Checks: <code>scripts/check.sh --full</code> green; the leak check on every
+    <li><span class="box done"></span><span>Checks: <code>scripts/check.sh --full</code> green; the leak check on every
       staged file; the segmenter dataset's earlier splits unchanged.</span></li>
   </ol>
 
@@ -319,6 +319,7 @@
     <div><div class="when">2026-12-20</div>The 85 into <code>user_realworld/</code> under their D20 names (no clash), stripped by <code>coffeecv.strip_metadata</code>: 85 checked, 76 stripped, 0 failing, 85 rows in <code>labels/ml3/strip_manifest.csv</code>; two HEIF thumbnails stay, as every HEIF's. A second look, every tag of each: no deny-listed tag; a second dry run over the folder finds its 587 clean. 85 manifest rows, <code>source_title</code> "user capture, metadata stripped 2026-12-20" (finding 4), a note naming the scan's batch or part 2, no camera or tag (ML-8 D2); split as the 443's, shots on one camera within 120 s one group: 81 groups, seed 20261220, 49 dev, 36 holdout. All 49 kept are the segmenter's; the guard let through only bean photos. The README's paragraph (D12). <code>dvc add</code>: 502 &rarr; 587 files, none removed or changed.</div>
     <div><div class="when">2026-12-20</div>The segmenter dataset (D13): <code>coffeecv.seg_dataset build</code> adds the 85 as user_realworld negatives, 51 train, 13 validation, 21 test (2,126 &rarr; 2,211 photos; negatives 636 &rarr; 721, the test split's 166 &rarr; 187); every earlier entry as it was, the meta unchanged, the pool draw untouched. One group of two (the pine cone from two sides, 3 s apart), in one split. <code>test_seg_dataset</code>'s pinned count follows; its 56 tests green.</div>
     <div><div class="when">2026-12-20</div>The store re-run (ADR 0037), the two stages <code>dvc status</code> named and no other. <code>canonicalize@ood_negatives</code> rebuilt its whole folder, 721 photos in 24 min: its recorded input listing, of <code>dataset/ood_negatives</code> made of three DVC-tracked folders, is in no cache, so ML-26's incremental run can never apply to it. Against dvc.lock before, file by file: the 636 earlier canonical photos byte-identical, 85 added. <code>seg_ml19_predict@xl0_v7r_s123</code> on the test split's 21 new photos: 21 masks added, the 538 earlier byte-identical, <code>index.csv</code> its rows kept and 21 added. <code>dvc status</code> up to date.</div>
+    <div><div class="when">2026-12-20</div><code>scripts/check.sh --full</code> green at 04a54e6: leak check, ticket check and board, lock check, ruff, <code>coverage_report</code> and every unit test (1,258 s). P7 done. P8, the merge and push, waits for the owner, with one question first: 2f846bb holds two real camera serial numbers (above).</div>
   </div>
 
   <footer>Related: <a href="ml-0044_ticket_negatives_fp_scan.html">ML-44 ticket</a>,
