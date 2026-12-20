@@ -61,6 +61,22 @@ def _changed(c_base: dict, c_new: dict, skip: tuple[str, ...] = ("env",)) -> lis
             if k not in skip and k in c_base and c_new[k] != c_base[k]]
 
 
+def _hosts(runs: list[tuple[str, dict]]) -> None:
+    """Each run's host and torch thread count; one warning when the known ones differ (ticket OPS-39 D6)."""
+    seen = {"host": set(), "torch_threads": set()}
+    for exp_id, cfg in runs:
+        dino = cfg.get("dino") or {}
+        vals = {k: dino.get(k) for k in seen}
+        for k, v in vals.items():
+            if v is not None:
+                seen[k].add(v)
+        host, threads = (("unknown" if v is None else v) for v in vals.values())
+        print(f"  exp {exp_id}: host {host}, torch threads {threads}")
+    mixed = [k.replace("_", " ") for k, v in seen.items() if len(v) > 1]
+    if mixed:
+        print(f"  WARNING: mixed machines, the runs differ in {' and '.join(mixed)}: a delta carries the machine too")
+
+
 def paired(new_ids: list[str], base_ids: list[str]) -> None:
     """One row per seed, new arm against baseline arm (ticket ML-2 D24). Prints, never judges."""
     if len(new_ids) != len(base_ids):
@@ -73,7 +89,9 @@ def paired(new_ids: list[str], base_ids: list[str]) -> None:
     (_, c_new0, meta_new0), (_, c_base0, meta_base0), _, _ = runs[0]
     print(f"new:      exp {' '.join(new_ids)} ({meta_new0.get('note', '')})")
     print(f"baseline: exp {' '.join(base_ids)} ({meta_base0.get('note', '')})")
-    print(f"changed:  {'; '.join(_changed(c_base0, c_new0, skip=('env', 'dino'))) or '(nothing)'}\n")
+    print(f"changed:  {'; '.join(_changed(c_base0, c_new0, skip=('env', 'dino'))) or '(nothing)'}")
+    _hosts([(n, c_new) for (_, c_new, _), _, n, _ in runs] + [(b, c_base) for _, (_, c_base, _), _, b in runs])
+    print()
 
     print(f"{'seed':>5} {'exp':>9}  {'val base':>8} {'val new':>8} {'val Δ':>8}  "
           f"{'test base':>9} {'test new':>9} {'test Δ':>8}")
@@ -121,7 +139,9 @@ def main() -> None:
     changed = _changed(c_base, c_new)
     print(f"exp {args.exp} ({meta_new.get('note','')})")
     print(f"  vs exp {args.vs} ({meta_base.get('note','')})")
-    print(f"  changed: {'; '.join(changed) or '(nothing — identical config)'}\n")
+    print(f"  changed: {'; '.join(changed) or '(nothing — identical config)'}")
+    _hosts([(args.exp, c_new), (args.vs, c_base)])
+    print()
 
     print(f"{'metric':<16} {'baseline':>9} {'new':>9} {'delta':>9} {'band':>8}  verdict")
     for split in ("val", "test"):
@@ -131,8 +151,8 @@ def main() -> None:
             n = m_new["splits"][split][metric]
             band = NOISE_BAND[key]
             print(f"{key:<16} {b:>9.4f} {n:>9.4f} {n - b:>+9.4f} {band:>8.4f}  {_verdict(n - b, band)}")
-    print(f"{'best_epoch':<16} {m_base['best_epoch']:>9} {m_new['best_epoch']:>9}")
-    print(f"{'epochs_trained':<16} {m_base['epochs_trained']:>9} {m_new['epochs_trained']:>9}")
+    for key in ("best_epoch", "epochs_trained"):   # null on a frozen-head fit
+        print(f"{key:<16} {m_base[key]!s:>9} {m_new[key]!s:>9}")
 
     for split in ("val", "test"):
         print(f"\nper-class {split} f1:")
