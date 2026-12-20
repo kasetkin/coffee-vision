@@ -13,7 +13,7 @@
     same day; planned in seven phases; not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20 (<code>bfbd15b</code>); D1&ndash;D13 decided 2026-12-20; planned (<a href="ops-0039_plan_bighome_training_host.html">P1&ndash;P7</a>); not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-20 (<code>bfbd15b</code>); D1&ndash;D13 decided 2026-12-20; planned (<a href="ops-0039_plan_bighome_training_host.html">P1&ndash;P7</a>); in progress on <code>ops39-bighome</code>: P1, P2 done, P3&ndash;P5 running</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: remote training host</span></div>
@@ -236,8 +236,8 @@
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>The owner has turned off automatic suspend on AC in the owner's desktop session (D9),
-      noted in Activity.</span></li>
+    <li><span class="box done"></span><span>Automatic suspend on <code>bighome</code> is not a risk to runs (D9): the owner,
+      2026-12-20, "not a problem and never was"; noted in Activity.</span></li>
     <li><span class="box"></span><span>uv 0.12.19 and a uv-managed Python 3.12.16 under <code>coffee-cv</code>'s home
       (D4), and <code>~/coffee-vision-venv</code> built by <code>uv sync --locked</code>
       (<code>UV_PROJECT_ENVIRONMENT</code>). <code>ruff --version</code> and <code>dvc --version</code> there match this
@@ -256,8 +256,9 @@
       after the move is recorded.</span></li>
     <li><span class="box"></span><span><code>tests/test_dino_backbone.py</code> passes on <code>bighome</code> (D12).</span></li>
     <li><span class="box"></span><span><code>python -m coffeecv.fit_frozen_head --smoke --allow-dirty</code> runs there
-      through <code>remote_launch.sh</code> and <code>remote_wait.sh</code>. A test job survives a logout of the owner's
-      desktop session (D9).</span></li>
+      through <code>remote_launch.sh</code> and <code>remote_wait.sh</code>. A test job survives the close of the
+      <code>coffee-cv</code> SSH session that launched it (D9); the desktop's logout cannot reach it, being another
+      user's session.</span></li>
     <li><span class="box"></span><span>8 and 16 threads are timed on the same real batches, with peak RSS for each, and
       the faster is fixed (D7).</span></li>
     <li><span class="box"></span><span><code>compare_experiments</code> prints each run's host and thread count and warns
@@ -302,6 +303,9 @@
     <div><div class="when">2026-12-20</div>Planned with the owner (<code>/to-tickets</code>):
       <a href="ops-0039_plan_bighome_training_host.html">P1&ndash;P7</a>, approved as proposed. The plan's Q1, how to
       test the way out for checkpoints, answered (c) as D13. Not implemented.</div>
+    <div><div class="when">2026-12-20</div>The owner, on automatic suspend on <code>bighome</code>: "not a problem and
+      never was. Mark it done." The desktop's logout is not a risk either: jobs run as <code>coffee-cv</code>, and the
+      desktop session is another user's. The acceptance item on the logout now names the launching SSH session.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,
