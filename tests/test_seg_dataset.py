@@ -466,8 +466,9 @@ class CommittedFile(unittest.TestCase):
         # The same day the owner removed one of tasty_coffee's 3 from the dataset, its entry dropped (ML-41 D11).
         # 2026-12-20 85 user_realworld negatives: 49 false positives of the live models and 36 photos of cameras and
         # formats new to the negatives (ML-44).
+        # 2026-12-20 2 more user_realworld negatives: the owner's lattes in a cup (ML-44).
         self.assertEqual(by_source(self.photos),
-                         {"segmenter_positive": 345, "pool": 1134, "negative": 721, "internet_positive": 11})
+                         {"segmenter_positive": 345, "pool": 1134, "negative": 723, "internet_positive": 11})
         whole = RunConfig.from_params_yaml().seg_dataset["whole_folders"]
         drawn = [e for e in self.photos if e["source"] == "pool" and e["folder"] not in whole]
         self.assertEqual(len(drawn), 345)

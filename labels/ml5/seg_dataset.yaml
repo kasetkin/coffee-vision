@@ -6413,6 +6413,18 @@ photos:
   batch: user_realworld
   split: test
   group: dataset/ood_negatives/user_realworld/20261205_094905_iPhone_17_Pro_ood_negative.HEIC
+- path: dataset/ood_negatives/user_realworld/20261207_100853_Pixel_9_Pro_ood_negative.jpg
+  sha256: a55c5f54b1a3934cf043e5c70c3da886bb4fdec5bcc47a8e3cd4420632223925
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20261207_100853_Pixel_9_Pro_ood_negative.jpg
+- path: dataset/ood_negatives/user_realworld/20261209_121026_Pixel_9_Pro_ood_negative.jpg
+  sha256: 35721bf5e30a588c4d62c75c02c011683595c213f85d90fc22f78050683361d2
+  source: negative
+  batch: user_realworld
+  split: train
+  group: dataset/ood_negatives/user_realworld/20261209_121026_Pixel_9_Pro_ood_negative.jpg
 - path: dataset/ood_negatives/user_realworld/IMG_20260505_110109_307.jpg
   sha256: 5c16e4692ce4cfd2cda5f8cd17e8d715d79f2745ff6a66590f66ac86350f44bb
   source: negative
