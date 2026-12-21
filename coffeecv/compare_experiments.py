@@ -70,8 +70,8 @@ def _hosts(runs: list[tuple[str, dict]]) -> None:
         for k, v in vals.items():
             if v is not None:
                 seen[k].add(v)
-        host, threads = (("unknown" if v is None else v) for v in vals.values())
-        print(f"  exp {exp_id}: host {host}, torch threads {threads}")
+        shown = {k: "unknown" if v is None else v for k, v in vals.items()}
+        print(f"  exp {exp_id}: host {shown['host']}, torch threads {shown['torch_threads']}")
     mixed = [k.replace("_", " ") for k, v in seen.items() if len(v) > 1]
     if mixed:
         print(f"  WARNING: mixed machines, the runs differ in {' and '.join(mixed)}: a delta carries the machine too")
@@ -90,7 +90,8 @@ def paired(new_ids: list[str], base_ids: list[str]) -> None:
     print(f"new:      exp {' '.join(new_ids)} ({meta_new0.get('note', '')})")
     print(f"baseline: exp {' '.join(base_ids)} ({meta_base0.get('note', '')})")
     print(f"changed:  {'; '.join(_changed(c_base0, c_new0, skip=('env', 'dino'))) or '(nothing)'}")
-    _hosts([(n, c_new) for (_, c_new, _), _, n, _ in runs] + [(b, c_base) for _, (_, c_base, _), _, b in runs])
+    arms = [(n, new) for new, _, n, _ in runs] + [(b, base) for _, base, _, b in runs]   # every new run, then every baseline
+    _hosts([(exp_id, cfg) for exp_id, (_, cfg, _) in arms])
     print()
 
     print(f"{'seed':>5} {'exp':>9}  {'val base':>8} {'val new':>8} {'val Δ':>8}  "

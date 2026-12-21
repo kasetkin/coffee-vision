@@ -10,10 +10,10 @@
     This ticket lists what a recorded <code>fit_frozen_head</code> run needs on that host, which is more than the data,
     the repository and the tools. It also covers moving results home, the commit hook, runs that outlive a logout or a
     suspend, disk space, thread count and comparing runs across machines. Written 2026-12-20; D1&ndash;D13 decided the
-    same day; planned in seven phases; not implemented.</p>
+    same day; planned in seven phases, all done 2026-12-20 to 2026-12-21.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-20 (<code>bfbd15b</code>); D1&ndash;D13 decided 2026-12-20; planned (<a href="ops-0039_plan_bighome_training_host.html">P1&ndash;P7</a>); in progress on <code>ops39-bighome</code>: P1&ndash;P7 done 2026-12-21; awaiting review and the owner's merge into <code>main</code></span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-20 (<code>bfbd15b</code>); D1&ndash;D13 decided 2026-12-20; planned (<a href="ops-0039_plan_bighome_training_host.html">P1&ndash;P7</a>); in progress on <code>ops39-bighome</code>: P1&ndash;P7 done 2026-12-21, reviewed; awaiting the owner's merge into <code>main</code></span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: remote training host</span></div>
@@ -392,6 +392,35 @@
       (<code>dkms status</code> lists only nvidia), and the DIMMs' modules load at boot, but no unit registers the SPD
       reader after a boot. The fast test tier is green, but for tests that need the main checkout's data, which
       pass there. Every phase is done; the merge into <code>main</code> is the owner's call.</div>
+    <div><div class="when">2026-12-21</div>DVC over the Tailscale alias tested, at the owner's word: in a scratch
+      checkout with an empty cache, <code>dvc fetch -r bighome data/segcropped/random_income</code> (8.5 MB, 11
+      objects) took 7 s and the files matched the main checkout's byte for byte; a push of the same to a scratch remote
+      on <code>bighome</code> took 7 s, every object matching its hash there; both scratch copies were then deleted.
+      asyncssh honours <code>HostKeyAlias</code> (the Tailscale IP is not in <code>known_hosts</code>). It first
+      failed: asyncssh refuses an SSH config with a comment after a value on the line, which OpenSSH accepts, so the
+      comment in the private config went to its own line. A first <code>dvc status -c</code> printed "in sync" without
+      connecting, as the scratch cache held nothing to compare.</div>
+    <div><div class="when">2026-12-21</div>Network changed again: the USB Wi-Fi stick is out, and <code>bighome</code>
+      reaches the LAN through a phone by USB tethering (<code>rndis_host</code>, USB 2), a stopgap by the owner's word.
+      The owner's <code>iperf3</code> between this laptop's host and the phone's LAN address: 57.6 Mbit/s from
+      <code>bighome</code>, 65.1 to it. SSH over Tailscale, 64 MiB: 28.9 Mbit/s down, 48.1 up, so 1 GB in about
+      3&ndash;5 min; ping to the phone 1.0&ndash;4.7 ms. Tailscale still goes direct on the LAN.</div>
+    <div><div class="when">2026-12-21</div>Code review (two axes, <code>main...ops39-bighome</code>). Standards: no
+      hard violations. Fixed: <code>cpu_sampler.py</code> still described the removed <code>it87</code> and kept its
+      fan names (dropped), and imported <code>subprocess</code> inside a <code>try</code> (moved up);
+      <code>compare_experiments</code> unpacked host and threads by key order and built the paired list from
+      positional tuples (both now by name; tests and a real paired comparison pass). Left as judgement calls: the
+      timing script copies the fit's backbone and readout defaults, two short duplicated print lines, and the
+      sampler's unit map. Spec: the records lagged the work (this ticket's summary, the plan's status, §10 and
+      Activity, the DVC test), now brought up to date; P5's change from its task (no thread setting in a payload)
+      is now marked as one. Recorded here for the runbook lines the review found without an entry: the
+      <code>bighome</code> remote lives in this worktree's <code>.dvc/config.local</code>, beside
+      <code>cache.dir</code> pointing at the main checkout's cache, which P3 pushed from; the segmenter is pushed by
+      its stage, <code>seg_ml40_adopt</code>, since <code>models/seg/xl0_v8.pt</code> is that stage's output and has
+      no <code>.dvc</code> file (the plan's P3 named one); the DIMMs' modules load from
+      <code>/etc/modules-load.d/dimm-sensors.conf</code>, written by the owner, and their SPD sits at i2c-0
+      0x52 and 0x53 (from the owner's <code>i2cdetect</code> and <code>decode-dimms</code>). ML-45's ticket and plan
+      ride on this branch to <code>main</code>, by the owner's word.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,

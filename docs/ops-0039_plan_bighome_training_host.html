@@ -13,7 +13,7 @@
     finish before <a href="ml-0045_ticket_intake_2026_12_20.html">ML-45</a>'s P6 changes the pool.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20; Q1 answered the same day (ticket D13); not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">written 2026-12-20; Q1 answered the same day (ticket D13); P1&ndash;P7 done 2026-12-20 to 2026-12-21 on <code>ops39-bighome</code>, reviewed 2026-12-21</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ops-0039_ticket_bighome_training_host.html"><code>ops-0039_ticket_bighome_training_host.html</code></a> (OPS-39)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -234,7 +234,8 @@
       16-thread one stopped on the cap, gave 129.1 ms and 2,491 MiB.</span></li>
     <li><span class="box done"></span><span>Fix the winner in <code>remote-sweeps.md</code> as the launch payload's
       <code>OMP_NUM_THREADS</code>, with the numbers.</span> <span class="result">Done 2026-12-21: 8, which is also
-      torch's default there.</span></li>
+      torch's default there. A change from this task: the runbook says a payload needs no thread setting, since torch
+      already runs 8 there and ignores <code>OMP_NUM_THREADS</code> above it; P6 set it anyway, as planned.</span></li>
     <li><span class="box done"></span><span>Checks: both counts' runs agree within themselves; the winner, its margin and both
       peak RSS figures are in the ticket.</span> <span class="result">Done 2026-12-21: within 3% at 8 and 1% at 16;
       8 wins by about 10%.</span></li>
@@ -292,8 +293,8 @@
     runs, the thread count, the measured machine difference, and a recorded run step by step, finding 1 (ship there,
     then D2's route out, untested) as its last step. Read against what was done, three claims were corrected: the
     boot-time unit for the DIMMs' SPD was never set up (only the modules load at boot), the owner's desktop logout
-    was not tested (the launching session's close was), and DVC over the Tailscale alias is untested, now said in
-    <code>dvc.md</code>. The out-of-tree <code>it87</code> is gone (<code>dkms status</code> lists only nvidia; the
+    was not tested (the launching session's close was), and DVC over the Tailscale alias was untested; it was
+    tested later the same day and <code>dvc.md</code> now records the test (ticket Activity). The out-of-tree <code>it87</code> is gone (<code>dkms status</code> lists only nvidia; the
     <code>it87.ko</code> left is the kernel's own), and its build folder on <code>bighome</code> was deleted.</p>
 
   <h2>10. Verification</h2>
@@ -301,12 +302,12 @@
     <li><span class="box done"></span><span>P1: the comparison tests pass, and the real record compares without a false
       warning. <span class="result">Done 2026-12-20.</span></span></li>
     <li><span class="box done"></span><span>P2: the versions match, the hook refuses the test commit, and the <code>tmp/</code>
-      round trip works and is cleaned up.</span></li>
+      round trip works and is cleaned up. <span class="result">Done 2026-12-20.</span></span></li>
     <li><span class="box done"></span><span>P3: no object missing, <code>verify.py</code>, clean crop stages, and the backbone
-      test.</span></li>
-    <li><span class="box done"></span><span>P4: the smoke run exits 0, and the test job runs on after its launching session closed.</span></li>
-    <li><span class="box done"></span><span>P5: the winner is fixed, with numbers.</span></li>
-    <li><span class="box done"></span><span>P6: the rerun is archived and merged, and the machine difference is recorded.</span></li>
+      test. <span class="result">Done 2026-12-21.</span></span></li>
+    <li><span class="box done"></span><span>P4: the smoke run exits 0, and the test job runs on after its launching session closed. <span class="result">Done 2026-12-21.</span></span></li>
+    <li><span class="box done"></span><span>P5: the winner is fixed, with numbers. <span class="result">Done 2026-12-21.</span></span></li>
+    <li><span class="box done"></span><span>P6: the rerun is archived and merged, and the machine difference is recorded. <span class="result">Done 2026-12-21.</span></span></li>
     <li><span class="box done"></span><span>The fast test tier green at each phase's last commit that touches code (P1, P5). <span class="result">2026-12-21, on this branch's tip: 1,821 tests, green but for 5 <code>test_ship_card</code> tests and <code>coverage_report</code>, which need the main checkout's <code>outputs/</code> and DVC data; both pass there, on the same test and fit code.</span></span></li>
   </ul>
 
@@ -381,6 +382,12 @@
       W mean, Tdie 66 &deg;C mean and 70 &deg;C peak (65 before), DIMMs 42&ndash;44 &deg;C peak. The CPU fan follows the
       load (about 2,400 RPM idle, 4,000 loaded) and the chassis fans a little (1,120 to 1,300 and 1,030 to 1,190), which
       confirms the mapping. Building the patches took the same 10.6 min, so DOCP speeds the embedding only.</div>
+    <div><div class="when">2026-12-21</div>P6 done on the owner's go: <code>exp304</code> matches <code>exp302</code>
+      (val 0.9579 both, test 0.8467 against 0.8466; 3,519 of 3,520 patch predictions the same), 205.7 min end to end,
+      peak RSS 6.24 GiB. Figures in the ticket's Activity.</div>
+    <div><div class="when">2026-12-21</div>P7 done: <code>remote-sweeps.md</code>'s <code>bighome</code> section
+      rewritten as one account of the host. Then, at the owner's word, DVC over the Tailscale alias was tested both
+      ways and a two-axis code review was run; its fixes are in the ticket's Activity.</div>
   </div>
 
   <footer>Related: <a href="ops-0039_ticket_bighome_training_host.html">OPS-39 ticket</a>,
