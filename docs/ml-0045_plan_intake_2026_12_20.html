@@ -13,7 +13,7 @@
     (D5) and the push at the owner's word. The first step that changes a number is P2's segmenter dataset.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20; no questions open; P1&ndash;P3 done 2026-12-21</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20; no questions open; P1&ndash;P3 done 2026-12-21; P4 waits for the owner's crop review</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0045_ticket_intake_2026_12_20.html"><code>ml-0045_ticket_intake_2026_12_20.html</code></a> (ML-45)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -129,14 +129,14 @@
 
   <h2>6. P4 &mdash; Checks and the crop review <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">checks and items done 2026-12-21; waiting for the owner's crop review</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
-    <li><span class="box"></span><span>Build the items with <code>analysis/ml19/p6_review_items.py --before d49ed58
+    <li><span class="box done"></span><span><code>scripts/check.sh --full</code> green. <span class="result">Done 2026-12-21, at <code>939b598</code>: passed, the unit tests 1,213 s.</span></span></li>
+    <li><span class="box done"></span><span>Build the items with <code>analysis/ml19/p6_review_items.py --before d49ed58
       --new-only --session random_date_raccoon --out outputs/intake_2026-12-20/review</code>. Expect 77 new items, each
-      mask checked against the stage's hash.</span></li>
+      mask checked against the stage's hash. <span class="result">Done 2026-12-21: 77 items, 77 new, 0 fallbacks, every mask equal to the stage's hash; the smallest mask 26% of the frame.</span></span></li>
     <li><span class="box"></span><span>Stop for the owner: the crop review (<code>python -m coffeecv.review_masks
       --items outputs/intake_2026-12-20/review/items.csv --name ml45_new_crops_2026-12-20 --canonical</code>), every
       new photo one by one (D5).</span></li>
@@ -210,5 +210,6 @@
     <div><div class="when">2026-12-21</div>Claude does P2. <code>seg_dataset build</code>: 2,213 &rarr; 2,334 photos, 121 added: the 77 new <code>random_date_raccoon</code> photos in full, the 21 segmenter positives, the pool draw's 21 from fourteen other session folders, and the 2 negatives. Every earlier entry unchanged (append-only). Counts: segmenter positives 366, pool 1,232 (366 drawn), negatives 725, internet 11; the test split 559 &rarr; 589. All eight JPEG and DNG twin pairs and the two G8441 positives each sit in one group. <code>test_seg_dataset</code>'s pinned counts follow; its 56 tests pass, those against the photos included.</div>
     <div><div class="when">2026-12-21</div>Claude does P3, one stage at a time with <code>dvc repro -s</code>, none failing; <code>dvc status</code> up to date after. <code>canonicalize@</code>: <code>random_date_raccoon</code> incremental, 77 done and 711 kept (374 s); <code>segmenter_positives</code> incremental, 21 done and 345 kept (85 s); <code>ood_negatives</code> a full rebuild, 725 done and 0 kept (1,517 s), because the recorded listing of its input, <code>dataset/ood_negatives</code>, was not in the local cache: that folder is tracked by three <code>.dvc</code> files, not as one, so its whole-folder listing exists only in <code>dvc.lock</code>. <code>segcrop@random_date_raccoon</code> incremental, 77 cropped and 711 kept (421 s); <code>seg_ml19_predict@xl0_v7r_s123</code> 30 predicted and 559 kept, the test split's growth (92 s); <code>merge_segpool</code> (47 s). R3, every output's listing against <code>d49ed58</code>'s <code>dvc.lock</code>, file by file, nothing removed: canonical <code>random_date_raccoon</code> 711 &rarr; 788, <code>segmenter_positives</code> 345 &rarr; 366, <code>ood_negatives</code> 723 &rarr; 725, all earlier files byte-identical, so the full rebuild reproduced them exactly; segcropped <code>random_date_raccoon</code> 1,432 &rarr; 1,586 (77 crops, 77 masks), changed only the two classes' <code>segcrop_report.json</code> and <code>segcrop_manifest.json</code>; the test masks 560 &rarr; 590, changed only <code>index.csv</code>; the pool 3,985 &rarr; 4,139, changed only <code>merge_manifest.json</code>. The two renamed JPEGs (<code>145533-jpg</code>, <code>145556-jpg</code>) and their DNGs each have their own crop and mask. D18 fallbacks among the 77 new photos: none; no new mask is under 20% of the frame.</div>
     <div><div class="when">2026-12-21</div>The owner merges <code>ml45-intake-2026-12-20</code> into <code>main</code> on 2026-12-21, after P3 and before P4 and P5: the full check and the crop review (D5) follow on <code>main</code>. P6's push still waits for the owner's word.</div>
+    <div><div class="when">2026-12-21</div>Claude does P4 up to its stop, on <code>ml45-intake-2026-12-20</code>. <code>scripts/check.sh --full</code> passed at <code>939b598</code> (unit tests 1,213 s). <code>p6_review_items.py</code>: 77 items, all new, 0 fallbacks, each mask equal to the <code>mask_sha256</code> <code>segcrop</code> recorded; mask area 26% to 100% of the frame. Waiting for the owner's crop review (D5).</div>
   </div>
 </main>
