@@ -338,6 +338,9 @@
       <code>it87</code> does not support; the owner's to install), the VRM sensor (reads 0) and DIMM timings. The RAM
       runs at DDR4-2133 in two 8 GB modules. Also found: <code>remote_launch.sh</code> inlines its payload, so an
       <code>exit</code> in the payload skips the status line and <code>remote_wait.sh</code> never returns.</div>
+    <div><div class="when">2026-12-21</div><code>remote_launch.sh</code> fixed at the owner's word: the payload runs in a
+      subshell, so an <code>exit</code> ends only the payload. Tested on <code>bighome</code>: <code>exit 3</code> reports
+      <code>SWEEP_DONE_EXIT=3</code>, a passing chain 0, a chain failing at its second step 1.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,

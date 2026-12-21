@@ -12,9 +12,11 @@
 # the detached job. Base64 has no shell-special characters, so it survives
 # that flattening intact regardless.
 #
-# The payload runs verbatim in a nested `bash -c`, so chain steps yourself
-# with && -- a failing step stops the chain (a driver such as fit_frozen_head exits
-# non-zero on failure) and reports as SWEEP_DONE_EXIT=<its exit code>.
+# The payload runs verbatim in a subshell of the detached wrapper, so chain steps
+# yourself with && -- a failing step stops the chain (a driver such as fit_frozen_head
+# exits non-zero on failure) and reports as SWEEP_DONE_EXIT=<its exit code>. The
+# subshell means an `exit` in the payload ends only the payload: the wrapper still
+# writes the status line remote_wait.sh blocks on (OPS-39).
 #
 # Usage: scripts/remote_launch.sh <payload> <ssh_host> [remote_workdir] [remote_venv] [remote_log] [remote_status]
 # Example:
@@ -39,7 +41,9 @@ setsid bash -c "
   source $VENV/bin/activate
   cd $WORKDIR
   echo \"=== launch \$(date) ===\"
-  $PAYLOAD
+  (
+$PAYLOAD
+  )
   ec=\$?
   echo \"=== exit=\$ec \$(date) ===\"
   echo \"SWEEP_DONE_EXIT=\$ec\" >> $STATUS
