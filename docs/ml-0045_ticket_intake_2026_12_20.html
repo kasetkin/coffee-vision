@@ -1,0 +1,271 @@
+<title>The owner's 100 files of 2026-12-05 to 2026-12-20 (and three of 2025-12): class 005 and 013 photos, segmenter positives, two coffee bags as negatives</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket ML-45 · coffee-vision · new photos</div>
+  <h1>The owner's 100 new files of 2026-12-20 stripped and in the dataset</h1>
+  <p class="lede">The owner added new photos to the dataset. A scan finds 100 new files in three tracked folders, and
+    nothing removed or changed: 62 in class 005 (Guatemala), 15 in class 013 (Brazil), 21 segmenter positives and 2
+    OOD negatives. <code>classes.txt</code> is unchanged and there is no new folder. The strip's dry run passes all 100
+    (ML-41 D5's fix covers the 52 C2PA files), and no file copies an earlier photo. Three questions are for the owner: two
+    JPEG and DNG twins share a stem; the two "negatives" are coffee bags; and a bag shot among the class 005 photos says
+    "Marias Oriente", where class 005 is TataNahual. Written 2026-12-20 from the files. The owner decided D1&ndash;D5 the same day: the twins' JPEGs
+    renamed; the bags kept as negatives; all 62 class 005 photos TataNahual, as filed; the segmenter positives' names
+    kept; every new crop reviewed. Planned (<a href="ml-0045_plan_intake_2026_12_20.html">the plan</a>); not
+    implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20 at <code>d49ed58</code>; the files analysed (scan, exiftool, the strip's dry run, the duplicate check, a canonicalization of each new phone, <code>dvc status</code>, <code>coverage_report</code>, a look at every photo); D1&ndash;D5 decided 2026-12-20, all as recommended, D3 (a); planned (P1&ndash;P6); not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">dataset/random_date_raccoon (classes 005 and 013),
+      dataset/segmenter_positives and its manifest and README, dataset/ood_negatives/user_realworld and its manifest,
+      and their .dvc; dataset/classes.txt (only if D3 adds a line); labels/ml3/strip_manifest.csv,
+      labels/ml5/seg_dataset.yaml; the <code>canonicalize</code> and <code>segcrop</code> stages,
+      <code>merge_segpool</code></span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-20</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">OPS-39</span> <span class="tag">D1&ndash;D5 decided 2026-12-20; P1&ndash;P5 are free, but P6, the merge into <code>main</code>, waits for OPS-39&rsquo;s seed-123 rerun on <code>bighome</code> to finish training (<a href="ops-0039_ticket_bighome_training_host.html">OPS-39</a> D11)</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-20.</strong> "Create new ticket for intake, scan dataset, I've added new files."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>100 files are new since the folders' <code>.dvc</code> listings. They were found by comparing every folder in
+    <code>dataset/</code> (25 top-level <code>.dvc</code> files and 3 under <code>ood_negatives</code>) with its
+    recorded <code>.dir</code> by md5. Every recorded <code>.dir</code> is in the local cache. The output is in
+    <code>tmp/intake_2026_12_20/scan.txt</code>. No file was removed or changed in any folder, and no folder is
+    untracked:</p>
+  <ul>
+    <li><code>random_date_raccoon</code>, 711 &rarr; 788 files (77 new):
+      <ul>
+        <li><code>class_005__Guatemala_Tata</code>, 110 &rarr; 172 files (62 new), taken 2026-12-12, -15 and -16: 25
+          Pixel 9 Pro JPEGs and 6 DNGs, 16 OnePlus 7 Pro and 15 Sony G8441 JPEGs. Bowls, hoppers and close heaps of
+          roasted beans (D3).</li>
+        <li><code>class_013__Brazil_SulDeMinas</code>, 179 &rarr; 194 files (15 new), taken 2026-12-20: 5 Pixel 9 Pro
+          JPEGs and 2 DNGs, 5 G8441 and 3 OnePlus JPEGs. Close heaps of roasted beans.</li>
+      </ul></li>
+    <li><code>segmenter_positives</code>, 345 &rarr; 366 files (21 new). 18 are named
+      <code>&hellip;_segmenter_positive</code>: 12 Pixel 9 Pro JPEGs (three piles on a counter beside retail bags, beans in
+      a bag, in grinder hoppers), 4 iPhone 17 HEICs (macro shots of a heap in a hopper) and 2 G8441 JPEGs (a hopper on a
+      shop counter, two seconds apart). 3 are named <code>&hellip;_Thailand</code>, dated 2025-12-22 and -25: green and
+      roasted beans in a display box, a tray of green beans and a bag of green beans (OnePlus 7 Pro, and a OnePlus 8T,
+      <code>KB2005</code>) (D4).</li>
+    <li><code>ood_negatives/user_realworld</code>, 589 &rarr; 591 files (2 new), Pixel 9 Pro JPEGs already named in the
+      folder's <code>&hellip;_ood_negative</code> style. Both are closed retail coffee bags with no beans in sight: one
+      "Guatemala Marias Oriente" (2026-12-12) and one Raccoon Coffee "Nicaragua Macucane" (2026-12-15) (D2).</li>
+  </ul>
+  <p>The work follows <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41</a>. First settle the twins' names, the
+    bags and class 005's coffee (D1&ndash;D4). Then come the strip and its manifest rows; the manifest rows and the
+    README batch entry; DVC; the incremental stages
+    (<a href="adr/0037-folder-stages-process-only-new-photos.md">ADR 0037</a>); the segmenter dataset; and the owner's
+    crop review (D5).</p>
+
+  <h2>2. Background</h2>
+  <p><strong>The files</strong> (exiftool on copies in <code>tmp/intake_2026_12_20/new_all/</code>,
+    <code>exif.csv</code>):</p>
+  <ul>
+    <li><strong>Pixel 9 Pro</strong>: 44 JPEGs and 8 DNGs. 12 JPEGs are 50 MP (6144&times;8160), as earlier intakes
+      already had in 11 folders. 7 of the 8 DNGs are zoomed raws, with <code>DigitalZoomRatio</code> 1.8, 2.64 and 4.5. The
+      smallest, <code>20261220_125958_Pixel_9_Pro_Brazil.dng</code>, is 1812&times;1366 (2.5 MP), the 4.5&times;
+      zoom. The dataset already holds 81 zoomed Pixel DNGs, so this is not new.</li>
+    <li><strong>OnePlus 7 Pro</strong> (22) and <strong>Sony G8441</strong> (22): phones taken in before. One G8441
+      file has Orientation 180&deg;.</li>
+    <li><strong>iPhone 17</strong>, new to the dataset (earlier intakes had the 17 Pro): 4 HEICs, 3 at
+      4032&times;3024 and 1 at 5712&times;4284, Display P3.</li>
+    <li><strong>OnePlus 8T (<code>KB2005</code>)</strong>, new to the dataset: 1 JPEG, 3000&times;4000, Orientation
+      tag 0 (not a valid value; it canonicalizes as upright).</li>
+    <li>Every file but the 22 G8441 ones carries GPS. 52 carry a C2PA manifest. Every size is under the 60 MP
+      keep limit.</li>
+  </ul>
+  <p><strong>Canonicalization</strong>: six files were canonicalized with the store's settings into a scratch store,
+    without error in 30 s at 3 jobs. They were the KB2005 JPEG, two iPhone 17 HEICs, the smallest and largest zoomed DNGs
+    and the 180&deg; G8441 JPEG.</p>
+
+  <p><strong>What the strip removes</strong> (<code>strip_metadata --dry-run --jobs 8</code> on the copies, report
+    <code>tmp/intake_2026_12_20/dryrun.txt</code>): 100 checked, 100 would be stripped, <strong>0 failing</strong>.
+    It removes GPS (888 tags), the JPEG thumbnail (IFD1, 703), maker notes (Sony 484, Apple 215), Google's HDR+ note (65
+    <code>XMP-GCamera</code>, 65 <code>XMP-xmpNote</code>), C2PA (156 JUMBF, 1,092 CBOR, 104 under
+    <code>Jpeg2000</code>, which ML-41 D5's audit now denies) and 8 IFD0 tags. Notes: 8 RAW previews and 4 HEIF
+    thumbnails stay as before. As in ML-41, the DNGs' previews are read after the strip, not taken from the dry run.</p>
+
+  <p><strong>The duplicate check</strong> (<code>find_duplicates</code>, threshold 0.97, look at 0.85, all 100
+    against all 3,336 photos in <code>dataset/</code>; report <code>tmp/intake_2026_12_20/dup.txt</code>):</p>
+  <ul>
+    <li>No new photo is a copy of an earlier one, or close to one. Each pair at or above 0.85 is either a file and its
+      own in-place original or a pair within the batch.</li>
+    <li>Pairs within the batch: JPEG and DNG twins <code>20261220_125955</code>/<code>125958</code> (0.99),
+      <code>20261215_145642</code>/<code>145644</code> (0.98) and <code>20261215_145533</code> (0.87). The two G8441
+      segmenter positives <code>20261215_145743</code>/<code>145745</code> (0.99) are a near-repeat 2 s apart. Each pair
+      is within <a href="adr/0029-segmenter-dataset-groups-shots-3-s-apart.md">ADR 0029</a>'s 3 s, so each lands in
+      one group. Twins are kept by precedent (ML-28 D2, ML-38 D1).</li>
+  </ul>
+
+  <p><strong>Two stems shared.</strong> <code>class_005__Guatemala_Tata</code> gets both a <code>.jpg</code> and a
+    <code>.dng</code> of <code>20261215_145533_Pixel_9_Pro_Guatemala</code> and of
+    <code>20261215_145556_Pixel_9_Pro_Guatemala</code>. Each other twin has its own stem (the DNG a second or two
+    later). The canonical store names a photo by its whole file name, so it is unaffected. <code>segcrop</code>
+    writes <code>&lt;stem&gt;__cropped</code>, so one twin's crop would overwrite the other's (ML-25 R2, ML-28). ML-28 D5
+    renamed such twins by a suffix on the developed file's time token (D1).</p>
+
+  <p><strong>Class 005's coffee.</strong> <code>classes.txt</code>'s line 005 is
+    <code>Guatemala,Acatenango;TataNahual</code>. The negative <code>20261212_122343</code> is a bag reading "Guatemala
+    Marias Oriente", shot between this batch's class 005 photos of 12:19 and 12:22 that day. The negative
+    <code>20261215_143545</code> is a Nicaragua Macucane bag, shot between class 005 photos of 14:35:35 and 14:36:01.
+    The photos alone cannot tell which coffee each session is (D3). The classifier's class is the country
+    (<a href="ml-0003_ticket_country_classes.html">ML-3</a> D15), so either answer gives these photos the class
+    Guatemala. The folder id is the record.</p>
+
+  <p><strong>The store</strong> (<code>dvc status</code> at <code>d49ed58</code>, the files in place): the three
+    <code>.dvc</code> files changed, and so did <code>canonicalize@</code> <code>random_date_raccoon</code>,
+    <code>segmenter_positives</code> and <code>ood_negatives</code>, as expected. Nothing else changed.
+    <code>coverage_report</code> passes (23 warnings, no errors).</p>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>100 files not in DVC and not stripped, with GPS, thumbnails, maker notes and C2PA in them.</li>
+        <li>Two pairs of files in class 005 share a stem.</li>
+        <li>The new segmenter positives and negatives have no manifest rows or README entry.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>Folders and names as D1&ndash;D4 decide; no two photos of a folder share a stem.</li>
+        <li>Every kept file stripped, every check passing, each with its manifest row.</li>
+        <li>The <code>segmenter_positives</code> and <code>user_realworld</code> manifest rows and README entries; every
+          folder in DVC.</li>
+        <li>Their canonical photos, crops and masks in the store, with only the new photos' outputs added; the segmenter
+          dataset with them; the owner's crop review recorded; pushed at the owner's word.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The live model.</strong> Nothing here retrains or ships.</li>
+    <li><strong>The strip's rules</strong> (<a href="adr/0013-strip-private-photo-metadata.md">ADR 0013</a>) and its
+      code. All 100 pass as they are.</li>
+    <li><strong>Canonicalization and the accepted formats.</strong> JPEG, DNG and HEIC are accepted, and both new phones
+      canonicalize.</li>
+    <li><strong>Every earlier photo's stage outputs.</strong> Under ADR 0037, a re-run adds only the new photos' outputs.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>One twin's crop overwrites the other's.</strong></td>
+        <td>There are two same-stem pairs (Section 2). Mitigation: rename them before the strip (D1), then check that no
+          two photos of a folder share a stem.</td></tr>
+      <tr><td class="id">R2</td><td><strong>Class 005 grows by more than half in one batch, from few sessions.</strong></td>
+        <td>Class 005 goes from 110 to 172 in <code>random_date_raccoon</code> (203 to 265 in all), from three days.
+          Mitigation: the next training ticket weighs it. Here only the data goes in.</td></tr>
+      <tr><td class="id">R3</td><td><strong>A stage re-run changes outputs of photos already in the store.</strong></td>
+        <td>ML-35's to ML-41's re-runs left every earlier output byte-identical. Mitigation: compare every listing with
+          <code>dvc.lock</code> at this ticket's base before anything is pushed.</td></tr>
+      <tr><td class="id">R4</td><td><strong>A third person is in two segmenter positives.</strong></td>
+        <td>The two G8441 shots show someone's hands holding a phone. The screen is too blurred to read, and there is no
+          face. Judged low; the owner can drop them in D4.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>The two same-stem JPEG and DNG pairs in class 005 (<code>20261215_145533</code>,
+          <code>20261215_145556</code>)?</td>
+        <td>(a) the JPEG gets a suffix on its time token, as ML-28 D5:
+          <code>20261215_145533-jpg_Pixel_9_Pro_Guatemala.jpg</code>, and the DNG keeps its name; both kept
+          (recommended) (b) the DNG of each pair left out</td>
+        <td>(a), 2026-12-20: "all as recommended". <code>20261215_145533-jpg_Pixel_9_Pro_Guatemala.jpg</code> and
+          <code>20261215_145556-jpg_Pixel_9_Pro_Guatemala.jpg</code>.</td></tr>
+      <tr><td class="id">D2</td><td>The two new <code>user_realworld</code> files are closed coffee bags with no beans in
+          sight. Are they OOD negatives?</td>
+        <td>(a) kept as negatives, the first packaging-only ones: a phone photo of a bag is something a user may send, and
+          the guard should reject it. Manifest notes say what each shows, and the split is drawn by seed as in ML-41
+          (recommended) (b) left out of the dataset (c) the bags kept only as a record of class 005's and 019's
+          coffees, outside every pool</td>
+        <td>(a), 2026-12-20: "all as recommended".</td></tr>
+      <tr><td class="id">D3</td><td>Which coffee are the 62 new class 005 photos: TataNahual, or the "Marias Oriente"
+          bag of 2026-12-12?</td>
+        <td>(a) all TataNahual, kept in <code>class_005__Guatemala_Tata</code> as filed (b) the Marias Oriente sessions
+          (the owner names which days) moved to a new line, e.g. <code>020;Guatemala,&hellip;;MariasOriente</code>, in a
+          <code>class_020__Guatemala_MariasOriente</code> folder, committed with its <code>classes.txt</code> line.
+          The classifier's class is Guatemala either way.</td>
+        <td>(a), 2026-12-20: "D3: all TataNahual". The 62 stay in <code>class_005__Guatemala_Tata</code>;
+          <code>classes.txt</code> unchanged. The Marias Oriente bag is a negative only (D2).</td></tr>
+      <tr><td class="id">D4</td><td>The names of the 21 <code>segmenter_positives</code>: 18 named
+          <code>&hellip;_segmenter_positive</code> with no origin, 3 named <code>&hellip;_Thailand</code>?</td>
+        <td>(a) kept, each manifest row saying what the photo shows and where (recommended, as ML-41 D6) (b) renamed
+          to an origin where a bag gives one, else <code>XXXX</code> (ML-38 D2)</td>
+        <td>(a), 2026-12-20: "all as recommended".</td></tr>
+      <tr><td class="id">D5</td><td>The crop review of the 77 new pool photos?</td>
+        <td>(a) every new photo, one by one, as ML-41 D7 (recommended) (b) only the D18 fallbacks</td>
+        <td>(a), 2026-12-20: "all as recommended".</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box done"></span><span>The 100 files found and analysed: formats, metadata, the strip's dry run,
+      the duplicate check, a canonicalization of each new phone, <code>dvc status</code>,
+      <code>coverage_report</code>, a look at every photo.</span></li>
+    <li><span class="box"></span><span>D1&ndash;D4 applied before the strip: folders and names as decided, no two
+      photos of a folder sharing a stem.</span></li>
+    <li><span class="box"></span><span>The kept files stripped, every check passing, with their manifest rows; a second
+      look finds no private tag.</span></li>
+    <li><span class="box"></span><span>The <code>segmenter_positives</code> manifest rows and README batch entry; the
+      negatives' manifest rows and README paragraph, as D2 decides.</span></li>
+    <li><span class="box"></span><span>Every folder in DVC; <code>coverage_report</code> passing.</span></li>
+    <li><span class="box"></span><span>The incremental stages re-run, with only the new photos' outputs added; the
+      segmenter dataset with the new photos; the owner's crop review, as D5 decides.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
+    <li><span class="box"></span><span>Pushed to git and DVC at the owner's word, by explicit targets, and the objects
+      checked on the remote (<code>docs/agents/dvc.md</code>).</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Training a classifier on the grown classes 005 and 013 (R2).</li>
+    <li>Labelling the new photos' masks or fine-tuning the segmenter on them.</li>
+    <li>A <code>segcrop</code> guard against two photos of one stem (ML-25 R2).</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-20</div>Ticket written at <code>d49ed58</code>. Sources: a scan of every
+      <code>dataset/</code> folder against its <code>.dvc</code> listing; exiftool, the strip's dry run, the duplicate
+      check and canonicalization on copies (<code>tmp/intake_2026_12_20/</code>); <code>coverage_report</code>;
+      <code>dvc status</code>; contact sheets of all 100 photos. Nothing in <code>dataset/</code> or
+      <code>coffeecv/</code> changed. D1&ndash;D5 open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-20</div>Blocked by OPS-39 (its D11, the owner's word in OPS-39's grilling): the
+      pool this ticket changes must stay as it is on <code>main</code> until <code>bighome</code> has rerun seed 123 on
+      it, so that the rerun and <code>exp302</code> share one pool. P6 waits for that run; the work before the merge does
+      not.</div>
+    <div><div class="when">2026-12-20</div>The owner decided D1&ndash;D5: "all as recommended, D3: all TataNahual".
+      D1 renames the two same-stem JPEGs; D2 keeps the two bags as negatives; D3 keeps all 62 new photos in class 005,
+      so <code>classes.txt</code> does not change; D4 keeps the segmenter positives' names; D5 reviews all 77 new pool
+      crops one by one. Nothing blocks the work. The plan written
+      (<a href="ml-0045_plan_intake_2026_12_20.html">ml-0045_plan_intake_2026_12_20.html</a>), P1&ndash;P6. Not
+      implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41</a> (the last intake; D5, the C2PA audit),
+    <a href="ml-0038_ticket_intake_2026_11_28.html">ML-38</a>,
+    <a href="ml-0028_ticket_intake_2026_11_13.html">ML-28</a> (D5: same-stem twins renamed),
+    <a href="ml-0003_ticket_country_classes.html">ML-3</a> (D15: one class per country),
+    <a href="adr/0013-strip-private-photo-metadata.md">ADR 0013</a>,
+    <a href="adr/0029-segmenter-dataset-groups-shots-3-s-apart.md">ADR 0029</a>,
+    <a href="adr/0037-folder-stages-process-only-new-photos.md">ADR 0037</a>.</footer>
+</main>
