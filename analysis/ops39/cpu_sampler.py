@@ -6,7 +6,7 @@ One CSV row per sample: time, the effective MHz of each logical CPU (/proc/cpuin
 so the clock actually run, not the P-state asked for), each one's busy share since the last sample (/proc/stat),
 and every hwmon reading the kernel exposes (on bighome: k10temp Tctl and Tdie; the ASUS EC's CPU core voltage, CPU
 current, chipset, CPU and VRM temperatures and its one fan header; since BIOS 6254, asus_wmi_sensors' named fans,
-rails and temperatures; the DIMMs' jc42 temperatures; the NVMe's temperatures), and RAM and swap in use. It prints
+rails and temperatures; the DIMMs' jc42 temperatures; the NVMe's temperatures; the SATA disks' drivetemp temperatures), and RAM and swap in use. It prints
 the machine's fixed state once at the start: firmware, governor, P-states, boost, SMT and the RAM's speed, and the
 cpufreq P-state residency (time_in_state) at start and end. The board's fan headers read through asus_wmi_sensors,
 under their own names, since BIOS 6254; the out-of-tree it87 driver tried before it was removed.
@@ -42,7 +42,7 @@ def sensors() -> dict[str, float]:
     got = {}
     for d in sorted(HWMON.iterdir()):
         name = (d / "name").read_text().strip()
-        if name == "jc42":                                       # one per DIMM: tell them apart by I2C address
+        if name in ("jc42", "drivetemp"):                        # one per DIMM or disk: tell them apart by I2C or SCSI address
             name += "@" + (d / "device").resolve().name
         for f in sorted(d.glob("*_input")):
             label_f = d / f.name.replace("_input", "_label")
