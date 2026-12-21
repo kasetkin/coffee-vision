@@ -269,6 +269,7 @@
       <code>coverage_report</code> and the fast tests pass. Details in the plan's Activity. Not pushed.</div>
     <div><div class="when">2026-12-21</div>P2 done: the segmenter dataset 2,213 &rarr; 2,334 photos, every earlier entry unchanged; the test split 559 &rarr; 589.</div>
     <div><div class="when">2026-12-21</div>P3 done: the store re-run, none failing, <code>dvc status</code> up to date. R3 met: against <code>d49ed58</code>'s <code>dvc.lock</code>, file by file, only the new photos' outputs added, plus the reports and manifests that count them; nothing removed, every earlier file byte-identical. <code>canonicalize@ood_negatives</code> rebuilt in full rather than incrementally (its input listing was not in the local cache) and reproduced its 723 earlier outputs exactly. The renamed JPEGs and their DNGs each have their own crop. No D18 fallback among the 77 new photos. Details in the plan's Activity. Not pushed.</div>
+    <div><div class="when">2026-12-21</div>The owner merges <code>ml45-intake-2026-12-20</code> into <code>main</code> on 2026-12-21, after P3 and before P4 and P5: the full check and the crop review (D5) follow on <code>main</code>. P6's push still waits for the owner's word.</div>
   </div>
 
   <footer>Related: <a href="ml-0041_ticket_intake_2026_12_07.html">ML-41</a> (the last intake; D5, the C2PA audit),
