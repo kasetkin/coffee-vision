@@ -341,6 +341,12 @@
     <div><div class="when">2026-12-21</div><code>remote_launch.sh</code> fixed at the owner's word: the payload runs in a
       subshell, so an <code>exit</code> ends only the payload. Tested on <code>bighome</code>: <code>exit 3</code> reports
       <code>SWEEP_DONE_EXIT=3</code>, a passing chain 0, a chain failing at its second step 1.</div>
+    <div><div class="when">2026-12-21</div>Fans readable: the owner installed the out-of-tree <code>it87</code> driver
+      (github.com/frankcrawford/it87 at <code>7acfdb0</code>, by DKMS) with an 11-line local patch for kernel 6.8, where
+      <code>device_is_bound()</code> is not exported (a suspend path for a shared bridge, used by Intel boards). Idle:
+      fan1 about 1,520 RPM, fan2 about 980, fan4 about 930, the others 0. <code>cpu_sampler.py</code> names them
+      <code>CPU_FAN</code>, <code>CHA_FAN1</code> and <code>CHA_FAN3</code> by the board's numbering and the owner's
+      fans on those headers; the next loaded run confirms it if only <code>CPU_FAN</code> follows the load.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,
