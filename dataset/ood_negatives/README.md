@@ -148,6 +148,14 @@ columns held.
   0.54), stripped the same way (GPS, Google's C2PA manifest, the EXIF thumbnail). Two days apart, so two groups;
   seed 2026122002, not the 85's, so the draws do not repeat theirs (0.027, 0.393): both dev.
 
+  Two more on 2026-12-21 (ticket ML-45), shot 2026-12-12 and 2026-12-15 on a Pixel 9 Pro, already in this folder's
+  naming: closed retail coffee bags, a "Guatemala Marias Oriente" bag on a shelf and a Raccoon Coffee "Nicaragua
+  Macucane" bag. Packaging with no beans in sight, the first such negatives here: a photo of a bag is something a
+  user may send, and the guard should refuse it (ML-45 D2). No copy of a photo in `dataset/` (`find_duplicates`, no
+  pair at 0.85 or above); stripped the same way (GPS, Google's C2PA manifest and HDR+ XMP, the EXIF thumbnail).
+  Three days apart, so two groups; seed 2026122003, the next after ML-44's (0.520, 0.911): one dev
+  (`20261212_122343`), one holdout (`20261215_143545`).
+
   **This batch's holdout no longer means "unseen by every model"** (ticket ML-6 D1, from
   2026-10-12). The segmenter dataset (`labels/ml5/seg_dataset.yaml`) ignores the manifest's
   `split` column (ML-5 D16) and splits all 479 photos 60/15/25 itself, so about 120 holdout

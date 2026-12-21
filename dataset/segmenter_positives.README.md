@@ -3,7 +3,7 @@
 Positives the owner chose for the segmenter because their setup differs from the pools: framing,
 container, distance (GLOSSARY.md, "Segmenter positive"). Ticket ML-5 (D1) repurposed and renamed this folder
 on 2026-10-08; it was `dataset/ood_positives/`, the OOD guard's "never seen" positives, until then.
-**There is no "never seen" claim any more**: 52 of the 345 photos are byte copies of photos in other
+**There is no "never seen" claim any more**: 52 of the 366 photos are byte copies of photos in other
 `dataset/` folders, 49 of them pool photos. Two more were until 2026-11-03, `PXL_20261007_043818022.jpg` and
 `PIC_20260830_200224.JPG`: as example photos (OPS-16, ADR 0032) they left this folder and every set, their
 originals now in `dataset/example_photos/` (ML-16 D3).
@@ -31,6 +31,27 @@ are in git history (`554a2a4`). The guard-era `split` (dev/holdout) and `scenari
 assigns its own split (D13), and the tags only meant something for the guard's calibration. The old values
 stay in git history (`dataset/ood_positives.manifest.csv` before ML-5 P2), and ML-2's frozen
 `labels/ml2/photo_lists.yaml` still lists the dev photos under their old paths.
+
+## 2026-12-20: 21 photos, hoppers, piles and bags, three of them from Thailand
+
+- **New photos** (batch `2026-12-20`, ticket ML-45), shot 2025-12-22 to 2026-12-15:
+  - 12 Pixel 9 Pro JPEGs, 2026-12-05 to 2026-12-13: a heap filling the frame; seven of one, two or three piles of
+    roasted beans on a white counter, retail coffee bags behind some; beans in an open retail bag held by a hand; three
+    in clear grinder hoppers. Named `<time>_Pixel_9_Pro_segmenter_positive.jpg`, no origin.
+  - 4 iPhone 17 HEICs, 2026-12-13: a heap in a hopper from above and three macro shots of roasted beans. The first
+    iPhone 17 (not Pro) photos in the dataset; Display P3.
+  - 2 Sony G8441 JPEGs, 2026-12-15 14:57:43 and :45: beans in a clear grinder hopper on a shop counter from above,
+    a person's hands holding a phone beside it (the screen too blurred to read, no face; ML-45 R4).
+  - 3 photos named `_Thailand`, 2025-12-22 and -25: a shop's display box of dark, light and green beans; green beans
+    spread thick, a few husks among them; green beans in a clear bag held up by a hand. Two OnePlus 7 Pro, and one
+    OnePlus 8T (`KB2005`), new to the dataset, whose Orientation tag reads 0 (taken as upright).
+  - The owner kept every name (ML-45 D4); each row's `notes` says what the photo shows.
+- **No copies**: none duplicates a photo under `dataset/` by SHA-256 or by content (`coffeecv.find_duplicates`,
+  threshold 0.97, look at 0.85). The two G8441 shots score 0.99 with each other, 2 s apart: one group under ADR 0029.
+- **Metadata** (ticket ML-3, D13): all 21 carried private tags (EXIF GPS on all but the G8441 pair, the EXIF thumbnail,
+  Google's HDR+ XMP and C2PA manifest, Apple's and Sony's maker notes) and were stripped with
+  `coffeecv.strip_metadata`, 0 checks failing; rows in `labels/ml3/strip_manifest.csv`. A second `--dry-run` finds
+  all 21 clean. The four HEICs keep their HEIF thumbnail item, which exiftool cannot remove.
 
 ## 2026-12-07: 32 photos of a coffee shop's beans, the shop's name kept
 
