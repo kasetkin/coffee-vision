@@ -1,0 +1,133 @@
+{
+ "args": {
+  "device": "cpu",
+  "threads": 16,
+  "photos": "/home/coffee-cv/gpu_tests/code/outputs/gpu_tests/photos",
+  "out": "/home/coffee-cv/gpu_tests/code/gpu_tests/gtx770_test/results/modern16.json",
+  "modes": "encode,step,full",
+  "efficientvit_dir": "/home/coffee-cv/gpu_tests/code/third_party/efficientvit",
+  "weights": "/home/coffee-cv/gpu_tests/code/models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt",
+  "weights_sha256": "9bc2f87bd23d6e6d1f7b5beff910f98835c7c333fac73e695bac0bec685968f8",
+  "seed": 0,
+  "encode_batches": [
+   1,
+   2,
+   4,
+   8
+  ],
+  "warmup": 2,
+  "iters": 5,
+  "batch": 8,
+  "steps": 3,
+  "warmup_steps": 1,
+  "full_batch": 2,
+  "full_steps": 3,
+  "train_images": 200,
+  "val_images": 20,
+  "epochs": 3,
+  "no_cudnn_benchmark": false
+ },
+ "env": {
+  "python": "3.12.16",
+  "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+  "torch": "2.14.0+cpu",
+  "torch_cuda": null,
+  "cudnn": null,
+  "mkldnn": true,
+  "mkl": true,
+  "threads": 16,
+  "numpy": "2.5.5",
+  "cpu": "AMD Ryzen 7 2700X Eight-Core Processor"
+ },
+ "started": "2026-12-21T19:39:17+0300",
+ "load_s": 2.63,
+ "encode": {
+  "1": {
+   "batch": 1,
+   "seconds_per_batch": [
+    1.5777,
+    1.6015,
+    1.6074,
+    1.5882,
+    1.6479
+   ],
+   "median_s": 1.6015,
+   "images_per_s": 0.624,
+   "peak_mib": null
+  },
+  "2": {
+   "batch": 2,
+   "seconds_per_batch": [
+    3.2388,
+    3.349,
+    3.2479,
+    3.2902,
+    3.2509
+   ],
+   "median_s": 3.2509,
+   "images_per_s": 0.615,
+   "peak_mib": null
+  },
+  "4": {
+   "batch": 4,
+   "seconds_per_batch": [
+    6.9835,
+    6.9494,
+    6.8941,
+    6.8525,
+    6.9013
+   ],
+   "median_s": 6.9013,
+   "images_per_s": 0.58,
+   "peak_mib": null
+  },
+  "8": {
+   "batch": 8,
+   "seconds_per_batch": [
+    13.7773,
+    13.574,
+    13.6746,
+    13.5978,
+    13.8209
+   ],
+   "median_s": 13.6746,
+   "images_per_s": 0.585,
+   "peak_mib": null
+  }
+ },
+ "step": {
+  "batch": 8,
+  "steps": 3,
+  "median": {
+   "encoder_s": 12.6751,
+   "decoder_s": 1.132,
+   "optimizer_s": 0.0134,
+   "step_s": 13.8185
+  },
+  "seconds_per_image": 1.7273,
+  "steps_s": [
+   13.7238,
+   13.8185,
+   13.9858
+  ],
+  "peak_mib": null
+ },
+ "full": {
+  "batch": 2,
+  "steps": 3,
+  "median": {
+   "encoder_s": 2.9337,
+   "decoder_s": 6.9698,
+   "optimizer_s": 0.3388,
+   "step_s": 10.2654
+  },
+  "seconds_per_image": 5.1327,
+  "steps_s": [
+   10.2654,
+   10.4506,
+   9.9858
+  ],
+  "peak_mib": null
+ },
+ "finished": "2026-12-21T19:43:58+0300"
+}

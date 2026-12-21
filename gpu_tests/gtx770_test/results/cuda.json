@@ -1,0 +1,138 @@
+{
+ "args": {
+  "device": "cuda",
+  "threads": 8,
+  "photos": "/home/coffee-cv/gpu_tests/code/outputs/gpu_tests/photos",
+  "out": "/home/coffee-cv/gpu_tests/code/gpu_tests/gtx770_test/results/cuda.json",
+  "modes": "encode,step,full,train",
+  "efficientvit_dir": "/home/coffee-cv/gpu_tests/code/third_party/efficientvit",
+  "weights": "/home/coffee-cv/gpu_tests/code/models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt",
+  "weights_sha256": "9bc2f87bd23d6e6d1f7b5beff910f98835c7c333fac73e695bac0bec685968f8",
+  "seed": 0,
+  "encode_batches": [
+   1,
+   2,
+   4,
+   8
+  ],
+  "warmup": 2,
+  "iters": 5,
+  "batch": 8,
+  "steps": 3,
+  "warmup_steps": 1,
+  "full_batch": 2,
+  "full_steps": 3,
+  "train_images": 200,
+  "val_images": 20,
+  "epochs": 3,
+  "no_cudnn_benchmark": false
+ },
+ "env": {
+  "python": "3.10.14",
+  "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+  "torch": "1.13.0a0+git49444c3",
+  "torch_cuda": "10.2",
+  "cudnn": 8201,
+  "mkldnn": true,
+  "mkl": true,
+  "threads": 8,
+  "numpy": "1.26.4",
+  "cpu": "AMD Ryzen 7 2700X Eight-Core Processor",
+  "gpu": "NVIDIA GeForce GTX 770",
+  "capability": "3.0",
+  "gpu_memory_mib": 1998,
+  "cudnn_benchmark": true,
+  "arch_list": [
+   "sm_30"
+  ]
+ },
+ "started": "2026-12-21T19:04:02+0300",
+ "load_s": 3.17,
+ "encode": {
+  "1": {
+   "batch": 1,
+   "seconds_per_batch": [
+    0.3997,
+    0.4007,
+    0.4012,
+    0.3993,
+    0.3994
+   ],
+   "median_s": 0.3997,
+   "images_per_s": 2.502,
+   "peak_mib": 1362.8
+  },
+  "2": {
+   "batch": 2,
+   "seconds_per_batch": [
+    0.8386,
+    0.8373,
+    0.8381,
+    0.8368,
+    0.8388
+   ],
+   "median_s": 0.8381,
+   "images_per_s": 2.386,
+   "peak_mib": 1461.9
+  },
+  "4": {
+   "oom": true,
+   "error": "CUDA out of memory. Tried to allocate 512.00 MiB (GPU 0; 1.95 GiB total capacity; 1.11 GiB already allocated; 449.19 MiB free; 1.14 GiB reserved in total by PyTorch) If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.  See documentation for Memory Manageme"
+  }
+ },
+ "step": {
+  "batch": 8,
+  "steps": 3,
+  "median": {
+   "encoder_s": 3.2048,
+   "decoder_s": 0.373,
+   "optimizer_s": 0.0092,
+   "step_s": 3.5874
+  },
+  "seconds_per_image": 0.4484,
+  "steps_s": [
+   3.591,
+   3.5874,
+   3.587
+  ],
+  "peak_mib": 805.4
+ },
+ "full": {
+  "oom": true,
+  "error": "CUDA out of memory. Tried to allocate 32.00 MiB (GPU 0; 1.95 GiB total capacity; 1.51 GiB already allocated; 20.19 MiB free; 1.53 GiB reserved in total by PyTorch) If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.  See documentation for Memory Management"
+ },
+ "train": {
+  "train_images": 200,
+  "val_images": 20,
+  "batch": 8,
+  "history": [
+   {
+    "epoch": 0,
+    "val_iou": 0.33995
+   },
+   {
+    "epoch": 1,
+    "train_loss": 3.45782,
+    "val_iou": 0.78065,
+    "seconds": 93.2,
+    "seconds_per_image": 0.4661
+   },
+   {
+    "epoch": 2,
+    "train_loss": 0.27221,
+    "val_iou": 0.96004,
+    "seconds": 93.2,
+    "seconds_per_image": 0.4658
+   },
+   {
+    "epoch": 3,
+    "train_loss": 0.1339,
+    "val_iou": 0.96895,
+    "seconds": 93.2,
+    "seconds_per_image": 0.4659
+   }
+  ],
+  "peak_mib": 806.4
+ },
+ "finished": "2026-12-21T19:10:11+0300"
+}
