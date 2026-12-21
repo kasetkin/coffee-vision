@@ -13,7 +13,7 @@
     (D5) and the push at the owner's word. The first step that changes a number is P2's segmenter dataset.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20; no questions open; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-20; no questions open; P1 done 2026-12-21</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0045_ticket_intake_2026_12_20.html"><code>ml-0045_ticket_intake_2026_12_20.html</code></a> (ML-45)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -59,38 +59,38 @@
 
   <h2>3. P1 &mdash; Renames, strip, manifests and DVC</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-21, <code>ML-45 P1</code>'s commit on <code>ml45-intake-2026-12-20</code> (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D4 decided</span></span></div>
   </div>
   <p>The files are renamed in the working tree before anything records them. The segmenter positives' names (D4) and
     the bags' names are kept. The 62 class 005 photos stay where they are (D3).</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Branch <code>ml45-intake-2026-12-20</code> from <code>main</code>.</span></li>
-    <li><span class="box"></span><span>D1: <code>20261215_145533_Pixel_9_Pro_Guatemala.jpg</code> &rarr;
+    <li><span class="box done"></span><span>Branch <code>ml45-intake-2026-12-20</code> from <code>main</code>. <span class="result">Done 2026-12-21.</span></span></li>
+    <li><span class="box done"></span><span>D1: <code>20261215_145533_Pixel_9_Pro_Guatemala.jpg</code> &rarr;
       <code>20261215_145533-jpg_Pixel_9_Pro_Guatemala.jpg</code>, and <code>20261215_145556_&hellip;.jpg</code> &rarr;
       <code>20261215_145556-jpg_&hellip;.jpg</code>, in <code>random_date_raccoon/class_005__Guatemala_Tata</code>.
-      The DNGs keep their names.</span></li>
-    <li><span class="box"></span><span>Checks before the strip: there are 100 new files, each with the sha256 it was
+      The DNGs keep their names. <span class="result">Done 2026-12-21.</span></span></li>
+    <li><span class="box done"></span><span>Checks before the strip: there are 100 new files, each with the sha256 it was
       found with (copies in <code>tmp/intake_2026_12_20/new_all</code>), and no two photos of a folder share a
-      stem.</span></li>
-    <li><span class="box"></span><span><code>strip_metadata --jobs 8</code> on the three folders, leaving the photos
+      stem. <span class="result">Done 2026-12-21.</span></span></li>
+    <li><span class="box done"></span><span><code>strip_metadata --jobs 8</code> on the three folders, leaving the photos
       already in the manifest alone. Every check passes, and the run writes 100 rows in
       <code>labels/ml3/strip_manifest.csv</code>; the gain maps are kept. Read the DNGs' previews and the HEICs'
-      thumbnails after the strip, and report them in the ticket.</span></li>
-    <li><span class="box"></span><span>A second look (exiftool <code>-a -G0:1 -ee -u</code>, every file, through
+      thumbnails after the strip, and report them in the ticket. <span class="result">Done 2026-12-21.</span></span></li>
+    <li><span class="box done"></span><span>A second look (exiftool <code>-a -G0:1 -ee -u</code>, every file, through
       <code>is_denied</code>) finds no deny-listed tag, C2PA included. A second <code>--dry-run</code> finds
-      nothing to strip.</span></li>
-    <li><span class="box"></span><span>The 21 <code>segmenter_positives</code> manifest rows (batch
+      nothing to strip. <span class="result">Done 2026-12-21.</span></span></li>
+    <li><span class="box done"></span><span>The 21 <code>segmenter_positives</code> manifest rows (batch
       <code>2026-12-20</code>), with notes saying what each shows (D4), and a README batch entry. The two bags' rows in
       <code>user_realworld.manifest.csv</code>, each noted as a closed retail coffee bag with no beans, the first
-      packaging-only negatives (D2). Their README paragraph uses seed 2026122003 (0.520: dev, 0.911: holdout).</span></li>
-    <li><span class="box"></span><span><code>dvc add</code> of <code>random_date_raccoon</code>,
+      packaging-only negatives (D2). Their README paragraph uses seed 2026122003 (0.520: dev, 0.911: holdout). <span class="result">Done 2026-12-21.</span></span></li>
+    <li><span class="box done"></span><span><code>dvc add</code> of <code>random_date_raccoon</code>,
       <code>segmenter_positives</code> and <code>ood_negatives/user_realworld</code>. Against each listing at
       <code>d49ed58</code>: random_date_raccoon 711 &rarr; 788, segmenter_positives 345 &rarr; 366, user_realworld
       589 &rarr; 591. Each added set is exactly the new files (the two D1 names as renamed); none removed or
-      changed.</span></li>
-    <li><span class="box"></span><span>Checks: <code>leak_check</code> passes at the commit; <code>git status</code>
-      shows no photo; <code>coverage_report</code> passes. Commit <code>ML-45 P1: ...</code>. Not pushed.</span></li>
+      changed. <span class="result">Done 2026-12-21.</span></span></li>
+    <li><span class="box done"></span><span>Checks: <code>leak_check</code> passes at the commit; <code>git status</code>
+      shows no photo; <code>coverage_report</code> passes. Commit <code>ML-45 P1: ...</code>. Not pushed. <span class="result">Done 2026-12-21.</span></span></li>
   </ol>
 
   <h2>4. P2 &mdash; The segmenter dataset</h2>
@@ -189,5 +189,23 @@
     <div><div class="when">2026-12-21</div>OPS-39 D11 met: <code>exp304</code> trained on the pool at
       <code>d49ed58</code>, and OPS-39 joined <code>main</code> at <code>2df3713</code>. P6 is blocked by P5 only. Not
       implemented.</div>
+    <div><div class="when">2026-12-21</div>Claude does P1 on <code>ml45-intake-2026-12-20</code>, brought up to
+      <code>main</code> (<code>4259cc2</code>) by a fast-forward. D1: the two same-stem JPEGs renamed
+      <code>20261215_145533-jpg_&hellip;</code> and <code>20261215_145556-jpg_&hellip;</code>. Before the strip, all 100
+      files' sha256 equal their copies in <code>tmp/intake_2026_12_20/new_all</code>, and no two photos of a folder share
+      a stem. <code>strip_metadata --jobs 8</code> on the three folders: 100 stripped, 0 failing, 100 rows in
+      <code>labels/ml3/strip_manifest.csv</code> (4,110 &rarr; 4,210 lines). The second look (exiftool
+      <code>-a -G0:1 -ee -u</code> through <code>is_denied</code>) finds no denied tag in any of the 100; a second
+      <code>--dry-run</code> of the three folders (1,745 photos) finds 0 to strip. Read after the strip: the 8 DNGs keep
+      only the zero-length preview pointer (<code>PreviewImageLength</code> 0), as every earlier Pixel DNG; the 4
+      iPhone 17 HEICs keep one HEIF thumbnail item each. The 21 <code>segmenter_positives</code> rows (batch
+      <code>2026-12-20</code>, D4) and README entry; the two bags' rows in <code>user_realworld.manifest.csv</code> and
+      README paragraph, seed 2026122003: <code>20261212_122343</code> dev, <code>20261215_143545</code> holdout (D2).
+      <code>user_realworld.manifest.csv</code> mixes line endings (ML-44's 85 rows end in CRLF), so its two rows were
+      appended as bytes and no earlier line changed. <code>dvc add</code> of the three folders, against
+      <code>HEAD</code>'s listings: random_date_raccoon 711 &rarr; 788, segmenter_positives 345 &rarr; 366,
+      user_realworld 589 &rarr; 591; each added set exactly the new files, none removed or changed.
+      <code>coverage_report</code> passes (23 warnings); the fast tier passes (1,821 tests, 166 skipped), the
+      <code>test_segmenter_positives</code> failure that stopped the push now gone. Not pushed.</div>
   </div>
 </main>
