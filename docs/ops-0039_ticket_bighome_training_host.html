@@ -347,6 +347,15 @@
       fan1 about 1,520 RPM, fan2 about 980, fan4 about 930, the others 0. <code>cpu_sampler.py</code> names them
       <code>CPU_FAN</code>, <code>CHA_FAN1</code> and <code>CHA_FAN3</code> by the board's numbering and the owner's
       fans on those headers; the next loaded run confirms it if only <code>CPU_FAN</code> follows the load.</div>
+    <div><div class="when">2026-12-21</div>The owner updated the firmware (4024 to 6254, beta) and turned on DOCP: the
+      RAM (Corsair CMW16GX4M2C3466C16, 2 &times; 8 GB, Samsung, single rank; its SPD's JEDEC profile is DDR4-2133) now
+      runs at 3,466 MT/s, Memtest-checked by the owner. On 6254 the kernel's <code>asus_wmi_sensors</code> reads the
+      board (named fans, rails, temperatures), so the out-of-tree <code>it87</code> was removed; the DIMMs' thermal
+      sensors read through <code>jc42</code>. 8 threads, sampled: <b>120.5 ms per image, against 130.5 and 130.7 at
+      2,133</b>, about 8% more images per second; peak RSS 2,494 MiB. Busy cores still at 3,988 MHz median, core about 86
+      W mean, Tdie 66 &deg;C mean and 70 &deg;C peak (65 before), DIMMs 42&ndash;44 &deg;C peak. The CPU fan follows the
+      load (about 2,400 RPM idle, 4,000 loaded) and the chassis fans a little (1,120 to 1,300 and 1,030 to 1,190), which
+      confirms the mapping. Building the patches took the same 10.6 min, so DOCP speeds the embedding only.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,

@@ -5,7 +5,9 @@
 One CSV row per sample: time, the effective MHz of each logical CPU (/proc/cpuinfo, from the APERF/MPERF counters,
 so the clock actually run, not the P-state asked for), each one's busy share since the last sample (/proc/stat),
 and every hwmon reading the kernel exposes (on bighome: k10temp Tctl and Tdie; the ASUS EC's CPU core voltage, CPU
-current, chipset, CPU and VRM temperatures and its one fan header; the NVMe's temperatures). The board's other fan
+current, chipset, CPU and VRM temperatures and its one fan header; since BIOS 6254, asus_wmi_sensors' named fans,
+rails and temperatures; the DIMMs' jc42 temperatures; the NVMe's temperatures), and RAM and swap in use. It prints
+the machine's fixed state once at the start: firmware, governor, P-states, boost, SMT and the RAM's speed. The board's other fan
 headers (CPU_FAN, CHA_FAN1-3) are on the Super I/O chip, an ITE IT8665E, which needs the out-of-tree it87 driver
 (github.com/frankcrawford/it87, loaded by the owner 2026-12-21); its fans are named by FAN_HEADERS. It also prints the cpufreq P-state residency (time_in_state) at start and end.
 What needs root (MSRs for turbostat, the bus clock, DIMM timings) is not read; the multiplier is MHz / 100.
@@ -42,6 +44,8 @@ def sensors() -> dict[str, float]:
     got = {}
     for d in sorted(HWMON.iterdir()):
         name = (d / "name").read_text().strip()
+        if name == "jc42":                                       # one per DIMM: tell them apart by I2C address
+            name += "@" + (d / "device").resolve().name
         for f in sorted(d.glob("*_input")):
             label_f = d / f.name.replace("_input", "_label")
             stem = f.name.removesuffix("_input")
@@ -56,6 +60,37 @@ def sensors() -> dict[str, float]:
     return got
 
 
+def memory() -> dict[str, float]:
+    kb = {}
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        k, v = line.split(":", 1)
+        kb[k] = int(v.split()[0])
+    return {"mem used MiB": round((kb["MemTotal"] - kb["MemAvailable"]) / 1024),
+            "swap used MiB": round((kb["SwapTotal"] - kb["SwapFree"]) / 1024)}
+
+
+def setup() -> str:
+    """The machine's fixed state, once: firmware, governor, P-states, boost, SMT, RAM speed (sysfs and inxi)."""
+    def rd(path: str) -> str:
+        try:
+            return Path(path).read_text().strip()
+        except OSError:
+            return "?"
+    cpufreq = "/sys/devices/system/cpu/cpu0/cpufreq/"
+    parts = [f"bios={rd('/sys/class/dmi/id/bios_version')} ({rd('/sys/class/dmi/id/bios_date')})",
+             f"board={rd('/sys/class/dmi/id/board_name')}",
+             f"governor={rd(cpufreq + 'scaling_governor')}", f"driver={rd(cpufreq + 'scaling_driver')}",
+             f"pstates_khz={rd(cpufreq + 'scaling_available_frequencies')}", f"boost={rd(cpufreq + 'boost')}",
+             f"smt={rd('/sys/devices/system/cpu/smt/active')}"]
+    try:
+        import subprocess
+        out = subprocess.run(["inxi", "-m", "-c0"], capture_output=True, text=True, timeout=30).stdout
+        parts += [" ".join(ln.split()) for ln in out.splitlines() if "speed" in ln]
+    except (OSError, subprocess.SubprocessError):
+        parts.append("inxi unavailable")
+    return "; ".join(parts)
+
+
 def residency() -> str:
     f = Path("/sys/devices/system/cpu/cpu0/cpufreq/stats/time_in_state")
     return " ".join(f"{int(a) // 1000}MHz={b}" for a, b in (ln.split() for ln in f.read_text().splitlines()))
@@ -68,6 +103,7 @@ def main() -> int:
     p.add_argument("--every", type=float, default=5.0)
     args = p.parse_args()
 
+    print(f"setup: {setup()}", flush=True)
     print(f"start {time.strftime('%T')} time_in_state (10 ms units): {residency()}", flush=True)
     prev = cpu_times()
     with args.out.open("w", newline="") as fh:
@@ -80,6 +116,7 @@ def main() -> int:
             row = {"time": time.strftime("%T")}
             row |= {f"mhz{i}": round(m) for i, m in enumerate(mhz())}
             row |= {f"busy{i}": round(x, 3) for i, x in enumerate(busy)}
+            row |= memory()
             row |= sensors()
             if w is None:
                 w = csv.DictWriter(fh, fieldnames=list(row))
