@@ -242,7 +242,7 @@
 
   <h2>8. P6 &mdash; Recorded seed-123 rerun</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-21, <code>exp304</code> (<code>0ff627f</code>)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, P4, P5 <span class="tag">and before ML-45 P6 (ticket D11)</span></span></div>
   </div>
   <p>Ticket D11: the shipped classifier's seed 123, at the current <code>main</code>, on the same pool as
@@ -250,20 +250,26 @@
     fit, and the pool is the same. The difference between the two runs is therefore the machine and the thread count,
     which is what a mixed comparison carries.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Sync <code>bighome</code> to local <code>main</code> (<code>remote-sweeps.md</code>,
+    <li><span class="box done"></span><span>Sync <code>bighome</code> to local <code>main</code> (<code>remote-sweeps.md</code>,
       patterns file included), and check <code>git log</code> there.</span></li>
-    <li><span class="box"></span><span>Launch <code>OMP_NUM_THREADS=&lt;P5&gt; PYTHONUNBUFFERED=1 python -m
+    <li><span class="box done"></span><span>Launch <code>OMP_NUM_THREADS=&lt;P5&gt; PYTHONUNBUFFERED=1 python -m
       coffeecv.fit_frozen_head --seeds 123 --start-exp &lt;next free&gt;</code> through <code>remote_launch.sh</code>.
       A sampler beside it logs the fit's <code>VmHWM</code> and the disk's free space every minute.</span></li>
-    <li><span class="box"></span><span>Bring the experiment commit home by the runbook's merge on <code>tmp/</code>
+    <li><span class="box done"></span><span>Bring the experiment commit home by the runbook's merge on <code>tmp/</code>
       branches, then <code>git merge --ff-only</code> into <code>main</code> (ADR 0009, ADR 0017).</span></li>
-    <li><span class="box"></span><span><code>python -m coffeecv.compare_experiments &lt;new&gt; --vs 302</code>: P1's
+    <li><span class="box done"></span><span><code>python -m coffeecv.compare_experiments &lt;new&gt; --vs 302</code>: P1's
       warning appears; record overall and per-class F1 differences, and the embeddings' agreement if the record holds
       it, in the ticket and in <code>remote-sweeps.md</code>.</span></li>
-    <li><span class="box"></span><span>Checks: <code>config.json</code> records host <code>bighome</code>'s name and P5's
+    <li><span class="box done"></span><span>Checks: <code>config.json</code> records host <code>bighome</code>'s name and P5's
       thread count; the pool's version in it equals <code>exp302</code>'s; wall time, peak RSS and lowest free disk are
-      in the ticket.</span></li>
+      in the ticket.</span> <span class="result">Done 2026-12-21.</span></li>
   </ol>
+  <p><b>As run (2026-12-21, on the owner's go).</b> bighome was already at local <code>main</code>
+    (<code>d49ed58</code>), which holds the same fit code as this branch, so no sync was needed; the two timing scripts
+    were moved out of the checkout to <code>~/ops39_tools/</code>, since untracked files there count as a dirty tree.
+    The fit archived <code>exp304</code> but does not commit; committing it there needed <code>~/.local/bin</code>
+    (P2's exiftool) on the PATH, as the runbook says. Home by <code>tmp/vm-sweep</code>, fast-forwarded into
+    <code>main</code> (<code>0ff627f</code>), then merged into this branch. Results: in the ticket's Activity.</p>
 
   <h2>9. P7 &mdash; The runbook finished</h2>
   <div class="fields">
@@ -292,7 +298,7 @@
       test.</span></li>
     <li><span class="box done"></span><span>P4: the smoke run exits 0, and the test job runs on after its launching session closed.</span></li>
     <li><span class="box done"></span><span>P5: the winner is fixed, with numbers.</span></li>
-    <li><span class="box"></span><span>P6: the rerun is archived and merged, and the machine difference is recorded.</span></li>
+    <li><span class="box done"></span><span>P6: the rerun is archived and merged, and the machine difference is recorded.</span></li>
     <li><span class="box"></span><span>The fast test tier green at each phase's last commit that touches code (P1, P5).</span></li>
   </ul>
 

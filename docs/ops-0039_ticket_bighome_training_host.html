@@ -13,7 +13,7 @@
     same day; planned in seven phases; not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-20 (<code>bfbd15b</code>); D1&ndash;D13 decided 2026-12-20; planned (<a href="ops-0039_plan_bighome_training_host.html">P1&ndash;P7</a>); in progress on <code>ops39-bighome</code>: P1&ndash;P5 done; P6 waits for the owner's go</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-20 (<code>bfbd15b</code>); D1&ndash;D13 decided 2026-12-20; planned (<a href="ops-0039_plan_bighome_training_host.html">P1&ndash;P7</a>); in progress on <code>ops39-bighome</code>: P1&ndash;P6 done; P7, the runbook's final account, next</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: remote training host</span></div>
@@ -266,7 +266,7 @@
       MiB).</span></li>
     <li><span class="box done"></span><span><code>compare_experiments</code> prints each run's host and thread count and warns
       when they differ (D6), with a test.</span></li>
-    <li><span class="box"></span><span>The recorded seed-123 rerun trains on <code>bighome</code> on today's pool (D11),
+    <li><span class="box done"></span><span>The recorded seed-123 rerun trains on <code>bighome</code> on today's pool (D11),
       before ML-45's merge. Its peak RSS, peak disk use and wall time are recorded. Its experiment commit comes home by
       the runbook's merge. <code>compare_experiments</code> against <code>exp302</code> gives the size of the machine
       difference, recorded in this ticket.</span></li>
@@ -367,6 +367,25 @@
       unaffected (data and work are local), but bulk data is slow (1 GB in 20&ndash;30 min) and a drop can cut a
       watched session; the launcher's <code>nohup</code> run carries on through one. Remedies, the owner's call: an
       Ethernet cable, or a dual-band USB 3 adapter with the router's 5 GHz (none seen from bighome now).</div>
+    <div><div class="when">2026-12-21</div>P6, on the owner's go: <code>exp304</code>, seed 123 at <code>main</code>
+      <code>d49ed58</code> on <code>bighome</code> at 8 threads, against <code>exp302</code> (laptop devcontainer, 6
+      threads); its <code>config.json</code> records the host by its hostname, <code>kasetkinhome</code>, and 8
+      threads. Same pool (<code>merge_segpool</code> out <code>2a6d463b&hellip;</code>, 3,985 files, in both commits'
+      <code>dvc.lock</code>), same arguments, torch 2.14.0 and timm 1.0.30 on both. <code>compare_experiments 304 --vs
+      302</code> warns of mixed machines, then: <b>val macro F1 0.9579 and 0.9579, test 0.8466 and 0.8467; MCC equal to
+      four places; every per-class val F1 equal, test Ethiopia &minus;0.002 and Vietnam +0.003, the rest equal</b>. Per
+      patch, all 1,760 val predictions agree and 1,759 of 1,760 test (one Nicaragua patch, wrong in both, moves from
+      Vietnam to Ethiopia); no class probability moves by more than 0.011. The machine difference is therefore
+      floating-point noise, far inside every band. Time, exp304 against exp302 where exp302 recorded it: patch
+      building train 2,768 s, val 612 s, test 565 s (not recorded for exp302); embedding train 123.8 against 140.3
+      ms per image, the 8 views 127.7 against 154.3 (117.4 min against 140.5), val 110.6 against 126.3, test 110.7
+      against 128.2; head fit 26 against 81 s; <b>205.7 min end to end</b> (exp302's wall time was not recorded).
+      <b>Peak RSS 6.24 GiB</b> (<code>VmHWM</code>), memory in use at most 7.7 GiB of 16, swap unused. <b>Lowest free
+      disk 44.3 GiB</b>, from 54.2 at the start; about 9 GB of that drop is the owner's GPU setup in
+      <code>~/gpu_tests</code>, which ran beside the views from about 16:06 to 17:05, and the fit's own outputs are 248
+      MB. That setup and a browser did not take CPU from the fit: the sampler shows 7.2&ndash;7.3 cores busy every
+      ten minutes of the embedding. Over the run: busy cores 3,990 MHz median, core about 108 W peak, Tdie 68 &deg;C
+      peak, CPU fan at most 3,950 RPM, DIMMs at most 38.5 &deg;C.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,
