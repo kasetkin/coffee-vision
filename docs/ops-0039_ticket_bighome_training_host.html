@@ -328,6 +328,16 @@
       boost now reads disabled, SMT on. <code>bighome</code> now has Tailscale, and this laptop's <code>bighome</code>
       alias reaches it by its Tailscale IP from any network; the "no Tailscale" found on 2026-12-20, which D2's route
       through this laptop rests on, no longer holds. D2 stands until the owner revisits it.</div>
+    <div><div class="when">2026-12-21</div>The 8-thread timing again, with <code>analysis/ops39/cpu_sampler.py</code>
+      reading the CPU every 5 s (no root): 130.5 ms per image. In the timed part the 8 busy cores ran at a median of
+      3,988 MHz (multiplier 40, boost disabled, so the UEFI's fixed 4.0 GHz), one thread on each physical core; Vcore
+      1.29 V under load (1.33 V idle); the ASUS EC's CPU current 66 A mean and 92 A peak, about 85 W mean and 117 W peak
+      for the core; Tdie 63 &deg;C mean and 65 &deg;C peak (Tctl reads 10 &deg;C above it). Patch building runs on about
+      one core, at 14 W. The owner saw about 3,800 MHz before the UEFI change, outside a timing run; the speed per image
+      is unchanged either way. Not readable yet: the fans (the board's Super I/O is an ITE IT8665E, which the kernel's
+      <code>it87</code> does not support; the owner's to install), the VRM sensor (reads 0) and DIMM timings. The RAM
+      runs at DDR4-2133 in two 8 GB modules. Also found: <code>remote_launch.sh</code> inlines its payload, so an
+      <code>exit</code> in the payload skips the status line and <code>remote_wait.sh</code> never returns.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,
