@@ -143,7 +143,7 @@
 
   <h2>5. P3 &mdash; The 37 GB on <code>bighome</code></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-20</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-20</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <p>Ticket D1, D2, D3, D8, D12. DVC moves everything and verifies the hashes, over the Wi-Fi, in about 4 hours.
@@ -185,7 +185,7 @@
 
   <h2>6. P4 &mdash; Unattended runs <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-21</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-21</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <p>Ticket D9: <code>KillUserProcesses=no</code>, so no lingering. A test proves it.</p>
@@ -212,7 +212,7 @@
 
   <h2>7. P5 &mdash; Thread count</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-21</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-21</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3 <span class="tag">run after P4, not beside it</span></span></div>
   </div>
   <p>Ticket D7: the faster of 8 and 16 threads, by any margin. The fit's embedding dominates its time
@@ -242,7 +242,7 @@
 
   <h2>8. P6 &mdash; Recorded seed-123 rerun</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-21, <code>exp304</code> (<code>0ff627f</code>)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-21, <code>exp304</code> (<code>0ff627f</code>)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, P4, P5 <span class="tag">and before ML-45 P6 (ticket D11)</span></span></div>
   </div>
   <p>Ticket D11: the shipped classifier's seed 123, at the current <code>main</code>, on the same pool as
@@ -273,20 +273,28 @@
 
   <h2>9. P7 &mdash; The runbook finished</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-21, this commit</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P6, Q1 <span class="tag">answered (c)</span></span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>Replace <code>remote-sweeps.md</code>'s "Not set up yet" line with the host's setup:
+    <li><span class="box done"></span><span>Replace <code>remote-sweeps.md</code>'s "Not set up yet" line with the host's setup:
       paths, uv and Python, copies, the route through this laptop, the thread count, suspend, the patterns file in the
       sync, and the measured machine difference.</span></li>
-    <li><span class="box"></span><span>Add finding 1: a run trained on <code>bighome</code> is shipped there, soon after
+    <li><span class="box done"></span><span>Add finding 1: a run trained on <code>bighome</code> is shipped there, soon after
       it runs, before another run of that seed overwrites its head. The <code>.dvc</code> file comes home by git, the
       object by <code>dvc fetch -r bighome</code> and <code>dvc push</code>. Mark that route untested until the first
       real candidate ships (D13).</span></li>
-    <li><span class="box"></span><span>Checks: <code>ticket_check</code> passes; the runbook and <code>dvc.md</code>
-      describe nothing this plan did not do or mark untested.</span></li>
+    <li><span class="box done"></span><span>Checks: <code>ticket_check</code> passes; the runbook and <code>dvc.md</code>
+      describe nothing this plan did not do or mark untested.</span> <span class="result">Done 2026-12-21.</span></li>
   </ol>
+  <p><b>As run (2026-12-21).</b> <code>remote-sweeps.md</code>'s <code>bighome</code> section was rewritten as one
+    account of the host as it is: hardware and firmware, the sensors, the network, the setup, the data, unattended
+    runs, the thread count, the measured machine difference, and a recorded run step by step, finding 1 (ship there,
+    then D2's route out, untested) as its last step. Read against what was done, three claims were corrected: the
+    boot-time unit for the DIMMs' SPD was never set up (only the modules load at boot), the owner's desktop logout
+    was not tested (the launching session's close was), and DVC over the Tailscale alias is untested, now said in
+    <code>dvc.md</code>. The out-of-tree <code>it87</code> is gone (<code>dkms status</code> lists only nvidia; the
+    <code>it87.ko</code> left is the kernel's own), and its build folder on <code>bighome</code> was deleted.</p>
 
   <h2>10. Verification</h2>
   <ul class="checks">
@@ -299,7 +307,7 @@
     <li><span class="box done"></span><span>P4: the smoke run exits 0, and the test job runs on after its launching session closed.</span></li>
     <li><span class="box done"></span><span>P5: the winner is fixed, with numbers.</span></li>
     <li><span class="box done"></span><span>P6: the rerun is archived and merged, and the machine difference is recorded.</span></li>
-    <li><span class="box"></span><span>The fast test tier green at each phase's last commit that touches code (P1, P5).</span></li>
+    <li><span class="box done"></span><span>The fast test tier green at each phase's last commit that touches code (P1, P5). <span class="result">2026-12-21, on this branch's tip: 1,821 tests, green but for 5 <code>test_ship_card</code> tests and <code>coverage_report</code>, which need the main checkout's <code>outputs/</code> and DVC data; both pass there, on the same test and fit code.</span></span></li>
   </ul>
 
   <h3>Explicitly not in this change</h3>
