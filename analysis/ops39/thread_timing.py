@@ -6,12 +6,13 @@ split as `build_fold_datasets` cuts them (real crops, the same ones every run), 
 through the same `bb.features(x)[readout]` call. The patches are built once, untimed; one warm-up batch is not
 counted; then the whole set is embedded again and again for at least `--seconds`.
 
-    OMP_NUM_THREADS=8  python analysis/ops39/thread_timing.py
-    OMP_NUM_THREADS=16 python analysis/ops39/thread_timing.py
-    OMP_NUM_THREADS=2  python analysis/ops39/thread_timing.py --n 32 --seconds 5     # toy scale
+    OMP_NUM_THREADS=8  PYTHONPATH=. python analysis/ops39/thread_timing.py
+    OMP_NUM_THREADS=16 PYTHONPATH=. python analysis/ops39/thread_timing.py
+    OMP_NUM_THREADS=2  PYTHONPATH=. python analysis/ops39/thread_timing.py --n 32 --seconds 5     # toy scale
 
-Prints one line: threads, ms per image, images timed, and the process's peak RSS (VmHWM). Refuses to run when
-OMP_NUM_THREADS is unset or torch disagrees with it, so a line always says what it measured.
+Prints one line: threads, ms per image, images timed, and the process's peak RSS (VmHWM). Sets torch's thread count
+from OMP_NUM_THREADS and refuses to run when it is unset or torch does not take it, so a line always says what it
+measured.
 """
 from __future__ import annotations
 
@@ -45,8 +46,13 @@ def main() -> int:
     args = p.parse_args()
 
     want = os.environ.get("OMP_NUM_THREADS")
-    if not want or int(want) != torch.get_num_threads():
-        raise SystemExit(f"OMP_NUM_THREADS={want!r} but torch uses {torch.get_num_threads()} threads: set it")
+    if not want:
+        raise SystemExit("OMP_NUM_THREADS is unset: set it")
+    # torch's default caps at the physical cores and ignores OMP_NUM_THREADS above them (bighome: 16 gives 8),
+    # so the count is set here explicitly; the fit does not do this, so 16 there needs a code change.
+    torch.set_num_threads(int(want))
+    if int(want) != torch.get_num_threads():
+        raise SystemExit(f"OMP_NUM_THREADS={want!r} but torch uses {torch.get_num_threads()} threads")
 
     bb = build_backbone(args.backbone)
     cfg = frozen_config(bb.name, seed=123, smoke=False)

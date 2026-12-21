@@ -13,7 +13,7 @@
     same day; planned in seven phases; not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-20 (<code>bfbd15b</code>); D1&ndash;D13 decided 2026-12-20; planned (<a href="ops-0039_plan_bighome_training_host.html">P1&ndash;P7</a>); in progress on <code>ops39-bighome</code>: P1, P2 done, P3&ndash;P5 running</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-20 (<code>bfbd15b</code>); D1&ndash;D13 decided 2026-12-20; planned (<a href="ops-0039_plan_bighome_training_host.html">P1&ndash;P7</a>); in progress on <code>ops39-bighome</code>: P1&ndash;P5 done; P6 waits for the owner's go</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: remote training host</span></div>
@@ -238,30 +238,33 @@
   <ul class="checks">
     <li><span class="box done"></span><span>Automatic suspend on <code>bighome</code> is not a risk to runs (D9): the owner,
       2026-12-20, "not a problem and never was"; noted in Activity.</span></li>
-    <li><span class="box"></span><span>uv 0.12.19 and a uv-managed Python 3.12.16 under <code>coffee-cv</code>'s home
+    <li><span class="box done"></span><span>uv 0.12.19 and a uv-managed Python 3.12.16 under <code>coffee-cv</code>'s home
       (D4), and <code>~/coffee-vision-venv</code> built by <code>uv sync --locked</code>
       (<code>UV_PROJECT_ENVIRONMENT</code>). <code>ruff --version</code> and <code>dvc --version</code> there match this
       laptop's.</span></li>
-    <li><span class="box"></span><span><code>~/coffee-vision</code> is a repository pushed from here at local
+    <li><span class="box done"></span><span><code>~/coffee-vision</code> is a repository pushed from here at local
       <code>main</code>'s commit, with <code>core.hooksPath=.githooks</code> and the owner's identity in its local config
       (D10). The <code>bighome</code> fetch and push of <code>remote-sweeps.md</code> are tested both ways on a throwaway
       <code>tmp/</code> branch.</span></li>
-    <li><span class="box"></span><span><code>.private_claude/leak_patterns.txt</code> is on <code>bighome</code>,
+    <li><span class="box done"></span><span><code>.private_claude/leak_patterns.txt</code> is on <code>bighome</code>,
       ignored by git (D5). A test commit there of a file holding a public IP is refused by the hook, and nothing from
       that test lands in any branch.</span></li>
-    <li><span class="box"></span><span>The <code>bighome</code> remote is in this laptop's <code>.dvc/config.local</code>
+    <li><span class="box done"></span><span>The <code>bighome</code> remote is in this laptop's <code>.dvc/config.local</code>
       with its URL (D2). D1's data is on <code>bighome</code> as copies (D3), with every object it names present and
       matching its hash (<code>dvc.md</code>'s check). <code>models_pretrained/verify.py</code> passes, and
       <code>dvc status</code> on <code>merge_segpool</code> and every <code>segcrop@</code> stage is clean. Free disk
-      after the move is recorded.</span></li>
-    <li><span class="box"></span><span><code>tests/test_dino_backbone.py</code> passes on <code>bighome</code> (D12).</span></li>
-    <li><span class="box"></span><span><code>python -m coffeecv.fit_frozen_head --smoke --allow-dirty</code> runs there
+      after the move is recorded.</span> <span class="result">2026-12-21: 5,639 objects in <code>bighome</code>'s
+      cache, 0 bad; 55 GB free after the checkout.</span></li>
+    <li><span class="box done"></span><span><code>tests/test_dino_backbone.py</code> passes on <code>bighome</code> (D12).</span></li>
+    <li><span class="box done"></span><span><code>python -m coffeecv.fit_frozen_head --smoke --allow-dirty</code> runs there
       through <code>remote_launch.sh</code> and <code>remote_wait.sh</code>. A test job survives the close of the
       <code>coffee-cv</code> SSH session that launched it (D9); the desktop's logout cannot reach it, being another
       user's session.</span></li>
-    <li><span class="box"></span><span>8 and 16 threads are timed on the same real batches, with peak RSS for each, and
-      the faster is fixed (D7).</span></li>
-    <li><span class="box"></span><span><code>compare_experiments</code> prints each run's host and thread count and warns
+    <li><span class="box done"></span><span>8 and 16 threads are timed on the same real batches, with peak RSS for each, and
+      the faster is fixed (D7).</span> <span class="result">2026-12-21: 8 threads, 133.6 and 130.1 ms per image,
+      against 144.7 and 145.6 at 16, about 10% faster; peak RSS about 2.5 GB at either count (2,492&ndash;2,511
+      MiB).</span></li>
+    <li><span class="box done"></span><span><code>compare_experiments</code> prints each run's host and thread count and warns
       when they differ (D6), with a test.</span></li>
     <li><span class="box"></span><span>The recorded seed-123 rerun trains on <code>bighome</code> on today's pool (D11),
       before ML-45's merge. Its peak RSS, peak disk use and wall time are recorded. Its experiment commit comes home by
@@ -306,6 +309,15 @@
     <div><div class="when">2026-12-20</div>The owner, on automatic suspend on <code>bighome</code>: "not a problem and
       never was. Mark it done." The desktop's logout is not a risk either: jobs run as <code>coffee-cv</code>, and the
       desktop session is another user's. The acceptance item on the logout now names the launching SSH session.</div>
+    <div><div class="when">2026-12-21</div>P3, P4 and P5 done on <code>bighome</code>. P3: the push took under 2 hours,
+      not 4, as the session crops share most of their objects with the pool; the cache is 21 GB, every object matches its
+      hash, <code>verify.py</code> and the backbone test pass, the crop stages are clean, 55 GB free. P4: the smoke run
+      exits 0, three seeds at about 67 min each; the test job ran its 80 ticks after its session closed. P5: 8 threads,
+      about 7.6 images/s, beats 16, about 6.9. Finding: torch's default caps at the 8 physical cores and ignores
+      <code>OMP_NUM_THREADS=16</code>, so 16 in a fit would need <code>torch.set_num_threads</code>; with 8 winning, the
+      default is the setting and the fit is unchanged. Per image, <code>bighome</code> embeds about as fast as this
+      laptop at 6 threads (val patches 124&ndash;137 ms in <code>exp270</code>&ndash;<code>exp303</code>), so a seed there
+      takes about as long as here; its gain is freeing this laptop.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,

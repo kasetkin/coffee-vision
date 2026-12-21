@@ -143,60 +143,76 @@
 
   <h2>5. P3 &mdash; The 37 GB on <code>bighome</code></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-20: the push is running</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-20</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <p>Ticket D1, D2, D3, D8, D12. DVC moves everything and verifies the hashes, over the Wi-Fi, in about 4 hours.
     <code>dvc push</code> resumes by sending only what is missing, so a dropped connection costs only the object that
     was in flight.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Here: <code>dvc remote add --local bighome
+    <li><span class="box done"></span><span>Here: <code>dvc remote add --local bighome
       ssh://coffee-cv@bighome/home/coffee-cv/coffee-vision/.dvc/cache</code>, with its full URL in
-      <code>.dvc/config.local</code> (D2, <code>dvc.md</code>'s <code>--all-commits</code> rule).</span></li>
-    <li><span class="box"></span><span>Push by explicit targets (<code>dvc.md</code>): <code>merge_segpool</code>, every
+      <code>.dvc/config.local</code> (D2, <code>dvc.md</code>'s <code>--all-commits</code> rule).</span> <span class="result">Done 2026-12-20.</span></li>
+    <li><span class="box done"></span><span>Push by explicit targets (<code>dvc.md</code>): <code>merge_segpool</code>, every
       <code>segcrop@</code> and <code>canonicalize@</code> stage it reads, <code>models/seg/xl0_v8.pt.dvc</code>, and the
       DINOv3 ViT-B/16 and EfficientViT-SAM XL0 <code>.dvc</code> files. Launch it detached and log it, since it outlasts
-      an interactive session.</span></li>
-    <li><span class="box"></span><span>There: <code>dvc checkout</code> the same targets, as copies, the default
-      (D3).</span></li>
-    <li><span class="box"></span><span>Hash check: expand every <code>.dir</code> the targets name and test each object
-      in <code>bighome</code>'s cache (<code>dvc.md</code>, "Trusting the result"); none may be missing.</span></li>
-    <li><span class="box"></span><span>There: <code>python models_pretrained/verify.py</code>, <code>dvc status</code> on
+      an interactive session.</span> <span class="result">Done 2026-12-20, in three parts: the weights, the segmenter and
+      the 15 reference photos (0.9 GB, 5 min); <code>merge_segpool</code> (2,928 files, 18:58&ndash;20:10 UTC, 72 min);
+      the rest (1,833 files, 20:10&ndash;20:34 UTC, 25 min). About 3 MB/s over the Wi-Fi; under 2 hours in all, not 4,
+      because the session crops share most of their objects with the pool.</span></li>
+    <li><span class="box done"></span><span>There: <code>dvc checkout</code> the same targets, as copies, the default
+      (D3).</span> <span class="result">Done 2026-12-20, one target per command: a single <code>dvc checkout</code>
+      naming all of them failed in DVC 3.67.1 with "unexpected error - ('data', 'segcropped', 'pool',
+      'merge_manifest.json')", while each target on its own checked out cleanly.</span></li>
+    <li><span class="box done"></span><span>Hash check: expand every <code>.dir</code> the targets name and test each object
+      in <code>bighome</code>'s cache (<code>dvc.md</code>, "Trusting the result"); none may be missing.</span> <span class="result">Done 2026-12-20, by md5 of every object in the cache
+      against its name: 5,639 objects, 0 bad. <code>dvc status</code> finding every checked-out output present and
+      matching shows none is missing.</span></li>
+    <li><span class="box done"></span><span>There: <code>python models_pretrained/verify.py</code>, <code>dvc status</code> on
       <code>merge_segpool</code> and every <code>segcrop@</code> stage, and
-      <code>pytest tests/test_dino_backbone.py</code> (D12).</span></li>
+      <code>pytest tests/test_dino_backbone.py</code> (D12).</span> <span class="result">Done 2026-12-20:
+      <code>verify.py</code> finds the four copied weights' sha256 OK and lists as missing only the five D1 left out;
+      <code>dvc status</code>: "Data and pipelines are up to date"; the backbone test, run by
+      <code>python -m unittest tests.test_dino_backbone</code> (pytest is not in the locked environment), 10 tests
+      OK in 7 s.</span></li>
     <li><span class="box done"></span><span>In <code>dvc.md</code>: a section on the <code>bighome</code> route in (this
       phase) and out (fetch from <code>bighome</code>, push to <code>dvcnewremote</code>, untested per D13).</span> <span class="result">Done 2026-12-20.</span></li>
-    <li><span class="box"></span><span>Checks: no object missing; <code>verify.py</code> passes; each stage's
+    <li><span class="box done"></span><span>Checks: no object missing; <code>verify.py</code> passes; each stage's
       <code>dvc status</code> is empty; the backbone test passes; <code>df</code> free space and the push's wall time are
-      recorded in the ticket.</span></li>
+      recorded in the ticket.</span> <span class="result">Done 2026-12-20: all pass; 55 GB free after the
+      checkout (89 GB before it, 21 GB in the cache).</span></li>
   </ol>
 
   <h2>6. P4 &mdash; Unattended runs <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-20: suspend confirmed; test job running; smoke run waits for the pool</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-21</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <p>Ticket D9: <code>KillUserProcesses=no</code>, so no lingering. A test proves it.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>scripts/remote_launch.sh 'PYTHONUNBUFFERED=1 python -m coffeecv.fit_frozen_head
+    <li><span class="box done"></span><span><code>scripts/remote_launch.sh 'PYTHONUNBUFFERED=1 python -m coffeecv.fit_frozen_head
       --smoke --allow-dirty' bighome</code>, with <code>scripts/remote_wait.sh bighome</code> in the background here;
-      it must end <code>SWEEP_DONE_EXIT=0</code>.</span></li>
-    <li><span class="box"></span><span>Launch a test job that writes a timestamp every 30 s for about 20 minutes, the same
-      way.</span> <span class="result">Launched 2026-12-20, 80 ticks over 40 minutes, its own log.</span></li>
+      it must end <code>SWEEP_DONE_EXIT=0</code>.</span> <span class="result">Done 2026-12-21: <code>SWEEP_DONE_EXIT=0</code>,
+      23:41&ndash;03:02 <code>bighome</code> time, three seeds at about 67 min each, torch threads 8, embedding at
+      131&ndash;132 ms/img. Most of a seed's time is building patches (train 2,743 s, val and test about 560&ndash;600 s
+      each), not embedding.</span></li>
+    <li><span class="box done"></span><span>Launch a test job that writes a timestamp every 30 s for about 20 minutes, the same
+      way.</span> <span class="result">Done 2026-12-20: 80 ticks over 40 minutes, 21:58&ndash;22:38
+      <code>bighome</code> time, every one 30 s after the last, then <code>SWEEP_DONE_EXIT=0</code>.</span></li>
     <li><span class="box done"></span><span>Stop for the owner: <s>log out of the desktop session while the test job runs and
       log back in; and</s> turn off automatic suspend on AC in the desktop's power settings.</span> <span class="result">Done
       2026-12-20, the owner: suspend "is not a problem and never was". The logout is not needed: jobs run as
       <code>coffee-cv</code>, and the desktop session is another user's, so its logout cannot reach them. What can is
       the launching <code>coffee-cv</code> SSH session closing; the test job runs on in a session logind lists as
       "closing".</span></li>
-    <li><span class="box"></span><span>Checks: the smoke run's exit is 0; the test job's log has no gap after its
+    <li><span class="box done"></span><span>Checks: the smoke run's exit is 0; the test job's log has no gap after its
       launching session closed, and ends <code>SWEEP_DONE_EXIT=0</code>; the owner confirms the suspend setting, noted in
-      the ticket's Activity.</span></li>
+      the ticket's Activity.</span> <span class="result">Done 2026-12-21: all three hold.</span></li>
   </ol>
 
   <h2>7. P5 &mdash; Thread count</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill done">Done</span> <span class="tag">2026-12-21</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3 <span class="tag">run after P4, not beside it</span></span></div>
   </div>
   <p>Ticket D7: the faster of 8 and 16 threads, by any margin. The fit's embedding dominates its time
@@ -207,13 +223,21 @@
       take a fixed set of real training patches from the pool (the same ones every time), and embed them in the fit's
       batch size. Print ms per image, excluding a warm-up batch, and <code>VmHWM</code>. The thread count comes from
       <code>OMP_NUM_THREADS</code>, and the script refuses to run if <code>torch.get_num_threads()</code> disagrees.
-      Run it at toy scale here first.</span> <span class="result">Done 2026-12-20.</span></li>
-    <li><span class="box"></span><span>On <code>bighome</code>, run it four times, alternating: 8, 16, 8, 16, each long
-      enough for several minutes of steady clock.</span></li>
-    <li><span class="box"></span><span>Fix the winner in <code>remote-sweeps.md</code> as the launch payload's
-      <code>OMP_NUM_THREADS</code>, with the numbers.</span></li>
-    <li><span class="box"></span><span>Checks: both counts' runs agree within themselves; the winner, its margin and both
-      peak RSS figures are in the ticket.</span></li>
+      Run it at toy scale here first.</span> <span class="result">Done 2026-12-20. Changed 2026-12-21: torch's
+      default caps at the physical cores and ignores <code>OMP_NUM_THREADS</code> above them (<code>bighome</code>: 16
+      gives 8), so the script now calls <code>torch.set_num_threads</code> with it; and it runs with
+      <code>PYTHONPATH=.</code>, as a file run directly does not see the repository root.</span></li>
+    <li><span class="box done"></span><span>On <code>bighome</code>, run it four times, alternating: 8, 16, 8, 16, each long
+      enough for several minutes of steady clock.</span> <span class="result">Done 2026-12-21, 07:06&ndash;08:07
+      <code>bighome</code> time, 2,048 images and 267&ndash;298 s timed each: 8 threads 133.6, 16 threads 144.7, 8 threads
+      130.1, 16 threads 145.6 ms per image; peak RSS 2,511, 2,502, 2,492, 2,501 MiB. A first 8-thread run, before the
+      16-thread one stopped on the cap, gave 129.1 ms and 2,491 MiB.</span></li>
+    <li><span class="box done"></span><span>Fix the winner in <code>remote-sweeps.md</code> as the launch payload's
+      <code>OMP_NUM_THREADS</code>, with the numbers.</span> <span class="result">Done 2026-12-21: 8, which is also
+      torch's default there.</span></li>
+    <li><span class="box done"></span><span>Checks: both counts' runs agree within themselves; the winner, its margin and both
+      peak RSS figures are in the ticket.</span> <span class="result">Done 2026-12-21: within 3% at 8 and 1% at 16;
+      8 wins by about 10%.</span></li>
   </ol>
 
   <h2>8. P6 &mdash; Recorded seed-123 rerun</h2>
@@ -262,12 +286,12 @@
   <ul class="checks">
     <li><span class="box done"></span><span>P1: the comparison tests pass, and the real record compares without a false
       warning. <span class="result">Done 2026-12-20.</span></span></li>
-    <li><span class="box"></span><span>P2: the versions match, the hook refuses the test commit, and the <code>tmp/</code>
+    <li><span class="box done"></span><span>P2: the versions match, the hook refuses the test commit, and the <code>tmp/</code>
       round trip works and is cleaned up.</span></li>
-    <li><span class="box"></span><span>P3: no object missing, <code>verify.py</code>, clean crop stages, and the backbone
+    <li><span class="box done"></span><span>P3: no object missing, <code>verify.py</code>, clean crop stages, and the backbone
       test.</span></li>
-    <li><span class="box"></span><span>P4: the smoke run exits 0, and the test job runs on after its launching session closed.</span></li>
-    <li><span class="box"></span><span>P5: the winner is fixed, with numbers.</span></li>
+    <li><span class="box done"></span><span>P4: the smoke run exits 0, and the test job runs on after its launching session closed.</span></li>
+    <li><span class="box done"></span><span>P5: the winner is fixed, with numbers.</span></li>
     <li><span class="box"></span><span>P6: the rerun is archived and merged, and the machine difference is recorded.</span></li>
     <li><span class="box"></span><span>The fast test tier green at each phase's last commit that touches code (P1, P5).</span></li>
   </ul>
@@ -301,6 +325,10 @@
       desktop's user. P3's push was stopped and restarted with <code>merge_segpool</code> first, so P4's smoke run and P5
       can start on the pool while the rest copies; 36 partial <code>.tmp</code> uploads the stop left on
       <code>bighome</code> were deleted (DVC renames an object into place only when it is whole).</div>
+    <div><div class="when">2026-12-21</div>P3 done: the push finished at 20:34 UTC, every object checked out and
+      hash-checked (5,639, 0 bad). P4 done: the smoke run exits 0, 3 h 20 min for three seeds. P5 done: 8 threads, about
+      10% faster than 16. The script was changed to set torch's thread count itself, after torch ignored
+      <code>OMP_NUM_THREADS=16</code>; the fit is unchanged, as 8 is its default. P6 waits for the owner's go.</div>
   </div>
 
   <footer>Related: <a href="ops-0039_ticket_bighome_training_host.html">OPS-39 ticket</a>,
