@@ -356,6 +356,17 @@
       W mean, Tdie 66 &deg;C mean and 70 &deg;C peak (65 before), DIMMs 42&ndash;44 &deg;C peak. The CPU fan follows the
       load (about 2,400 RPM idle, 4,000 loaded) and the chassis fans a little (1,120 to 1,300 and 1,030 to 1,190), which
       confirms the mapping. Building the patches took the same 10.6 min, so DOCP speeds the embedding only.</div>
+    <div><div class="when">2026-12-21</div>The owner moved bighome to a new spot in the room; it has no Ethernet cable
+      there, so it runs on its USB WiFi adapter (Realtek RTL8188EUS, driver <code>rtl8xxxu</code>: 2.4 GHz only, one
+      stream, 802.11n, on a USB 2 port). The link is on 2.4 GHz channel 9 at 20 MHz, shared with about a dozen
+      neighbouring networks; signal about &minus;50 dBm, link rate 26&ndash;65 Mbit/s. Measured: SSH copy from this
+      laptop over Tailscale (direct on the home LAN, not relayed) <b>6.3&ndash;6.4 Mbit/s from bighome and
+      4.3&ndash;10.3 Mbit/s to it</b>; internet download 8.6 Mbit/s, upload 5.8; router ping no loss but 16&ndash;21 ms
+      average and 131&ndash;195 ms peaks. The link dropped once while in use: SSH timed out for some minutes, and the
+      only drop in the logs is at 13:46, when the address was gone for 29 s; the host did not reboot. Training is
+      unaffected (data and work are local), but bulk data is slow (1 GB in 20&ndash;30 min) and a drop can cut a
+      watched session; the launcher's <code>nohup</code> run carries on through one. Remedies, the owner's call: an
+      Ethernet cable, or a dual-band USB 3 adapter with the router's 5 GHz (none seen from bighome now).</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,
