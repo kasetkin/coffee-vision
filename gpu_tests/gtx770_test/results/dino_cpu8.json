@@ -1,0 +1,128 @@
+{
+ "args": {
+  "patches": "/home/coffee-cv/gpu_tests/code/outputs/gpu_tests/dino_patches",
+  "out": "/home/coffee-cv/gpu_tests/code/gpu_tests/gtx770_test/results/dino_cpu8.json",
+  "device": "cpu",
+  "threads": 8,
+  "modes": "embed,head,ft",
+  "weights": "/home/coffee-cv/coffee-vision/models_pretrained/dinov3/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth",
+  "weights_sha256": "73cec8be7427c8655ceced13ce62f6e20a1fa90d1b4d4a550df17a1144081a7c",
+  "seed": 0,
+  "embed_batches": [
+   1,
+   8,
+   32,
+   64
+  ],
+  "embed_images": 512,
+  "emb_out": "/home/coffee-cv/gpu_tests/gtx770/emb/dino_cpu8.npy",
+  "ft_blocks": [
+   "last2",
+   "all"
+  ],
+  "ft_batches": [
+   8
+  ],
+  "ft_warmup": 1,
+  "ft_steps": 3,
+  "no_cudnn_benchmark": false,
+  "compare": null
+ },
+ "env": {
+  "python": "3.10.14",
+  "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+  "torch": "1.13.0a0+git49444c3",
+  "torch_cuda": "10.2",
+  "cudnn": 8201,
+  "mkldnn": true,
+  "mkl": true,
+  "threads": 8,
+  "numpy": "1.26.4",
+  "cpu": "AMD Ryzen 7 2700X Eight-Core Processor",
+  "timm": "1.0.30"
+ },
+ "data": {
+  "source": "build_fold_datasets val split, seed 123, first 1024 of 1760, eval transform at 224",
+  "n": 1024
+ },
+ "started": "2026-12-21T20:25:30+0300",
+ "load_s": 1.49,
+ "embed": [
+  {
+   "batch": 1,
+   "images": 512,
+   "seconds": 65.72,
+   "ms_per_image": 128.4,
+   "peak_mib": null
+  },
+  {
+   "batch": 8,
+   "images": 512,
+   "seconds": 60.13,
+   "ms_per_image": 117.4,
+   "peak_mib": null
+  },
+  {
+   "batch": 32,
+   "images": 512,
+   "seconds": 66.88,
+   "ms_per_image": 130.6,
+   "peak_mib": null
+  },
+  {
+   "batch": 64,
+   "images": 512,
+   "seconds": 70.82,
+   "ms_per_image": 138.3,
+   "peak_mib": null
+  }
+ ],
+ "head": {
+  "images": 1024,
+  "embed_seconds": 134.2,
+  "ms_per_image": 131.1,
+  "peak_mib": null,
+  "head_fit_seconds": 1.0,
+  "head_lbfgs_calls": 190,
+  "head_train": {
+   "patches": 516,
+   "photos": 110,
+   "accuracy": 1.0
+  },
+  "head_val": {
+   "patches": 508,
+   "photos": 109,
+   "accuracy": 0.8248,
+   "macro_f1": 0.835
+  }
+ },
+ "ft": [
+  {
+   "blocks": "last2",
+   "batch": 8,
+   "trainable_m": 14.2,
+   "step_s": 1.237,
+   "seconds_per_image": 0.1546,
+   "losses": [
+    2.4342,
+    2.4075,
+    2.312
+   ],
+   "peak_mib": null
+  },
+  {
+   "blocks": "all",
+   "batch": 8,
+   "trainable_m": 85.6,
+   "step_s": 2.839,
+   "seconds_per_image": 0.3548,
+   "losses": [
+    2.4736,
+    2.3272,
+    1.9682
+   ],
+   "peak_mib": null
+  }
+ ],
+ "finished": "2026-12-21T20:32:41+0300"
+}

@@ -1,0 +1,83 @@
+{
+ "args": {
+  "patches": "/home/coffee-cv/gpu_tests/code/outputs/gpu_tests/dino_patches",
+  "out": "/home/coffee-cv/gpu_tests/code/gpu_tests/gtx770_test/results/dino_modern16.json",
+  "device": "cpu",
+  "threads": 16,
+  "modes": "embed",
+  "weights": "/home/coffee-cv/coffee-vision/models_pretrained/dinov3/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth",
+  "weights_sha256": "73cec8be7427c8655ceced13ce62f6e20a1fa90d1b4d4a550df17a1144081a7c",
+  "seed": 0,
+  "embed_batches": [
+   1,
+   8,
+   32,
+   64
+  ],
+  "embed_images": 512,
+  "emb_out": null,
+  "ft_blocks": [
+   "last2",
+   "all"
+  ],
+  "ft_batches": [
+   8,
+   16,
+   32
+  ],
+  "ft_warmup": 1,
+  "ft_steps": 3,
+  "no_cudnn_benchmark": false,
+  "compare": null
+ },
+ "env": {
+  "python": "3.12.16",
+  "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+  "torch": "2.14.0+cpu",
+  "torch_cuda": null,
+  "cudnn": null,
+  "mkldnn": true,
+  "mkl": true,
+  "threads": 16,
+  "numpy": "2.5.5",
+  "cpu": "AMD Ryzen 7 2700X Eight-Core Processor",
+  "timm": "1.0.30"
+ },
+ "data": {
+  "source": "build_fold_datasets val split, seed 123, first 1024 of 1760, eval transform at 224",
+  "n": 1024
+ },
+ "started": "2026-12-21T20:39:45+0300",
+ "load_s": 1.54,
+ "embed": [
+  {
+   "batch": 1,
+   "images": 512,
+   "seconds": 82.61,
+   "ms_per_image": 161.3,
+   "peak_mib": null
+  },
+  {
+   "batch": 8,
+   "images": 512,
+   "seconds": 78.14,
+   "ms_per_image": 152.6,
+   "peak_mib": null
+  },
+  {
+   "batch": 32,
+   "images": 512,
+   "seconds": 77.52,
+   "ms_per_image": 151.4,
+   "peak_mib": null
+  },
+  {
+   "batch": 64,
+   "images": 512,
+   "seconds": 80.34,
+   "ms_per_image": 156.9,
+   "peak_mib": null
+  }
+ ],
+ "finished": "2026-12-21T20:45:22+0300"
+}

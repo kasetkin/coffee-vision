@@ -1,0 +1,19 @@
+{
+ "reference": "/home/coffee-cv/gpu_tests/gtx770/emb/dino_modern8.npy",
+ "others": [
+  {
+   "file": "/home/coffee-cv/gpu_tests/gtx770/emb/dino_cuda.npy",
+   "rows": 1024,
+   "cosine_min": 0.9999999999644323,
+   "cosine_median": 0.9999999999974057,
+   "max_abs_diff_rel": 3.4548843012850718e-06
+  },
+  {
+   "file": "/home/coffee-cv/gpu_tests/gtx770/emb/dino_cpu8.npy",
+   "rows": 1024,
+   "cosine_min": 0.9999999999870378,
+   "cosine_median": 0.9999999999998559,
+   "max_abs_diff_rel": 3.1098050560323583e-06
+  }
+ ]
+}
