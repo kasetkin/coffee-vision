@@ -1,0 +1,277 @@
+<title>Segmenter fine-tunes on bighome's GTX 770, in a separate environment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket OPS-40 · coffee-vision · GPU training host</div>
+  <h1>Segmenter fine-tunes run on bighome's GTX 770, from a separate environment, about three times faster than on its CPU</h1>
+  <p class="lede">The owner wants segmentation training on bighome's GeForce GTX 770, in its own environment apart from
+    the main project's. A throwaway test (<code>gpu_tests/gtx770_test</code>, merged at <code>7fb970f</code>) showed
+    that the card trains XL0's frozen-encoder recipe at about 3&times; the speed of the host's CPU and learns the same.
+    This ticket is about making <code>coffeecv.seg_finetune</code> itself run there. Written 2026-12-21; decisions
+    open, not planned, not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-21; D1&ndash;D7 open; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Infrastructure: GPU training environment</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">bighome (a GPU environment beside <code>~/coffee-vision-venv</code>), coffeecv/seg_finetune.py, a frame export from the main environment (D2), gpu_tests/gtx770_test/ scripts, docs/agents/remote-sweeps.md</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, hardware and the host's OS)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-21</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D7 open; OPS-39 (bighome as the training host) is done and awaits its merge</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-21.</strong> "I'm okay with separate training env for older NVidia card, find
+      out what versions exactly do we need to launch segmentation training on that card." Then, before the ticket: a
+      test project to "measure GTX 770 capability to train XL0-based model at all. And to compare speed with CPU."
+      With the test done: "now write the GTX 770 ticket".</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Today every segmenter fine-tune runs on a CPU. On bighome, XL0-v8 took 27.2 hours a seed: 30 epochs of about
+    3,270 s each, at 8 threads. A change is judged on three seeds (ADR 0002), so that's about 80 hours. The test
+    measured the GTX 770 at 0.47 s a photo against 1.39 s on the host's Ryzen 7 2700X under the main project's torch
+    2.14, with the same learning curve. After this ticket, <code>seg_finetune</code> runs on the card with an opt-in
+    device flag, from a GPU environment on bighome, and the CPU path is unchanged.</p>
+  <p>The work splits into six parts:</p>
+  <ol>
+    <li>the GPU environment, from the test's scripts (D3);</li>
+    <li>training inputs that do not need the main environment's photo decoder (D2);</li>
+    <li>device support in <code>seg_finetune</code>, and its running on torch 1.13 and Python 3.10;</li>
+    <li>what a GPU-trained segmenter's card records, and what such a model may be used for (D4);</li>
+    <li>one full fine-tune on the card, timed against XL0-v8;</li>
+    <li>the runbook.</li>
+  </ol>
+  <p>D1 asks first whether the GTX 770 is the card at all. D6 covers the host's next OS, which can make the card
+    unusable.</p>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>The card and the host.</strong> GTX 770: Kepler GK104, compute capability 3.0, 2 GB, released 2013.
+      bighome runs Linux Mint 22 (Ubuntu 24.04 base) with kernel 6.8 and <code>nvidia-driver-470</code>
+      470.256.02 from Ubuntu's archive. Driver 470 is the last for Kepler. The CPU is a Ryzen 7 2700X (2018), 8 cores
+      and 16 threads, with 15 GiB RAM. The home disk has 37 GB free, of which the test's
+      <code>~/gpu_tests</code> holds about 10 GB (read 2026-12-21).</li>
+    <li><strong>The environment the test needed</strong> (<a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test/README.md</a>).
+      No released torch has kernels for compute capability 3.0, and CUDA 10.2 is the last toolkit that builds them.
+      torch 1.13.1 was built from source for sm_30 with CUDA 10.2, cuDNN 8.2.1, gcc 8.5 and Python 3.10. NCCL,
+      distributed and Kineto were off. The build took about 42 minutes, with no root and no torch patch. The
+      toolchain comes from micromamba (conda-forge). The torch and torchvision wheels are built locally and installed
+      with pip. torchvision is built without its CUDA ops; the vendored EfficientViT uses only its transforms.
+      <code>check_gpu.py</code> passes: matmul and cuDNN conv2d agree with the CPU to about 1e-6, and backward
+      runs.</li>
+    <li><strong>What the test measured</strong> (seconds a photo; CPU at 8 threads). Encoding one photo: 0.40 on the
+      card, 1.51 on the CPU. A frozen-encoder train step at batch 8: 0.45 against 1.60, of which the encoder is
+      0.40 on the card. A 200-photo, 3-epoch training: 0.47 (93 s an epoch) against 1.39 (278 s an epoch). Validation
+      IoU went 0.340 &rarr; 0.781 &rarr; 0.960 &rarr; 0.969 on both, equal to 3 decimals. The encoder fits one or two
+      1024&times;1024 photos at a time (peak 1.46 GB at two), so fine-tuning the encoder runs out of memory even at
+      batch 2. The frozen-encoder step peaks at 0.8 GB. The card peaked at 70 &deg;C over the 6-minute run.
+      16 threads was 6&ndash;14% slower than 8 in every CPU mode.</li>
+    <li><strong>Why the main pipeline cannot run in that environment as it is.</strong> <code>pyproject.toml</code>
+      pins Python 3.12 and torch 2.14.0 from the CPU wheel index. <code>seg_finetune</code> loads each photo through
+      <code>canonical_store.load_for_record</code> &rarr; <code>coffeecv.canonical</code>. That module refuses
+      any imagecodecs other than 2026.10.10 (<code>canonical.py</code> line 64), the one exact pin of
+      <a href="ml-0019_ticket_canonicalization.html">ML-19</a> D44 and ADR 0033, and that release needs Python 3.12
+      or newer. Other than that, the modules <code>seg_finetune</code> reaches parse as Python 3.10. The
+      <code>torch.load(weights_only=)</code> argument they use exists from torch 1.13.</li>
+    <li><strong>How <code>seg_finetune</code> trains</strong> (at <code>7fb970f</code>). <code>TrainSet</code> loads
+      the training photos once (pass18: 1,210, train and neg_train) and resizes each to the encoder's frame by
+      serving's <code>model_io.sam_resize</code>. It holds them as float16 (<a href="ml-0040_ticket_segmenter_v8.html">ML-40</a>
+      D8), about 5.8 GB. It augments each photo as it is drawn, through albumentations 2.0.8 (ADR 0018, which stores
+      no augmented photo, label or embedding). The frozen XL0 encoder runs per sample under <code>no_grad</code>.
+      The mask decoder trains with gradients accumulated over batch 8, plus point-prompt steps
+      (<code>point_share</code> 0.5, up to 3 points). There is no device handling: it is CPU code at a set thread
+      count. It keeps a resume slot, so an interrupted run continues.</li>
+    <li><strong>Environments</strong> are built with uv from a committed <code>uv.lock</code>, never pip (ADR 0007).
+      The test's environment is not.</li>
+    <li><strong>Comparisons across machines</strong>
+      (<a href="ops-0039_ticket_bighome_training_host.html">OPS-39</a> D6, <code>docs/agents/experiments.md</code>).
+      Results are bit-identical only on the same machine at the same thread count. Mixed comparisons are allowed,
+      with each run's host named. A GPU and torch 1.13 are two more sources of difference.</li>
+    <li><strong>Other cards</strong> (research of 2026-12-21, recorded in the test's README). A Pascal card such as a
+      GTX 1060 would run the main environment's torch 2.14 from PyTorch's cu126 wheels, which still include Pascal,
+      so no separate environment would be needed. Pascal is dropped from cu128 on, and the cu126 wheels end at torch
+      2.15. Driver 580 is the last for Pascal. A Turing or newer card has the longest support.</li>
+    <li><strong>The host's next OS.</strong> The owner plans a new SSD and OS for bighome. Debian 13 has dropped the
+      470 driver package (research of 2026-12-21). Today's Mint 22 is the one OS on which the card is measured.</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>Segmenter fine-tunes run on a CPU only: 27.2 h a seed for XL0-v8 on bighome at 8 threads.</li>
+        <li>The GTX 770 runs only <code>gpu_tests/xl0_bench.py</code>, from the test's environment under
+          <code>~/gpu_tests</code>.</li>
+        <li><code>seg_finetune</code> needs the main environment: Python 3.12, imagecodecs 2026.10.10.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li><code>seg_finetune</code> runs on the card with an opt-in device flag. Without the flag it runs on the
+          CPU exactly as before.</li>
+        <li>A GPU environment on bighome is built from committed scripts, with its versions recorded (D3).</li>
+        <li>The card's training inputs come without imagecodecs (D2).</li>
+        <li>A GPU-trained segmenter's card names the device, torch and environment. What it may be used for is D4.</li>
+        <li>One full fine-tune on the card is timed against XL0-v8's 3,270 s an epoch.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The main environment and <code>uv.lock</code>.</strong> They stay Python 3.12 and torch 2.14 CPU.
+      The GPU environment sits beside them.</li>
+    <li><strong>Canonical photos and the imagecodecs pin</strong> (ADR 0033, ML-19 D44). Only the main environment
+      decodes photos.</li>
+    <li><strong>The recipe.</strong> <code>params.yaml</code> <code>seg_ft</code> (losses, batch, learning rate,
+      augmentation on the fly per ADR 0018), the frozen encoder, and the owner's judgement of segmenters
+      (ADR 0015, ADR 0002).</li>
+    <li><strong>Conversion and serving.</strong> LiteRT export and its checks run in their own environments
+      (ADR 0019, ADR 0020). A checkpoint from torch 1.13 is a <code>state_dict</code> that torch 2.14 loads.</li>
+    <li><strong>The CPU path.</strong> It stays the default, and stays the fallback if the card fails or a later OS
+      drops its driver.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>The host's next OS has no driver for the card.</strong></td>
+        <td>Debian 13 dropped the 470 driver package. Driver 470 is measured here only on Mint 22 with kernel 6.8.
+          Mitigation: D6, and rerunning <code>check_gpu.py</code> after any OS or kernel change. The CPU path stays
+          the fallback.</td></tr>
+      <tr><td class="id">R2</td><td><strong>A GPU-trained segmenter differs from a CPU-trained one.</strong></td>
+        <td>Results are bit-identical only on the same machine and thread count (experiments.md). A GPU, torch 1.13
+          against 2.14, and cuDNN's algorithm choices add more differences. The test's curves matched to 3 decimals
+          over 3 epochs, which is far from a 30-epoch run. Mitigation: the card records device, torch and
+          environment; the owner judges as for any candidate (D4).</td></tr>
+      <tr><td class="id">R3</td><td><strong>The same seed gives another augmentation stream.</strong></td>
+        <td>albumentations draws through numpy and OpenCV. torch 1.13 needs numpy 1, while recent OpenCV wheels need
+          numpy 2, so the GPU environment's versions differ from the main one. Under D2 (b) the main environment
+          augments, and this risk goes. Otherwise: pin albumentations 2.0.8 as in the main environment, record the
+          versions on the card, and accept this as part of R2.</td></tr>
+      <tr><td class="id">R4</td><td><strong>2 GB is not enough for the real recipe.</strong></td>
+        <td>The test's step had no point-prompt steps and no validation at full size. It peaked at 0.8 GB with
+          about 1.2 GB left. Mitigation: per-sample encoding as today, and a measured peak in the first phase on the
+          card.</td></tr>
+      <tr><td class="id">R5</td><td><strong>The CPU side caps the gain below 3&times;.</strong></td>
+        <td>Augmentation at 1024&times;1024 and the training loop's own work stay on the CPU. XL0-v8's real epoch
+          (1,210 training and 206 validation photos, 3,270 s) is slower per photo than the test's step. Mitigation:
+          time one real epoch before a full run, and report the measured figure, not the test's.</td></tr>
+      <tr><td class="id">R6</td><td><strong>Exported inputs go stale against labels or canonical photos (D2 (a)).</strong></td>
+        <td><code>seg_finetune</code> checks each photo against <code>labels.csv</code>'s sha256 today. Mitigation:
+          the export records the label set's sha256 and each photo's sha256, and the GPU run refuses a mismatch.</td></tr>
+      <tr><td class="id">R7</td><td><strong>A 13-year-old card fails or throttles during a run of 10 hours or more.</strong></td>
+        <td>The card has been tested only for 6 minutes, peaking at 70 &deg;C. Mitigation: log temperature and memory
+          every few seconds during a run, as the test did. The resume slot restarts an interrupted run.</td></tr>
+      <tr><td class="id">R8</td><td><strong>An unmaintained torch.</strong></td>
+        <td>torch 1.13 (2022) gets no fixes. It runs only this repository's code on the owner's data, and loads
+          weights with <code>weights_only</code> where the code already does. Accepted with D1 (a).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Which card trains the segmenter?</td>
+        <td>(a) The GTX 770, with the separate environment this ticket describes. (b) A newer card, which the main
+          environment drives directly: Pascal (such as a GTX 1060) through the cu126 wheels up to torch 2.15, or
+          Turing and later with longer support. The ticket would be rewritten for it, and most of it goes. (c) No
+          card; the CPU stays, and the ticket closes.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D2</td><td>How does the GPU environment get training inputs without imagecodecs?</td>
+        <td>(a) The main environment exports <code>TrainSet</code>'s float16 frames, labels and boxes, and the
+          validation photos', to files the GPU run reads. These are the same values <code>TrainSet</code> holds,
+          about 7 GB for pass18. They are not augmented, so this keeps ADR 0018's letter, but it adds a stored copy
+          of the inputs, which that ADR's ticket avoided. (b) Two processes: the main environment loads and augments,
+          and streams samples to a GPU worker in the old environment. Nothing is stored and the augmentation stream
+          is the main environment's (R3), but it means more code and a channel between processes. (c) An older
+          imagecodecs in the GPU environment. This contradicts ML-19 D44, ADR 0033 and <code>canonical.py</code>'s
+          check, so it is not recommended.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D3</td><td>How is the GPU environment built, given ADR 0007 (uv only, never pip)?</td>
+        <td>(a) As in the test: micromamba for the toolchain and Python 3.10, pip for the local wheels and the rest.
+          A new ADR records it as an exception to ADR 0007. (b) micromamba only for the compiler, CUDA, cuDNN and
+          Python 3.10, and a uv project with its own <code>uv.lock</code> for every Python package, with the local
+          torch wheels as path sources. This keeps ADR 0007 for Python packages.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D4</td><td>What may a GPU-trained segmenter be used for?</td>
+        <td>(a) The same as a CPU-trained one: a recorded run and a candidate that can be adopted, its card naming
+          the device, torch and environment. (b) Exploration only: a candidate the owner wants to adopt is retrained
+          on the CPU.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D5</td><td>Which torch does the environment use?</td>
+        <td>(a) 1.13.1, as built and tested. (b) 1.12.1 or 1.10.2 only if 1.13.1 fails on the real recipe.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D6</td><td>Which OS goes on bighome's new SSD, as far as the card is concerned?</td>
+        <td>(a) An Ubuntu 24.04 base (such as Mint 22), the one measured with driver 470. (b) Debian 13, with no
+          packaged 470 driver, so the card is unused there. (c) Another OS, checked for a packaged 470 driver that
+          builds on its kernel first.</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D7</td><td>Is the segmenter the only training that moves to the card?</td>
+        <td>(a) Yes. (b) The frozen-head fit's DINOv3 ViT-B/16 embedding as well, in a later ticket. Tested
+          2026-12-21 (<code>gpu_tests/gtx770_test/README.md</code>, DINOv3): timm 1.0.30 runs on torch 1.13 unchanged.
+          The card embeds at 31.8 ms a patch against 124.0 ms on the CPU (3.9&times;), with embeddings at cosine
+          &ge; 0.99999999996 to the main environment's. <code>fit_frozen_head</code> also uses
+          <code>enum.StrEnum</code> (Python 3.11), and augments each view on the CPU.</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>D1&ndash;D7 decided; a plan written if D1 is (a).</span></li>
+    <li><span class="box"></span><span>The GPU environment is built on bighome by committed scripts, per D3, and
+      <code>check_gpu.py</code> passes in it.</span></li>
+    <li><span class="box"></span><span><code>seg_finetune</code> takes an opt-in device flag. Without it, a short CPU
+      run gives the same numbers as before the change on the same machine and thread count.</span></li>
+    <li><span class="box"></span><span>The GPU run reads its inputs per D2, and refuses stale ones under D2 (a).</span></li>
+    <li><span class="box"></span><span>One real epoch on the card is timed, with peak GPU memory, before a full run.</span></li>
+    <li><span class="box"></span><span>One full pass18 fine-tune on the card at one seed, its card naming device,
+      torch and environment, its time set against XL0-v8's, and the owner shown its masks.</span></li>
+    <li><span class="box"></span><span><code>docs/agents/remote-sweeps.md</code> describes the GPU environment and
+      how to launch a run on the card.</span></li>
+    <li><span class="box"></span><span>The main environment, <code>uv.lock</code> and their checks are unchanged
+      (<code>scripts/check.sh</code> passes).</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Buying a card, and installing the host's OS: the owner's (D1, D6).</li>
+    <li>Fine-tuning the encoder: it does not fit in 2 GB, per the test.</li>
+    <li>Mixed precision: Kepler has no tensor cores, and the recipe is float32.</li>
+    <li>Serving or conversion on a GPU (ADR 0019).</li>
+    <li>A CUDA torch in the main environment, which this card cannot use.</li>
+    <li>The frozen-head fit on the card, unless D7 is (b), and then a later ticket.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-21</div>Ticket written from the GTX 770 test (<code>gpu_tests/gtx770_test</code>,
+      merged at <code>7fb970f</code>), <code>coffeecv/seg_finetune.py</code> and <code>coffeecv/canonical.py</code> at
+      that commit, <code>models/seg/xl0_v8*.json</code>, and bighome's driver and disk read the same day. D1&ndash;D7
+      open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-21</div>D7's option (b) updated with the DINOv3 test on the card (run_dino.sh, the
+      same day): 3.9&times; the CPU at embedding, the same embeddings; the whole backbone does not train in 2 GB.</div>
+  </div>
+
+  <footer>Related: <a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test/README.md</a>,
+    <a href="ops-0039_ticket_bighome_training_host.html">OPS-39</a>,
+    <a href="ml-0006_ticket_segmenter_retrain.html">ML-6</a> (ADR 0018),
+    <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a>,
+    <a href="ml-0019_ticket_canonicalization.html">ML-19</a> D44,
+    <a href="adr/0002-paired-multi-seed-evidence.md">ADR 0002</a>,
+    <a href="adr/0007-uv-for-every-environment.md">ADR 0007</a>,
+    <a href="adr/0015-xl0-segmenter-owner-judged-labels.md">ADR 0015</a>,
+    <a href="adr/0018-segmenter-fine-tunes-augment-on-the-fly.md">ADR 0018</a>,
+    <a href="adr/0033-photos-are-canonicalized-once-at-the-front.md">ADR 0033</a>,
+    <a href="agents/remote-sweeps.md">docs/agents/remote-sweeps.md</a>.</footer>
+</main>
