@@ -318,6 +318,11 @@
       default is the setting and the fit is unchanged. Per image, <code>bighome</code> embeds about as fast as this
       laptop at 6 threads (val patches 124&ndash;137 ms in <code>exp270</code>&ndash;<code>exp303</code>), so a seed there
       takes about as long as here; its gain is freeing this laptop.</div>
+    <div><div class="when">2026-12-21</div>Two at once (the owner's follow-up, 2026-12-21): two copies of the timing script started together, 4+4 threads
+      289.3 and 290.3 ms per image each, 6.9 images/s combined; 8+8 251.5 and 252.2, 7.9 combined; one at 8 threads is
+      7.6. For embedding, 8+8 gains about 5% and 4+4 loses about 9%. Each pair took about 16 min with its patch building,
+      against 15 for one run alone, so building in parallel slowed little; whether two fits at once shorten a sweep is
+      not measured.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,

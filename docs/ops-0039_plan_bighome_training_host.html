@@ -329,6 +329,11 @@
       hash-checked (5,639, 0 bad). P4 done: the smoke run exits 0, 3 h 20 min for three seeds. P5 done: 8 threads, about
       10% faster than 16. The script was changed to set torch's thread count itself, after torch ignored
       <code>OMP_NUM_THREADS=16</code>; the fit is unchanged, as 8 is its default. P6 waits for the owner's go.</div>
+    <div><div class="when">2026-12-21</div>P5, beyond the plan: Two at once (the owner's follow-up, 2026-12-21): two copies of the timing script started together, 4+4 threads
+      289.3 and 290.3 ms per image each, 6.9 images/s combined; 8+8 251.5 and 252.2, 7.9 combined; one at 8 threads is
+      7.6. For embedding, 8+8 gains about 5% and 4+4 loses about 9%. Each pair took about 16 min with its patch building,
+      against 15 for one run alone, so building in parallel slowed little; whether two fits at once shorten a sweep is
+      not measured.</div>
   </div>
 
   <footer>Related: <a href="ops-0039_ticket_bighome_training_host.html">OPS-39 ticket</a>,
