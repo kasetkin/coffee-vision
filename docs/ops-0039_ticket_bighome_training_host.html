@@ -323,6 +323,11 @@
       7.6. For embedding, 8+8 gains about 5% and 4+4 loses about 9%. Each pair took about 16 min with its patch building,
       against 15 for one run alone, so building in parallel slowed little; whether two fits at once shorten a sweep is
       not measured.</div>
+    <div><div class="when">2026-12-21</div>After a UEFI change on <code>bighome</code> by the owner, one more 8-thread
+      timing: 130.7 ms per image, peak RSS 2,494 MiB, inside the earlier three (129.1&ndash;133.6); no change. Frequency
+      boost now reads disabled, SMT on. <code>bighome</code> now has Tailscale, and this laptop's <code>bighome</code>
+      alias reaches it by its Tailscale IP from any network; the "no Tailscale" found on 2026-12-20, which D2's route
+      through this laptop rests on, no longer holds. D2 stands until the owner revisits it.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,
