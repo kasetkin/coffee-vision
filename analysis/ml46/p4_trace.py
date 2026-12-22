@@ -7,8 +7,8 @@
 
 P4's run again (pass19, seed 123, from xl0_v8 at 2e-5, 4+4 a batch), one line a photo: its step, the photo, some values
 of its embedding, how many pixels were wrong when its points were drawn, the random state after them, its loss. `cpu`
-also trains a second decoder on its own (<out>.noise.jsonl), its embeddings off by noise of the card's size, with its
-own points, until its random state leaves the first one's. `card` encodes as seg_finetune does, a batch handed over at
+also trains --twins more decoders on their own (<out>.noise<seed>.jsonl), their embeddings off by noise of the card's
+size, each with its own noise and points, until its random state leaves the first one's. `card` encodes as seg_finetune does, a batch handed over at
 once; `helper` does the same through this branch's helper on the CPU, so it tells the messages from the card.
 """
 from __future__ import annotations
@@ -75,7 +75,15 @@ class Run:
         self.out.flush()
 
 
-def train(device: str, out: Path) -> None:
+def twin_of(model):
+    """The same networks, with a decoder of its own."""
+    twin = copy.copy(model)
+    twin._modules = dict(model._modules)
+    twin._modules["mask_decoder"] = copy.deepcopy(model.mask_decoder)
+    return twin
+
+
+def train(device: str, out: Path, twins: int, first_noise: int) -> None:
     torch.set_num_threads(8)
     torch.manual_seed(123)
     cfg = RunConfig.from_params_yaml()
@@ -91,22 +99,20 @@ def train(device: str, out: Path) -> None:
         (data.pos if r["role"] == "train" else data.neg).append(i)
     steps = math.ceil(len(data.pos) / ft.batch_split(data, p)[0])
     k, aug = ft.output_index(cfg.seg_mask_select), ft.build_augment(p.augment, 123)
-    runs, encoder = [], None
+    encoder, noisy = None, {}          # noisy: noise seed -> (run, its noise)
     if device == "cpu":
-        twin = copy.copy(model)
-        twin._modules = dict(model._modules)
-        twin._modules["mask_decoder"] = copy.deepcopy(model.mask_decoder)
-        runs = [Run(model, p, steps, out), Run(twin, p, steps, out.with_suffix(".noise.jsonl"))]
+        noisy = {s: (Run(twin_of(model), p, steps, out.with_suffix(f".noise{s}.jsonl")),
+                     torch.Generator().manual_seed(s)) for s in range(first_noise, first_noise + twins)}
     else:
         encoder = (CpuHelper(model, p.weights, wsha, side) if device == "helper"
                    else ft.Encoder(model, p.weights, wsha, "cuda", None))
         data.items.pool = ThreadPoolExecutor(3)        # two processes' networks are in memory
-        runs = [Run(model, p, steps, out)]
-    gen, t, point_steps, total = torch.Generator().manual_seed(1), time.perf_counter(), 0, 0.0
-    for step, (samples, with_points) in enumerate(replayed(data, p, runs[0].rng, aug), 1):
+    run = Run(model, p, steps, out)
+    t, point_steps, total = time.perf_counter(), 0, 0.0
+    for step, (samples, with_points) in enumerate(replayed(data, p, run.rng, aug), 1):
         point_steps += with_points
-        if len(runs) == 2:                 # its batch is the first one's while their states agree
-            runs[1].rng.bit_generator.state = runs[0].rng.bit_generator.state
+        for twin, _ in noisy.values():     # its batch is the first one's while their states agree
+            twin.rng.bit_generator.state = run.rng.bit_generator.state
         if encoder is not None:
             waiting = [encoder.frame(photo) for photo, _, _ in samples]
         for j, (photo, lab, box) in enumerate(samples):
@@ -119,21 +125,23 @@ def train(device: str, out: Path) -> None:
                 x[0, :, :ih, :iw] = model_io._to_chw_normalised(photo, model_io.SAM_MEAN, model_io.SAM_STD)
                 with torch.no_grad():
                     emb = model.image_encoder(torch.from_numpy(x))
-            total += runs[0].photo(step, emb, lab, box, k, with_points, len(samples)) / steps
-            if len(runs) == 2:
+            total += run.photo(step, emb, lab, box, k, with_points, len(samples)) / steps
+            for twin, gen in noisy.values():
                 noise = torch.randn(emb.shape, generator=gen)
-                runs[1].photo(step, emb + noise * (NOISE * emb.norm() / noise.norm()), lab, box, k, with_points,
-                              len(samples))
-        for r in runs:
-            r.end_step()
-        if len(runs) == 2 and state_of(runs[0].rng) != state_of(runs[1].rng):
-            print(f"step {step}: the noisy run's random stream left the first's", flush=True)
-            runs.pop()
+                twin.photo(step, emb + noise * (NOISE * emb.norm() / noise.norm()), lab, box, k, with_points,
+                           len(samples))
+        run.end_step()
+        for s, (twin, _) in list(noisy.items()):
+            twin.end_step()
+            if state_of(twin.rng) != state_of(run.rng):
+                print(f"step {step}: noise {s}'s random stream left the first's", flush=True)
+                del noisy[s]
         if step % 10 == 0:
             print(f"step {step}/{steps}: {time.perf_counter() - t:.0f} s", flush=True)
     if encoder is not None:
         encoder.close()
-    print(f"{device}: train_total {total:.5f}, point_steps {point_steps}")
+    print(f"{device}: train_total {total:.5f}, point_steps {point_steps}"
+          + (f"; of {twins} noisy runs, {len(noisy)} never left its random stream" if twins else ""))
 
 
 class CpuHelper:
@@ -190,9 +198,11 @@ if __name__ == "__main__":
     ap.add_argument("what", choices=["cpu", "card", "helper", "compare"])
     ap.add_argument("files", type=Path, nargs="*")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--twins", type=int, default=0, help="cpu: noisy runs beside it")
+    ap.add_argument("--first-noise", type=int, default=1, help="cpu: the first noisy run's noise seed")
     args = ap.parse_args()
     if args.what == "compare":
         compare(*args.files)
     else:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        train(args.what, args.out)
+        train(args.what, args.out, args.twins if args.what == "cpu" else 0, args.first_noise)
