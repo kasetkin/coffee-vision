@@ -84,19 +84,23 @@
 
   <h2>5. P3 &mdash; The card behind both commands</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-22; ab96234; the full suite on bighome is left</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-22; ab96234</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>A helper process in P2's environment builds one frozen model by <code>build_sam</code> or <code>build_backbone</code>, takes prepared inputs from the training command and returns embeddings, in memory (D2). Everything else stays in today's code.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Test-first: the helper's protocol, tested with a CPU helper so the suite needs no card. A helper that dies, answers late or returns a NaN or an infinity stops the run with a clear error, and so does a missing card, too little free card memory or a wrong weights hash. It never falls back to the CPU.</span></li>
-    <li><span class="box"></span><span><code>seg_finetune</code>: an opt-in device flag. The card encodes the training samples, one at a time, and the validation photos. Overlapped within a batch only (D10), since batches and point prompts share one random stream.</span></li>
-    <li><span class="box"></span><span><code>fit_frozen_head</code>: the same flag, for the patches and the views. Views are seeded one by one, so they may be prepared ahead.</span></li>
-    <li><span class="box"></span><span>cuDNN's benchmark mode off and deterministic settings on (R2), with the cost timed.</span></li>
-    <li><span class="box"></span><span>The reference check (D12): one fixed input, encoded at the start and before each epoch or chunk is saved.</span></li>
-    <li><span class="box"></span><span>Device, card, its torch and the environment's lock hash go into configs, cards and both resume fingerprints; the helper's code joins the fingerprinted files.</span></li>
-    <li><span class="box"></span><span>Checks: without the flag, a short run of each command gives the same numbers as before the change, same machine and threads. Overlap on and off give identical numbers. A state saved on one device is not resumed on the other. <code>scripts/check.sh</code> passes.</span></li>
+    <li><span class="box done"></span><span>Test-first: the helper's protocol, tested with a CPU helper so the suite needs no card. A helper that dies, answers late or returns a NaN or an infinity stops the run with a clear error, and so does a missing card, too little free card memory or a wrong weights hash. It never falls back to the CPU.</span></li>
+    <li><span class="box done"></span><span><code>seg_finetune</code>: an opt-in device flag. The card encodes the training samples, one at a time, and the validation photos. Overlapped within a batch only (D10), since batches and point prompts share one random stream.</span></li>
+    <li><span class="box done"></span><span><code>fit_frozen_head</code>: the same flag, for the patches and the views. Views are seeded one by one, so they may be prepared ahead.</span></li>
+    <li><span class="box done"></span><span>cuDNN's benchmark mode off and deterministic settings on (R2), with the cost timed. <span class="result">On since ab96234; its cost is timed in P4.</span></span></li>
+    <li><span class="box done"></span><span>The reference check (D12): one fixed input, encoded at the start and before each epoch or chunk is saved.</span></li>
+    <li><span class="box done"></span><span>Device, card, its torch and the environment's lock hash go into configs, cards and both resume fingerprints; the helper's code joins the fingerprinted files.</span></li>
+    <li><span class="box done"></span><span>Checks: without the flag, a short run of each command gives the same numbers as before the change, same machine and threads. Overlap on and off give identical numbers. A state saved on one device is not resumed on the other. <code>scripts/check.sh</code> passes.</span></li>
   </ol>
+  <p><b>As run (2026-12-22).</b> The full suite ran on bighome, five test files at a time: all 104 files pass. Four
+    needed <code>exiftool</code>, which bighome lacks, and ran with a temporary copy; the segmenter's tests needed the
+    L0 weights, now pulled there. Nine tests stay skipped on bighome: five need nginx, four the LiteRT files of
+    ML-7, none of them this ticket's. <code>coverage_report</code> needs the original photos and was not run there.</p>
 
   <h2>6. P4 &mdash; The proof <span class="pill sm open">stop</span></h2>
   <div class="fields">
@@ -170,7 +174,7 @@
 
   <h2>11. Verification</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>P3: the default path gives the numbers it gave before; the overlap changes none.</span></li>
+    <li><span class="box done"></span><span>P3: the default path gives the numbers it gave before; the overlap changes none.</span></li>
     <li><span class="box"></span><span>P4: D11's bar met, both pairs read by the owner, one resume of each command.</span></li>
     <li><span class="box"></span><span>P5&ndash;P7: every recorded run made from committed code, at seeds 42, 123 and 7.</span></li>
     <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
