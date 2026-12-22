@@ -10,8 +10,9 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 GPU_ENV="${GPU_ENV:-$HOME/coffee-vision-gpu}"
-MAMBA_VERSION=2.10.0
-MAMBA_SHA256=701f39c06f8e6a670a0e186c8479b9e5c0502a2f0cda6cef65d83bdd2875e8bd
+# By build, not by version: conda-forge has two builds of 2.10.0, and micro.mamba.pm serves the newest.
+MAMBA_URL=https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-0.tar.bz2
+MAMBA_SHA256=9a97976244929bbae28fb1fae504e74a3e7e6d1932870e3a03321f01b7fbd07b
 LOCK="$HERE/toolchain-linux-64.txt"
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -19,9 +20,11 @@ export PATH="$HOME/.local/bin:$PATH"
 mkdir -p "$GPU_ENV/bin"
 mamba="$GPU_ENV/bin/micromamba"
 if [ ! -x "$mamba" ]; then
-  curl -fsSL "https://micro.mamba.pm/api/micromamba/linux-64/$MAMBA_VERSION" | tar -xj -C "$GPU_ENV" bin/micromamba
+  curl -fsSL -o "$GPU_ENV/micromamba.tar.bz2" "$MAMBA_URL"
+  echo "$MAMBA_SHA256  $GPU_ENV/micromamba.tar.bz2" | sha256sum --quiet -c
+  tar -xjf "$GPU_ENV/micromamba.tar.bz2" -C "$GPU_ENV" bin/micromamba
+  rm "$GPU_ENV/micromamba.tar.bz2"
 fi
-echo "$MAMBA_SHA256  $mamba" | sha256sum --quiet -c
 
 # The lock the conda environment was made from sits beside it: another lock makes it anew.
 if ! cmp -s "$LOCK" "$GPU_ENV/conda.lock.txt"; then
