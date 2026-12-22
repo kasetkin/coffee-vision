@@ -13,7 +13,7 @@
     open, not planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-21; D1&ndash;D7 open; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-21; D1 and D6 decided 2026-12-22, D2&ndash;D5 and D7 open; not planned, not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: GPU training environment</span></div>
@@ -46,14 +46,16 @@
     <li>one full fine-tune on the card, timed against XL0-v8;</li>
     <li>the runbook.</li>
   </ol>
-  <p>D1 asks first whether the GTX 770 is the card at all. D6 covers the host's next OS, which can make the card
-    unusable.</p>
+  <p>D1 is decided: the GTX 770 is the card. D6 is decided: bighome runs Debian 12, on which the card is checked
+    (2026-12-22).</p>
 
   <h2>2. Background</h2>
   <ul>
     <li><strong>The card and the host.</strong> GTX 770: Kepler GK104, compute capability 3.0, 2 GB, released 2013.
-      bighome runs Linux Mint 22 (Ubuntu 24.04 base) with kernel 6.8 and <code>nvidia-driver-470</code>
-      470.256.02 from Ubuntu's archive. Driver 470 is the last for Kepler. The CPU is a Ryzen 7 2700X (2018), 8 cores
+      bighome ran Linux Mint 22 (Ubuntu 24.04 base) with kernel 6.8 and <code>nvidia-driver-470</code>
+      470.256.02 from Ubuntu's archive when the test ran; since 2026-12-22 it runs Debian 12 with kernel 6.1 and
+      <code>nvidia-tesla-470-driver</code> 470.256.02 from Debian's <code>non-free</code> (D6). Driver 470 is the
+      last for Kepler. The CPU is a Ryzen 7 2700X (2018), 8 cores
       and 16 threads, with 15 GiB RAM. The home disk has 37 GB free, of which the test's
       <code>~/gpu_tests</code> holds about 10 GB (read 2026-12-21).</li>
     <li><strong>The environment the test needed</strong> (<a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test/README.md</a>).
@@ -96,8 +98,10 @@
       GTX 1060 would run the main environment's torch 2.14 from PyTorch's cu126 wheels, which still include Pascal,
       so no separate environment would be needed. Pascal is dropped from cu128 on, and the cu126 wheels end at torch
       2.15. Driver 580 is the last for Pascal. A Turing or newer card has the longest support.</li>
-    <li><strong>The host's next OS.</strong> The owner plans a new SSD and OS for bighome. Debian 13 has dropped the
-      470 driver package (research of 2026-12-21). Today's Mint 22 is the one OS on which the card is measured.</li>
+    <li><strong>The host's OS.</strong> Debian 13 has dropped the 470 driver package (research of 2026-12-21): its
+      tracker has the package only in Debian 11, 12 and unstable, and driver 470.256.02 needs unofficial patches on
+      kernel 6.12. Debian 12's kernel 6.1 is the one its packaged driver is built for, and Debian 12 has long-term
+      support until 30 June 2028 (D6).</li>
   </ul>
 
   <h2>3. Before and after</h2>
@@ -144,9 +148,12 @@
     <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
     <tbody>
       <tr><td class="id">R1</td><td><strong>The host's next OS has no driver for the card.</strong></td>
-        <td>Debian 13 dropped the 470 driver package. Driver 470 is measured here only on Mint 22 with kernel 6.8.
-          Mitigation: D6, and rerunning <code>check_gpu.py</code> after any OS or kernel change. The CPU path stays
-          the fallback.</td></tr>
+        <td>Debian 13 dropped the 470 driver package. Debian 12, chosen under D6, packages it for its kernel 6.1,
+          but a kernel update can still break the module's build: one did in February 2024 (6.1.76), until Debian
+          fixed the driver package. Debian 12's long-term support ends 30 June 2028, and no later Debian packages the
+          driver. Mitigation: DKMS's status checked after each kernel update, the previous kernel kept, no backports
+          kernel, and <code>check_gpu.py</code> rerun after any OS or kernel change. The CPU path stays the
+          fallback.</td></tr>
       <tr><td class="id">R2</td><td><strong>A GPU-trained segmenter differs from a CPU-trained one.</strong></td>
         <td>Results are bit-identical only on the same machine and thread count (experiments.md). A GPU, torch 1.13
           against 2.14, and cuDNN's algorithm choices add more differences. The test's curves matched to 3 decimals
@@ -186,7 +193,7 @@
           environment drives directly: Pascal (such as a GTX 1060) through the cu126 wheels up to torch 2.15, or
           Turing and later with longer support. The ticket would be rewritten for it, and most of it goes. (c) No
           card; the CPU stays, and the ticket closes.</td>
-        <td>Open.</td></tr>
+        <td><strong>(a)</strong>, the owner, 2026-12-22: &ldquo;We will try to use GTX 770 for training.&rdquo;</td></tr>
       <tr><td class="id">D2</td><td>How does the GPU environment get training inputs without imagecodecs?</td>
         <td>(a) The main environment exports <code>TrainSet</code>'s float16 frames, labels and boxes, and the
           validation photos', to files the GPU run reads. These are the same values <code>TrainSet</code> holds,
@@ -215,7 +222,11 @@
         <td>(a) An Ubuntu 24.04 base (such as Mint 22), the one measured with driver 470. (b) Debian 13, with no
           packaged 470 driver, so the card is unused there. (c) Another OS, checked for a packaged 470 driver that
           builds on its kernel first.</td>
-        <td>Open.</td></tr>
+        <td><strong>(c), Debian 12</strong>, the owner, installed 2026-12-22 (no Ubuntu base, by the owner's
+          word). Its <code>nvidia-tesla-470-driver</code> built by DKMS for kernel 6.1.195, which carries the fix for
+          CVE-2026-98432. The test's environment, copied from the Mint disk unchanged, passes
+          <code>check_gpu.py</code> there and times XL0 as on Mint (encode 0.400 s at batch 1, the frozen-encoder
+          step 0.448 s an image at batch 8).</td></tr>
       <tr><td class="id">D7</td><td>Is the segmenter the only training that moves to the card?</td>
         <td>(a) Yes. (b) The frozen-head fit's DINOv3 ViT-B/16 embedding as well, in a later ticket. Tested
           2026-12-21 (<code>gpu_tests/gtx770_test/README.md</code>, DINOv3): timm 1.0.30 runs on torch 1.13 unchanged.
@@ -261,6 +272,10 @@
       open. Not planned, not implemented.</div>
     <div><div class="when">2026-12-21</div>D7's option (b) updated with the DINOv3 test on the card (run_dino.sh, the
       same day): 3.9&times; the CPU at embedding, the same embeddings; the whole backbone does not train in 2 GB.</div>
+    <div><div class="when">2026-12-22</div>D1 decided (a), the GTX 770, at the owner's word. D6 decided (c): the owner
+      reinstalled bighome with Debian 12 and the packaged 470 driver, headless, and the test's environment, copied
+      from the old disk, passes <code>check_gpu.py</code> there at Mint's speed. R1 and Background updated;
+      <code>docs/agents/remote-sweeps.md</code> describes the host as it now is. D2&ndash;D5 and D7 open.</div>
   </div>
 
   <footer>Related: <a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test/README.md</a>,
