@@ -40,7 +40,7 @@ if fits $card_min "seed 123 on the card"; then
 fi
 if fits 190 "seed 123 on the CPU"; then
   mark "seed 123, CPU"; $fit --seeds 123 --start-exp 306 --out outputs/ml46_cpu
-  $check head outputs/ml46_cpu/s123 outputs/ml46_card/s123 --report
+  $check head outputs/ml46_cpu/s123 outputs/ml46_card/s123 --report || mark "the comparison itself failed; the runs are kept"
 fi
 for run in 42:307 7:308; do
   if fits $card_min "seed ${run%:*} on the card"; then
