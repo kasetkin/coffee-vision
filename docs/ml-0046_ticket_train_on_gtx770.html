@@ -11,10 +11,10 @@
     time goes into a frozen network, which the card runs 3.7 to 3.9 times faster than the host's CPU. The ticket puts
     the card to work in the two training commands, proves that the results match the CPU's, and then trains a new
     segmenter and a new classifier on the photos added since the live models. Written 2026-12-22, taking over from
-    OPS-40; D1&ndash;D9 decided the same day; not planned, not implemented.</p>
+    OPS-40; D1&ndash;D9 decided the same day, D10&ndash;D22 from the grilling after it; planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; D1&ndash;D9 decided 2026-12-22; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; D1&ndash;D13 and D15&ndash;D21 decided 2026-12-22; D14 and D22 wait for the numbers; planned (<a href="ml-0046_plan_train_on_gtx770.html">plan</a>, P1&ndash;P8); pass20 and test3 labelled, not yet pushed; the card's path not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: a GPU path, a segmenter fine-tune and a classifier refit</span></div>
@@ -168,7 +168,9 @@
           before a run. Without the card, the flag stops with an error and never falls back to the CPU silently.</td></tr>
       <tr><td class="id">R7</td><td><strong>The GPU environment cannot be rebuilt.</strong></td>
         <td>Its torch was compiled by hand, and the only copy is on bighome. It depends on old downloads staying
-          online. Mitigation: D3 keeps the built packages in DVC.</td></tr>
+          online. Mitigation: D16 keeps the build
+          scripts, lock files and hashes in git; D19 keeps a second copy of the built packages on the laptop. If the old downloads
+          go, it cannot be rebuilt; the CPU path remains.</td></tr>
       <tr><td class="id">R8</td><td><strong>The gain is smaller than expected.</strong></td>
         <td>The times in §2 are estimates, and building patches (66 min) does not get faster. Mitigation: D4 times a real
           epoch and a real fit first. If the segmenter gains less than 2&times;, stop and ask the owner.</td></tr>
@@ -197,7 +199,7 @@
         <td>(a) <strong>Recommended.</strong> micromamba for the compiler, CUDA and Python 3.10; a small uv project with its
           own <code>uv.lock</code> for the Python packages, with the built torch 1.13.1 and torchvision packages as local
           files, kept in DVC. (b) As the test built it, with pip, recorded in a new ADR as an exception.</td>
-        <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+        <td><strong>(a)</strong>, 2026-12-22, as recommended. Amended the same day by D16: nothing of it goes into DVC.</td></tr>
       <tr><td class="id">D4</td><td>What must the card prove before the real runs?</td>
         <td>(a) <strong>Recommended.</strong> Embeddings: XL0 on 50 photos and DINOv3 on 1,024 patches, each at a cosine of
           at least 0.9999998, the difference already accepted between CPUs. Segmenter: the same 2 epochs on the CPU and on
@@ -206,7 +208,8 @@
         <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
       <tr><td class="id">D5</td><td>Which labels does the segmenter train on?</td>
         <td>(a) <strong>Recommended.</strong> Judge ML-45's 98 positives first: a session <code>pass20</code> carrying
-          <code>pass19</code> (76 to judge) and <code>test3</code> carrying <code>test2</code> (22), as ML-42 did.
+          <code>pass19</code> (76 to judge; in fact 90, see Activity) and <code>test3</code> carrying <code>test2</code>
+          (22; in fact 30), as ML-42 did.
           (b) Train on <code>pass19</code> now, and judge the 98 later.</td>
         <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
       <tr><td class="id">D6</td><td>Where does the segmenter's training start?</td>
@@ -228,12 +231,51 @@
         <td>(a) <strong>Recommended.</strong> With the owner's choice of models, their checkpoints in DVC. Conversion and the
           release get their own ticket. (b) With both live on the site.</td>
         <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D10</td><td>How do the card and the CPU share a training step? (grilling Q1)</td>
+        <td>(a) One after the other, about 19 min an epoch. (b) <strong>Recommended.</strong> Overlapped within a batch: the card encodes the next sample while the CPU trains on this one, about 14&ndash;15 min. The segmenter draws its batches and its point prompts from one random stream, and this keeps their order. (c) Overlapped across batches, about 12 min, which changes that stream.</td>
+        <td>Any, "as long as it produces the same result", 2026-12-22. So (b), with a test that the overlap changes no number.</td></tr>
+      <tr><td class="id">D11</td><td>What if XL0 misses D4's 0.9999998? No record shows it was measured on XL0. (grilling Q2)</td>
+        <td>(a) A hard stop. (b) <strong>Recommended.</strong> Measure XL0 between the laptop's and bighome's CPUs on the same 50 photos too; the card passes at 0.9999998, or if it is at least as close as those two CPUs are.</td>
+        <td><strong>(b)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D12</td><td>How is a card that goes wrong mid-run caught? (grilling Q3)</td>
+        <td>(a) Stop on a crash, a NaN or an infinity. (b) <strong>Recommended.</strong> (a), and one fixed input encoded at the start and after every epoch or chunk, compared with its CPU embedding at D11's bar; a miss stops the run before that epoch or chunk is saved. No automatic restart.</td>
+        <td><strong>(b)</strong>, 2026-12-22, as recommended; if everything works, the runbook records it.</td></tr>
+      <tr><td class="id">D13</td><td>When do the classifier's runs on <code>xl0_v8</code>'s crops start? D7 needs them either way. (grilling Q4)</td>
+        <td>(a) <strong>Recommended.</strong> Right after D4, its seed-123 card run being one of them; repeated on a scratch pool only if a later crop review changes the photo list. (b) After that review, as ML-43 did.</td>
+        <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D14</td><td>What if a seed never beats <code>xl0_v8</code>? It then writes <code>xl0_v8</code>'s decoder again. (grilling Q5)</td>
+        <td>(a) Recorded as no improvement; if all three are, keep <code>xl0_v8</code>. (b) If all three are, train from the pretrained decoder at 1e-4.</td>
+        <td><strong>Open.</strong> The owner decides with the numbers (2026-12-22).</td></tr>
+      <tr><td class="id">D15</td><td>What does the owner get to judge the segmenter by? (grilling Q6)</td>
+        <td>(a) The best seed by validation score, blind against <code>xl0_v8</code> where they differ most. (b) All three seeds, blind. (c) Scores alone.</td>
+        <td>Neither: all scores and some random masks, 2026-12-22; the owner then decides. In the plan: 40 <code>test3</code> positives by a fixed draw, four masks each.</td></tr>
+      <tr><td class="id">D16</td><td>How much of the card's environment goes into DVC? (grilling Q7)</td>
+        <td>(a) The two built packages. (b) Also the conda packages. (c) Also NVIDIA's installer.</td>
+        <td>None, 2026-12-22: "keep DVC small and for data or experiments, no program binaries or sources". Amends D3. Git holds the build scripts, the lock files and the packages' hashes.</td></tr>
+      <tr><td class="id">D17</td><td>Are the fine-tunes DVC stages? (grilling Q8)</td>
+        <td>(a) <strong>Recommended.</strong> Yes, with the card's flag in the command, retired to <code>.dvc</code> files afterwards as OPS-38 did. (b) No: a direct command and <code>dvc add</code>.</td>
+        <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D18</td><td>When are D5's photos labelled? (grilling Q9)</td>
+        <td>(a) <strong>Recommended.</strong> Now. (b) After D4 passes.</td>
+        <td><strong>(a)</strong>, 2026-12-22: "label them now".</td></tr>
+      <tr><td class="id">D19</td><td>Where do the built torch packages (about 135 MB) live? (grilling Q10)</td>
+        <td>(a) Only on bighome. (b) <strong>Recommended.</strong> Also a plain copy on the laptop, gitignored and outside DVC, checked against the hash in git.</td>
+        <td><strong>(b)</strong>, 2026-12-22. The copy is in <code>gpu_env/wheels/</code>, its hashes in <code>gpu_env/wheels.sha256</code>.</td></tr>
+      <tr><td class="id">D20</td><td>May Claude start this ticket's jobs on bighome without asking each time? (grilling Q11)</td>
+        <td>(a) <strong>Recommended.</strong> Yes, one at a time on an idle machine, stopping for the owner if D4 fails, the segmenter gains less than 2&times; or D12's check trips. (b) Ask before each.</td>
+        <td><strong>(a)</strong>, 2026-12-22. Root stays the owner's.</td></tr>
+      <tr><td class="id">D21</td><td>Where does a re-crop run? The laptop has 12 GB free; ML-43 estimated 29 GB. (grilling Q12)</td>
+        <td>(a) On bighome, pushed to the store. (b) On the laptop after a DVC cleanup. (c) <strong>Recommended.</strong> On bighome as a scratch pool, pushed only if the classifier trained on it is chosen.</td>
+        <td><strong>(c)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D22</td><td>What if the new segmenter is better but the classifier on its crops is not? (grilling Q13)</td>
+        <td>(a) They are chosen as a pair, and <code>params.yaml</code> changes only then. (b) Separately, as ML-40 did.</td>
+        <td><strong>Open.</strong> The owner decides with the numbers (2026-12-22). <code>params.yaml</code> stays as it is until then.</td></tr>
     </tbody>
   </table></div>
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>A plan written from D1&ndash;D9.</span></li>
+    <li><span class="box done"></span><span>A plan written from D1&ndash;D22. <span class="result">Done 2026-12-22.</span></span></li>
     <li><span class="box"></span><span>The GPU environment is built on bighome from committed files, per D3, and
       <code>check_gpu.py</code> passes in it.</span></li>
     <li><span class="box"></span><span>Both commands take an opt-in device flag. Without it, a short run of each gives the
@@ -247,7 +289,7 @@
     <li><span class="box"></span><span>The labels of D5 are judged, counted and in DVC.</span></li>
     <li><span class="box"></span><span>The segmenter is trained at three seeds with the card. The owner has judged its
       masks beside <code>xl0_v8</code>'s and adopted one or kept <code>xl0_v8</code>.</span></li>
-    <li><span class="box"></span><span>If one is adopted, every session is re-cropped and crops new to the pool are
+    <li><span class="box"></span><span>If one is adopted, every session is re-cropped (per D21) and crops new to the pool are
       reviewed, in <a href="agents/experiments.md">experiments.md</a>'s order.</span></li>
     <li><span class="box"></span><span>The classifier is fitted at three seeds with the card and compared per D7, with
       per-class F1. The owner has chosen one or kept the live model. A chosen one has its OOD probe refitted.</span></li>
@@ -277,6 +319,17 @@
       D2 and D3 here, its D3 by D3, its D4 by D8 and its D7 by D1. D2&ndash;D9 open. Not planned, not implemented.</div>
     <div><div class="when">2026-12-22</div>D2&ndash;D9 decided by the owner, each (a): "all as recommended". Next: the
       plan.</div>
+    <div><div class="when">2026-12-22</div>Grilling: D10&ndash;D22. D14 and D22 wait for the numbers. Checked on bighome, read-only: the repo's own <code>build_sam</code> and <code>build_backbone</code> load both
+      models under Python 3.10 and torch 1.13 with timm 1.0.30.</div>
+    <div><div class="when">2026-12-22</div>Correction: more than 98 positives have no judged label. ML-45's dataset
+      update also drew 21 older pool photos, so 119 are new to the labels: 90 in training and validation, 29 in test.
+      <code>pass20</code> has 90 to judge and <code>test3</code> 30, with the photo <code>test2</code> dropped. Both are
+      prepared with <code>xl0_v8</code> as proposer and redraw model. The <a href="ml-0046_plan_train_on_gtx770.html">plan</a>
+      is written.</div>
+    <div><div class="when">2026-12-22</div>The owner judged both sessions. <code>pass20</code>: 90 of 90 accepted, all in
+      round 2; 1,208 accepted labels and 537 empty negative labels. <code>test3</code>: 29 of 30 accepted (21 in round 1, 8
+      in round 2), 1 dropped after round 7, <code>internet_beans_002.jpg</code>, the photo <code>test2</code> had dropped;
+      400 accepted and 188 empty. Both <code>dvc add</code>-ed; not yet pushed.</div>
   </div>
 
   <footer>Related: <a href="ops-0040_ticket_gtx770_segmenter_training.html">OPS-40</a>,

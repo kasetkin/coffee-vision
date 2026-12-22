@@ -1,0 +1,185 @@
+<title>Implementation plan: the card behind both trainings, then a new segmenter and classifier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · ML-46 · coffee-vision · implementation</div>
+  <h1>Implementation plan: the card behind both trainings, then a new segmenter and classifier</h1>
+  <p class="lede">The order of work for <a href="ml-0046_ticket_train_on_gtx770.html">ticket ML-46</a>. Labelling and the card's path go side by side;
+    the card is proved against the CPU before any real run. The first new models come in P5.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; Q1 answered 2026-12-22; not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0046_ticket_train_on_gtx770.html"><code>ml-0046_ticket_train_on_gtx770.html</code></a> (ML-46)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-22</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>a90f2ac</code> and a read-only look at bighome. What the ticket did not
+      cover became D10&ndash;D22 in it.</p>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 needs only today's code, so it runs beside P2 and P3. P2&ndash;P4 change no model: each is checked against the
+    CPU path. One job at a time on bighome (D20).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The labels <span class="pill sm open">stop</span></td><td>local, owner</td><td>no: labels only</td></tr>
+      <tr><td class="id">P2</td><td>The card's environment</td><td>bighome</td><td>no</td></tr>
+      <tr><td class="id">P3</td><td>The card behind both commands</td><td>local, bighome</td><td>no: proved by the checks</td></tr>
+      <tr><td class="id">P4</td><td>The proof <span class="pill sm open">stop</span></td><td>bighome, laptop, owner</td><td>no: compares</td></tr>
+      <tr><td class="id">P5</td><td>The classifier on today's crops</td><td>bighome</td><td>yes: new recorded runs</td></tr>
+      <tr><td class="id">P6</td><td>The segmenter <span class="pill sm open">stop</span></td><td>bighome, owner</td><td>yes: new candidates</td></tr>
+      <tr><td class="id">P7</td><td>The classifier on the new crops <span class="pill sm open">stop</span></td><td>bighome, owner</td><td>yes: new recorded runs</td></tr>
+      <tr><td class="id">P8</td><td>Close <span class="pill sm open">stop</span></td><td>bighome, local, owner</td><td>only what the owner chose</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">Q1</td><td>A second copy of the two built torch packages (about 135 MB) on the laptop, outside
+        DVC and git? This is the ticket's D19.</td>
+        <td><span class="pill sm ok">Answered</span> Yes, 2026-12-22 (D19): in <code>gpu_env/wheels/</code>, gitignored, checked against <code>gpu_env/wheels.sha256</code>.</td><td>Nothing</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; The labels <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">both sessions judged by the owner 2026-12-22 and dvc add-ed; the push is left</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p>The owner judges ML-45's photos and the older pool photos drawn with them (D5, D18). Independent of the card.</p>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>Prepare <code>pass20</code> (carrying <code>pass19</code>, 90 to judge) and <code>test3</code> (<code>--splits test</code>, carrying <code>test2</code>, 30 to judge), both with <code>xl0_v8</code> as proposer and redraw model. <span class="result">Done 2026-12-22.</span></span></li>
+    <li><span class="box done"></span><span>Stop for the owner: judge both on the review page. <span class="result">Done 2026-12-22: 90 of 90 and 29 of 30 accepted.</span></span></li>
+    <li><span class="box"></span><span>Checks: <code>seg_review status</code> shows none pending in either session; both label folders <code>dvc add</code>-ed and pushed, every object checked on the remote (<a href="agents/dvc.md">dvc.md</a>).</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; The card's environment</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p>A new folder <code>gpu_env/</code>, laid out as <code>convert/</code> is: a <code>pyproject.toml</code> and its own <code>uv.lock</code>, apart from the training lock (D3, ADR 0007). Nothing of it goes into DVC (D16).</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Move the toolchain and torch build scripts from <code>gpu_tests/gtx770_test/</code>, with a lock file of the exact conda packages. The run-time CUDA libraries are looked for in the conda environment first: it has cublas, cudart, cufft and cuDNN, so the 3.6 GB toolkit may be needed only to build.</span></li>
+    <li><span class="box"></span><span>The uv project: Python 3.10, the two built packages as local files with their sha256 in git, and one timm, 1.0.30. No pip.</span></li>
+    <li><span class="box"></span><span>Build it on bighome beside the test environment, from committed files and the packages already built. The test environment stays until P4 passes; removing it is the owner's word.</span></li>
+    <li><span class="box"></span><span>Checks: <code>check_gpu.py</code> passes; both models build through the repo's own builders; <code>uv sync --locked</code> changes nothing on a second run; the training environment and its lock are untouched.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The card behind both commands</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <p>A helper process in P2's environment builds one frozen model by <code>build_sam</code> or <code>build_backbone</code>, takes prepared inputs from the training command and returns embeddings, in memory (D2). Everything else stays in today's code.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Test-first: the helper's protocol, tested with a CPU helper so the suite needs no card. A helper that dies, answers late or returns a NaN or an infinity stops the run with a clear error, and so does a missing card, too little free card memory or a wrong weights hash. It never falls back to the CPU.</span></li>
+    <li><span class="box"></span><span><code>seg_finetune</code>: an opt-in device flag. The card encodes the training samples, one at a time, and the validation photos. Overlapped within a batch only (D10), since batches and point prompts share one random stream.</span></li>
+    <li><span class="box"></span><span><code>fit_frozen_head</code>: the same flag, for the patches and the views. Views are seeded one by one, so they may be prepared ahead.</span></li>
+    <li><span class="box"></span><span>cuDNN's benchmark mode off and deterministic settings on (R2), with the cost timed.</span></li>
+    <li><span class="box"></span><span>The reference check (D12): one fixed input, encoded at the start and before each epoch or chunk is saved.</span></li>
+    <li><span class="box"></span><span>Device, card, its torch and the environment's lock hash go into configs, cards and both resume fingerprints; the helper's code joins the fingerprinted files.</span></li>
+    <li><span class="box"></span><span>Checks: without the flag, a short run of each command gives the same numbers as before the change, same machine and threads. Overlap on and off give identical numbers. A state saved on one device is not resumed on the other. <code>scripts/check.sh</code> passes.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; The proof <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
+  </div>
+  <p>D4's checks, on data that exists today: <code>pass19</code> and the current pool.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Embeddings: DINOv3 on 1,024 patches, and XL0 on 50 photos on the card, bighome's CPU and the laptop's CPU, held to D11's bar.</span></li>
+    <li><span class="box"></span><span>The same short job twice on the card: identical, or the difference reported (R2).</span></li>
+    <li><span class="box"></span><span>Segmenter: 2 epochs on the CPU and on the card. If the card gains less than 2&times;, stop (R8).</span></li>
+    <li><span class="box"></span><span>Classifier: seed 123 in full on both, as recorded runs on the current pool.</span></li>
+    <li><span class="box"></span><span>Interrupt and resume one card run of each command (R5), with the card's temperature and peak memory logged.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: read the pairs. Put the measured times into the ticket's §2.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; The classifier on today's crops</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
+  </div>
+  <p>The <code>xl0_v8</code> side of D7, needed whether or not a segmenter is adopted (D13).</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Seeds 42 and 7 on the card; P4's seed-123 card run is the third.</span></li>
+    <li><span class="box"></span><span>Set beside exp301&ndash;303, noting that the photos differ (1,992 against 2,069).</span></li>
+    <li><span class="box"></span><span>Checks: configs differ only in the seed; the runs are committed and brought home.</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; The segmenter <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1, P4</span></div>
+  </div>
+  <p>Three DVC stages with the flag in their command (D17): <code>pass20</code>, <code>--init models/seg/xl0_v8.pt --lr 2e-5</code>, seeds 42, 123 and 7 (D6). It goes before P5's remaining seeds if the labels are ready first.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Commit the stages, then run them one at a time.</span></li>
+    <li><span class="box"></span><span>Masks of the <code>test3</code> photos by <code>xl0_v8</code> and the three seeds, on the CPU, as serving's checks do.</span></li>
+    <li><span class="box"></span><span>Scores for all four: validation, and on <code>test3</code> mean IoU against the labels, empty masks on positives and empty-or-tiny masks on negatives. Say that most labels began as a model's proposal, the newest as <code>xl0_v8</code>'s, which may favour it. A seed whose chosen epoch is 0 is <code>xl0_v8</code>'s decoder again, and is named as such.</span></li>
+    <li><span class="box"></span><span>40 random <code>test3</code> positives by a fixed draw, the four masks side by side (D15).</span></li>
+    <li><span class="box"></span><span>Stop for the owner: adopt one, provisionally or not, or keep <code>xl0_v8</code> (D14, D22).</span></li>
+  </ol>
+
+  <h2>9. P7 &mdash; The classifier on the new crops <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P5, P6 (only if the owner picks a new segmenter)</span></div>
+  </div>
+  <p>Skipped if <code>xl0_v8</code> stays: P5 is then the comparison, and only the last stop applies.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Re-derive the tiny-mask threshold for the new segmenter, or keep it: the owner's call, with the numbers.</span></li>
+    <li><span class="box"></span><span>On a work branch, re-crop every session on bighome into a scratch pool (D21; <code>segcrop_session --out-root</code>), its manifest naming its segmenter. <code>main</code>'s <code>params.yaml</code> does not change.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: review the crops new to the pool, from a small copy.</span></li>
+    <li><span class="box"></span><span>If that changes the photo list, repeat P5's three seeds on a matching scratch pool (D13).</span></li>
+    <li><span class="box"></span><span>Three seeds on the card, paired by seed with P5's: validation and test macro-F1, the deltas, per-class F1 (ADR 0002).</span></li>
+    <li><span class="box"></span><span>Stop for the owner: choose the models (D22), and whether Nicaragua stays withheld (ML-43 D13).</span></li>
+  </ol>
+
+  <h2>10. P8 &mdash; Close <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P7</span></div>
+  </div>
+  <p>Only what was chosen reaches DVC.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>A chosen classifier: <code>--ship</code> on bighome and its OOD probe refitted.</span></li>
+    <li><span class="box"></span><span>A chosen segmenter: its adopted name, <code>params.yaml</code>, and the tracked crops brought in line with the scratch pool and pushed from bighome. The store's free space is checked first (63 GB on 2026-12-22).</span></li>
+    <li><span class="box"></span><span>Retire the fine-tune stages to <code>.dvc</code> files (D17). Check every pushed object on the remote.</span></li>
+    <li><span class="box"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a>: how to launch, watch and resume a run on the card, and what D12's check showed over the real runs.</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> passes. Stop for the owner: the merge and closing the ticket. Conversion and the release get their own ticket (D9).</span></li>
+  </ol>
+
+  <h2>11. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P3: the default path gives the numbers it gave before; the overlap changes none.</span></li>
+    <li><span class="box"></span><span>P4: D11's bar met, both pairs read by the owner, one resume of each command.</span></li>
+    <li><span class="box"></span><span>P5&ndash;P7: every recorded run made from committed code, at seeds 42, 123 and 7.</span></li>
+    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope", and training from the pretrained decoder (D14).</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-22</div>Claude reads ticket ML-46 at <code>a90f2ac</code>, grills the owner
+      (D10&ndash;D22) and writes this plan. Q1 answered the same day: yes. Not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0046_ticket_train_on_gtx770.html">ML-46 ticket</a>, <a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test</a>,
+    <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/experiments.md">experiments.md</a>.</footer>
+</main>

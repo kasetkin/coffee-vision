@@ -1,0 +1,6 @@
+outs:
+- md5: de31b5cefc152bccd754aa7e83d55048.dir
+  size: 57009832
+  nfiles: 2700
+  hash: md5
+  path: pass20

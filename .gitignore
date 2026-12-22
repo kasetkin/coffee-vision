@@ -34,3 +34,7 @@ __pycache__/
 VERY_BIG_NEGATIVES/
 # ML-40's inspection folder (D9): the segmenter's model input as JPEG XL, for the owner's eyes only; not published, not in DVC.
 /tmp/ml40_seg_input/
+
+# ML-46 D19: the torch and torchvision built for the GTX 770, a plain copy; never in git or DVC (D16).
+# Hashes: gpu_env/wheels.sha256
+/gpu_env/wheels/
