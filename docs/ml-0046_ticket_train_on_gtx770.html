@@ -1,0 +1,296 @@
+<title>Train the segmenter and the classifier on bighome's GTX 770</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+
+<main>
+  <div class="eyebrow">Ticket ML-46 · coffee-vision · training on a GPU</div>
+  <h1>The next segmenter and the next classifier are trained on bighome, with the GTX 770 doing the heavy part</h1>
+  <p class="lede">The owner wants both models trained on <code>bighome</code> with its GTX 770. In both, nearly all of the
+    time goes into a frozen network, which the card runs 3.7 to 3.9 times faster than the host's CPU. The ticket puts
+    the card to work in the two training commands, proves that the results match the CPU's, and then trains a new
+    segmenter and a new classifier on the photos added since the live models. Written 2026-12-22, taking over from
+    OPS-40; D1&ndash;D9 decided the same day; not planned, not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; D1&ndash;D9 decided 2026-12-22; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Training: a GPU path, a segmenter fine-tune and a classifier refit</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">coffeecv/seg_finetune.py, coffeecv/fit_frozen_head.py, coffeecv/backbones.py, a GPU environment on bighome (from gpu_tests/gtx770_test/), dvc.yaml's fine-tune stage, params.yaml (<code>seg_decoder</code>), labels/ml5/, models/seg/, models/, docs/agents/remote-sweeps.md</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, label and mask judging, anything needing root on bighome)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-22</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">None: the release gets its own ticket (D9)</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D9 decided; ML-45 (the last intake) and OPS-39 (bighome) are Closed</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-22.</strong> "Write the ML ticket for GTX 770 training, in this ticket we will
+      train both segmentation model and classifier model on GTX 770 and bighome." Earlier that day, closing OPS-40: "we
+      will launch ML ticket for GTX 770 training."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Both models have the same shape: a large frozen network, and a small part that learns.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th>Frozen, most of the time</th><th>Learns</th><th>Command</th></tr></thead>
+    <tbody>
+      <tr><td>Segmenter</td><td>EfficientViT-SAM XL0's image encoder</td><td>The mask decoder</td>
+        <td><code>coffeecv.seg_finetune</code></td></tr>
+      <tr><td>Classifier</td><td>DINOv3 ViT-B/16</td><td>A logistic-regression head</td>
+        <td><code>coffeecv.fit_frozen_head</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Today both run on a CPU. After this ticket both can use the card by an opt-in flag, and one new model of each kind
+    has been trained that way and judged by the owner. The work splits into five parts, in this order:</p>
+  <ol>
+    <li>the card behind both commands (D2, D3);</li>
+    <li>proof that a run on the card matches a run on the CPU (D4);</li>
+    <li>labels for the photos added since <code>pass19</code> (D5);</li>
+    <li>the segmenter: three seeds, the owner's judgement, and a re-crop if one is adopted (D6);</li>
+    <li>the classifier on the resulting crops: three seeds, paired, and the owner's choice (D7).</li>
+  </ol>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>The host is ready</strong> (<a href="agents/remote-sweeps.md">remote-sweeps.md</a>, 2026-12-22).
+      Debian 12, driver 470.256.02, a Ryzen 7 2700X with 8 cores, 15 GiB RAM and 16 GB swap, 306 GB free. The
+      originals, canonical photos, crops, labels and checkpoints are there, and it reaches GitHub and the DVC store
+      directly. The card has 2 GB, all of it free while the desktop is off.</li>
+    <li><strong>The card needs its own environment.</strong> No released torch supports the GTX 770. torch 1.13.1 was
+      built for it with CUDA 10.2 and Python 3.10
+      (<a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test/README.md</a>). It works on Debian 12
+      unchanged: <code>check_gpu.py</code> passes and XL0's times match those on Mint.</li>
+    <li><strong>The training code cannot run in that environment as it is.</strong> Photos are read through
+      <code>canonical.py</code>, which accepts only imagecodecs 2026.10.10 (ADR 0033), and that needs Python 3.12.
+      <code>fit_frozen_head</code> also uses <code>enum.StrEnum</code>, from Python 3.11.</li>
+    <li><strong>What the card measured</strong> (against bighome's CPU, 8 threads, torch 2.14). XL0's encoder: 0.40 s a
+      photo against 1.51 s. DINOv3 at batch 32: 31.8 ms a patch against 124.0 ms. DINOv3's embeddings agree with the
+      main environment's to a cosine of at least 0.99999999996, closer than two CPUs come to each other
+      (0.9999998, <a href="agents/experiments.md">experiments.md</a>). XL0's embeddings have not been compared that way;
+      only a short training was, equal to 3 decimals of IoU over 3 epochs.</li>
+    <li><strong>The segmenter's CPU work is small.</strong> Measured on bighome 2026-12-22 for this ticket, on
+      <code>pass19</code> photos with the real code, 8 threads: encoder 1.47 s a sample, augmentation 0.05 s, input
+      preparation 0.01 s, the decoder's forward and backward pass 0.12&ndash;0.18 s without points and 0.17&ndash;0.18 s
+      with them (3 samples each).</li>
+    <li><strong>The classifier's time</strong> (exp304, one seed on bighome's CPU): 205.7 min, of which 117 min embeds the
+      augmented views and about 66 min builds the patches on about one core. The head itself fits in about 1.5 min or
+      less.</li>
+    <li><strong>Two corrections to <a href="ops-0040_ticket_gtx770_segmenter_training.html">OPS-40</a>.</strong>
+      It says XL0-v8 took 27.2 h a seed on bighome. That run was committed on 2026-12-01, before bighome joined on
+      2026-12-20, so it was made on the laptop. And 27.2 h was the longest seed: the three took 27.2, 16.6 and 13.0 h
+      (30, 18 and 14 epochs, stopped by <code>patience</code>). It also counts 1,210 training photos an epoch, but an
+      epoch draws 1,656 samples: 828 positives once, and as many negatives with replacement.</li>
+    <li><strong>New data since the live models.</strong> The live segmenter, <code>xl0_v8</code>, was trained on
+      <code>pass18</code>. <code>pass19</code> (ML-42) adds 84 judged positives that no segmenter has trained on. ML-45
+      then added 98 positives with no judged label: 58 train, 18 validation and 22 test. ML-44 and ML-45 added 89
+      negatives, whose labels are empty and need no judging. The live classifier,
+      <code>dino3b16_segxl0v8_s123</code>, was fitted on a pool of 1,992 photos; the pool now holds 2,069.</li>
+  </ul>
+
+  <h3>Expected times</h3>
+  <p>Estimates from the figures above, not measurements. A segmenter epoch on <code>pass19</code> draws 1,791 samples.
+    D4 replaces these with measured times.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>On bighome</th><th>CPU only</th><th>D2 (a): frozen part on the card</th><th>D2 (b): everything on the card</th></tr></thead>
+    <tbody>
+      <tr><td>Segmenter, one epoch</td><td>About 50 min</td><td>About 19 min; about 12 if the card and the CPU work at the
+        same time</td><td>About 15 min</td></tr>
+      <tr><td>Segmenter, 30 epochs</td><td>About 25 h</td><td>About 6&ndash;9 h</td><td>About 8 h</td></tr>
+      <tr><td>Classifier, one seed</td><td>3 h 25 min (measured, exp304)</td><td>About 1 h 50 min, of which 66 min builds
+        patches</td><td>The same: the head is fitted on the CPU either way</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>Both models train on a CPU only.</li>
+        <li>The card runs only the test scripts in <code>gpu_tests/</code>.</li>
+        <li>The live segmenter has not seen <code>pass19</code>'s 84 labels or ML-45's photos. The live classifier has not
+          seen ML-45's.</li>
+        <li>98 positives have no judged label.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>An opt-in flag puts the card to work in both commands. Without it, they run as before.</li>
+        <li>Each run records the card, its torch and its environment.</li>
+        <li>A segmenter and a classifier trained that way on the current data, each at three seeds and judged by the
+          owner.</li>
+        <li>The runbook says how to launch, watch and resume a run on the card.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The frozen backbone</strong> (<a href="adr/0006-frozen-dinov3-b16-head.md">ADR 0006</a>). "Training the
+      classifier" here means what it means today: DINOv3 stays as published and only the head is fitted.</li>
+    <li><strong>The recipes.</strong> Augmentation is drawn per run and never stored (ADR 0018, ADR 0025). Loss, batch
+      size, C = 0.1 and 8 views stay.</li>
+    <li><strong>The main environment and its <code>uv.lock</code>.</strong> It stays on Python 3.12 and CPU torch 2.14.</li>
+    <li><strong>The CPU path.</strong> It stays the default, and the fallback if the card fails.</li>
+    <li><strong>How models are chosen.</strong> Three paired seeds read by the owner (ADR 0002), and owner-judged masks
+      (ADR 0015).</li>
+    <li><strong>The live site,</strong> until a release (D9).</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>The card gives slightly different numbers, and the models differ.</strong></td>
+        <td>DINOv3 agrees very closely; XL0's encoder has not been compared at embedding level. Mitigation: D4, before
+          any real run. Both sides of a paired comparison use the same device.</td></tr>
+      <tr><td class="id">R2</td><td><strong>Two runs on the card differ from each other.</strong></td>
+        <td>cuDNN may pick another algorithm from run to run when its benchmark mode is on, as it was in the tests.
+          Mitigation: turn it off or use deterministic settings, run the same short job twice, and time the cost.</td></tr>
+      <tr><td class="id">R3</td><td><strong>A saved state is resumed on the other device.</strong></td>
+        <td>Both commands resume from saved state guarded by a fingerprint, which today names threads and torch but no
+          device. Mitigation: add the device and its environment to both fingerprints, with a test.</td></tr>
+      <tr><td class="id">R4</td><td><strong>2 GB runs out.</strong></td>
+        <td>Measured peaks: XL0's encoder 1.36 GB at one photo, DINOv3 0.60 GB at batch 32. A running desktop takes
+          75&ndash;130 MiB. Mitigation: one photo at a time, never both models at once, and a check for free memory at
+          the start.</td></tr>
+      <tr><td class="id">R5</td><td><strong>The card or the host fails during a long run.</strong></td>
+        <td>The card is from 2013 and has been loaded for minutes, not hours (peak 70 &deg;C). The host has no UPS.
+          Mitigation: log the temperature; the segmenter resumes from its last epoch, and the classifier from its last
+          saved chunk. Test one resume on the card.</td></tr>
+      <tr><td class="id">R6</td><td><strong>An automatic update breaks the driver.</strong></td>
+        <td><code>unattended-upgrades</code> can install a kernel or a driver package. A module that fails to build leaves
+          the next boot without the card. Mitigation: check <code>dkms status</code> and run <code>check_gpu.py</code>
+          before a run. Without the card, the flag stops with an error and never falls back to the CPU silently.</td></tr>
+      <tr><td class="id">R7</td><td><strong>The GPU environment cannot be rebuilt.</strong></td>
+        <td>Its torch was compiled by hand, and the only copy is on bighome. It depends on old downloads staying
+          online. Mitigation: D3 keeps the built packages in DVC.</td></tr>
+      <tr><td class="id">R8</td><td><strong>The gain is smaller than expected.</strong></td>
+        <td>The times in §2 are estimates, and building patches (66 min) does not get faster. Mitigation: D4 times a real
+          epoch and a real fit first. If the segmenter gains less than 2&times;, stop and ask the owner.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Which models are trained on the card?</td>
+        <td>(a) The segmenter only. (b) The segmenter and the classifier.</td>
+        <td><strong>(b)</strong>, 2026-12-22, the owner's request. This also answers OPS-40's D7.</td></tr>
+      <tr><td class="id">D2</td><td>How do the training commands use the card?</td>
+        <td>(a) <strong>Recommended.</strong> The card runs only the frozen network, in a small helper process in the GPU
+          environment. The training command stays in the main environment, sends it prepared inputs and gets embeddings
+          back, in memory. One helper serves both models. Reading photos, augmentation, random draws, the loss and the
+          decoder's or head's learning stay in today's code, so OPS-40's input export (its D2) and its port to Python 3.10
+          are not needed. The decoder's learning steps then run on the CPU, about 0.15 s a sample.
+          (b) The whole segmenter training runs in the GPU environment, from exported photos. More of it is on the card,
+          but it needs an export of about 7 GB, a port to old library versions and a different augmentation stream. The
+          classifier would still need (a). (c) Start with (a), and move the decoder to the card later if the measured time
+          calls for it.</td>
+        <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D3</td><td>How is the GPU environment built and kept, given ADR 0007 (uv only, never pip)?</td>
+        <td>(a) <strong>Recommended.</strong> micromamba for the compiler, CUDA and Python 3.10; a small uv project with its
+          own <code>uv.lock</code> for the Python packages, with the built torch 1.13.1 and torchvision packages as local
+          files, kept in DVC. (b) As the test built it, with pip, recorded in a new ADR as an exception.</td>
+        <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D4</td><td>What must the card prove before the real runs?</td>
+        <td>(a) <strong>Recommended.</strong> Embeddings: XL0 on 50 photos and DINOv3 on 1,024 patches, each at a cosine of
+          at least 0.9999998, the difference already accepted between CPUs. Segmenter: the same 2 epochs on the CPU and on
+          the card, about 2.5 h. Classifier: seed 123 in full on both, about 5.5 h. The owner reads the pairs.
+          (b) Embeddings and toy runs only. (c) (a) with a full segmenter seed on the CPU as well, about 25 h more.</td>
+        <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D5</td><td>Which labels does the segmenter train on?</td>
+        <td>(a) <strong>Recommended.</strong> Judge ML-45's 98 positives first: a session <code>pass20</code> carrying
+          <code>pass19</code> (76 to judge) and <code>test3</code> carrying <code>test2</code> (22), as ML-42 did.
+          (b) Train on <code>pass19</code> now, and judge the 98 later.</td>
+        <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D6</td><td>Where does the segmenter's training start?</td>
+        <td>(a) <strong>Recommended.</strong> From <code>xl0_v8</code> at learning rate 2e-5, the way XL0-v8 was trained from
+          XL0-v7r. (b) From the pretrained decoder at 1e-4. Either way at seeds 42, 123 and 7.</td>
+        <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D7</td><td>What is the new classifier compared with?</td>
+        <td>(a) <strong>Recommended.</strong> If a new segmenter is adopted: three seeds on its crops against three on
+          <code>xl0_v8</code>'s crops of the same photos, all on the card, as ML-43 did. If none is adopted: three seeds on
+          the current pool, set beside exp301&ndash;303, noting that the photos differ. (b) Three new seeds only, beside
+          exp301&ndash;303, in both cases. That saves about 5.5 h, but mixes the effect of new photos with that of new
+          crops.</td>
+        <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D8</td><td>May a model trained with the card go live?</td>
+        <td>(a) <strong>Recommended, if D2 is (a) and D4 passes.</strong> Yes, on the same terms as a CPU-trained one.
+          (b) Exploration only: a model to adopt is trained again on the CPU.</td>
+        <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+      <tr><td class="id">D9</td><td>Where does this ticket end?</td>
+        <td>(a) <strong>Recommended.</strong> With the owner's choice of models, their checkpoints in DVC. Conversion and the
+          release get their own ticket. (b) With both live on the site.</td>
+        <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>A plan written from D1&ndash;D9.</span></li>
+    <li><span class="box"></span><span>The GPU environment is built on bighome from committed files, per D3, and
+      <code>check_gpu.py</code> passes in it.</span></li>
+    <li><span class="box"></span><span>Both commands take an opt-in device flag. Without it, a short run of each gives the
+      same numbers as before the change, on the same machine and thread count.</span></li>
+    <li><span class="box"></span><span>With the flag and no working card, both stop with a clear error.</span></li>
+    <li><span class="box"></span><span>Run configs, model cards and resume fingerprints name the device, its torch and its
+      environment. A state saved on one device is not resumed on the other (a test).</span></li>
+    <li><span class="box"></span><span>D4's checks pass and the owner has read them, with measured times and peak card
+      memory in place of §2's estimates.</span></li>
+    <li><span class="box"></span><span>An interrupted run on the card has been resumed, for each command.</span></li>
+    <li><span class="box"></span><span>The labels of D5 are judged, counted and in DVC.</span></li>
+    <li><span class="box"></span><span>The segmenter is trained at three seeds with the card. The owner has judged its
+      masks beside <code>xl0_v8</code>'s and adopted one or kept <code>xl0_v8</code>.</span></li>
+    <li><span class="box"></span><span>If one is adopted, every session is re-cropped and crops new to the pool are
+      reviewed, in <a href="agents/experiments.md">experiments.md</a>'s order.</span></li>
+    <li><span class="box"></span><span>The classifier is fitted at three seeds with the card and compared per D7, with
+      per-class F1. The owner has chosen one or kept the live model. A chosen one has its OOD probe refitted.</span></li>
+    <li><span class="box"></span><span>Runs, cards and checkpoints are committed and in DVC, every object checked on the
+      remote.</span></li>
+    <li><span class="box"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a> says how to launch, watch and
+      resume a run on the card. <code>scripts/check.sh</code> passes.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li><strong>Fine-tuning DINOv3 or XL0's encoder.</strong> ADR 0006 keeps DINOv3 frozen, and neither network fits in
+      2 GB for training. Only DINOv3's last two blocks would.</li>
+    <li><strong>Distilling DINOv3</strong> (<a href="../.out-of-scope/distillation.md">closed</a> for lack of hardware).
+      This card does not change that by itself; reopening it is the owner's call.</li>
+    <li><strong>Building the classifier's patches faster.</strong> It becomes the longest part of a fit, but it is a
+      separate change.</li>
+    <li>Re-cropping or serving with the card, another card, and mixed precision.</li>
+    <li>New photos beyond those in the dataset at <code>2f50461</code>.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-22</div>Ticket written at <code>2f50461</code> from OPS-40, the GTX 770 test's results,
+      <code>seg_finetune.py</code>, <code>fit_frozen_head.py</code>, XL0-v8's cards, exp304, the label sets, and a timing of
+      the segmenter's CPU steps on bighome the same day. Takes over OPS-40's open decisions: its D2 and D5 are covered by
+      D2 and D3 here, its D3 by D3, its D4 by D8 and its D7 by D1. D2&ndash;D9 open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-22</div>D2&ndash;D9 decided by the owner, each (a): "all as recommended". Next: the
+      plan.</div>
+  </div>
+
+  <footer>Related: <a href="ops-0040_ticket_gtx770_segmenter_training.html">OPS-40</a>,
+    <a href="ops-0039_ticket_bighome_training_host.html">OPS-39</a>,
+    <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (XL0-v8),
+    <a href="ml-0042_ticket_intake_2026_12_07_labels.html">ML-42</a> (pass19, test2),
+    <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43</a> (the live classifier),
+    <a href="ml-0044_ticket_negatives_fp_scan.html">ML-44</a>, <a href="ml-0045_ticket_intake_2026_12_20.html">ML-45</a>,
+    <a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test</a>,
+    <a href="adr/0002-paired-multi-seed-evidence.md">ADR 0002</a>,
+    <a href="adr/0006-frozen-dinov3-b16-head.md">ADR 0006</a>,
+    <a href="adr/0007-uv-for-every-environment.md">ADR 0007</a>,
+    <a href="adr/0015-xl0-segmenter-owner-judged-labels.md">ADR 0015</a>,
+    <a href="adr/0018-segmenter-fine-tunes-augment-on-the-fly.md">ADR 0018</a>,
+    <a href="adr/0025-frozen-head-fits-augment-per-run-in-memory.md">ADR 0025</a>,
+    <a href="adr/0033-photos-are-canonicalized-once-at-the-front.md">ADR 0033</a>.</footer>
+</main>
