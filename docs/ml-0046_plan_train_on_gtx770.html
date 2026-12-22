@@ -101,6 +101,12 @@
     needed <code>exiftool</code>, which bighome lacks, and ran with a temporary copy; the segmenter's tests needed the
     L0 weights, now pulled there. Nine tests stay skipped on bighome: five need nginx, four the LiteRT files of
     ML-7, none of them this ticket's. <code>coverage_report</code> passes there too, with no errors.</p>
+  <p><b>Added at the owner's word (2026-12-22): patches built on 8 threads.</b> Building a seed's patches ran on one
+    core, about 65 minutes a seed: decoding a crop is most of the work, and photos were read one by one. Each photo
+    draws from its own seeded generator, so <code>coffeecv/dataset.py</code> now loads 8 at once and keeps their order.
+    Checked on bighome at seed 123 and the full budget
+    (<code>analysis/ml46/patches_parallel.py</code>): all 10,120 patches of the three splits, their boxes, bean
+    pitches and counts are the old code's to the byte. It took 433 + 105 + 88 s, 10.4 minutes, beside other jobs.</p>
 
   <h2>6. P4 &mdash; The proof <span class="pill sm open">stop</span></h2>
   <div class="fields">

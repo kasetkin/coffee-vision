@@ -1,7 +1,9 @@
 """Photo loading and the patch-based PyTorch Dataset for the coffee classes (`coffeecv.class_list`)."""
 from __future__ import annotations
 
+import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -39,6 +41,9 @@ CLASS_DIR_RE = re.compile(r"^class_(\d+)__")
 # fixture); it gets its own stream component so its boxes don't coincide with
 # the test split's.
 SPLIT_SEED_COMPONENT = {"train": 0, "val": 1, "test": 2, "all": 3}
+# Photos a dataset loads at once (ticket ML-46). Threads: decoding the crop is ~90% of a photo's 1.8 s and leaves the
+# GIL free (bighome, 16 photos: 28.2 s one by one, 7.7 s on 4 threads, 5.6 s on 8). Each holds one decoded photo.
+PHOTO_THREADS = min(8, os.cpu_count() or 1)
 
 
 # ---- Multi-photo capture-dir dataset (2026-08-07__box_pictures_all_classes and later) ----
@@ -279,6 +284,18 @@ def split_census(captures: list[Capture], classes: ClassList, seed: int,
     return census
 
 
+@dataclass
+class PhotoPatches:
+    """What MultiPhotoPatchDataset._extract_photo found in one photo."""
+    name: str
+    patches: list[np.ndarray] = field(default_factory=list)
+    meta: list[PatchMeta] = field(default_factory=list)
+    pitch: float | None = None     # the bean pitch, for bean-unit patches only
+    n_clamped: int = 0
+    n_below_share: int = 0
+    fallback: bool = False         # no bean mask beside the crop (D18)
+
+
 class MultiPhotoPatchDataset(Dataset):
     """Patch dataset over one or more capture dirs (since ticket ML-8, training passes one: the pool).
 
@@ -296,7 +313,7 @@ class MultiPhotoPatchDataset(Dataset):
     per photo, so the previous "keep every photo in RAM" approach needed 5.5 GB to
     train on two of them and 10.4 GB to evaluate on sony_cam, against ~8 GB
     available. Extracting each photo's patches and then dropping the photo caps
-    peak memory at one photo plus the patch store. This changes no semantics:
+    peak memory at PHOTO_THREADS photos plus the patch store. This changes no semantics:
     patch boxes were always fixed at construction, so nothing that varies per
     epoch is being frozen here -- only the photometric transforms vary per epoch,
     and those still run in __getitem__.
@@ -388,6 +405,7 @@ class MultiPhotoPatchDataset(Dataset):
         # Classes with no photos in ANY dir passed. A total loss for train/val/test
         # (raised below); tolerated for split="all", where one dir is scored as it is.
         self.missing_classes: list[str] = []
+        todo: list[tuple] = []     # _extract_photo's arguments, in patch order
 
         for class_idx, class_id in enumerate(self.class_ids):
             pool, absent = pooled_class_photos(captures, classes.folders[class_id])
@@ -410,10 +428,8 @@ class MultiPhotoPatchDataset(Dataset):
             base, extra = divmod(n_patches_total, len(selected))
             for photo_idx, photo in enumerate(selected):
                 n_patches = base + (1 if photo_idx < extra else 0)
-                self._extract_photo(
-                    photo.path, n_patches, seed, class_idx, photo_idx,
-                    class_id, photo.folder_id, photo.capture, crop_size, safety_margin,
-                )
+                todo.append((photo.path, n_patches, seed, class_idx, photo_idx,
+                             class_id, photo.folder_id, photo.capture, crop_size, safety_margin))
 
         # For train/val/test a class absent from EVERY dir really is a total loss
         # (the model would never see it), which is different from "absent from some
@@ -434,15 +450,33 @@ class MultiPhotoPatchDataset(Dataset):
             i for i, c in enumerate(self.class_ids) if c not in self.missing_classes
         ]
 
+        # Every photo draws from its own generator, and the results are taken in `todo`'s order, so the patches are
+        # those of a one-by-one loop whatever the thread count (tests/test_pooled_split.py).
+        workers = ThreadPoolExecutor(PHOTO_THREADS, thread_name_prefix="photo")
+        try:
+            for found in workers.map(lambda args: self._extract_photo(*args), todo):
+                self._patches += found.patches
+                self._meta += found.meta
+                self.n_clamped += found.n_clamped
+                self.n_below_share += found.n_below_share
+                if found.pitch is not None:
+                    self.pitch_by_photo[found.name] = found.pitch
+                if found.fallback:
+                    self.fallback_photos.append(found.name)
+        finally:
+            workers.shutdown(cancel_futures=True)     # after a photo that fails, the queued ones are dropped
+
     def _extract_photo(
         self, photo_path: Path, n_patches: int, seed: int, class_idx: int,
         photo_idx: int, class_id: str, folder_id: str, capture_name: str, crop_size: int,
         safety_margin: float,
-    ) -> None:
-        """Load one photo, cut its patches out, and let the photo go.
+    ) -> PhotoPatches:
+        """Load one photo, cut its patches out, and let the photo go. Runs on several threads at once, so it
+        changes nothing on `self`: what it found is returned.
 
         The box RNG key is `[seed, class_idx, photo_idx, split]` since ticket ML-8 (D2): until then
         it also held the capture dir's position in the list (`capture_idx`, formerly `rig_idx`)."""
+        out = PhotoPatches(photo_path.name)
         rgb = crop_io.load_crop(photo_path)
         h, w = rgb.shape[:2]
         region = compute_valid_region_rect(h, w, safety_margin)
@@ -455,22 +489,21 @@ class MultiPhotoPatchDataset(Dataset):
             # on a precision it will not have in the field.
             gray = (rgb[:, :, 0] * 0.299 + rgb[:, :, 1] * 0.587 + rgb[:, :, 2] * 0.114)
             pitch = estimate_bean_pitch(gray.astype(np.uint8), **self.pitch_geometry)
-            self.pitch_by_photo[photo_path.name] = pitch
+            out.pitch = pitch
             if self.bean_share_rule is not None:
                 mask = load_bean_mask(photo_path, rgb.shape[:2])
-                if mask is None:
-                    self.fallback_photos.append(photo_path.name)
+                out.fallback = mask is None
                 boxes, clamped, below = sample_masked_bean_unit_boxes(
                     rng, region, n_patches, pitch, self.patch_beans[0], self.patch_beans[1],
                     mask, *self.bean_share_rule, self.rotation_jitter_degrees,
                 )
-                self.n_below_share += below
+                out.n_below_share = below
             else:
                 boxes, clamped = sample_bean_unit_patch_boxes(
                     rng, region, n_patches, pitch, self.patch_beans[0], self.patch_beans[1],
                     self.rotation_jitter_degrees,
                 )
-            self.n_clamped += clamped
+            out.n_clamped = clamped
         elif self.patch_scale_frac is not None:
             frac_min, frac_max = self.patch_scale_frac
             boxes = sample_scaled_patch_boxes(
@@ -503,9 +536,9 @@ class MultiPhotoPatchDataset(Dataset):
                 patch = patch.resize(
                     (self.patch_store_size, self.patch_store_size), Image.BILINEAR
                 )
-            self._patches.append(np.asarray(patch, dtype=np.uint8))
-            self._meta.append(PatchMeta(class_id, capture_name, photo_path.name, box, angle, side, folder_id))
-        del rgb
+            out.patches.append(np.asarray(patch, dtype=np.uint8))
+            out.meta.append(PatchMeta(class_id, capture_name, photo_path.name, box, angle, side, folder_id))
+        return out
 
     def __len__(self) -> int:
         return len(self._patches)
