@@ -52,32 +52,39 @@
 
   <h2>3. P1 &mdash; The labels <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">both sessions judged by the owner 2026-12-22 and dvc add-ed; the push is left</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-22; committed 11aa87e, both label sets pushed, 2,568 objects checked on the store</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>The owner judges ML-45's photos and the older pool photos drawn with them (D5, D18). Independent of the card.</p>
   <ol class="tasks">
     <li><span class="box done"></span><span>Prepare <code>pass20</code> (carrying <code>pass19</code>, 90 to judge) and <code>test3</code> (<code>--splits test</code>, carrying <code>test2</code>, 30 to judge), both with <code>xl0_v8</code> as proposer and redraw model. <span class="result">Done 2026-12-22.</span></span></li>
     <li><span class="box done"></span><span>Stop for the owner: judge both on the review page. <span class="result">Done 2026-12-22: 90 of 90 and 29 of 30 accepted.</span></span></li>
-    <li><span class="box"></span><span>Checks: <code>seg_review status</code> shows none pending in either session; both label folders <code>dvc add</code>-ed and pushed, every object checked on the remote (<a href="agents/dvc.md">dvc.md</a>).</span></li>
+    <li><span class="box done"></span><span>Checks: <code>seg_review status</code> shows none pending in either session; both label folders <code>dvc add</code>-ed and pushed, every object checked on the remote (<a href="agents/dvc.md">dvc.md</a>).</span></li>
   </ol>
 
   <h2>4. P2 &mdash; The card's environment</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-22; 51f2bd6, 2f5e901</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>A new folder <code>gpu_env/</code>, laid out as <code>convert/</code> is: a <code>pyproject.toml</code> and its own <code>uv.lock</code>, apart from the training lock (D3, ADR 0007). Nothing of it goes into DVC (D16).</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Move the toolchain and torch build scripts from <code>gpu_tests/gtx770_test/</code>, with a lock file of the exact conda packages. The run-time CUDA libraries are looked for in the conda environment first: it has cublas, cudart, cufft and cuDNN, so the 3.6 GB toolkit may be needed only to build.</span></li>
-    <li><span class="box"></span><span>The uv project: Python 3.10, the two built packages as local files with their sha256 in git, and one timm, 1.0.30. No pip.</span></li>
-    <li><span class="box"></span><span>Build it on bighome beside the test environment, from committed files and the packages already built. The test environment stays until P4 passes; removing it is the owner's word.</span></li>
-    <li><span class="box"></span><span>Checks: <code>check_gpu.py</code> passes; both models build through the repo's own builders; <code>uv sync --locked</code> changes nothing on a second run; the training environment and its lock are untouched.</span></li>
+    <li><span class="box done"></span><span>Move the toolchain and torch build scripts from <code>gpu_tests/gtx770_test/</code>, with a lock file of the exact conda packages. The run-time CUDA libraries are looked for in the conda environment first: it has cublas, cudart, cufft and cuDNN, so the 3.6 GB toolkit may be needed only to build.</span></li>
+    <li><span class="box done"></span><span>The uv project: Python 3.10, the two built packages as local files with their sha256 in git, and one timm, 1.0.30. No pip.</span></li>
+    <li><span class="box done"></span><span>Build it on bighome beside the test environment, from committed files and the packages already built. The test environment stays until P4 passes; removing it is the owner's word.</span></li>
+    <li><span class="box done"></span><span>Checks: <code>check_gpu.py</code> passes; both models build through the repo's own builders; <code>uv sync --locked</code> changes nothing on a second run; the training environment and its lock are untouched.</span></li>
   </ol>
+  <p><b>As run (2026-12-22).</b> The scripts that built torch stay in <code>gpu_tests/gtx770_test/</code>, as the
+    record of the build; <code>gpu_env/</code> holds the environment itself. The conda environment has every library
+    the card needs at run time, so the CUDA toolkit is needed only to rebuild torch. The build takes 20 s with the
+    conda packages already on the host; all 115 of them could still be downloaded that day. The first try stopped on
+    a hash: conda-forge has two builds of micromamba 2.10.0, so <code>setup.sh</code> now names one. Both networks
+    built and agreed with the CPU on random input (1 &minus; cosine 1.7e-10 for XL0, 2.2e-12 for DINOv3), and repeated
+    themselves to the bit with cuDNN's benchmark mode off.</p>
 
   <h2>5. P3 &mdash; The card behind both commands</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-22; ab96234; the full suite on bighome is left</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <p>A helper process in P2's environment builds one frozen model by <code>build_sam</code> or <code>build_backbone</code>, takes prepared inputs from the training command and returns embeddings, in memory (D2). Everything else stays in today's code.</p>
