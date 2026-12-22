@@ -463,8 +463,8 @@ class LearningRateArgument(unittest.TestCase):
         """main() with training stubbed out: the FtParams train got, checked against those the card records."""
         got = {}
 
-        def train(seed, cfg, p, rows, name, init=None):
-            got["train"] = p
+        def train(seed, cfg, p, rows, name, init=None, device=None):
+            got["train"], got["device"] = p, device
             return {"best": {"epoch": 1, "score": 0.5}}
 
         def write_model(res, cfg, p, labels, name):
@@ -478,6 +478,7 @@ class LearningRateArgument(unittest.TestCase):
               mock.patch.object(ft.torch, "set_num_threads"), mock.patch("builtins.print")):
             ft.main(["train", "--labels", "toy", "--seed", "123", "--name", "toy", "--threads", "1", *extra])
         self.assertEqual(got["card"], asdict(got["train"]))
+        self.assertEqual(got["device"], "cpu")          # the card is opt-in (ML-46 D2)
         return got["train"]
 
     def test_without_it_the_rate_is_params_yamls(self):

@@ -31,6 +31,9 @@ numbers.
   run fits. The files go once the seed's run directory is written, and a run first deletes every other run's under
   its --out (a --smoke run's out is <out>/smoke/, so it never touches a real run's). A real run archived a seed before the
   reboot: rerun the remaining seeds with --start-exp moved on, as the ids already taken are refused.
+- **The card** (ticket ML-46 D2; coffeecv.card): `--device cuda` embeds on bighome's GTX 770, the next batch prepared
+  while it works; each view has its own seed, so nothing else changes. The device is in the fingerprint and in
+  config.json (`dino.device`), and the reference check runs before a split's or a chunk's embeddings are saved.
 - **Seeds only vary the patch draw** (the head is convex). Each seed is archived; the one to ship is
   chosen on val macro-F1, never test, and shipping is a separate, explicit step.
 
@@ -49,6 +52,7 @@ heuristic's pools, which are retired (Q3). Runs and models are named without `al
 from __future__ import annotations
 
 import argparse
+import atexit
 import gc
 import hashlib
 import json
@@ -64,7 +68,7 @@ import numpy as np
 import torch
 import yaml
 
-from coffeecv import augment, model_io
+from coffeecv import augment, card, model_io
 from coffeecv.archive_experiment import EXPERIMENTS_DIR, archive
 from coffeecv.backbones import SPECS, FrozenBackbone, assert_input_size, build_backbone
 from coffeecv.class_list import folder_classes, load_classes
@@ -218,15 +222,36 @@ def augmented_rows(X: np.ndarray, X_views: np.ndarray, y: np.ndarray) -> tuple[n
 
 
 @torch.no_grad()
+def embedded(batches, bb: FrozenBackbone, readout: str):
+    """(features, seconds in the backbone) per batch of `batches`, in order; on the card if `bb` is there."""
+    if getattr(bb, "card", None) is not None:
+        yield from bb.embedded(batches, readout)
+        return
+    for x in batches:
+        t = time.perf_counter()
+        f = bb.features(x)[readout].float().numpy()
+        yield f, time.perf_counter() - t
+
+
+def check_card(bb: FrozenBackbone, when: str) -> None:
+    """The card's reference check, before what it embedded is saved (ML-46 D12); nothing on the CPU."""
+    if getattr(bb, "card", None) is not None:
+        bb.card.check(when)
+
+
+@torch.no_grad()
 def embed(ds, bb: FrozenBackbone, readout: str) -> tuple[np.ndarray, np.ndarray, float]:
     feats, labels, spent = [], [], 0.0
-    for start in range(0, len(ds), EMBED_BATCH):
-        items = [ds[i] for i in range(start, min(start + EMBED_BATCH, len(ds)))]
-        x = torch.stack([it[0] for it in items])
-        labels.extend(int(it[1]) for it in items)
-        t = time.perf_counter()
-        feats.append(bb.features(x)[readout].float().numpy())
-        spent += time.perf_counter() - t
+
+    def batches():
+        for start in range(0, len(ds), EMBED_BATCH):
+            items = [ds[i] for i in range(start, min(start + EMBED_BATCH, len(ds)))]
+            labels.extend(int(it[1]) for it in items)
+            yield torch.stack([it[0] for it in items])
+
+    for f, seconds in embedded(batches(), bb, readout):
+        feats.append(f)
+        spent += seconds
     return np.concatenate(feats), np.array(labels), 1000 * spent / max(len(labels), 1)
 
 
@@ -249,16 +274,16 @@ def embed_views(patches: list[np.ndarray] | None, indices, bb: FrozenBackbone, r
         else:
             t0, rec = time.perf_counter(), {"spent": 0.0}
             f_part = []
-            for start in range(0, len(part), EMBED_BATCH):
-                batch = part[start:start + EMBED_BATCH]
-                x = torch.stack([torch.from_numpy(model_io.eval_input(aug.view(patches[i], seed, i, k)))
-                                 for _, i, k in batch])
-                t = time.perf_counter()
-                f_part.append(bb.features(x)[readout].float().numpy())
-                rec["spent"] += time.perf_counter() - t
+            batches = (torch.stack([torch.from_numpy(model_io.eval_input(aug.view(patches[i], seed, i, k)))
+                                    for _, i, k in part[start:start + EMBED_BATCH]])
+                       for start in range(0, len(part), EMBED_BATCH))
+            for f, seconds in embedded(batches, bb, readout):
+                f_part.append(f)
+                rec["spent"] += seconds
             f_part = np.concatenate(f_part)
             rec["wall"] = time.perf_counter() - t0
             if store is not None:
+                check_card(bb, f"view chunk {c + 1}")
                 store.save_chunk(c, f_part, rec)
         spent, wall = spent + rec["spent"], wall + rec["wall"]
         if feats is None:
@@ -312,14 +337,14 @@ def feature_fingerprint(bb: FrozenBackbone, readout: str, cfg: RunConfig, aug: H
                         smoke: bool) -> dict:
     """What a seed's embeddings depend on, so saved ones are loaded only by the run that would compute them: the
     seed, --smoke, the threads and the batching, the run's config and head_augment, the backbone and its weights,
-    the library versions, the crops' version (`crops_version`), and the files a fit reads (FEATURE_INPUTS and the classes
+    the library versions, the device, the crops' version (`crops_version`), and the files a fit reads (FEATURE_INPUTS and the classes
     file). Not the git commit: a commit of docs during a run would throw away its hours. One flat dict, so a
     mismatch names its keys."""
     import timm
     return {"seed": cfg.seed, "smoke": smoke, "threads": torch.get_num_threads(), "embed_batch": EMBED_BATCH,
             "view_chunk_batches": VIEW_CHUNK_BATCHES, "backbone": bb.name, "readout": readout,
             "weights_sha256": bb.weights_sha256, "torch": str(torch.__version__), "timm": timm.__version__,
-            "config": json.dumps(config_to_dict(cfg), sort_keys=True),
+            "device": card.fingerprint(getattr(bb, "card", None)), "config": json.dumps(config_to_dict(cfg), sort_keys=True),
             "head_augment": json.dumps(aug.record() if aug is not None else None, sort_keys=True),
             "crops": json.dumps(crops_version(cfg), sort_keys=True),
             **{f"sha256 {p}": tree_sha256(REPO_ROOT / p) for p in (*FEATURE_INPUTS, cfg.classes_file)}}
@@ -492,6 +517,7 @@ def fit_one_seed(bb: FrozenBackbone, readout: str, seed: int, C: float, C_rule: 
                 # D17/D18 per split: photos with no mask (whole photo, every box accepted) and patches the
                 # rule had to top up below the bean-share bar.
                 seg[split] = {"fallback_photos": sorted(ds.fallback_photos), "patches_below_share": ds.n_below_share}
+            check_card(bb, f"the {split} split")
             store.save_split(split, X[split], y[split], {
                 "size": sizes[split], "ms": ms[split], "meta": [asdict(m) for m in meta[split]],
                 "class_ids": class_ids, "class_labels": class_labels, "captures": captures, "seg": seg.get(split)})
@@ -576,6 +602,7 @@ def fit_one_seed(bb: FrozenBackbone, readout: str, seed: int, C: float, C_rule: 
             "sizes": sizes, "embed_ms_per_img": {k: round(v, 1) for k, v in ms.items()},
             **({"segment": seg} if seg else {}),
             "smoke": smoke, "host": socket.gethostname(), "torch_threads": torch.get_num_threads(),
+            "device": {"device": "cpu"} if getattr(bb, "card", None) is None else bb.card.record(),
         },
     }, indent=2))
     for s in ("val", "test"):
@@ -733,6 +760,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--withhold", nargs="+", metavar="CLASS",
                    help="with --ship: class ids the head keeps but serving never answers; a photo whose top class "
                         "is one gets no answer (ML-43 D13)")
+    p.add_argument("--device", choices=card.DEVICES, default="cpu",
+                   help="where the backbone runs: cuda is bighome's GTX 770, by its helper (ML-46 D2)")
     args = p.parse_args(argv)
 
     if args.withhold and args.ship is None:
@@ -775,6 +804,9 @@ def main(argv: list[str] | None = None) -> int:
     C_rule = DEFAULT_C_RULE if C == DEFAULT_C else "set on the command line (--C)"
     log(f"{args.backbone}/{args.readout}: C={C:g}, {C_rule}; torch threads {torch.get_num_threads()}")
     bb = build_backbone(args.backbone)
+    if args.device != "cpu":
+        bb = card.CardBackbone(bb)
+        atexit.register(bb.card.close)
     # ML-13 D8: before anything is embedded, every other run's saved features go, a --smoke run's only from smoke/.
     out = Path(args.out) / ("smoke" if args.smoke else "")
     keep = []
