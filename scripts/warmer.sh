@@ -16,6 +16,11 @@
 # Never writes: wear and risk to the data. Raw reads need root or the disk group, which can also write to
 # every disk, so a small root service would be the way. Not needed on 2026-12-22: the disks idle at 31-34 C.
 #
+# Every reading of the sensors is kept, heating or not, as one JSON line in ~/warmer/temps-YYYY-MM.jsonl: the time,
+# the state (warm: waiting; run: CPU; run+gpu; paused) and each sensor's temperature in C. While paused it reads
+# them every WARM_WAIT_S, for the log only. The files are never deleted. To read one:
+#   pandas.json_normalize(pandas.read_json("temps-2026-12.jsonl", lines=True).to_dict("records"))
+#
 #   warmer.sh [start]   start, detached from the terminal
 #   warmer.sh status    warming, paused, waiting (warm enough), or not running
 #   warmer.sh stop      stop it
@@ -33,25 +38,40 @@ running() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
 others() { ps -eo user:32=,pid=,args= | awk -v me="$(id -un)" '$1 != me && $0 ~ /warmer(\.sh)? run$/ {print $1, $2}'; }
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 
-# The coldest sensor as "CELSIUS NAME"; nothing if none is readable. Skipped: asusec, whose VRM is stuck at
-# 20 C on bighome and whose other readings repeat asus_wmi_sensors' with false -1 C ones; and readings at
-# -40 C or below or 200 C or above, which are headers with no probe.
-coldest() {
-  local h f name label v
+# Every temperature as "MILLIDEGREES NAME", without the headers that have no probe (-40 C or below, 200 C or above).
+# Devices that come in pairs carry their address, or an NVMe drive its model, since hwmon numbers change at boot.
+sensors() {
+  local h f name label v dev
   {
     for h in "$HWMON"/hwmon*; do
       read -r name 2>/dev/null < "$h/name" || continue
-      [ "$name" = asusec ] && continue
+      dev=
+      case $name in
+        nvme) read -r dev 2>/dev/null < "$h/device/model" ;;
+        jc42|drivetemp) dev=$(basename "$(readlink -f "$h/device")") ;;
+      esac
       for f in "$h"/temp*_input; do
         read -r v 2>/dev/null < "$f" || continue
         read -r label 2>/dev/null < "${f%_input}_label" || label=$(basename "${f%_input}")
-        echo "$v $name $label"
+        echo "$v $name${dev:+@${dev// /_}} $label"
       done
     done
     timeout 5 nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null |
       awk '/^ *[0-9]+ *$/{print $1 * 1000, "GPU"}'
-  } | awk '$1 > -40000 && $1 < 200000 && (!n++ || $1 < min) {min = $1; $1 = ""; who = $0}
-           END{if (n) printf "%.1f%s\n", min / 1000, who}'
+  } | awk '$1 > -40000 && $1 < 200000'
+}
+
+# One reading as a JSON line: json_line STATE < the output of sensors
+json_line() {
+  awk -v time="$(date -Iseconds)" -v state="$1" '
+    {v = $1; sub(/^[^ ]+ /, ""); gsub(/["\\]/, "_"); all = all sprintf("%s\"%s\": %.1f", n++ ? ", " : "", $0, v / 1000)}
+    END{printf "{\"time\": \"%s\", \"state\": \"%s\", \"temps\": {%s}}\n", time, state, all}'
+}
+
+# The coldest sensor as "CELSIUS NAME", from the output of sensors; nothing if there is none. asusec is logged but
+# not used: its VRM is stuck at 20 C on bighome, and its other readings repeat asus_wmi_sensors' with false -1 C ones.
+coldest() {
+  awk '$2 != "asusec" && (!n++ || $1 < min) {min = $1; $1 = ""; who = $0} END{if (n) printf "%.1f%s\n", min / 1000, who}'
 }
 
 gpu_free() {  # at least 99% of the card's memory is free
@@ -138,7 +158,7 @@ while True:
 
 run() {
   mkdir -p "$DIR"; echo $$ > "$PIDF"
-  local n tck pids=() state=warm quiet=0 heated=0 b0 m0 b1 m1 other cold start_c gpu= gpu_from=0
+  local n tck pids=() state=warm quiet=0 heated=0 b0 m0 b1 m1 other cold start_c gpu= gpu_from=0 unread=0
   start_c=$(awk -v t="$TARGET_C" -v h="$HYST_C" 'BEGIN{print t - h}')
   n=$(nproc); tck=$(getconf CLK_TCK)
   for _ in $(seq "$n"); do chrt --idle 0 nice -n 19 sh -c 'while :; do :; done' & pids+=($!); done
@@ -147,7 +167,8 @@ run() {
   busy() { awk '/^cpu /{print $2+$3+$4+$7+$8+$9}' /proc/stat; }
   mine() { local s=0 p f; for p in "${pids[@]}" $gpu; do read -r -a f 2>/dev/null < "/proc/$p/stat" && s=$((s + f[13] + f[14])); done; echo $s; }
   enter() { state=$1; echo "$1" > "$STATEF"; log "$2"; }
-  below() { cold=$(coldest); [ -n "$cold" ] && awk -v c="${cold%% *}" -v m="$1" 'BEGIN{exit !(c < m)}'; }
+  sense() { local all; all=$(sensors); json_line "$state" <<< "$all" >> "$DIR/temps-$(date +%Y-%m).jsonl"; cold=$(coldest <<< "$all"); }
+  below() { sense; [ -n "$cold" ] && awk -v c="${cold%% *}" -v m="$1" 'BEGIN{exit !(c < m)}'; }
   # Its CPU time leaves mine() with it, so the load count starts afresh whenever it starts or ends.
   gpu_start() { gpu_heater $$ > "$GPULOG" 2>&1 & gpu=$!; b0=$(busy); m0=$(mine); enter run+gpu "GPU heating too: coldest is $cold after ${GPU_AFTER_S}s of CPU heating"; }
   gpu_stop() { [ -n "$gpu" ] || return 0; kill "$gpu" 2>/dev/null; wait "$gpu" 2>/dev/null; gpu=; b0=$(busy); m0=$(mine); }
@@ -172,13 +193,15 @@ run() {
     if [ $state != paused ]; then
       heated=$((heated + EVERY))
       if awk -v o="$other" -v p="$PAUSE_CORES" 'BEGIN{exit !(o > p)}'; then
-        gpu_stop; kill -STOP "${pids[@]}"; quiet=0; enter paused "paused: other load $other cores"
+        gpu_stop; kill -STOP "${pids[@]}"; quiet=0; unread=0; enter paused "paused: other load $other cores"
       elif [ $heated -ge "$HEAT_CHECK_S" ]; then
         heated=0
         if ! below "$TARGET_C"; then rest
         elif [ $state = run ] && [ $SECONDS -ge $gpu_from ] && gpu_free; then gpu_start; fi
       fi
     else
+      unread=$((unread + EVERY))
+      if [ $unread -ge "$WARM_WAIT_S" ]; then sense; unread=0; fi
       if awk -v o="$other" -v r="$RESUME_CORES" 'BEGIN{exit !(o < r)}'; then quiet=$((quiet + EVERY)); else quiet=0; fi
       if [ $quiet -ge "$QUIET_S" ]; then if below "$TARGET_C"; then heat; else rest; fi; fi
     fi
