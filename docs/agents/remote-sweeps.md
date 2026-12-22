@@ -23,6 +23,7 @@ A desktop on the owner's home LAN, added 2026-12-20. SSH alias `bighome` (in `.p
 - Get the completion notice by running `scripts/remote_wait.sh <ssh_host>` as a background command here: it blocks on the job's status file and returns when the job ends. `scripts/remote_watch.sh` tails the filtered log; `scripts/remote_log.sh` fetches a readable copy.
 - To confirm new code actually ran, set `PYTHONUNBUFFERED=1` and look early for a line only the new code prints: a stale checkout once ran a whole benchmark without the change, and block-buffered stdout hides that for a long time.
 - After a code sync, refresh the remote environment with `uv sync --locked` ([ADR 0007](../adr/0007-uv-for-every-environment.md)).
+- To stop a remote job, kill it by PID, never with `ssh <host> 'pkill -f <name>'`. The remote shell that ssh starts has `<name>` in its own command line, so the pattern matches that shell too: pkill kills the session that is running it, and ssh exits with 255 whether or not the job was stopped. Find the PID first with `pgrep -af <name>`, read the list, and then `kill <pid>`.
 
 ## Keeping the remote history and local history together
 
