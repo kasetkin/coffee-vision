@@ -9,11 +9,11 @@
   <p class="lede">The owner wants segmentation training on bighome's GeForce GTX 770, in its own environment apart from
     the main project's. A throwaway test (<code>gpu_tests/gtx770_test</code>, merged at <code>7fb970f</code>) showed
     that the card trains XL0's frozen-encoder recipe at about 3&times; the speed of the host's CPU and learns the same.
-    This ticket is about making <code>coffeecv.seg_finetune</code> itself run there. Written 2026-12-21; decisions
-    open, not planned, not implemented.</p>
+    This ticket is about making <code>coffeecv.seg_finetune</code> itself run there. Written 2026-12-21; closed
+    2026-12-22 without a plan or implementation: an ML ticket will take over training on the GTX 770.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-21; D1 and D6 decided 2026-12-22, D2&ndash;D5 and D7 open; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">closed by the owner 2026-12-22: an ML ticket will be opened for training on the GTX 770; D1 and D6 decided 2026-12-22, D2&ndash;D5 and D7 not decided here; not planned, not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Infrastructure: GPU training environment</span></div>
@@ -21,7 +21,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, hardware and the host's OS)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-21</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D7 open; OPS-39 (bighome as the training host) is done and awaits its merge</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">OPS-39 (bighome as the training host) is Closed</span></span></div>
   </div>
 
   <div class="callout info">
@@ -276,6 +276,9 @@
       reinstalled bighome with Debian 12 and the packaged 470 driver, headless, and the test's environment, copied
       from the old disk, passes <code>check_gpu.py</code> there at Mint's speed. R1 and Background updated;
       <code>docs/agents/remote-sweeps.md</code> describes the host as it now is. D2&ndash;D5 and D7 open.</div>
+    <div><div class="when">2026-12-22</div>Closed by the owner: &ldquo;we will launch ML ticket for GTX 770
+      training.&rdquo; Nothing here was planned or implemented, and the acceptance list is unmet. D2&ndash;D5 and D7,
+      the risks and the acceptance list are left for that ticket to take up; it is not written yet.</div>
   </div>
 
   <footer>Related: <a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test/README.md</a>,
