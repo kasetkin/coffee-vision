@@ -180,7 +180,9 @@
           <code>dvcnewremote</code>. Both ends verified as <code>dvc.md</code> shows. The store gets no new key.
           Q10: the remote lives in this laptop's <code>.dvc/config.local</code> with its full URL
           (<code>ssh://coffee-cv@bighome/home/coffee-cv/coffee-vision/.dvc/cache</code>), not in the committed
-          <code>.dvc/config</code>.</td></tr>
+          <code>.dvc/config</code>. <strong>Changed 2026-12-22 to (a)</strong>, by the owner: <code>bighome</code> has
+          its own key on the store, limited to SFTP, and pulls and pushes directly; (b) stays as the faster route for
+          bulk data.</td></tr>
       <tr><td class="id">D3</td><td>How does the data fit on disk?</td>
         <td>(a) <code>cache.type hardlink</code>, data held once, workspace files read-only. (b) Copies, as here,
           about 74 GB.</td>
@@ -424,6 +426,10 @@
     <div><div class="when">2026-12-21</div>Closed by the owner ("close OPS-39 ticket") after <code>ops39-bighome</code>
       joined <code>main</code> by <code>2df3713</code>. D11's rerun is done, so ML-45 is no longer blocked
       (<code>48364bb</code>). Not pushed to GitHub at closing.</div>
+    <div><div class="when">2026-12-22</div>After closing, by the owner's word: D2 changed to (a), a direct connection to
+      the store with <code>bighome</code>'s own key; the originals in <code>dataset/</code>, the segmenter labels and
+      the remaining canonical photos copied there; and a GitHub deploy key for this repository. The state is in
+      <a href="agents/remote-sweeps.md">remote-sweeps.md</a> and <a href="agents/dvc.md">dvc.md</a>.</div>
   </div>
 
   <footer>Related: <a href="agents/remote-sweeps.md">remote-sweeps.md</a>, <a href="agents/dvc.md">dvc.md</a>,
