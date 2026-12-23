@@ -10,7 +10,7 @@
     the card is proved against the CPU before any real run. The first new models come in P5.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; Q1 answered 2026-12-22; P6&ndash;P9 rewritten 2026-12-23 for D23; P1&ndash;P8 done, P9 in progress</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">closed by the owner 2026-12-24; merged into <code>main</code> by <code>dc96662</code>; written 2026-12-22; Q1 answered 2026-12-22; P6&ndash;P9 rewritten 2026-12-23 for D23; P1&ndash;P9 done</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0046_ticket_train_on_gtx770.html"><code>ml-0046_ticket_train_on_gtx770.html</code></a> (ML-46)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -237,7 +237,7 @@
 
   <h2>11. P9 &mdash; Close <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">waits for the owner</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-24, merge dc96662</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P8</span></div>
   </div>
   <ol class="tasks">
@@ -246,7 +246,7 @@
     <li><span class="box done"></span><span>Take the stages of seeds 123 and 7, never run, out of <code>dvc.yaml</code>. Ask the owner whether <code>xl0_v9_s42</code> is kept in DVC; if so, retire its stage to a <code>.dvc</code> file (D17), push it and check it on the remote. The owner keeps it (2026-12-24): <code>models/seg/xl0_v9_s42.pt.dvc</code>, and the whole stage is gone. On the store its md5 is the recorded one, and every object of <code>pass20</code> and <code>test3</code> is there at its size.</span></li>
     <li><span class="box done"></span><span>Ask the owner before deleting the scratch crops on bighome. Deleted 2026-12-24 on the owner's word; the two CPU results beside them stay.</span></li>
     <li><span class="box done"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a>: how to launch, watch and resume a run on the card, and what D12's check showed over the real runs.</span></li>
-    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> passes. Stop for the owner: the merge and closing the ticket. The models for release are trained after the new data's intake, under another ticket.</span></li>
+    <li><span class="box done"></span><span>Checks: <code>scripts/check.sh</code> passes. Stop for the owner: the merge and closing the ticket. The models for release are trained after the new data's intake, under another ticket.</span></li>
   </ol>
 
   <h2>12. Verification</h2>
@@ -255,7 +255,7 @@
     <li><span class="box done"></span><span>P4: D11's bar met, both pairs read by the owner, one resume of each command.</span></li>
     <li><span class="box done"></span><span>P5&ndash;P7: every recorded run made from committed code; P5 at seeds 42, 123 and 7, P7 at seed 123 (D23).</span></li>
     <li><span class="box done"></span><span>P7, P8: both models' results on the CPU and on the iGPU reported beside the card's.</span></li>
-    <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
+    <li><span class="box done"></span><span>Full suite green at each phase's last commit. As run: at P3's end, and once more at d81783d, before the merge, on bighome with the photos, the weights and the card. There 103 of 105 test files passed; the other two are timing tests of code this ticket does not touch, run four files at a time. <code>test_strip_metadata</code>'s Ctrl-C test then passed 3 of 3 alone. <code>test_front_queue</code>'s SIGTERM test fails now and then, on the code from before the branch too, and loads no file the branch changed: it needs a ticket of its own.</span></li>
   </ul>
 
   <h3>Explicitly not in this change</h3>
@@ -277,6 +277,7 @@
     <div><div class="when">2026-12-23</div>P6&ndash;P8 done: both models trained with the card score the same on the CPU
       and pass ADR 0020's bars on <code>yappy</code>'s iGPU. P9 waits for the owner: <code>xl0_v9_s42</code> in DVC or
       not, the scratch crops, the merge and closing.</div>
+    <div><div class="when">2026-12-24</div>P9 done: reviewed, merged by <code>dc96662</code>, closed by the owner.</div>
   </div>
 
   <footer>Related: <a href="ml-0046_ticket_train_on_gtx770.html">ML-46 ticket</a>, <a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test</a>,

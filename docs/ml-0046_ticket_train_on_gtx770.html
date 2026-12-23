@@ -14,7 +14,7 @@
     OPS-40; D1&ndash;D9 decided the same day, D10&ndash;D22 from the grilling after it; carried out on 2026-12-22 and 23, narrowed by D23.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; D1&ndash;D13 and D15&ndash;D21 decided 2026-12-22; D23 and D24 decided 2026-12-23: this pair of models is not for release, and D14 and D22 fall away; planned (<a href="ml-0046_plan_train_on_gtx770.html">plan</a>, P1&ndash;P9); pass20 and test3 labelled and pushed; P1&ndash;P5 done (the card accepted for the segmenter, 2026-12-23); P6&ndash;P8 done (2026-12-23): both models score the same on the CPU and pass on <code>yappy</code>'s iGPU; <code>xl0_v9_s42</code> in DVC; not closed, which is the owner's</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">closed by the owner 2026-12-24; merged into <code>main</code> by <code>dc96662</code>; written 2026-12-22; D1&ndash;D13 and D15&ndash;D21 decided 2026-12-22; D23 and D24 decided 2026-12-23: this pair of models is not for release, and D14 and D22 fall away; planned (<a href="ml-0046_plan_train_on_gtx770.html">plan</a>, P1&ndash;P9); pass20 and test3 labelled and pushed; P1&ndash;P5 done (the card accepted for the segmenter, 2026-12-23); P6&ndash;P8 done (2026-12-23): both models score the same on the CPU and pass on <code>yappy</code>'s iGPU; <code>xl0_v9_s42</code> in DVC</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: a GPU path, a segmenter fine-tune and a classifier refit</span></div>
@@ -298,7 +298,7 @@
     <li><span class="box done"></span><span>Both models, converted, score the same or similar on <code>yappy</code>'s iGPU, within ADR 0020's bars. The live site is back up with the release it had (D24).</span></li>
     <li><span class="box done"></span><span>Runs and cards are committed. Checkpoints the owner keeps are in DVC, every object
       checked on the remote.</span></li>
-    <li><span class="box"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a> says how to launch, watch and
+    <li><span class="box done"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a> says how to launch, watch and
       resume a run on the card. <code>scripts/check.sh</code> passes.</span></li>
   </ul>
 
@@ -387,6 +387,11 @@
       CPU and pass on <code>yappy</code>'s iGPU. The live site was down for 29 minutes and is back on the release it had.
       For the owner: whether <code>xl0_v9_s42</code> goes into DVC, whether the scratch crops on bighome may be deleted,
       the merge, and closing.</div>
+    <div><div class="when">2026-12-24</div>The owner: keep <code>xl0_v9_s42</code> in DVC, delete the scratch crops, merge
+      after review. Reviewed, its findings fixed (<code>d81783d</code>), merged by <code>dc96662</code>;
+      <code>scripts/check.sh</code> passes on <code>main</code>. Closed by the owner. Left for other tickets: the rule
+      that picks the segmenter's epoch, before the next release's training, and <code>test_front_queue</code>'s unsteady
+      SIGTERM test.</div>
   </div>
 
   <footer>Related: <a href="ops-0040_ticket_gtx770_segmenter_training.html">OPS-40</a>,
