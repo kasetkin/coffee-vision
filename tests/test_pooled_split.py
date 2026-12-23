@@ -13,10 +13,11 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
-from coffeecv import crop_io
+from coffeecv import crop_io, dataset
 from coffeecv.class_list import ClassList, folder_classes
 from coffeecv.config import RunConfig
 from coffeecv.dataset import (CAPTURES, MultiPhotoPatchDataset, pooled_class_photos, resolve_captures,
@@ -151,6 +152,38 @@ class TestBudgetIsPerClass(unittest.TestCase):
                 patches_per_class={"train": 6, "val": 4, "test": 4}, photo_frac=FRAC)
             return sorted((m.capture, m.photo_name, m.box) for m in ds.meta)
         self.assertEqual(boxes(self.captures), boxes(self.captures[::-1]))
+
+    def test_the_thread_count_changes_nothing(self):
+        """Ticket ML-46: photos load on several threads; the patches, their order and the records are a loop's."""
+        d = self.tmp / "big" / "capC" / "class_001__X"            # large enough for a bean pitch; sizes differ, so
+        d.mkdir(parents=True)                                     # the threads finish out of order
+        rng = np.random.default_rng(0)
+        for i in range(12):
+            side = 1200 - 70 * i
+            crop_io.write_crop(rng.integers(0, 255, (side, side, 3), dtype=np.uint8), d / f"c_{i:03d}__cropped.jxl")
+
+        def built(threads):
+            with mock.patch.object(dataset, "PHOTO_THREADS", threads):
+                ds = MultiPhotoPatchDataset(
+                    captures=resolve_captures([d.parent]), classes=folder_classes(self.tmp / "classes.txt"), split="train",
+                    seed=7, crop_size=32, resize=32, safety_margin=0.97, photo_frac=FRAC, patch_store_size=32,
+                    patches_per_class={"train": 40, "val": 4, "test": 4}, patch_beans=(3.0, 5.0),
+                    bean_share_rule=(0.5, 4))
+            return ([p.tobytes() for p in ds.patches], ds.meta, list(ds.pitch_by_photo.items()), ds.n_clamped,
+                    ds.n_below_share, ds.fallback_photos)
+        one = built(1)
+        self.assertEqual(len(one[0]), 40)
+        self.assertGreater(len(one[5]), 1)                      # no masks here: every photo is a fallback, in order
+        self.assertEqual(built(8), one)
+
+    def test_a_photo_that_cannot_be_read_stops_the_build(self):
+        def load(path, real=crop_io.load_crop):
+            if path.name == bad:
+                raise ValueError("unreadable crop")
+            return real(path)
+        bad = self.build("train", {"train": 30, "val": 8, "test": 8}).meta[-1].photo_name
+        with mock.patch.object(crop_io, "load_crop", load), self.assertRaisesRegex(ValueError, "unreadable crop"):
+            self.build("train", {"train": 30, "val": 8, "test": 8})
 
     def test_all_split_keeps_every_photo_in_name_order(self):
         """split="all" (the DINOv3 fixture's path): each dir's photos in file-name order, photo_idx from 0."""

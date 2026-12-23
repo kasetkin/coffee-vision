@@ -1,0 +1,38 @@
+# The GTX 770's environment (ticket ML-46 D3, D16; plan P2): the helper that runs a frozen network on bighome's card.
+# Apart from the training lock (ADR 0007): no released torch has kernels for the card (compute capability 3.0), so
+# torch 1.13.1 and torchvision 0.14.1 were built from source with CUDA 10.2 (gpu_tests/gtx770_test/build_torch.sh),
+# and torch 1.13 needs Python 3.10 and numpy 1. The two built packages are read from gpu_env/wheels/, which is in
+# neither git nor DVC: a copy is on bighome and one on the laptop (D19), and wheels.sha256 says which files they are.
+# The CUDA, cuDNN and MKL libraries come from the conda environment of toolchain-linux-64.txt; gpu_env/setup.sh
+# builds both, gpu_env/run.sh runs a program in them.
+# Not in coffeecv.lock_check: that holds the environments that read photos to one version, and this one gets prepared
+# arrays, never a photo.
+#     uv lock --project gpu_env          # needs gpu_env/wheels/
+# Never a plain `uv sync --project gpu_env`: UV_PROJECT_ENVIRONMENT may name the training environment (convert/).
+[project]
+name = "coffee-cv-gpu"
+version = "0"
+requires-python = "==3.10.*"
+dependencies = [
+  "torch==1.13.1",
+  "torchvision==0.14.1",
+  "timm==1.0.30",              # the training environment's; both networks build with it
+  "segment-anything==1.0",
+  "numpy==1.26.4",             # torch 1.13 is built against numpy 1
+  "pyyaml",
+]
+
+[tool.uv]
+package = false
+required-version = "==0.12.19"
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = { path = "wheels/torch-1.13.1-cp310-cp310-linux_x86_64.whl" }
+torchvision = { path = "wheels/torchvision-0.14.1-cp310-cp310-linux_x86_64.whl" }
+
+# As in the training pyproject: timm without huggingface_hub/safetensors.
+[[tool.uv.dependency-metadata]]
+name = "timm"
+version = "1.0.30"
+requires-dist = ["torch", "torchvision", "pyyaml"]

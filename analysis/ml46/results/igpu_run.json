@@ -1,0 +1,163 @@
+{
+ "cpu": false,
+ "load_s": 9.6,
+ "photos_s": 969.5,
+ "patches_s": 736.2,
+ "gpu_proof": {
+  "ok": true,
+  "why_not": [],
+  "busy_frac": 0.65,
+  "libraries": [
+   "libLiteRtWebGpuAccelerator.so",
+   "libvulkan_intel.so"
+  ],
+  "render_nodes": [
+   "/dev/dri/renderD128"
+  ]
+ },
+ "reports": {
+  "encoder": {
+   "gpu_environment": true,
+   "refused": [],
+   "gpu_ops": null,
+   "cpu_ops": null,
+   "all_on_gpu": true
+  },
+  "decoder": {
+   "gpu_environment": true,
+   "refused": [],
+   "gpu_ops": null,
+   "cpu_ops": null,
+   "all_on_gpu": true
+  },
+  "dino": {
+   "gpu_environment": true,
+   "refused": [],
+   "gpu_ops": null,
+   "cpu_ops": null,
+   "all_on_gpu": true
+  }
+ },
+ "manifest": {
+  "format": "coffeecv.litert/1",
+  "checkpoint_sha256": "9b9431b4f0433db18d4be150490cb3aad946c46ccf70a9c70bcd5568dbbd20ee",
+  "segmenter": {
+   "weights_sha256": "9bc2f87bd23d6e6d1f7b5beff910f98835c7c333fac73e695bac0bec685968f8",
+   "decoder_sha256": "d4f6b88babdad894f818bcfe74b3ca09521699789ba650035b1ac25a6f651a4f"
+  },
+  "backbone": {
+   "name": "dinov3_vitb16",
+   "weights_sha256": "73cec8be7427c8655ceced13ce62f6e20a1fa90d1b4d4a550df17a1144081a7c"
+  },
+  "head": {
+   "file": "head.npz",
+   "readout": "cls_mean",
+   "sha256": "ce3d4705122b3c8da04f606800117d08044da4ed0a8719d66ab803bbd4f07724"
+  },
+  "graphs": {
+   "encoder": {
+    "file": "encoder.tflite",
+    "accelerator": "gpu",
+    "precision": "fp32",
+    "forms": {
+     "litert_gpu_forms": {
+      "linear_attention": 6,
+      "resize": 2
+     }
+    },
+    "sha256": "54a4ef396563140497872d919891d02e66b11d9fc8d8268ebc63565bdd78d76e",
+    "batch": 1,
+    "inputs": [
+     [
+      1,
+      3,
+      1024,
+      1024
+     ]
+    ],
+    "outputs": [
+     [
+      1,
+      256,
+      64,
+      64
+     ]
+    ]
+   },
+   "decoder": {
+    "file": "decoder.tflite",
+    "accelerator": "gpu",
+    "precision": "fp32",
+    "forms": {
+     "litert_gpu_forms": {
+      "box_prompt": 1
+     }
+    },
+    "sha256": "8cab44d515498c0c200e1abab8a8733ba683b7dd28e3dfa37e8215b69e74e4b2",
+    "batch": 1,
+    "inputs": [
+     [
+      1,
+      256,
+      64,
+      64
+     ],
+     [
+      1,
+      4
+     ]
+    ],
+    "outputs": [
+     [
+      1,
+      3,
+      256,
+      256
+     ],
+     [
+      1,
+      3
+     ]
+    ]
+   },
+   "dino": {
+    "file": "dino_b8.tflite",
+    "accelerator": "gpu",
+    "precision": "fp16",
+    "forms": {
+     "litert_gpu_forms": {
+      "prefix_tokens": 2
+     },
+     "fp16_forms": {
+      "linear_attention": 0,
+      "attention": 12,
+      "layer_norm": 25,
+      "split_conv": 0
+     }
+    },
+    "sha256": "eb3e309e28075ae40c8ab3c2fe61a64b1042a219a05ff8277242f8cc49e14c90",
+    "batch": 8,
+    "inputs": [
+     [
+      8,
+      3,
+      224,
+      224
+     ]
+    ],
+    "outputs": [
+     [
+      8,
+      1536
+     ]
+    ]
+   }
+  },
+  "versions": {
+   "torch": "2.13.0+cpu",
+   "litert_torch": "0.9.4",
+   "ai_edge_litert": "2.3.0",
+   "profile": "gpu_split"
+  }
+ }
+}

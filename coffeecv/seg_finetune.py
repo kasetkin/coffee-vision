@@ -57,6 +57,12 @@ output and prompt before the run, so it refines that decoder rather than the pre
 fresh). Epoch 0's selection is then the init's own, so a run that never beats it writes the init's decoder again. The
 init's sha256 is in the fingerprint and the card; the card's base_weights stay the pretrained base it loads over.
 
+The card (ticket ML-46 D2, D10; coffeecv.card): `--device cuda` runs the frozen encoder on bighome's GTX 770, for the
+training samples and the validation photos alike; the rest, random draws and all, stays here. A sample goes to the card
+as soon as it is augmented, so the card works ahead of the decoder within a batch and never across one: the next
+batch's draw comes after this one's point prompts, from the same stream, on either device. The device is in the
+fingerprint and the card; before each epoch is saved the reference check runs, and stops the run if it fails.
+
 Out: models/seg/<name>.pt ({"mask_decoder", "base_weights_sha256", ...}) + .json (params with the pipeline,
 albumentations' version, the training frames' precision, label session and label-set hash, history, the chosen
 epoch, the epochs a run resumed at).
@@ -73,7 +79,7 @@ import math
 import time
 from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
-from typing import Iterator
+from typing import Callable, Iterator
 
 import cv2
 import numpy as np
@@ -81,7 +87,7 @@ import torch
 import torch.nn.functional as F
 from PIL import Image
 
-from coffeecv import augment, model_io
+from coffeecv import augment, card, model_io
 from coffeecv.canonical_store import load_for_record
 from coffeecv.config import REPO_ROOT, RunConfig
 from coffeecv.repo_files import atomic_write, differing_keys, read_csv, remove_tree, sha256_file, tree_sha256
@@ -98,7 +104,7 @@ TOY_SUFFIX = "_toy"               # a toy run touches its own slot only
 # the code and files a run reads besides its data and weights; seg_dataset.* since ML-40 P2, label_rows' test-split check
 CODE_DEPS = ("coffeecv/seg_finetune.py", "coffeecv/augment.py", "coffeecv/sam_loader.py", "coffeecv/canonical.py",
              "coffeecv/canonical_store.py", "coffeecv/model_io.py", "coffeecv/seg_dataset.py",
-             "labels/ml5/seg_dataset.yaml", "third_party/efficientvit/efficientvit")
+             "labels/ml5/seg_dataset.yaml", "third_party/efficientvit/efficientvit", *card.CODE)
 LOW = 256                         # the decoder's low-res logits
 PROMPT_FRAME = 1024               # SAM's prompt coordinates (model.image_size[0])
 IGNORE = 255
@@ -321,12 +327,6 @@ class TrainSet:
         return rgb, pad_label(label, self.frame), torch.from_numpy(box)[None]
 
 
-@torch.no_grad()
-def encode(model, rgb: np.ndarray) -> torch.Tensor:
-    """The frozen encoder's embedding (1 x 256 x 64 x 64) of a photo, as at serving (model_io.sam_input)."""
-    return model.image_encoder(torch.from_numpy(model_io.sam_input(rgb, encoder_frame(model))[0]))
-
-
 def frame_input(frame01: np.ndarray, side: int) -> np.ndarray:
     """A training frame (TrainSet.sample's photo: float32 in [0, 1], its long side at `side`) to the encoder's input,
     float32 [1, 3, side, side]: scaled by SAM's mean and std and padded with zeros at the bottom and right, the
@@ -337,24 +337,59 @@ def frame_input(frame01: np.ndarray, side: int) -> np.ndarray:
     return x
 
 
-@torch.no_grad()
-def encode_frame(model, frame01: np.ndarray) -> torch.Tensor:
-    """The frozen encoder's embedding of a training frame (frame_input)."""
-    return model.image_encoder(torch.from_numpy(frame_input(frame01, encoder_frame(model))))
+class Encoder:
+    """The frozen encoder (1 x 3 x side x side -> 1 x 256 x 64 x 64) on this process's CPU, or with `device` cuda on
+    the card. `submit` hands an input over and returns what gives its embedding: the CPU encodes when asked for it, the
+    card at once."""
+
+    def __init__(self, model, weights: str, weights_sha256: str, device: str = "cpu",
+                 command: list[str] | None = None):
+        self.model, self.side = model, encoder_frame(model)
+        self.card = None if device == "cpu" else card.Card(
+            weights, weights_sha256, (1, 3, self.side, self.side), lambda x: self._on_cpu(x).numpy(), command)
+
+    @torch.no_grad()
+    def _on_cpu(self, x: np.ndarray) -> torch.Tensor:
+        return self.model.image_encoder(torch.from_numpy(x))
+
+    def submit(self, x: np.ndarray) -> Callable[[], torch.Tensor]:
+        if self.card is None:
+            return lambda: self._on_cpu(x)
+        future = self.card.submit(x)
+        return lambda: torch.from_numpy(future.result()[0])
+
+    def photo(self, rgb: np.ndarray) -> torch.Tensor:
+        """The embedding of a photo, as at serving (model_io.sam_input)."""
+        return self.submit(model_io.sam_input(rgb, self.side)[0])()
+
+    def frame(self, frame01: np.ndarray) -> Callable[[], torch.Tensor]:
+        """What gives the embedding of a training frame (frame_input)."""
+        return self.submit(frame_input(frame01, self.side))
+
+    def check(self, when: str) -> None:
+        if self.card is not None:
+            self.card.check(when)
+
+    def record(self) -> dict:
+        return {"device": "cpu"} if self.card is None else self.card.record()
+
+    def close(self) -> None:
+        if self.card is not None:
+            self.card.close()
 
 
 class Selection:
     """The validation photos (val, neg_select), unaugmented, encoded once at full resolution as at serving and
     held in memory: `val` and `neg`, lists of (embedding, label frame x frame, box)."""
 
-    def __init__(self, rows: list[dict], model):
-        frame = encoder_frame(model)
+    def __init__(self, rows: list[dict], encoder: Encoder):
+        frame = encoder.side
         self.val, self.neg = [], []
         for r in rows:
             if r["role"] not in SELECT_ROLES:
                 continue
             rgb, mask = load_pair(r)
-            item = (encode(model, rgb), torch.from_numpy(label_in_frame(mask, frame)),
+            item = (encoder.photo(rgb), torch.from_numpy(label_in_frame(mask, frame)),
                     torch.from_numpy(whole_box(*rgb.shape[:2]))[None])
             (self.val if r["role"] == "val" else self.neg).append(item)
 
@@ -365,8 +400,10 @@ def batch_split(data: TrainSet, p: FtParams) -> tuple[int, int]:
     return p.batch_size - n_neg, n_neg
 
 
-def epoch_batches(data: TrainSet, p: FtParams, rng: np.random.Generator, aug) -> Iterator[tuple[list, bool]]:
-    """One epoch, drawn and augmented as it goes: (samples, with_points) a step, each sample `TrainSet.sample`'s.
+def epoch_batches(data: TrainSet, p: FtParams, rng: np.random.Generator, aug,
+                  prepare: Callable[[tuple], tuple] = lambda sample: sample) -> Iterator[tuple[list, bool]]:
+    """One epoch, drawn and augmented as it goes: (samples, with_points) a step, each sample `TrainSet.sample`'s,
+    through `prepare` as soon as it is augmented.
     Every training positive once in a random order; negatives drawn with replacement; a point_share of the
     batches add points."""
     n_pos, n_neg = batch_split(data, p)
@@ -374,19 +411,20 @@ def epoch_batches(data: TrainSet, p: FtParams, rng: np.random.Generator, aug) ->
     for s in range(math.ceil(len(data.pos) / n_pos)):
         batch = list(order[s * n_pos:(s + 1) * n_pos]) + (list(rng.choice(data.neg, n_neg)) if n_neg else [])
         with_points = bool(rng.random() < p.point_share)
-        yield [data.sample(int(i), aug) for i in batch], with_points
+        yield [prepare(data.sample(int(i), aug)) for i in batch], with_points
 
 
 # ---------------------------------------------------------------- resume after a reboot (ML-13 D7, D8; plan P2)
 
 def run_fingerprint(seed: int, name: str, cfg: RunConfig, p: FtParams, rows: list[dict], weights_sha256: str,
-                    init: dict | None = None) -> dict:
+                    init: dict | None = None, device: str = "cpu") -> dict:
     """What a run reads, so a resume continues only the run it was saved by: what the fine-tune stage in dvc.yaml
     lists (code, labels, base weights, the --init decoder, params seg_ft (--lr applied, its shared groups expanded),
-    augment, seg_prompt and seg_mask_select), with the seed, the name, the threads and the library versions. One flat dict,
+    augment, seg_prompt and seg_mask_select), with the seed, the name, the threads, the library versions and the device
+    (card.fingerprint). One flat dict,
     so a mismatch names its keys."""
     return {"seed": seed, "name": name, "threads": torch.get_num_threads(), "torch": str(torch.__version__),
-            "albumentations": augment.version(), "label_set_sha256": label_set_sha256(rows),
+            "device": device, "albumentations": augment.version(), "label_set_sha256": label_set_sha256(rows),
             "base_weights_sha256": weights_sha256, "init_sha256": init and init["sha256"], "seg_ft": json.dumps(asdict(p), sort_keys=True),
             "augment": json.dumps(cfg.augment, sort_keys=True), "seg_prompt": cfg.seg_prompt,
             "seg_mask_select": cfg.seg_mask_select,
@@ -539,19 +577,30 @@ def load_init(model, path: Path, weights_sha256: str, cfg: RunConfig) -> dict:
     return {"model": str(shown), "sha256": sha256_file(path)}
 
 
-def train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, init: Path | None = None) -> dict:
+def train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, init: Path | None = None,
+          device: str = "cpu", helper: list[str] | None = None) -> dict:
     """The fine-tune, from the pretrained decoder or `init`'s (load_init), resumed from `name`'s slot when it holds
-    this run's state (ResumeSlot)."""
+    this run's state (ResumeSlot). `device` runs the frozen encoder (Encoder; `helper`: another command for its
+    helper, the tests')."""
     torch.manual_seed(seed)
-    rng = np.random.default_rng(seed)
     predictor, wsha = build_sam(p.weights)
     model = predictor.model
-    frame = encoder_frame(model)
     init_ref = None if init is None else load_init(model, init, wsha, cfg)
-    slot = ResumeSlot(name, run_fingerprint(seed, name, cfg, p, rows, wsha, init_ref))
+    encoder = Encoder(model, p.weights, wsha, device, helper)
+    try:
+        return _train(seed, cfg, p, rows, name, model, encoder, wsha, init_ref)
+    finally:
+        encoder.close()
+
+
+def _train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, model, encoder: Encoder, wsha: str,
+           init_ref: dict | None) -> dict:
+    rng = np.random.default_rng(seed)
+    frame = encoder.side
+    slot = ResumeSlot(name, run_fingerprint(seed, name, cfg, p, rows, wsha, init_ref, card.fingerprint(encoder.card)))
     resume = slot.open()
     t0 = time.perf_counter()
-    data, sel = TrainSet(rows, encoder_frame(model)), Selection(rows, model)
+    data, sel = TrainSet(rows, frame), Selection(rows, encoder)
     print(f"loaded {len(data.pos)} positives and {len(data.neg)} negatives to train on, encoded {len(sel.val)} + "
           f"{len(sel.neg)} validation photos: {time.perf_counter() - t0:.0f} s", flush=True)
     aug = build_augment(p.augment, seed)
@@ -587,12 +636,13 @@ def train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, i
         t0 = time.perf_counter()
         sums = {"total": 0.0, "focal": 0.0, "dice": 0.0, "iou_mse": 0.0}
         point_steps = 0
-        for s, (samples, with_points) in enumerate(epoch_batches(data, p, rng, aug), 1):
+        for s, (samples, with_points) in enumerate(
+                epoch_batches(data, p, rng, aug, lambda sample: (encoder.frame(sample[0]), *sample[1:])), 1):
             point_steps += with_points
             opt.zero_grad()
-            for rgb, lab, box in samples:
+            for embedding, lab, box in samples:
                 lab = torch.from_numpy(lab)
-                emb = encode_frame(model, rgb)
+                emb = embedding()
                 points = None
                 if with_points:
                     with torch.no_grad():
@@ -616,6 +666,7 @@ def train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, i
         better = ev["score"] > best["score"]
         if better:
             best = dict(ev, epoch=epoch, state={n: t.clone() for n, t in model.mask_decoder.state_dict().items()})
+        encoder.check(f"epoch {epoch}")        # D12: before anything of this epoch is saved
         stopped = not better and epoch - best["epoch"] >= p.patience
         slot.save({"epoch": epoch, "stopped": stopped, "decoder": model.mask_decoder.state_dict(),
                    "optimizer": opt.state_dict(), "scheduler": sched.state_dict(), "torch_rng": torch.get_rng_state(),
@@ -626,7 +677,7 @@ def train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, i
             break
     return {"seed": seed, "best": {a: b for a, b in best.items() if a != "state"}, "state": best["state"],
             "history": history, "weights_sha256": wsha, "k": k, "frame": frame, "resumed_at": resumed_at,
-            "init": init_ref}
+            "init": init_ref, "device": encoder.record()}
 
 
 def write_model(res: dict, cfg: RunConfig, p: FtParams, labels: dict, name: str) -> Path:
@@ -641,7 +692,7 @@ def write_model(res: dict, cfg: RunConfig, p: FtParams, labels: dict, name: str)
             "seg_prompt": cfg.seg_prompt, "seg_mask_select": cfg.seg_mask_select, "frame": res["frame"],
             "frame_precision": np.dtype(FRAME_DTYPE).name, "albumentations": augment.version(),
             "chosen": res["best"], "history": res["history"], "threads": torch.get_num_threads(),
-            "resumed_at": res["resumed_at"]}
+            "resumed_at": res["resumed_at"], "device": res["device"]}
     out.with_suffix(".json").write_text(json.dumps(card, indent=2) + "\n")
     return out
 
@@ -657,6 +708,8 @@ def main(argv: list[str] | None = None) -> None:
                                              "(ML-9 D8); the card records the rate used")
     ap.add_argument("--init", type=Path, help="a fine-tuned decoder, models/seg/<model>.pt, to start from instead of the "
                                               "pretrained one (ML-16 D7); the card records it")
+    ap.add_argument("--device", choices=card.DEVICES, default="cpu",
+                    help="where the frozen encoder runs: cuda is bighome's GTX 770, by its helper (ML-46 D2)")
     args = ap.parse_args(argv)
     torch.set_num_threads(args.threads)
     cfg = RunConfig.from_params_yaml()
@@ -667,7 +720,7 @@ def main(argv: list[str] | None = None) -> None:
         p = replace(p, lr=args.lr)
     rows = label_rows(args.labels)
     init = None if args.init is None else (args.init if args.init.is_absolute() else REPO_ROOT / args.init)
-    res = train(args.seed, cfg, p, rows, args.name, init=init)
+    res = train(args.seed, cfg, p, rows, args.name, init=init, device=args.device)
     out = write_model(res, cfg, p, label_set(args.labels, rows), args.name)
     drop_slot(args.name)
     print(f"wrote {out.relative_to(REPO_ROOT)}: epoch {res['best']['epoch']}, score {res['best']['score']:.4f}")

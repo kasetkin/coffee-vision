@@ -1,0 +1,23 @@
+{
+  "model": "xl0_v9_s42",
+  "photos": [
+    242,
+    102
+  ],
+  "cpu": {
+    "val_miou": 0.9493049821401938,
+    "neg_select_empty": 1.0,
+    "score": 0.9746524910700969
+  },
+  "recorded": {
+    "val_miou": 0.949305275945527,
+    "neg_select_empty": 1.0,
+    "score": 0.9746526379727636,
+    "epoch": 17
+  },
+  "difference": {
+    "val_miou": -2.9380533328460245e-07,
+    "neg_select_empty": 0.0,
+    "score": -1.4690266669781238e-07
+  }
+}

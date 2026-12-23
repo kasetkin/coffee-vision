@@ -1,0 +1,6 @@
+outs:
+- md5: 029ada26607afd96b7ea6b9bcfe880f7
+  size: 16272713
+  hash: md5
+  path: xl0_v9_s42.pt
+  desc: Made by the stage seg_ml46_refine@xl0_v9_s42 (ML-46) on bighome's GTX 770, not for release (D23); its recipe is in xl0_v9_s42.json and in dvc.lock at 8aef280.

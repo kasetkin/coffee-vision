@@ -25,6 +25,9 @@ the errors; no patching of torch beyond what `build_torch.sh` sets.
 The CPU reference runs twice: in the same torch 1.x environment (same code and library, so the GPU-vs-CPU ratio is
 fair), and in torch 2.14.0 CPU, the main project's (`setup_modern_cpu.sh`), which is what the card has to beat.
 
+The environment that recorded runs use is [`gpu_env/`](../../gpu_env/pyproject.toml) (ML-46), built from the two packages
+made here; `$GT` below is this test's own.
+
 ## Running it
 
 Everything installs under `$GT` (default `~/gpu_tests/gtx770`) as the host's ordinary user, with no root and no
