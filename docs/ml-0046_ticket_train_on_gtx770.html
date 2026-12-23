@@ -14,7 +14,7 @@
     OPS-40; D1&ndash;D9 decided the same day, D10&ndash;D22 from the grilling after it; planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; D1&ndash;D13 and D15&ndash;D21 decided 2026-12-22; D14 and D22 wait for the numbers; planned (<a href="ml-0046_plan_train_on_gtx770.html">plan</a>, P1&ndash;P8); pass20 and test3 labelled and pushed; P1&ndash;P5 done (the card accepted for the segmenter, 2026-12-23); P6 started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; D1&ndash;D13 and D15&ndash;D21 decided 2026-12-22; D23 and D24 decided 2026-12-23: this pair of models is not for release, and D14 and D22 fall away; planned (<a href="ml-0046_plan_train_on_gtx770.html">plan</a>, P1&ndash;P9); pass20 and test3 labelled and pushed; P1&ndash;P5 done (the card accepted for the segmenter, 2026-12-23); P6 running, seed 42 only; P7 queued behind it</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: a GPU path, a segmenter fine-tune and a classifier refit</span></div>
@@ -22,7 +22,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, label and mask judging, anything needing root on bighome)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-22</span></div>
-    <div class="field"><span class="k">Production impact</span><span class="v">None: the release gets its own ticket (D9)</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">No release (D9, D23); the live site is stopped for a while for the check on yappy (D24)</span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D9 decided; ML-45 (the last intake) and OPS-39 (bighome) are Closed</span></span></div>
   </div>
 
@@ -49,8 +49,8 @@
     <li>the card behind both commands (D2, D3);</li>
     <li>proof that a run on the card matches a run on the CPU (D4);</li>
     <li>labels for the photos added since <code>pass19</code> (D5);</li>
-    <li>the segmenter: three seeds, the owner's judgement, and a re-crop if one is adopted (D6);</li>
-    <li>the classifier on the resulting crops: three seeds, paired, and the owner's choice (D7).</li>
+    <li>the segmenter: three seeds, the owner's judgement, and a re-crop if one is adopted (D6; narrowed to seed 42 by D23);</li>
+    <li>the classifier on the resulting crops: three seeds, paired, and the owner's choice (D7; narrowed to one seed, checked on the CPU and on <code>yappy</code>, by D23).</li>
   </ol>
 
   <h2>2. Background</h2>
@@ -121,8 +121,8 @@
       <ul>
         <li>An opt-in flag puts the card to work in both commands. Without it, they run as before.</li>
         <li>Each run records the card, its torch and its environment.</li>
-        <li>A segmenter and a classifier trained that way on the current data, each at three seeds and judged by the
-          owner.</li>
+        <li>A segmenter and a classifier trained that way on the current data, one seed of each, to
+          validate the card and not for release (D23).</li>
         <li>The runbook says how to launch, watch and resume a run on the card.</li>
       </ul>
     </div>
@@ -245,7 +245,7 @@
         <td><strong>(a)</strong>, 2026-12-22, as recommended.</td></tr>
       <tr><td class="id">D14</td><td>What if a seed never beats <code>xl0_v8</code>? It then writes <code>xl0_v8</code>'s decoder again. (grilling Q5)</td>
         <td>(a) Recorded as no improvement; if all three are, keep <code>xl0_v8</code>. (b) If all three are, train from the pretrained decoder at 1e-4.</td>
-        <td><strong>Open.</strong> The owner decides with the numbers (2026-12-22).</td></tr>
+        <td><strong>Falls away</strong> with D23, 2026-12-23: one seed, not for adoption.</td></tr>
       <tr><td class="id">D15</td><td>What does the owner get to judge the segmenter by? (grilling Q6)</td>
         <td>(a) The best seed by validation score, blind against <code>xl0_v8</code> where they differ most. (b) All three seeds, blind. (c) Scores alone.</td>
         <td>Neither: all scores and some random masks, 2026-12-22; the owner then decides. In the plan: 40 <code>test3</code> positives by a fixed draw, four masks each.</td></tr>
@@ -269,7 +269,13 @@
         <td><strong>(c)</strong>, 2026-12-22, as recommended.</td></tr>
       <tr><td class="id">D22</td><td>What if the new segmenter is better but the classifier on its crops is not? (grilling Q13)</td>
         <td>(a) They are chosen as a pair, and <code>params.yaml</code> changes only then. (b) Separately, as ML-40 did.</td>
-        <td><strong>Open.</strong> The owner decides with the numbers (2026-12-22). <code>params.yaml</code> stays as it is until then.</td></tr>
+        <td><strong>Falls away</strong> with D23, 2026-12-23: nothing is chosen, and <code>params.yaml</code> stays as it is.</td></tr>
+      <tr><td class="id">D23</td><td>What are this ticket's segmenter and classifier for, now that important new data waits for intake?</td>
+        <td>Not put as options: the owner's instruction while seed 42 was training.</td>
+        <td><strong>To validate the card, not for release</strong>, 2026-12-23. After seed 42, segmenter seeds 123 and 7 are skipped and classification starts. Models trained with the card must give the same or similar metrics on the CPU and on <code>yappy</code>'s iGPU path. Changes D6 (one seed), D7 (one classifier beside exp305) and D15 (no mask judging).</td></tr>
+      <tr><td class="id">D24</td><td>May the live site be stopped for the check on <code>yappy</code>? Its memory may not hold a second set of models beside the live one.</td>
+        <td>Yes, once bighome's results are in, or no.</td>
+        <td><strong>Yes</strong>, 2026-12-23: "you can stop the live site for the check". It is started again afterwards.</td></tr>
     </tbody>
   </table></div>
 
@@ -287,14 +293,11 @@
       memory in place of §2's estimates.</span></li>
     <li><span class="box"></span><span>An interrupted run on the card has been resumed, for each command.</span></li>
     <li><span class="box"></span><span>The labels of D5 are judged, counted and in DVC.</span></li>
-    <li><span class="box"></span><span>The segmenter is trained at three seeds with the card. The owner has judged its
-      masks beside <code>xl0_v8</code>'s and adopted one or kept <code>xl0_v8</code>.</span></li>
-    <li><span class="box"></span><span>If one is adopted, every session is re-cropped (per D21) and crops new to the pool are
-      reviewed, in <a href="agents/experiments.md">experiments.md</a>'s order.</span></li>
-    <li><span class="box"></span><span>The classifier is fitted at three seeds with the card and compared per D7, with
-      per-class F1. The owner has chosen one or kept the live model. A chosen one has its OOD probe refitted.</span></li>
-    <li><span class="box"></span><span>Runs, cards and checkpoints are committed and in DVC, every object checked on the
-      remote.</span></li>
+    <li><span class="box"></span><span>The segmenter is trained with the card at seed 42, and a classifier with the card on its crops (D23, in place of three seeds each and the owner's choice).</span></li>
+    <li><span class="box"></span><span>Both models score the same or similar on the CPU as in the card's own run (D23).</span></li>
+    <li><span class="box"></span><span>Both models, converted, score the same or similar on <code>yappy</code>'s iGPU, within ADR 0020's bars. The live site is back up with the release it had (D24).</span></li>
+    <li><span class="box"></span><span>Runs and cards are committed. Checkpoints the owner keeps are in DVC, every object
+      checked on the remote.</span></li>
     <li><span class="box"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a> says how to launch, watch and
       resume a run on the card. <code>scripts/check.sh</code> passes.</span></li>
   </ul>
@@ -330,6 +333,11 @@
       round 2; 1,208 accepted labels and 537 empty negative labels. <code>test3</code>: 29 of 30 accepted (21 in round 1, 8
       in round 2), 1 dropped after round 7, <code>internet_beans_002.jpg</code>, the photo <code>test2</code> had dropped;
       400 accepted and 188 empty. Both <code>dvc add</code>-ed; not yet pushed.</div>
+    <div><div class="when">2026-12-23</div>The owner, with seed 42 at epoch 21: skip the other segmenter seeds, start the
+      classifier after it, and use neither for release, since new important data waits for intake; validate the card
+      instead (D23). Later the same day: the live site may be stopped for the check on <code>yappy</code> (D24). The
+      <a href="ml-0046_plan_train_on_gtx770.html">plan</a>'s P6&ndash;P9 are rewritten to match, and P7 is queued on
+      bighome.</div>
   </div>
 
   <footer>Related: <a href="ops-0040_ticket_gtx770_segmenter_training.html">OPS-40</a>,

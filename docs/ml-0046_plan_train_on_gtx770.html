@@ -10,7 +10,7 @@
     the card is proved against the CPU before any real run. The first new models come in P5.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; Q1 answered 2026-12-22; P1&ndash;P5 done, P6 started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; Q1 answered 2026-12-22; P1&ndash;P5 done, P6 running; P6&ndash;P9 rewritten 2026-12-23 for D23</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0046_ticket_train_on_gtx770.html"><code>ml-0046_ticket_train_on_gtx770.html</code></a> (ML-46)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -34,9 +34,10 @@
       <tr><td class="id">P3</td><td>The card behind both commands</td><td>local, bighome</td><td>no: proved by the checks</td></tr>
       <tr><td class="id">P4</td><td>The proof <span class="pill sm open">stop</span></td><td>bighome, laptop, owner</td><td>no: compares</td></tr>
       <tr><td class="id">P5</td><td>The classifier on today's crops</td><td>bighome</td><td>yes: new recorded runs</td></tr>
-      <tr><td class="id">P6</td><td>The segmenter <span class="pill sm open">stop</span></td><td>bighome, owner</td><td>yes: new candidates</td></tr>
-      <tr><td class="id">P7</td><td>The classifier on the new crops <span class="pill sm open">stop</span></td><td>bighome, owner</td><td>yes: new recorded runs</td></tr>
-      <tr><td class="id">P8</td><td>Close <span class="pill sm open">stop</span></td><td>bighome, local, owner</td><td>only what the owner chose</td></tr>
+      <tr><td class="id">P6</td><td>The segmenter, seed 42 only</td><td>bighome</td><td>yes: one trial model</td></tr>
+      <tr><td class="id">P7</td><td>The classifier on its crops, and both models on the CPU</td><td>bighome</td><td>yes: one recorded run</td></tr>
+      <tr><td class="id">P8</td><td>Both models on <code>yappy</code>'s iGPU</td><td>local, yappy</td><td>no: compares</td></tr>
+      <tr><td class="id">P9</td><td>Close <span class="pill sm open">stop</span></td><td>bighome, local, owner</td><td>no: nothing is released</td></tr>
     </tbody>
   </table></div>
 
@@ -173,54 +174,81 @@
     </tbody>
   </table></div>
 
-  <h2>8. P6 &mdash; The segmenter <span class="pill sm open">stop</span></h2>
+  <h2>8. P6 &mdash; The segmenter, seed 42 only</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">started 2026-12-23: stages seg_ml46_refine, xl0_v9_s42, _s123, _s7</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-23: seg_ml46_refine@xl0_v9_s42</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, P4</span></div>
   </div>
-  <p>Three DVC stages with the flag in their command (D17): <code>pass20</code>, <code>--init models/seg/xl0_v8.pt --lr 2e-5</code>, seeds 42, 123 and 7 (D6). It goes before P5's remaining seeds if the labels are ready first.</p>
+  <p>P6&ndash;P9 were rewritten on 2026-12-23 for D23: this pair of models is not for release, so what remains is to show
+    that models trained with the card score the same elsewhere. Seed 42 trains as D6 and D17 say: <code>pass20</code>,
+    <code>--init models/seg/xl0_v8.pt --lr 2e-5</code>, the card's flag in the DVC stage's command.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Commit the stages, then run them one at a time.</span></li>
-    <li><span class="box"></span><span>Masks of the <code>test3</code> photos by <code>xl0_v8</code> and the three seeds, on the CPU, as serving's checks do.</span></li>
-    <li><span class="box"></span><span>Scores for all four: validation, and on <code>test3</code> mean IoU against the labels, empty masks on positives and empty-or-tiny masks on negatives. Say that most labels began as a model's proposal, the newest as <code>xl0_v8</code>'s, which may favour it. A seed whose chosen epoch is 0 is <code>xl0_v8</code>'s decoder again, and is named as such.</span></li>
-    <li><span class="box"></span><span>40 random <code>test3</code> positives by a fixed draw, the four masks side by side (D15).</span></li>
-    <li><span class="box"></span><span>Stop for the owner: adopt one, provisionally or not, or keep <code>xl0_v8</code> (D14, D22).</span></li>
+    <li><span class="box done"></span><span>Commit the stages and start seed 42. Done 2026-12-23, 978d8af.</span></li>
+    <li><span class="box done"></span><span>Skip seeds 123 and 7. Done 2026-12-23: the loop that would have started them was ended, seed 42 left running.</span></li>
+    <li><span class="box"></span><span>Seed 42 ends, by patience or at epoch 40. Its card and <code>dvc.lock</code> are committed on bighome.</span></li>
+    <li><span class="box"></span><span>Record its history: at epoch 21 the best is epoch 17, score 0.9747 against <code>xl0_v8</code>'s 0.9571. It has all 102 negatives right against 96, and a bean IoU of 0.9493 against 0.9730.</span></li>
   </ol>
+  <p>Dropped with D23: the <code>test3</code> masks and scores of four models, the 40 masks side by side (D15), and the
+    owner's choice of a segmenter. <code>xl0_v8</code> stays.</p>
 
-  <h2>9. P7 &mdash; The classifier on the new crops <span class="pill sm open">stop</span></h2>
+  <h2>9. P7 &mdash; The classifier on its crops, and both models on the CPU</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">P5, P6 (only if the owner picks a new segmenter)</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">scripts 7494be4, queued on bighome 2026-12-23 behind seed 42</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P6</span></div>
   </div>
-  <p>Skipped if <code>xl0_v8</code> stays: P5 is then the comparison, and only the last stop applies.</p>
+  <p><code>analysis/ml46/p7_queue.sh</code> runs these in order, unattended, and stops at the first that fails. About 3 to
+    3.5 hours after seed 42 ends (an estimate).</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Re-derive the tiny-mask threshold for the new segmenter, or keep it: the owner's call, with the numbers.</span></li>
-    <li><span class="box"></span><span>On a work branch, re-crop every session on bighome into a scratch pool (D21; <code>segcrop_session --out-root</code>), its manifest naming its segmenter. <code>main</code>'s <code>params.yaml</code> does not change.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: review the crops new to the pool, from a small copy.</span></li>
-    <li><span class="box"></span><span>If that changes the photo list, repeat P5's three seeds on a matching scratch pool (D13).</span></li>
-    <li><span class="box"></span><span>Three seeds on the card, paired by seed with P5's: validation and test macro-F1, the deltas, per-class F1 (ADR 0002).</span></li>
-    <li><span class="box"></span><span>Stop for the owner: choose the models (D22), and whether Nicaragua stays withheld (ML-43 D13).</span></li>
+    <li><span class="box"></span><span>The segmenter on the CPU (<code>p7_cpu_check.py seg</code>): the 344 validation photos encoded on the CPU; bean IoU, negatives and score beside those the card's run recorded.</span></li>
+    <li><span class="box"></span><span>The pool re-cropped by <code>xl0_v9_s42</code> into <code>outputs/ml46_p7/</code> (<code>p7_pool.py</code>, D21), at serving's current tiny-mask threshold. It must hold the tracked pool's photos exactly. <code>params.yaml</code> and the tracked crops do not change.</span></li>
+    <li><span class="box"></span><span>The classifier on those crops, on the card: exp309, seed 123, the seed of the card and CPU pair exp305 and exp306. One seed is Claude's choice, since the pair is not for release; seeds 42 and 7 would add about 1.5 h each.</span></li>
+    <li><span class="box"></span><span>The classifier on the CPU (<code>p7_cpu_check.py head</code>): validation and test patches embedded on the CPU; macro-F1, changed answers and probability gaps against the recorded ones.</span></li>
+    <li><span class="box"></span><span>Set exp309 beside exp305, overall and per class. The photos are the same and the crops differ. One seed: a reading, not evidence for adopting (ADR 0002).</span></li>
+    <li><span class="box"></span><span>If either CPU result clearly disagrees with the card's, stop and show the owner; P8 does not start.</span></li>
   </ol>
+  <p>Tried on bighome before queuing (2026-12-23): <code>p7_pool.py</code> with <code>xl0_v8</code> gave 164 of 164 crops
+    and masks byte-identical to the tracked ones. exp305's head on 64 patches embedded on the CPU changed no answer, with
+    a largest probability gap of 1.1e-5.</p>
+  <p>Dropped with D23: the threshold's re-derivation, the owner's review of the crops, and the choice of models.</p>
 
-  <h2>10. P8 &mdash; Close <span class="pill sm open">stop</span></h2>
+  <h2>10. P8 &mdash; Both models on <code>yappy</code>'s iGPU</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started; the owner allows the live site to be stopped for it (D24)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P7</span></div>
   </div>
-  <p>Only what was chosen reaches DVC.</p>
+  <p>The serving path: LiteRT on the iGPU, the segmenter in fp32 and DINOv3 in fp16
+    (<a href="adr/0019-serving-runs-litert-accelerator-per-host.md">ADR 0019</a>). The bars are those of
+    <a href="adr/0020-converted-models-pass-d7-before-they-serve.md">ADR 0020</a>. The test pair stays in a folder of its
+    own and is never deployed.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>A chosen classifier: <code>--ship</code> on bighome and its OOD probe refitted.</span></li>
-    <li><span class="box"></span><span>A chosen segmenter: its adopted name, <code>params.yaml</code>, and the tracked crops brought in line with the scratch pool and pushed from bighome. The store's free space is checked first (63 GB on 2026-12-22).</span></li>
-    <li><span class="box"></span><span>Retire the fine-tune stages to <code>.dvc</code> files (D17). Check every pushed object on the remote.</span></li>
-    <li><span class="box"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a>: how to launch, watch and resume a run on the card, and what D12's check showed over the real runs.</span></li>
-    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> passes. Stop for the owner: the merge and closing the ticket. Conversion and the release get their own ticket (D9).</span></li>
+    <li><span class="box"></span><span>Convert the pair to LiteRT and pass the conversion's own check against PyTorch on the CPU. The site stays up.</span></li>
+    <li><span class="box"></span><span>Choose the photos: validation and test photos with labels, so that metrics can be compared as well as outputs, and true negatives. Compute PyTorch's masks and answers for them.</span></li>
+    <li><span class="box"></span><span>Copy models, photos and scripts to <code>yappy</code>, checked by sha256, and tell the owner the expected downtime.</span></li>
+    <li><span class="box"></span><span>Stop the live site: <code>yappy</code> had 3.9 GB available on 2026-12-23, and a second set of models takes about 3.3 to 3.6 GB. Run the check, with ADR 0020's proof that the iGPU did the work. Start the site again even if the check fails.</span></li>
+    <li><span class="box"></span><span>Confirm the site answers a photo, with the release it had before.</span></li>
+    <li><span class="box"></span><span>Report, for the segmenter: mask IoU against PyTorch (bar: at least 0.999 a photo), bean IoU and negatives. For the classifier: patch cosine (at least 0.999), changed answers (at most 1%), 95th percentile of the probability change (at most 0.05), macro-F1.</span></li>
   </ol>
 
-  <h2>11. Verification</h2>
+  <h2>11. P9 &mdash; Close <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P8</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>One table in the ticket: each model as recorded with the card, on the CPU, and on the iGPU.</span></li>
+    <li><span class="box"></span><span>Bring bighome's commits home.</span></li>
+    <li><span class="box"></span><span>Take the stages of seeds 123 and 7, never run, out of <code>dvc.yaml</code>. Ask the owner whether <code>xl0_v9_s42</code> is kept in DVC; if so, retire its stage to a <code>.dvc</code> file (D17), push it and check it on the remote.</span></li>
+    <li><span class="box"></span><span>Ask the owner before deleting the scratch crops on bighome.</span></li>
+    <li><span class="box"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a>: how to launch, watch and resume a run on the card, and what D12's check showed over the real runs.</span></li>
+    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> passes. Stop for the owner: the merge and closing the ticket. The models for release are trained after the new data's intake, under another ticket.</span></li>
+  </ol>
+
+  <h2>12. Verification</h2>
   <ul class="checks">
     <li><span class="box done"></span><span>P3: the default path gives the numbers it gave before; the overlap changes none.</span></li>
     <li><span class="box"></span><span>P4: D11's bar met, both pairs read by the owner, one resume of each command.</span></li>
-    <li><span class="box"></span><span>P5&ndash;P7: every recorded run made from committed code, at seeds 42, 123 and 7.</span></li>
+    <li><span class="box"></span><span>P5&ndash;P7: every recorded run made from committed code; P5 at seeds 42, 123 and 7, P7 at seed 123 (D23).</span></li>
+    <li><span class="box"></span><span>P7, P8: both models' results on the CPU and on the iGPU reported beside the card's.</span></li>
     <li><span class="box"></span><span>Full suite green at each phase's last commit.</span></li>
   </ul>
 
@@ -237,6 +265,9 @@
       part by rounding; whether that meets D10's "same result" is the owner's to say, and P6 waits for it.</div>
     <div><div class="when">2026-12-23</div>The owner, having read P4's pairs: "ok, i accept gpu for segmentation training,
       lets see what it can do". So D10's "same result" does not hold the segmenter back, and P6 starts.</div>
+    <div><div class="when">2026-12-23</div>The owner narrows the rest of the work (D23, D24). P6&ndash;P9 rewritten: seed 42
+      only, one classifier on its crops, both checked on the CPU and on <code>yappy</code>'s iGPU, nothing released. The
+      old P8, Close, is now P9. P7 is queued on bighome behind seed 42.</div>
   </div>
 
   <footer>Related: <a href="ml-0046_ticket_train_on_gtx770.html">ML-46 ticket</a>, <a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test</a>,
