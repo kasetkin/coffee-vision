@@ -187,18 +187,14 @@ stages:
       - models/seg/xl0_v8.json:
           cache: false
 
-  # ML-46 P6 (D5, D6, D17): three candidates refined from the live decoder xl0_v8 at lr 2e-5 on pass20, the frozen
-  # encoder on bighome's GTX 770 (--device cuda), so they run only there. Their results are not a CPU run's: rounding
-  # parts the two (plan P4; accepted by the owner, 2026-12-23). None is in NAMED_SEGMENTERS. Run one at a time: each
-  # run deletes the others' resume slots. Retired to .dvc files after the owner's choice, as OPS-38 did.
+  # ML-46 P6 (D5, D17, D23): one candidate, not for release, refined from the live decoder xl0_v8 at lr 2e-5 on
+  # pass20, the frozen encoder on bighome's GTX 770 (--device cuda), so it runs only there. Its result is not a CPU
+  # run's: rounding parts the two (plan P4; accepted by the owner, 2026-12-23). It is not in NAMED_SEGMENTERS. Seeds
+  # 123 and 7 were dropped before they ran (D23). Retired to a .dvc file if the owner keeps it, as OPS-38 did.
   seg_ml46_refine:
     foreach:
       xl0_v9_s42:
         seed: 42
-      xl0_v9_s123:
-        seed: 123
-      xl0_v9_s7:
-        seed: 7
     do:
       cmd: python -m coffeecv.seg_finetune train --labels pass20 --seed ${item.seed} --name ${key}
         --init models/seg/xl0_v8.pt --lr 2e-5 --threads 8 --device cuda

@@ -293,14 +293,31 @@
       memory in place of §2's estimates.</span></li>
     <li><span class="box"></span><span>An interrupted run on the card has been resumed, for each command.</span></li>
     <li><span class="box"></span><span>The labels of D5 are judged, counted and in DVC.</span></li>
-    <li><span class="box"></span><span>The segmenter is trained with the card at seed 42, and a classifier with the card on its crops (D23, in place of three seeds each and the owner's choice).</span></li>
-    <li><span class="box"></span><span>Both models score the same or similar on the CPU as in the card's own run (D23).</span></li>
-    <li><span class="box"></span><span>Both models, converted, score the same or similar on <code>yappy</code>'s iGPU, within ADR 0020's bars. The live site is back up with the release it had (D24).</span></li>
+    <li><span class="box done"></span><span>The segmenter is trained with the card at seed 42, and a classifier with the card on its crops (D23, in place of three seeds each and the owner's choice).</span></li>
+    <li><span class="box done"></span><span>Both models score the same or similar on the CPU as in the card's own run (D23).</span></li>
+    <li><span class="box done"></span><span>Both models, converted, score the same or similar on <code>yappy</code>'s iGPU, within ADR 0020's bars. The live site is back up with the release it had (D24).</span></li>
     <li><span class="box"></span><span>Runs and cards are committed. Checkpoints the owner keeps are in DVC, every object
       checked on the remote.</span></li>
     <li><span class="box"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a> says how to launch, watch and
       resume a run on the card. <code>scripts/check.sh</code> passes.</span></li>
   </ul>
+
+  <h2>Results: the card, the CPU and <code>yappy</code>'s iGPU</h2>
+  <table>
+    <thead><tr><th>Model, measure</th><th>With the card</th><th>On the CPU</th><th>On the iGPU</th></tr></thead>
+    <tbody>
+      <tr><td><code>xl0_v9_s42</code>, bean IoU, 242 photos</td><td>0.94931</td><td>0.94930</td><td>0.94930</td></tr>
+      <tr><td><code>xl0_v9_s42</code>, negatives right</td><td>102 of 102</td><td>102 of 102</td><td>102 of 102</td></tr>
+      <tr><td>exp309, validation patch macro-F1</td><td>0.9534</td><td>0.9534</td><td>0.9545</td></tr>
+      <tr><td>exp309, test patch macro-F1</td><td>0.8376</td><td>0.8376</td><td>0.8369</td></tr>
+      <tr><td>exp309, patch answers changed, of 3,520</td><td>&mdash;</td><td>0</td><td>19</td></tr>
+      <tr><td>exp309, photo answers changed, of 620</td><td>&mdash;</td><td>&mdash;</td><td>1</td></tr>
+    </tbody>
+  </table>
+  <p>Changes are against PyTorch in fp32. The iGPU runs DINOv3 in fp16, as the live release does; its graph is the live
+    one, byte for byte, so its changes are not the card's. Every bar of ADR 0020 passes (plan P8).
+    <code>xl0_v9_s42</code> is no candidate for release (D23), and by its crops not a good one: it left 21 pool photos
+    without a usable mask, against 3 with <code>xl0_v8</code> (plan P6, P7).</p>
 
   <h2>Out of scope</h2>
   <ul>
@@ -338,6 +355,10 @@
       instead (D23). Later the same day: the live site may be stopped for the check on <code>yappy</code> (D24). The
       <a href="ml-0046_plan_train_on_gtx770.html">plan</a>'s P6&ndash;P9 are rewritten to match, and P7 is queued on
       bighome.</div>
+    <div><div class="when">2026-12-23</div>Seed 42, exp309 and both checks done: the card's models score the same on the
+      CPU and pass on <code>yappy</code>'s iGPU. The live site was down for 29 minutes and is back on the release it had.
+      For the owner: whether <code>xl0_v9_s42</code> goes into DVC, whether the scratch crops on bighome may be deleted,
+      the merge, and closing.</div>
   </div>
 
   <footer>Related: <a href="ops-0040_ticket_gtx770_segmenter_training.html">OPS-40</a>,
