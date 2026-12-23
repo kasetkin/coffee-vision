@@ -23,7 +23,8 @@
 #
 # Every reading of the sensors is kept, heating or not, as one JSON line in ~/warmer/temps-YYYY-MM.jsonl: the time,
 # the state (warm: waiting; run: CPU; run+gpu; gpu: the GPU alone; paused), each sensor's temperature in C,
-# and what each hard disk's warmer did (hdd: warm, run, or paused).
+# what each hard disk's warmer did (hdd: warm, run, or paused), and the thresholds in force (limits: heating starts
+# below start and stops at target; hdd_start and hdd_target for the disks).
 # While paused it reads them every WARM_WAIT_S. The files are never deleted. To read one:
 #   pandas.json_normalize(pandas.read_json("temps-2026-12.jsonl", lines=True).to_dict("records"))
 #
@@ -81,14 +82,16 @@ hard_disks() {
   done
 }
 
-# One reading as a JSON line: json_line STATE "DISK STATE lines" < the output of sensors
+# One reading as a JSON line: json_line STATE "DISK STATE lines" "START TARGET HDD_START HDD_TARGET" < the output of sensors
 json_line() {
-  awk -v time="$(date -Iseconds)" -v state="$1" -v hdd="$2" '
+  awk -v time="$(date -Iseconds)" -v state="$1" -v hdd="$2" -v limits="$3" '
     {v = $1; sub(/^[^ ]+ /, ""); gsub(/["\\]/, "_"); all = all sprintf("%s\"%s\": %.1f", n++ ? ", " : "", $0, v / 1000)}
     END{
       m = split(hdd, f, /[ \n]+/)
       for (i = 1; i < m; i += 2) disks = disks sprintf("%s\"%s\": \"%s\"", i > 1 ? ", " : "", f[i], f[i + 1])
-      printf "{\"time\": \"%s\", \"state\": \"%s\", \"temps\": {%s}, \"hdd\": {%s}}\n", time, state, all, disks}'
+      printf "{\"time\": \"%s\", \"state\": \"%s\", \"temps\": {%s}, \"hdd\": {%s}, ", time, state, all, disks
+      split(limits, c, " ")
+      printf "\"limits\": {\"start\": %g, \"target\": %g, \"hdd_start\": %g, \"hdd_target\": %g}}\n", c[1], c[2], c[3], c[4]}'
 }
 
 # The coldest sensor but the hard disks (coldest "output of hard_disks" < output of sensors) as "CELSIUS NAME"; nothing
@@ -253,7 +256,7 @@ run() {
   read_sensors() {
     local h limit=$start_c
     all=$(sensors); disks=$(hard_disks); cold=$(coldest "$disks" <<< "$all"); h=$(hdd_states)
-    json_line "$(state)" "$h" <<< "$all" >> "$DIR/temps-$(date +%Y-%m).jsonl"
+    json_line "$(state)" "$h" "$start_c $TARGET_C $hdd_start_c $HDD_TARGET_C" <<< "$all" >> "$DIR/temps-$(date +%Y-%m).jsonl"
     [ $want = 1 ] && limit=$TARGET_C
     if [ -n "$cold" ] && less "${cold%% *}" "$limit"; then
       if [ $want = 0 ]; then want=1; taken=0; quiet=0; fi

@@ -8,9 +8,10 @@ from datetime import UTC, datetime
 from coffeecv import warmer_chart as wc
 
 
-def line(t: float, state: str = "warm", hdd: dict | None = None, **temps: float) -> bytes:
+def line(t: float, state: str = "warm", hdd: dict | None = None, limits: dict | None = None, **temps: float) -> bytes:
     return json.dumps({"time": datetime.fromtimestamp(t, UTC).isoformat(), "state": state, "temps": temps}
-                      | ({} if hdd is None else {"hdd": hdd})).encode() + b"\n"
+                      | ({} if hdd is None else {"hdd": hdd})
+                      | ({} if limits is None else {"limits": limits})).encode() + b"\n"
 
 
 class FakeHost:
@@ -62,7 +63,7 @@ class TestChart(unittest.TestCase):
         self.assertEqual(wc.chart([], 24, 0)["times"], [])
 
     def test_a_long_range_is_averaged_but_keeps_its_extremes_and_its_heating(self):
-        readings = [(60.0 * i, "run" if i == 5000 else "warm", {"GPU": 90.0 if i == 5000 else 30.0}, None) for i in range(10000)]
+        readings = [wc.Reading(60.0 * i, "run" if i == 5000 else "warm", {"GPU": 90.0 if i == 5000 else 30.0}) for i in range(10000)]
         d = wc.chart(readings, 0, 0, max_points=100)
         self.assertLessEqual(len(d["times"]), 101)
         self.assertEqual(d["sensors"][0]["max"], 90)
@@ -73,7 +74,7 @@ class TestChart(unittest.TestCase):
         cold = {"asusec VRM": 20.0, "GPU": 30.0, "asus_wmi_sensors Motherboard Temperature": 22.0}
         states = [(0, "warm"), (60, "warm"), (70, "run"), (80, "run"), (90, "run+gpu"), (100, "run"), (160, "warm"),
                   (170, "gpu"), (230, "paused"), (900, "run"), (910, "run")]
-        d = wc.chart([(float(t), s, cold, None) for t, s in states], 0, 910)
+        d = wc.chart([wc.Reading(float(t), s, cold) for t, s in states], 0, 910)
         first, second, third = d["runs"]
         self.assertEqual(first["parts"], [["run", 60, 80], ["run+gpu", 80, 90], ["run", 90, 100]])
         self.assertEqual((first["start"], first["end"], first["cold"]), (60, 100, ["Motherboard", 22.0]))
@@ -95,6 +96,15 @@ class TestChart(unittest.TestCase):
         self.assertEqual([k["name"] for k in d["disks"]], ["Hard disk, SATA 2", "Hard disk, SATA 4"])
         self.assertEqual([(r["start"], r["end"], r["ongoing"]) for r in d["disks"][1]["runs"]], [(0, 120, False), (180, 240, True)])
         self.assertEqual(d["disks"][0]["runs"], [])
+
+    def test_thresholds_are_the_logged_ones_and_never_averaged(self):
+        old, new = {"start": 23, "target": 25, "hdd_start": 21, "hdd_target": 23}, {"start": 23, "target": 25, "hdd_start": 10, "hdd_target": 12}
+        readings = wc.parse(line(0, GPU=30) + b"".join(line(60 * i, limits=old if i < 505 else new, GPU=30) for i in range(1, 1000)))
+        d = wc.chart(readings, 0, 0)
+        self.assertEqual((d["limits"]["hdd_target"][0], d["limits"]["hdd_target"][1], d["limits"]["hdd_target"][-1]), (None, 23, 12))
+        thin = wc.chart(readings, 0, 0, max_points=100)["limits"]
+        self.assertEqual(set(thin["hdd_target"]), {23, 12})
+        self.assertEqual(set(thin["target"]), {25})
 
     def test_names(self):
         self.assertEqual(wc.display("nvme@SAMSUNG_MZALQ512HBLU-00BL2 Composite"), ("NVMe SAMSUNG MZALQ512HBLU-00BL2", True))
