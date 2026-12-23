@@ -35,7 +35,7 @@
 # State and log in ~/warmer/. From another machine, scripts/launch_warmer.sh copies this file over and runs it.
 set -uo pipefail
 PAUSE_CORES=${PAUSE_CORES:-1.0}; RESUME_CORES=${RESUME_CORES:-0.5}; QUIET_S=${QUIET_S:-30}; EVERY=2
-TARGET_C=${TARGET_C:-25}; HDD_TARGET_C=${HDD_TARGET_C:-23}; HYST_C=${HYST_C:-2}
+TARGET_C=${TARGET_C:-25}; HDD_TARGET_C=${HDD_TARGET_C:-12}; HYST_C=${HYST_C:-2}
 HEAT_CHECK_S=${HEAT_CHECK_S:-10}; WARM_WAIT_S=${WARM_WAIT_S:-60}
 GPU_AFTER_S=${GPU_AFTER_S:-300}; GPU_MAX_C=${GPU_MAX_C:-75}
 HWMON=${HWMON:-/sys/class/hwmon}  # a fake tree here, and fake disks in DEV, test the rules

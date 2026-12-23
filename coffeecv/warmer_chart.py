@@ -234,7 +234,7 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 if VS Code does not forward localhost")
     ap.add_argument("--port", type=int, default=8767)
     ap.add_argument("--target", type=float, default=25, help="the service's TARGET_C")
-    ap.add_argument("--hdd-target", type=float, default=23, help="the service's HDD_TARGET_C")
+    ap.add_argument("--hdd-target", type=float, default=12, help="the service's HDD_TARGET_C")
     ap.add_argument("--hyst", type=float, default=2, help="the service's HYST_C")
     args = ap.parse_args()
     server = make_server(Log(over_ssh(args.remote)), args.host, args.port, args.target, args.hdd_target, args.hyst)
