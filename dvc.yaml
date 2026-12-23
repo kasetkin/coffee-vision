@@ -187,47 +187,6 @@ stages:
       - models/seg/xl0_v8.json:
           cache: false
 
-  # ML-46 P6 (D5, D17, D23): one candidate, not for release, refined from the live decoder xl0_v8 at lr 2e-5 on
-  # pass20, the frozen encoder on bighome's GTX 770 (--device cuda), so it runs only there. Its result is not a CPU
-  # run's: rounding parts the two (plan P4; accepted by the owner, 2026-12-23). It is not in NAMED_SEGMENTERS. Seeds
-  # 123 and 7 were dropped before they ran (D23). Retired to a .dvc file if the owner keeps it, as OPS-38 did.
-  seg_ml46_refine:
-    foreach:
-      xl0_v9_s42:
-        seed: 42
-    do:
-      cmd: python -m coffeecv.seg_finetune train --labels pass20 --seed ${item.seed} --name ${key}
-        --init models/seg/xl0_v8.pt --lr 2e-5 --threads 8 --device cuda
-      deps:
-        - coffeecv/seg_finetune.py
-        - coffeecv/augment.py
-        - coffeecv/sam_loader.py
-        - coffeecv/canonical.py
-        - coffeecv/canonical_store.py
-        - coffeecv/model_io.py
-        - coffeecv/seg_dataset.py
-        - coffeecv/card.py
-        - coffeecv/card_helper.py
-        - coffeecv/backbones.py
-        - gpu_env/uv.lock
-        - gpu_env/toolchain-linux-64.txt
-        - labels/ml5/seg_dataset.yaml
-        - third_party/efficientvit/efficientvit
-        - data/ml5_labels/pass20
-        - data/canonical
-        - models_pretrained/${seg_ft.weights}
-        - models/seg/xl0_v8.pt
-      params:
-        - params.yaml:
-            - seg_ft
-            - augment
-            - seg_prompt
-            - seg_mask_select
-      outs:
-        - models/seg/${key}.pt
-        - models/seg/${key}.json:
-            cache: false
-
   # Ticket ML-19 P7 (D14, D48): the segmenter's masks of the canonical test split. xl0_v7r_s123 (ML-16 D8), the
   # segmenter the release ships: for the tiny-mask threshold and the owner's look. xl0_v6_s42's, the baseline for
   # ML-16's blind paired session, dropped by the owner 2026-11-11 (ML-25 D7); its last masks are in dvc.lock at 727ac3b.

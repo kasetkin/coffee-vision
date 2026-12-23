@@ -243,8 +243,8 @@
   <ol class="tasks">
     <li><span class="box done"></span><span>One table in the ticket: each model as recorded with the card, on the CPU, and on the iGPU.</span></li>
     <li><span class="box done"></span><span>Bring bighome's commits home. Merged into the work branch, 063a09f.</span></li>
-    <li><span class="box"></span><span>Take the stages of seeds 123 and 7, never run, out of <code>dvc.yaml</code>. Ask the owner whether <code>xl0_v9_s42</code> is kept in DVC; if so, retire its stage to a <code>.dvc</code> file (D17), push it and check it on the remote.</span></li>
-    <li><span class="box"></span><span>Ask the owner before deleting the scratch crops on bighome.</span></li>
+    <li><span class="box done"></span><span>Take the stages of seeds 123 and 7, never run, out of <code>dvc.yaml</code>. Ask the owner whether <code>xl0_v9_s42</code> is kept in DVC; if so, retire its stage to a <code>.dvc</code> file (D17), push it and check it on the remote. The owner keeps it (2026-12-24): <code>models/seg/xl0_v9_s42.pt.dvc</code>, and the whole stage is gone.</span></li>
+    <li><span class="box done"></span><span>Ask the owner before deleting the scratch crops on bighome. Deleted 2026-12-24 on the owner's word; the two CPU results beside them stay.</span></li>
     <li><span class="box done"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a>: how to launch, watch and resume a run on the card, and what D12's check showed over the real runs.</span></li>
     <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> passes. Stop for the owner: the merge and closing the ticket. The models for release are trained after the new data's intake, under another ticket.</span></li>
   </ol>
