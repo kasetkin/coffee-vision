@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CPU warmer: one SCHED_IDLE spinner per logical CPU (below nice 19), kept running until stopped.
+# Warmer for the CPU, the GPU and the hard disks. The CPU: one SCHED_IDLE spinner per logical CPU (below nice 19), kept running until stopped.
 # It freezes them all (SIGSTOP) while anything else uses more than PAUSE_CORES cores, since SMT
 # siblings share a core even at idle priority, and resumes after QUIET_S seconds under RESUME_CORES.
 # It heats like a thermostat: starts when a temperature sensor reads below TARGET_C - HYST_C, stops when all
@@ -8,13 +8,25 @@
 # The GPU is the second stage: after GPU_AFTER_S seconds of CPU heating with a sensor still below TARGET_C, and
 # only if 99% of the card's memory is free, it also computes on the card, through the NVIDIA driver alone (no
 # CUDA toolkit or torch) in about 24 MB of its memory. It exits within about 0.1 s of another program opening the
-# card, and when the CPU heating stops or pauses or the warmer dies; it rests from GPU_MAX_C until 5 C below.
+# card, and when heating stops or the warmer dies; it rests from GPU_MAX_C until 5 C below.
+# While other work has the CPU and a sensor is still below TARGET_C, the GPU heats alone, at once, on the same
+# condition of 99% free memory; with the card taken as well, the warmer is paused and tries the card again every
+# WARM_WAIT_S (GPU_AFTER_S after another program took it). CPU heating is back when the other work ends.
 #
-# Not done: warming a hard disk. CPU load barely reaches the disks (no change in 90 s on bighome), so a disk
-# below TARGET_C could keep the CPU load on for a very long time. Small random direct reads at idle I/O priority
-# would heat the disk itself (untested; expected a few degrees in 20-60 min), pausing for other disk work.
-# Never writes: wear and risk to the data. Raw reads need root or the disk group, which can also write to
-# every disk, so a small root service would be the way. Not needed on 2026-12-22: the disks idle at 31-34 C.
+# Hard disks have their own warmer and threshold, whatever the CPU and GPU do, and do not count for theirs: CPU heat
+# takes about an hour to reach a disk. Below HDD_TARGET_C - HYST_C a disk is read until it is at HDD_TARGET_C: 4 KB at
+# random places, one at a time, past the page cache, at idle I/O priority, so its heads keep moving. The reading
+# pauses while anything else uses the disk, until QUIET_S seconds without. The disk is opened read-only, never written.
+# A disk that gives a read error is left alone until the warmer restarts. A SMART self-test cannot be seen from here
+# without root; it warms the disk itself, so the two seldom meet. It needs read access to the disk, which
+# scripts/warmer.service gives to the service alone; without it (warmer.sh start) that disk is only logged.
+#
+# Every reading of the sensors is kept, heating or not, as one JSON line in ~/warmer/temps-YYYY-MM.jsonl: the time,
+# the state (warm: waiting; run: CPU; run+gpu; gpu: the GPU alone; paused), each sensor's temperature in C,
+# what each hard disk's warmer did (hdd: warm, run, or paused), and the thresholds in force (limits: heating starts
+# below start and stops at target; hdd_start and hdd_target for the disks).
+# While paused it reads them every WARM_WAIT_S. The files are never deleted. To read one:
+#   pandas.json_normalize(pandas.read_json("temps-2026-12.jsonl", lines=True).to_dict("records"))
 #
 #   warmer.sh [start]   start, detached from the terminal
 #   warmer.sh status    warming, paused, waiting (warm enough), or not running
@@ -24,35 +36,74 @@
 # State and log in ~/warmer/. From another machine, scripts/launch_warmer.sh copies this file over and runs it.
 set -uo pipefail
 PAUSE_CORES=${PAUSE_CORES:-1.0}; RESUME_CORES=${RESUME_CORES:-0.5}; QUIET_S=${QUIET_S:-30}; EVERY=2
-TARGET_C=${TARGET_C:-25}; HYST_C=${HYST_C:-2}; HEAT_CHECK_S=${HEAT_CHECK_S:-10}; WARM_WAIT_S=${WARM_WAIT_S:-60}
+TARGET_C=${TARGET_C:-25}; HDD_TARGET_C=${HDD_TARGET_C:-12}; HYST_C=${HYST_C:-2}
+HEAT_CHECK_S=${HEAT_CHECK_S:-10}; WARM_WAIT_S=${WARM_WAIT_S:-60}
 GPU_AFTER_S=${GPU_AFTER_S:-300}; GPU_MAX_C=${GPU_MAX_C:-75}
-HWMON=${HWMON:-/sys/class/hwmon}  # a fake tree here tests the rule
-DIR=$HOME/warmer; PIDF=$DIR/warmer.pid; LOG=$DIR/warmer.log; STATEF=$DIR/warmer.state; GPULOG=$DIR/gpu.log
+HWMON=${HWMON:-/sys/class/hwmon}  # a fake tree here, and fake disks in DEV, test the rules
+DEV=${DEV:-/dev}
+DIR=$HOME/warmer; PIDF=$DIR/warmer.pid; LOG=$DIR/warmer.log; STATEF=$DIR/warmer.state; HDDF=$DIR/hdd.state; GPULOG=$DIR/gpu.log
 self=$(readlink -f "$0")
 running() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
 others() { ps -eo user:32=,pid=,args= | awk -v me="$(id -un)" '$1 != me && $0 ~ /warmer(\.sh)? run$/ {print $1, $2}'; }
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 
-# The coldest sensor as "CELSIUS NAME"; nothing if none is readable. Skipped: asusec, whose VRM is stuck at
-# 20 C on bighome and whose other readings repeat asus_wmi_sensors' with false -1 C ones; and readings at
-# -40 C or below or 200 C or above, which are headers with no probe.
-coldest() {
-  local h f name label v
+# Every temperature as "MILLIDEGREES NAME", without the headers that have no probe (-40 C or below, 200 C or above).
+# Devices that come in pairs carry their address, or an NVMe drive its model, since hwmon numbers change at boot.
+sensors() {
+  local h f name label v dev
   {
     for h in "$HWMON"/hwmon*; do
       read -r name 2>/dev/null < "$h/name" || continue
-      [ "$name" = asusec ] && continue
+      dev=
+      case $name in
+        nvme) read -r dev 2>/dev/null < "$h/device/model" ;;
+        jc42|drivetemp) dev=$(basename "$(readlink -f "$h/device")") ;;
+      esac
       for f in "$h"/temp*_input; do
         read -r v 2>/dev/null < "$f" || continue
         read -r label 2>/dev/null < "${f%_input}_label" || label=$(basename "${f%_input}")
-        echo "$v $name $label"
+        echo "$v $name${dev:+@${dev// /_}} $label"
       done
     done
     timeout 5 nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null |
       awk '/^ *[0-9]+ *$/{print $1 * 1000, "GPU"}'
-  } | awk '$1 > -40000 && $1 < 200000 && (!n++ || $1 < min) {min = $1; $1 = ""; who = $0}
-           END{if (n) printf "%.1f%s\n", min / 1000, who}'
+  } | awk '$1 > -40000 && $1 < 200000'
 }
+
+# Each hard disk that reports its temperature, as "SENSOR BLOCK_DEVICE STAT_FILE". An SSD is not one.
+hard_disks() {
+  local h name b spins
+  for h in "$HWMON"/hwmon*; do
+    read -r name 2>/dev/null < "$h/name" && [ "$name" = drivetemp ] || continue
+    for b in "$h"/device/block/*; do
+      read -r spins 2>/dev/null < "$b/queue/rotational" && [ "$spins" = 1 ] &&
+        echo "drivetemp@$(basename "$(readlink -f "$h/device")") $(basename "$b") $b/stat"
+    done
+  done
+}
+
+# One reading as a JSON line: json_line STATE "DISK STATE lines" "START TARGET HDD_START HDD_TARGET" < the output of sensors
+json_line() {
+  awk -v time="$(date -Iseconds)" -v state="$1" -v hdd="$2" -v limits="$3" '
+    {v = $1; sub(/^[^ ]+ /, ""); gsub(/["\\]/, "_"); all = all sprintf("%s\"%s\": %.1f", n++ ? ", " : "", $0, v / 1000)}
+    END{
+      m = split(hdd, f, /[ \n]+/)
+      for (i = 1; i < m; i += 2) disks = disks sprintf("%s\"%s\": \"%s\"", i > 1 ? ", " : "", f[i], f[i + 1])
+      printf "{\"time\": \"%s\", \"state\": \"%s\", \"temps\": {%s}, \"hdd\": {%s}, ", time, state, all, disks
+      split(limits, c, " ")
+      printf "\"limits\": {\"start\": %g, \"target\": %g, \"hdd_start\": %g, \"hdd_target\": %g}}\n", c[1], c[2], c[3], c[4]}'
+}
+
+# The coldest sensor but the hard disks (coldest "output of hard_disks" < output of sensors) as "CELSIUS NAME"; nothing
+# if there is none. asusec is logged but not used: its VRM is stuck at 20 C on bighome, and its other readings repeat
+# asus_wmi_sensors' with false -1 C ones.
+coldest() {
+  awk -v disks="$1" 'BEGIN{m = split(disks, line, "\n"); for (i = 1; i <= m; i++) {split(line[i], f, " "); hdd[f[1]]}}
+    $2 != "asusec" && !($2 in hdd) && (!n++ || $1 < min) {min = $1; $1 = ""; who = $0}
+    END{if (n) printf "%.1f%s\n", min / 1000, who}'
+}
+
+less() { awk -v a="$1" -v b="$2" 'BEGIN{exit !(a < b)}'; }
 
 gpu_free() {  # at least 99% of the card's memory is free
   timeout 5 nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits 2>/dev/null |
@@ -136,52 +187,168 @@ while True:
 ' "$1" "$GPU_MAX_C"
 }
 
+# The disk heater: hdd_heater WARMER_PID DEVICE STAT_FILE. Its last line of output is what it is doing or why it ended.
+# Reads and writes in the disk's stat file beyond its own are other work.
+hdd_heater() {
+  exec ionice -c 3 nice -n 19 python3 -I -c '
+import mmap, os, random, sys, time
+parent, device, stat, quiet = int(sys.argv[1]), sys.argv[2], sys.argv[3], float(sys.argv[4])
+BLOCK = 4096
+def requests():
+    with open(stat) as f:
+        n = f.read().split()
+    return int(n[0]) + int(n[4])
+try:
+    disk = os.open(device, os.O_RDONLY | os.O_DIRECT)
+    blocks = os.lseek(disk, 0, os.SEEK_END) // BLOCK
+    buffer = mmap.mmap(-1, BLOCK)  # page-aligned, as O_DIRECT wants
+    base, own = requests(), 0
+    print("run", flush=True)
+    while os.getppid() == parent:
+        if requests() - own > base:
+            print("paused", flush=True)
+            seen, since = requests(), time.monotonic()
+            while time.monotonic() - since < quiet and os.getppid() == parent:
+                time.sleep(0.5)
+                now = requests()
+                if now != seen:
+                    seen, since = now, time.monotonic()
+            base, own = seen, 0
+            print("run", flush=True)
+            continue
+        os.preadv(disk, [buffer], random.randrange(blocks) * BLOCK)
+        own += 1
+except (OSError, ValueError) as e:
+    sys.exit(f"error: {e}")
+' "$1" "$2" "$3" "$QUIET_S"
+}
+
 run() {
   mkdir -p "$DIR"; echo $$ > "$PIDF"
-  local n tck pids=() state=warm quiet=0 heated=0 b0 m0 b1 m1 other cold start_c gpu= gpu_from=0
+  local n tck pids=() start_c hdd_start_c all= disks= cold= was= now
+  local want=0 taken=0 quiet=0 other=0 b0=0 m0=0 read_at=0  # want: a sensor is cold; taken: other work has the CPU
+  local cpu= gpu= gpu_try=0 gpu_ok=0
+  local -A hdd=() hdd_off=()  # by sensor: the heater's PID; a disk to leave alone
   start_c=$(awk -v t="$TARGET_C" -v h="$HYST_C" 'BEGIN{print t - h}')
+  hdd_start_c=$(awk -v t="$HDD_TARGET_C" -v h="$HYST_C" 'BEGIN{print t - h}')
   n=$(nproc); tck=$(getconf CLK_TCK)
   for _ in $(seq "$n"); do chrt --idle 0 nice -n 19 sh -c 'while :; do :; done' & pids+=($!); done
   kill -STOP "${pids[@]}"
-  trap 'kill -CONT "${pids[@]}" 2>/dev/null; kill "${pids[@]}" $gpu $! 2>/dev/null; log stopped; rm -f "$PIDF" "$STATEF"; exit 0' TERM INT HUP
+  trap 'kill -CONT "${pids[@]}" 2>/dev/null; kill "${pids[@]}" $gpu "${hdd[@]}" $! 2>/dev/null; log stopped; rm -f "$PIDF" "$STATEF" "$HDDF"; exit 0' TERM INT HUP
   busy() { awk '/^cpu /{print $2+$3+$4+$7+$8+$9}' /proc/stat; }
-  mine() { local s=0 p f; for p in "${pids[@]}" $gpu; do read -r -a f 2>/dev/null < "/proc/$p/stat" && s=$((s + f[13] + f[14])); done; echo $s; }
-  enter() { state=$1; echo "$1" > "$STATEF"; log "$2"; }
-  below() { cold=$(coldest); [ -n "$cold" ] && awk -v c="${cold%% *}" -v m="$1" 'BEGIN{exit !(c < m)}'; }
-  # Its CPU time leaves mine() with it, so the load count starts afresh whenever it starts or ends.
-  gpu_start() { gpu_heater $$ > "$GPULOG" 2>&1 & gpu=$!; b0=$(busy); m0=$(mine); enter run+gpu "GPU heating too: coldest is $cold after ${GPU_AFTER_S}s of CPU heating"; }
-  gpu_stop() { [ -n "$gpu" ] || return 0; kill "$gpu" 2>/dev/null; wait "$gpu" 2>/dev/null; gpu=; b0=$(busy); m0=$(mine); }
-  heat() { heated=0; gpu_from=$((SECONDS + GPU_AFTER_S)); b0=$(busy); m0=$(mine); kill -CONT "${pids[@]}"; enter run "heating: coldest is $cold, heating to $TARGET_C C"; }
-  rest() { gpu_stop; kill -STOP "${pids[@]}"; enter warm "waiting: $([ -n "$cold" ] && echo "coldest is $cold, heating starts below $start_c C" || echo "no readable sensor")"; }
-  log "started $n spinners (SCHED_IDLE, nice 19), heat below $start_c C up to $TARGET_C C, pause > $PAUSE_CORES cores of other load, resume after ${QUIET_S}s < $RESUME_CORES"
-  if below "$start_c"; then heat; else rest; fi
-  while :; do
-    if [ $state = warm ]; then
-      sleep "$WARM_WAIT_S" & wait $!
-      if below "$start_c"; then heat; fi
-      continue
-    fi
-    sleep $EVERY & wait $!
-    b1=$(busy); m1=$(mine)
-    other=$(awk -v d=$(( (b1 - b0) - (m1 - m0) )) -v t="$tck" -v e=$EVERY 'BEGIN{printf "%.2f", d/t/e}')
-    b0=$b1; m0=$m1
-    if [ $state = run+gpu ] && ! kill -0 "$gpu" 2>/dev/null; then
-      gpu_stop; gpu_from=$((SECONDS + GPU_AFTER_S)); enter run "GPU heating ended: $(tail -n 1 "$GPULOG")"
-      continue
-    fi
-    if [ $state != paused ]; then
-      heated=$((heated + EVERY))
-      if awk -v o="$other" -v p="$PAUSE_CORES" 'BEGIN{exit !(o > p)}'; then
-        gpu_stop; kill -STOP "${pids[@]}"; quiet=0; enter paused "paused: other load $other cores"
-      elif [ $heated -ge "$HEAT_CHECK_S" ]; then
-        heated=0
-        if ! below "$TARGET_C"; then rest
-        elif [ $state = run ] && [ $SECONDS -ge $gpu_from ] && gpu_free; then gpu_start; fi
-      fi
+  mine() { local s=0 p f; for p in "${pids[@]}" $gpu "${hdd[@]}"; do read -r -a f 2>/dev/null < "/proc/$p/stat" && s=$((s + f[13] + f[14])); done; echo $s; }
+  state() {
+    if [ $want = 0 ]; then echo warm; elif [ -n "$cpu" ]; then echo "run${gpu:++gpu}"
+    elif [ -n "$gpu" ]; then echo gpu; else echo paused; fi
+  }
+  hdd_log() { echo "$DIR/hdd-${1#*@}.log"; }
+  hdd_states() {
+    local key s
+    while read -r key _; do
+      [ -n "$key" ] || continue
+      s=warm
+      if [ -n "${hdd[$key]:-}" ]; then s=run; [ "$(tail -n 1 "$(hdd_log "$key")")" = paused ] && s=paused; fi
+      echo "$key $s"
+    done <<< "$disks"
+  }
+
+  # Every sensor into the log, with what the warmers did until now; then whether the CPU and GPU should heat.
+  read_sensors() {
+    local h limit=$start_c
+    all=$(sensors); disks=$(hard_disks); cold=$(coldest "$disks" <<< "$all"); h=$(hdd_states)
+    json_line "$(state)" "$h" "$start_c $TARGET_C $hdd_start_c $HDD_TARGET_C" <<< "$all" >> "$DIR/temps-$(date +%Y-%m).jsonl"
+    [ $want = 1 ] && limit=$TARGET_C
+    if [ -n "$cold" ] && less "${cold%% *}" "$limit"; then
+      if [ $want = 0 ]; then want=1; taken=0; quiet=0; fi
     else
-      if awk -v o="$other" -v r="$RESUME_CORES" 'BEGIN{exit !(o < r)}'; then quiet=$((quiet + EVERY)); else quiet=0; fi
-      if [ $quiet -ge "$QUIET_S" ]; then if below "$TARGET_C"; then heat; else rest; fi; fi
+      if [ $want = 1 ] || [ -z "$was" ]; then log "waiting: $([ -n "$cold" ] && echo "coldest is $cold, heating starts below $start_c C" || echo "no readable sensor")"; fi
+      want=0
     fi
+  }
+
+  # What other work uses, over the last EVERY seconds.
+  read_load() {
+    other=$(awk -v d=$(( ($(busy) - b0) - ($(mine) - m0) )) -v t="$tck" -v e=$EVERY 'BEGIN{printf "%.2f", d/t/e}')
+    if [ $taken = 0 ]; then
+      if less "$PAUSE_CORES" "$other"; then taken=1; quiet=0; fi
+    elif less "$other" "$RESUME_CORES"; then
+      quiet=$((quiet + EVERY))
+      if [ $quiet -ge "$QUIET_S" ]; then taken=0; read_at=0; fi
+    else quiet=0; fi
+  }
+
+  cpu_warmer() {
+    if [ $want = 1 ] && [ $taken = 0 ]; then
+      [ -z "$cpu" ] || return 0
+      gpu_stop; cpu=1; gpu_try=$((SECONDS + GPU_AFTER_S)); kill -CONT "${pids[@]}"
+      log "heating: coldest is $cold, heating to $TARGET_C C"
+    elif [ -n "$cpu" ]; then
+      cpu=; gpu_try=0; kill -STOP "${pids[@]}"
+      if [ $want = 1 ]; then log "CPU heating paused: other load $other cores"; fi
+    fi
+  }
+
+  gpu_stop() { [ -n "$gpu" ] || return 0; kill "$gpu" 2>/dev/null; wait "$gpu" 2>/dev/null; gpu=; }
+  gpu_warmer() {
+    if [ $want = 0 ]; then gpu_stop; return; fi
+    if [ -n "$gpu" ] || [ $SECONDS -lt $gpu_try ] || [ $SECONDS -lt $gpu_ok ]; then return; fi
+    if [ -n "$cpu" ]; then gpu_try=$((SECONDS + HEAT_CHECK_S)); else gpu_try=$((SECONDS + WARM_WAIT_S)); fi
+    gpu_free || return 0
+    gpu_heater $$ > "$GPULOG" 2>&1 < /dev/null & gpu=$!
+    log "GPU heating $([ -n "$cpu" ] && echo too || echo "only, other load $other cores"): coldest is $cold"
+  }
+
+  hdd_warmer() {  # SENSOR BLOCK_DEVICE STAT_FILE, a line of hard_disks
+    local key=$1 name=$2 c
+    c=$(awk -v k="$key" '$2 == k {print $1 / 1000; exit}' <<< "$all")
+    if [ -n "${hdd[$key]:-}" ]; then
+      if [ -n "$c" ] && less "$c" "$HDD_TARGET_C"; then return; fi
+      kill "${hdd[$key]}" 2>/dev/null; wait "${hdd[$key]}" 2>/dev/null; unset "hdd[$key]"
+      log "disk $name: heating ended, $([ -n "$c" ] && echo "at $c C" || echo "no reading")"
+    elif [ -n "$c" ] && [ -z "${hdd_off[$key]:-}" ] && less "$c" "$hdd_start_c"; then
+      if [ ! -r "$DEV/$name" ]; then hdd_off[$key]=1; log "disk $name: at $c C, but no read access to heat it"; return; fi
+      hdd_heater $$ "$DEV/$name" "$3" > "$(hdd_log "$key")" 2>&1 < /dev/null & hdd[$key]=$!
+      log "disk $name: heating from $c C to $HDD_TARGET_C C"
+    fi
+  }
+
+  # A heater that ended by itself; true if one did.
+  reap() {
+    local key ended=1
+    if [ -n "$gpu" ] && ! kill -0 "$gpu" 2>/dev/null; then
+      gpu_stop; gpu_ok=$((SECONDS + GPU_AFTER_S)); ended=0; log "GPU heating ended: $(tail -n 1 "$GPULOG")"
+    fi
+    for key in "${!hdd[@]}"; do
+      if kill -0 "${hdd[$key]}" 2>/dev/null; then continue; fi
+      unset "hdd[$key]"; hdd_off[$key]=1; ended=0
+      log "disk at ${key#*@}: heating ended, not tried again until a restart: $(tail -n 1 "$(hdd_log "$key")")"
+    done
+    return $ended
+  }
+
+  log "started $n spinners (SCHED_IDLE, nice 19), heat below $start_c C up to $TARGET_C C, disks below $hdd_start_c C up to $HDD_TARGET_C C, pause > $PAUSE_CORES cores of other load, resume after ${QUIET_S}s < $RESUME_CORES"
+  while :; do
+    if [ $SECONDS -ge $read_at ]; then
+      read_sensors
+      while read -r now; do [ -n "$now" ] && hdd_warmer $now; done <<< "$disks"
+      hdd_states > "$HDDF"
+      read_at=0
+    fi
+    cpu_warmer
+    gpu_warmer
+    now=$(state)
+    if [ $read_at = 0 ]; then
+      case $now in warm|paused) read_at=$((SECONDS + WARM_WAIT_S)) ;; *) read_at=$((SECONDS + HEAT_CHECK_S)) ;; esac
+    fi
+    if [ "$now" != "$was" ]; then
+      echo "$now" > "$STATEF"
+      if [ "$now" = paused ]; then log "paused: other load $other cores, and the card is not free"; fi
+      was=$now
+    fi
+    b0=$(busy); m0=$(mine)
+    sleep "$([ $want = 1 ] && echo $EVERY || echo "$WARM_WAIT_S")" & wait $!
+    # An ended heater's CPU time leaves mine() with it, so that count is skipped.
+    if ! reap && [ $want = 1 ]; then read_load; fi
   done
 }
 
@@ -200,9 +367,11 @@ case ${1:-start} in
       case $(cat "$STATEF" 2>/dev/null) in
         run) echo "warming" ;;
         run+gpu) echo "warming (CPU and GPU)" ;;
+        gpu) echo "warming (GPU only, other work has the CPU)" ;;
         paused) echo "paused (other work running)" ;;
         *) echo "waiting (warm enough)" ;;
       esac
+      sed -n 's/^.*@\(.*\) run$/disk at \1: warming/p; s/^.*@\(.*\) paused$/disk at \1: paused (other work uses it)/p' "$HDDF" 2>/dev/null
       tail -3 "$LOG"
     else
       echo "warmer not running"; o=$(others); if [ -n "$o" ]; then echo "another user's warmer is running: $o"; fi

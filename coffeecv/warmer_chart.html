@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bighome temperatures</title>
+<style>
+  :root { --run-bar:#f08c1e; --gpu-bar:#d92d2d; --only-bar:#8b3fc4; --hdd-bar:#0d8f8f; --bg:#fafafa; --card:#fff; --fg:#1d2126; --dim:#68707a; --line:#e2e5e9; --accent:#2563eb;
+          --only:rgba(139,63,196,.18); --run:rgba(240,140,30,.20); --gpu:rgba(220,50,50,.24); --paused:rgba(110,120,140,.20); color-scheme:light dark; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171b; --card:#1c2026; --fg:#e6e8eb; --dim:#98a1ac; --line:#30363e; --accent:#6ea0ff;
+            --only:rgba(160,90,220,.28); --run:rgba(240,140,30,.26); --gpu:rgba(230,70,70,.30); --paused:rgba(140,150,170,.22); } }
+  * { box-sizing:border-box }
+  body { margin:0; padding:16px 20px; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui,sans-serif }
+  header { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-bottom:12px }
+  h1 { font-size:18px; margin:0 }
+  button { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:6px; padding:4px 11px; cursor:pointer }
+  button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:#fff }
+  #status { color:var(--dim); margin-left:auto }
+  #status.bad { color:#d33; font-weight:600 }
+  #plot { position:relative; background:var(--card); border:1px solid var(--line); border-radius:8px; height:min(62vh,640px); min-height:320px }
+  canvas { position:absolute; inset:0; width:100%; height:100% }
+  #tip { position:absolute; pointer-events:none; display:none; background:var(--card); border:1px solid var(--line); border-radius:6px;
+         padding:7px 10px; box-shadow:0 3px 12px rgba(0,0,0,.18); font-size:12.5px; white-space:nowrap; z-index:2 }
+  #tip b { float:right; margin-left:16px; font-variant-numeric:tabular-nums }
+  .key { display:flex; flex-wrap:wrap; gap:4px 18px; color:var(--dim); margin:8px 2px 12px; font-size:13px }
+  .key i { display:inline-block; width:18px; height:11px; margin-right:6px; border:1px solid var(--line) }
+  table { border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px }
+  th,td { padding:4px 14px; text-align:right; font-variant-numeric:tabular-nums }
+  th { color:var(--dim); font-weight:500; border-bottom:1px solid var(--line) }
+  th:first-child,td:first-child { text-align:left }
+  tbody tr:hover { background:var(--bg) }
+  #tables { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start }
+  h2 { font-size:15px; margin:0 0 6px }
+  #runs td { text-align:left } #runs th { text-align:left }
+  .mode { display:inline-block; padding:0 8px; border-radius:9px; color:#fff; background:var(--run-bar) } .mode.gpu { background:var(--gpu-bar) } .mode.only { background:var(--only-bar) } .mode.hdd { background:var(--hdd-bar) } .mode + .mode { margin-left:4px }
+  label { cursor:pointer } .off { color:var(--dim) }
+  .dot { display:inline-block; width:14px; height:4px; border-radius:2px; margin:0 7px 3px 5px }
+</style>
+<header>
+  <h1>bighome temperatures</h1>
+  <span id="ranges"></span>
+  <span id="status">loading…</span>
+</header>
+<div id="plot"><canvas id="c"></canvas><div id="tip"></div></div>
+<div class="key">
+  <span><i style="background:var(--run-bar)"></i>CPU heating</span><span><i style="background:var(--gpu-bar)"></i>CPU and GPU heating</span><span><i style="background:var(--only-bar)"></i>GPU heating, other work has the CPU</span><span><i style="background:var(--hdd-bar)"></i>hard disk heating</span>
+  <span><i style="background:var(--paused)"></i>paused, other work</span><span><i></i>waiting</span><span id="heated"></span>
+</div>
+<div id="tables">
+<div><h2>Sensors</h2><table><thead><tr><th>Sensor</th><th>Now</th><th>Min</th><th>Average</th><th>Max</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div><h2>Heating runs <span id="count" class="off"></span></h2><table id="runs"><thead><tr><th>Started</th><th>Ended</th><th>Lasted</th><th>Mode</th><th>GPU heating</th><th>Cold sensor at start</th></tr></thead><tbody id="runrows"></tbody></table></div>
+</div>
+<script>
+const RANGES = [["1 h",1],["6 h",6],["24 h",24],["7 days",168],["30 days",720],["All",0]];
+const COLORS = ["#e4572e","#2e86de","#1a9e5c","#a855c7","#d99a00","#0fa3a3","#e0559a","#7a8b2f","#8a6d5b","#5b6ee1",
+                "#c0392b","#4b9cd3","#6bbf59","#9b7fd1","#c8a951","#5fb8b8","#d58ab5","#a3ad6a","#8793a0"];
+const STATE = {warm:"waiting", run:"CPU heating", "run+gpu":"CPU and GPU heating", gpu:"GPU heating, other work has the CPU", paused:"paused, other work"};
+const LIMITS = [["start","CPU/GPU start heating below ","--dim"],["target","CPU/GPU stop heating at ","--dim"],
+                ["hdd_start","disks start heating below ","--hdd-bar"],["hdd_target","disks stop heating at ","--hdd-bar"]];
+const ORDER = ["CPU","Motherboard","GPU","Chipset"];
+const $ = id => document.getElementById(id), cv = $("c"), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let hours = +(localStorage.getItem("wc.hours") ?? 24), data = null, hover = null;
+let shown = JSON.parse(localStorage.getItem("wc.shown") || "{}");
+const isOn = s => shown[s.key] ?? s.main;
+const clock = (t, secs) => new Date(t*1000).toLocaleString([], {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", ...(secs && {second:"2-digit"})});
+const span = s => s < 90 ? Math.round(s)+" s" : s < 3600 ? Math.round(s/60)+" min" : (s/3600).toFixed(1)+" h";
+
+for (const [name,h] of RANGES) {
+  const b = document.createElement("button"); b.textContent = name; b.style.marginRight = "4px";
+  b.onclick = () => { hours = h; localStorage.setItem("wc.hours", h); press(); load(); };
+  b.dataset.h = h; $("ranges").append(b);
+}
+function press() { for (const b of $("ranges").children) b.setAttribute("aria-pressed", +b.dataset.h === hours); }
+
+async function load() {
+  const asked = hours;
+  try {
+    const r = await fetch("data?hours=" + asked), d = await r.json();
+    if (asked !== hours) return;
+    if (!r.ok) throw new Error(d.error);
+    d.sensors.forEach(s => s.rank = (ORDER.indexOf(s.name)+1 || 9) + (s.main ? 0 : 20));
+    d.sensors.sort((a,b) => a.rank - b.rank || a.name.localeCompare(b.name));
+    d.sensors.forEach((s,i) => s.color = COLORS[i % COLORS.length]);
+    data = d; hover = null; $("tip").style.display = "none";
+    const n = d.times.length, last = d.times[n-1];
+    $("status").className = n && Date.now()/1000 - last > 300 ? "bad" : "";
+    $("status").textContent = n ? `${STATE[d.states[n-1]] ?? d.states[n-1]} · last reading ${clock(last, true)}` + ($("status").className ? " (is the warmer running?)" : "") : "no readings in this range";
+    const d0 = d.times[0], heat = d.seconds.run + d.seconds.gpu + d.seconds["run+gpu"], all = Object.values(d.seconds).reduce((a,b) => a+b, 0);
+    $("heated").textContent = all ? `Heated ${span(heat)} of ${span(all)} (${Math.round(100*heat/all)}%)` + data.disks.filter(d => d.runs.length).map(d => ` · ${d.name}: ${span(d.runs.reduce((a,r) => a+Math.max(0, r.end-Math.max(r.start, d0)), 0))}`).join("") : "";
+    table(); runs(); draw();
+  } catch (e) { $("status").className = "bad"; $("status").textContent = "cannot read the log: " + e.message; }
+}
+
+function table() {
+  $("rows").replaceChildren(...data.sensors.map(s => {
+    const tr = document.createElement("tr"), td = document.createElement("td"), l = document.createElement("label");
+    const box = document.createElement("input"), dot = document.createElement("span");
+    box.type = "checkbox"; box.checked = isOn(s); dot.className = "dot"; dot.style.background = s.color; l.title = s.key;
+    box.onchange = () => { shown[s.key] = box.checked; localStorage.setItem("wc.shown", JSON.stringify(shown)); tr.className = box.checked ? "" : "off"; draw(); };
+    l.append(box, dot, s.name); td.append(l); tr.append(td); tr.className = isOn(s) ? "" : "off";
+    for (const v of [s.now, s.min, s.mean, s.max]) { const c = document.createElement("td"); c.textContent = v == null ? "–" : v.toFixed(1); tr.append(c); }
+    return tr;
+  }));
+}
+
+// Newest first, each mode a run went through once, in order; the time the GPU heated is in the next column.
+const MODES = {run:["CPU only","mode"], "run+gpu":["CPU + GPU","mode gpu"], gpu:["GPU only","mode only"], hdd:["Hard disk","mode hdd"]};
+function runs() {
+  const all = [...data.runs, ...data.disks.flatMap(d => d.runs.map(r => ({...r, parts:r.parts.map(p => ["hdd",p[1],p[2]])})))].sort((a,b) => b.start-a.start), rows = all.slice(0, 200).map(r => {
+    const gpu = r.parts.filter(p => p[0].includes("gpu")), tr = document.createElement("tr"), mode = document.createElement("span");
+    for (const m of new Set(r.parts.map(p => p[0]))) { const b = document.createElement("span"); [b.textContent, b.className] = MODES[m]; mode.append(b); }
+    for (const v of [clock(r.start, true), r.ongoing ? "still heating" : clock(r.end, true), span(r.end-r.start), mode,
+        gpu.length ? `${span(gpu.reduce((a,p) => a+p[2]-p[1], 0))}, from ${new Date(gpu[0][1]*1000).toLocaleTimeString()}` : "–", r.cold ? `${r.cold[0]}, ${r.cold[1].toFixed(1)}°` : "–"]) {
+      const td = document.createElement("td"); td.append(v); tr.append(td); }
+    return tr; });
+  if (!rows.length) { const tr = document.createElement("tr"), td = document.createElement("td"); td.colSpan = 6; td.textContent = "No heating in this range."; tr.append(td); rows.push(tr); }
+  $("count").textContent = all.length ? `(${all.length}${all.length > 200 ? ", latest 200 shown" : ""})` : "";
+  $("runrows").replaceChildren(...rows);
+}
+
+function frame() {
+  const w = cv.clientWidth, h = cv.clientHeight, L = 52, R = 14, T = 34 + 18*data.disks.length, B = 30, t = data.times;
+  let t0 = t[0], t1 = t[t.length-1]; if (t1 - t0 < 60) { t0 -= 60; t1 += 60; }
+  let lo = Infinity, hi = -Infinity;
+  for (const [key] of LIMITS) for (const v of data.limits[key]) if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  for (const s of data.sensors) if (isOn(s)) for (const v of s.values) if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (lo > hi) { lo = 20; hi = 30; }
+  lo = Math.floor(lo - 1); hi = Math.ceil(hi + 1);
+  return {w,h,L,R,T,B,t0,t1,lo,hi, x: v => L+(v-t0)/(t1-t0)*(w-L-R), y: v => T+(hi-v)/(hi-lo)*(h-T-B)};
+}
+
+function draw() {
+  const dpr = devicePixelRatio || 1; cv.width = cv.clientWidth*dpr; cv.height = cv.clientHeight*dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  if (!data || !data.times.length) return;
+  const f = frame(), t = data.times, gap = data.gap; g.font = "12px system-ui"; g.lineWidth = 1;
+  // A state covers the time up to its reading: it is what the warmer was doing when it read the sensors.
+  const shade = {paused: css("--paused")};
+  for (let i = 1; i < t.length; i++) {
+    const from = i-1, st = data.states[i]; if (!shade[st] || t[i]-t[i-1] > gap) continue;
+    while (i+1 < t.length && data.states[i+1] === st && t[i+1]-t[i] <= gap) i++;
+    g.fillStyle = shade[st]; const a = f.x(t[from]), b = f.x(t[i]); g.fillRect(a, f.T, Math.max(1, b-a), f.h-f.T-f.B); }
+  // Heating is drawn from the runs, not from the readings, which a long range averages.
+  g.save(); g.beginPath(); g.rect(f.L, 0, f.w-f.L-f.R, f.h); g.clip();
+  g.fillStyle = css("--line"); g.fillRect(f.L, 10, f.w-f.L-f.R, 14);
+  for (const r of data.runs) for (const [mode,from,to] of r.parts) {
+    const x = f.x(from), w = Math.max(1.5, f.x(to)-x), color = {run:"--run", "run+gpu":"--gpu", gpu:"--only"}[mode];
+    g.fillStyle = css(color); g.fillRect(x, f.T, w, f.h-f.T-f.B);
+    g.fillStyle = css(color+"-bar"); g.fillRect(x, 10, w, 14); }
+  data.disks.forEach((d,i) => {
+    const y = 30+18*i; g.fillStyle = css("--line"); g.fillRect(f.L, y, f.w-f.L-f.R, 12); g.fillStyle = css("--hdd-bar");
+    for (const r of d.runs) { const x = f.x(r.start); g.fillRect(x, y, Math.max(1.5, f.x(r.end)-x), 12); } });
+  g.restore(); g.textAlign = "right"; g.textBaseline = "middle"; g.fillStyle = css("--dim"); g.fillText("Heat", f.L-7, 17);
+  data.disks.forEach((d,i) => g.fillText(d.name.replace("Hard disk, ", ""), f.L-5, 36+18*i));
+  const step = [1,2,5,10,20].find(s => (f.hi-f.lo)/s <= 10) || 50;
+  g.textAlign = "right"; g.textBaseline = "middle";
+  for (let v = Math.ceil(f.lo/step)*step; v <= f.hi; v += step) {
+    g.strokeStyle = css("--line"); g.beginPath(); g.moveTo(f.L, f.y(v)); g.lineTo(f.w-f.R, f.y(v)); g.stroke();
+    g.fillStyle = css("--dim"); g.fillText(v+"°", f.L-7, f.y(v)); }
+  const ticks = [60,300,600,1800,3600,7200,10800,21600,43200,86400,172800,604800,1209600,2592000], ts = ticks.find(s => (f.t1-f.t0)/s <= f.w/95) || 7776000;
+  const off = new Date(f.t0*1000).getTimezoneOffset()*60; g.textAlign = "center"; g.textBaseline = "top";
+  for (let v = Math.ceil((f.t0-off)/ts)*ts+off; v <= f.t1; v += ts) {
+    const d = new Date(v*1000), day = ts >= 86400 || (d.getHours() === 0 && d.getMinutes() === 0);
+    g.strokeStyle = css("--line"); g.beginPath(); g.moveTo(f.x(v), f.T); g.lineTo(f.x(v), f.h-f.B); g.stroke();
+    g.fillStyle = css("--dim"); g.fillText(day ? d.toLocaleDateString([], {day:"numeric", month:"short"}) : d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}), f.x(v), f.h-f.B+8); }
+  // Thresholds are steps: each stretch of one value is a level line with its label, CPU/GPU at the left, disks at the right.
+  g.setLineDash([5,4]); g.textBaseline = "bottom";
+  for (const [key,name,color] of LIMITS) {
+    if (key.startsWith("hdd") && !data.disks.length) continue;
+    const vs = data.limits[key], right = key.startsWith("hdd"); g.strokeStyle = g.fillStyle = css(color); g.textAlign = right ? "right" : "left";
+    for (let i = 0; i < t.length; i++) {
+      if (vs[i] == null) continue;
+      const v = vs[i], from = i, y = f.y(v); while (i+1 < t.length && vs[i+1] === v && t[i+1]-t[i] <= gap) i++;
+      const next = i+1 < t.length && vs[i+1] != null && t[i+1]-t[i] <= gap, a = f.x(t[from]), b = f.x(t[next ? i+1 : i]);
+      g.beginPath(); g.moveTo(a, y); g.lineTo(b, y); if (next) g.lineTo(b, f.y(vs[i+1])); g.stroke();
+      if (b-a > g.measureText(name+v+"°").width+12) g.fillText(name+v+"°", right ? b-6 : a+6, y-2); } }
+  g.setLineDash([]); g.lineWidth = 1.7; g.lineJoin = "round";
+  for (const s of data.sensors) if (isOn(s)) {
+    g.strokeStyle = g.fillStyle = s.color; g.beginPath(); let prev = null;
+    s.values.forEach((v,i) => { if (v == null) { prev = null; return; }
+      if (prev == null || t[i]-t[prev] > gap) { g.moveTo(f.x(t[i]), f.y(v)); g.lineTo(f.x(t[i])+.1, f.y(v)); } else g.lineTo(f.x(t[i]), f.y(v));
+      prev = i; });
+    g.stroke();
+    if (hover != null && s.values[hover] != null) { g.beginPath(); g.arc(f.x(t[hover]), f.y(s.values[hover]), 3.5, 0, 7); g.fill(); }
+  }
+  if (hover != null) { g.lineWidth = 1; g.strokeStyle = css("--dim"); g.beginPath(); g.moveTo(f.x(t[hover]), f.T); g.lineTo(f.x(t[hover]), f.h-f.B); g.stroke(); }
+}
+
+$("plot").onmousemove = e => {
+  if (!data || !data.times.length) return;
+  const box = $("plot").getBoundingClientRect(), mx = e.clientX-box.left, f = frame(), t = data.times;
+  const at = f.t0+(mx-f.L)/(f.w-f.L-f.R)*(f.t1-f.t0); let a = 0, b = t.length-1;
+  while (b-a > 1) { const m = (a+b)>>1; t[m] < at ? a = m : b = m; }
+  hover = Math.abs(t[a]-at) < Math.abs(t[b]-at) ? a : b; draw();
+  const tip = $("tip"), head = document.createElement("div"); head.textContent = `${clock(t[hover], true)} · ${STATE[data.states[hover]] ?? data.states[hover]}`; head.style.marginBottom = "4px";
+  const hot = data.disks.filter(d => d.runs.some(r => r.start < t[hover] && t[hover] <= r.end)).map(d => d.name);
+  if (hot.length) head.textContent += ` · heating ${hot.join(" and ")}`;
+  const c = k => data.limits[k][hover];
+  if (c("start") != null) { const d = document.createElement("div"); d.style.cssText = "color:var(--dim);margin-bottom:4px";
+    d.textContent = `heats below ${c("start")}° up to ${c("target")}°` + (c("hdd_start") == null ? "" : `, disks below ${c("hdd_start")}° up to ${c("hdd_target")}°`); head.append(d); }
+  const on = data.sensors.filter(s => isOn(s) && s.values[hover] != null).sort((p,q) => q.values[hover]-p.values[hover]);
+  tip.replaceChildren(head, ...on.map(s => { const d = document.createElement("div"), dot = document.createElement("span"), v = document.createElement("b");
+    dot.className = "dot"; dot.style.background = s.color; v.textContent = s.values[hover].toFixed(1)+"°"; d.append(v, dot, s.name); return d; }));
+  tip.style.display = "block";
+  const x = f.x(t[hover]); tip.style.left = (x+14+tip.offsetWidth > f.w ? x-14-tip.offsetWidth : x+14)+"px";
+  tip.style.top = Math.max(4, Math.min(e.clientY-box.top-20, f.h-tip.offsetHeight-4))+"px";
+};
+$("plot").onmouseleave = () => { hover = null; $("tip").style.display = "none"; draw(); };
+addEventListener("resize", draw); matchMedia("(prefers-color-scheme: dark)").onchange = draw;
+press(); load(); setInterval(load, 60000);
+</script>
+</html>

@@ -1,0 +1,18 @@
+# bighome's /etc/systemd/system/warmer.service: scripts/warmer.sh from boot, as coffee-cv. Install, as root:
+#   groupadd --system --force warmer-disks
+#   install -m 644 warmer.service /etc/systemd/system/ && systemctl daemon-reload && systemctl restart warmer
+# The disk heaters need to read the hard disks. The disk group could write to them too, so before each start root
+# gives the group warmer-disks read access and nothing more, and only this service is in that group.
+[Unit]
+Description=Warm bighome while a temperature sensor is cold (warmer.sh)
+
+[Service]
+User=coffee-cv
+SupplementaryGroups=warmer-disks
+ExecStartPre=-+/bin/sh -c 'for d in /sys/block/sd*; do read -r spins < "$$d/queue/rotational" && [ "$$spins" = 1 ] && setfacl -m g:warmer-disks:r "/dev/$${d##*/}"; done; true'
+ExecStart=/home/coffee-cv/warmer/warmer.sh run
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
