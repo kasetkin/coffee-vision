@@ -5,9 +5,11 @@
 The page reloads its data every minute, and each load reads only what the log gained since the last one, over SSH.
 Nothing is written, here or on the host, and the page loads nothing from the internet. It listens on 127.0.0.1.
 
+Each hard disk's own heating is drawn apart from the CPU's and GPU's; the log has it since 2026-12-23.
+
 A range with more than MAX_POINTS readings is drawn as averages over equal spans of time; the table's minimum,
-average and maximum are always of the readings themselves. The two threshold lines are warmer.sh's defaults:
-the log does not carry them, so pass --target and --hyst if the service runs with others.
+average and maximum are always of the readings themselves. The threshold lines are warmer.sh's defaults:
+the log does not carry them, so pass --target, --hdd-target and --hyst if the service runs with others.
 """
 
 from __future__ import annotations
@@ -28,8 +30,10 @@ from urllib.parse import parse_qs, urlsplit
 PAGE = Path(__file__).with_suffix(".html")
 MAX_POINTS = 1500
 GAP_S = 180  # the warmer reads at least every 60 s, so a longer silence means it was not running
-STATES = ("warm", "paused", "run", "run+gpu")  # a span of time that saw several is drawn as the last of these
-HEATING = ("run", "run+gpu")
+STATES = ("warm", "paused", "run", "gpu", "run+gpu")  # a span of time that saw several is drawn as the last of these
+HEATING = ("run", "gpu", "run+gpu")
+HDD_HEATING = ("run",)
+Reading = tuple[float, str, dict[str, float], dict[str, str] | None]  # time, state, temperatures, each disk's state
 LOOPBACK_NAMES = {"localhost", "127.0.0.1", "[::1]"}
 
 # Sensor names in the log, by pattern: the name on the page, and whether it is drawn before anyone chooses.
@@ -62,9 +66,9 @@ class Log:
         self._run = run  # a shell command to its output, in bytes
         self._offsets: dict[str, int] = {}
         self._lock = threading.Lock()
-        self.readings: list[tuple[float, str, dict[str, float]]] = []
+        self.readings: list[Reading] = []
 
-    def update(self) -> list[tuple[float, str, dict[str, float]]]:
+    def update(self) -> list[Reading]:
         with self._lock:
             sizes = {}
             for line in self._run("cd ~/warmer && stat -c '%s %n' temps-*.jsonl").decode().splitlines():
@@ -83,49 +87,74 @@ class Log:
             return list(self.readings)
 
 
-def parse(raw: bytes) -> list[tuple[float, str, dict[str, float]]]:
+def parse(raw: bytes) -> list[Reading]:
     out = []
     for line in raw.splitlines():
         try:
             r = json.loads(line)
-            out.append((datetime.fromisoformat(r["time"]).timestamp(), r["state"], r["temps"]))
+            out.append((datetime.fromisoformat(r["time"]).timestamp(), r["state"], r["temps"], r.get("hdd")))
         except (ValueError, KeyError, TypeError):
             continue  # a line cut short by a power loss
     return out
 
 
-def heating_runs(readings: list) -> list[dict]:
-    """Each unbroken stretch of heating: its parts by mode, and the coldest sensor when it started. A reading's state is
-    what the warmer had been doing until then, so a part begins at the reading before it. A run that ends within
-    HEAT_CHECK_S (10 s) of its start, because other work paused it, leaves no reading and is not here."""
+def spells(readings: list[Reading], state_of, heating: tuple[str, ...]) -> list[dict]:
+    """Each unbroken stretch of heating: its parts by mode, and `at`, the reading when it started. A reading's state is
+    what the warmer had been doing until then, so a part begins at the reading before it."""
     runs: list[dict] = []
-    for (before, _, temps), (t, state, _) in zip(readings, readings[1:]):
-        if state not in HEATING or t - before > GAP_S:
+    for before, reading in zip(readings, readings[1:]):
+        t, state = reading[0], state_of(reading)
+        if state not in heating or t - before[0] > GAP_S:
             continue
-        if not runs or runs[-1]["end"] != before:
-            used = {k: v for k, v in temps.items() if not k.startswith("asusec")}  # as warmer.sh's coldest()
-            cold = min(used, key=used.get, default=None)
-            runs.append({"start": before, "end": t, "parts": [],
-                         "cold": cold and [display(cold)[0], used[cold]]})
+        if not runs or runs[-1]["end"] != before[0]:
+            runs.append({"start": before[0], "end": t, "parts": [], "at": before})
         run = runs[-1]
         run["end"] = t
         if run["parts"] and run["parts"][-1][0] == state:
             run["parts"][-1][2] = t
         else:
-            run["parts"].append([state, before, t])
+            run["parts"].append([state, before[0], t])
     for run in runs:
         run["ongoing"] = run["end"] == readings[-1][0]
     return runs
 
 
-def chart(readings: list, hours: float, now: float, max_points: int = MAX_POINTS) -> dict:
+def heating_runs(readings: list[Reading]) -> list[dict]:
+    """The CPU's and GPU's heating, and the coldest sensor when each run started. A run that ends within HEAT_CHECK_S
+    (10 s) of its start, because other work paused it, leaves no reading and is not here."""
+    runs = spells(readings, lambda r: r[1], HEATING)
+    for run in runs:
+        _, _, temps, hdd = run.pop("at")
+        # As warmer.sh's coldest(). Before the log had disk states, the hard disks counted too.
+        used = {k: v for k, v in temps.items() if not k.startswith("asusec") and k.split(" ")[0] not in (hdd or {})}
+        cold = min(used, key=used.get, default=None)
+        run["cold"] = cold and [display(cold)[0], used[cold]]
+    return runs
+
+
+def disk_runs(readings: list[Reading]) -> list[dict]:
+    """Each hard disk that has a warmer, with its own heating runs."""
+    disks = []
+    for key in sorted({k for r in readings for k in r[3] or {}}):
+        sensor = f"{key} temp1"
+        runs = spells(readings, lambda r: (r[3] or {}).get(key), HDD_HEATING)
+        for run in runs:
+            temp = run.pop("at")[2].get(sensor)
+            run["cold"] = None if temp is None else [display(sensor)[0], temp]
+        disks.append({"key": key, "name": display(sensor)[0], "runs": runs})
+    return disks
+
+
+def chart(readings: list[Reading], hours: float, now: float, max_points: int = MAX_POINTS) -> dict:
     """What the page draws: the readings of the last `hours` (0: all of them), thinned to about `max_points`."""
-    runs = heating_runs(readings)
+    runs, disks = heating_runs(readings), disk_runs(readings)
     if hours:
         runs = [r for r in runs if r["end"] >= now - hours * 3600]
+        for d in disks:
+            d["runs"] = [r for r in d["runs"] if r["end"] >= now - hours * 3600]
         readings = [r for r in readings if r[0] >= now - hours * 3600]
     seconds = Counter(dict.fromkeys(STATES, 0.0))
-    for (before, _, _), (t, state, _) in zip(readings, readings[1:]):
+    for (before, *_), (t, state, *_) in zip(readings, readings[1:]):
         if t - before <= GAP_S:
             seconds[state] += t - before
     keys = list(dict.fromkeys(k for r in readings for k in r[2]))
@@ -152,7 +181,7 @@ def chart(readings: list, hours: float, now: float, max_points: int = MAX_POINTS
                         "values": [mean([r[2][key] for r in g if key in r[2]]) for g in groups]})
     return {"times": [round(sum(r[0] for r in g) / len(g), 1) for g in groups],
             "states": [max((r[1] for r in g), key=lambda s: STATES.index(s) if s in STATES else -1) for g in groups],
-            "seconds": seconds, "gap": gap, "sensors": sensors, "runs": runs}
+            "seconds": seconds, "gap": gap, "sensors": sensors, "runs": runs, "disks": disks}
 
 
 def over_ssh(host: str):
@@ -165,7 +194,7 @@ def over_ssh(host: str):
     return run
 
 
-def make_server(log: Log, host: str, port: int, target: float, hyst: float) -> ThreadingHTTPServer:
+def make_server(log: Log, host: str, port: int, target: float, hdd_target: float, hyst: float) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             # Another site's page must not read this one through a name it points at 127.0.0.1.
@@ -178,7 +207,8 @@ def make_server(log: Log, host: str, port: int, target: float, hyst: float) -> T
                 return self.answer(404, "text/plain", b"not found")
             try:
                 hours = float(parse_qs(url.query).get("hours", ["24"])[0])
-                body = chart(log.update(), hours, time.time()) | {"target_c": target, "start_c": target - hyst}
+                body = chart(log.update(), hours, time.time()) | {
+                    "target_c": target, "start_c": target - hyst, "hdd_target_c": hdd_target, "hdd_start_c": hdd_target - hyst}
                 code = 200
             except (OSError, ValueError, subprocess.TimeoutExpired) as e:
                 code, body = 502, {"error": str(e)}
@@ -204,9 +234,10 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 if VS Code does not forward localhost")
     ap.add_argument("--port", type=int, default=8767)
     ap.add_argument("--target", type=float, default=25, help="the service's TARGET_C")
+    ap.add_argument("--hdd-target", type=float, default=23, help="the service's HDD_TARGET_C")
     ap.add_argument("--hyst", type=float, default=2, help="the service's HYST_C")
     args = ap.parse_args()
-    server = make_server(Log(over_ssh(args.remote)), args.host, args.port, args.target, args.hyst)
+    server = make_server(Log(over_ssh(args.remote)), args.host, args.port, args.target, args.hdd_target, args.hyst)
     print(f"temperatures of {args.remote}: http://localhost:{args.port}   (Ctrl+C stops it)", flush=True)
     try:
         server.serve_forever()

@@ -8,8 +8,9 @@ from datetime import UTC, datetime
 from coffeecv import warmer_chart as wc
 
 
-def line(t: float, state: str = "warm", **temps: float) -> bytes:
-    return json.dumps({"time": datetime.fromtimestamp(t, UTC).isoformat(), "state": state, "temps": temps}).encode() + b"\n"
+def line(t: float, state: str = "warm", hdd: dict | None = None, **temps: float) -> bytes:
+    return json.dumps({"time": datetime.fromtimestamp(t, UTC).isoformat(), "state": state, "temps": temps}
+                      | ({} if hdd is None else {"hdd": hdd})).encode() + b"\n"
 
 
 class FakeHost:
@@ -61,7 +62,7 @@ class TestChart(unittest.TestCase):
         self.assertEqual(wc.chart([], 24, 0)["times"], [])
 
     def test_a_long_range_is_averaged_but_keeps_its_extremes_and_its_heating(self):
-        readings = [(60.0 * i, "run" if i == 5000 else "warm", {"GPU": 90.0 if i == 5000 else 30.0}) for i in range(10000)]
+        readings = [(60.0 * i, "run" if i == 5000 else "warm", {"GPU": 90.0 if i == 5000 else 30.0}, None) for i in range(10000)]
         d = wc.chart(readings, 0, 0, max_points=100)
         self.assertLessEqual(len(d["times"]), 101)
         self.assertEqual(d["sensors"][0]["max"], 90)
@@ -71,14 +72,29 @@ class TestChart(unittest.TestCase):
     def test_heating_runs_start_at_the_reading_before_and_keep_their_modes(self):
         cold = {"asusec VRM": 20.0, "GPU": 30.0, "asus_wmi_sensors Motherboard Temperature": 22.0}
         states = [(0, "warm"), (60, "warm"), (70, "run"), (80, "run"), (90, "run+gpu"), (100, "run"), (160, "warm"),
-                  (170, "run"), (230, "paused"), (900, "run"), (910, "run")]
-        d = wc.chart([(float(t), s, cold) for t, s in states], 0, 910)
+                  (170, "gpu"), (230, "paused"), (900, "run"), (910, "run")]
+        d = wc.chart([(float(t), s, cold, None) for t, s in states], 0, 910)
         first, second, third = d["runs"]
         self.assertEqual(first["parts"], [["run", 60, 80], ["run+gpu", 80, 90], ["run", 90, 100]])
         self.assertEqual((first["start"], first["end"], first["cold"]), (60, 100, ["Motherboard", 22.0]))
-        self.assertEqual((second["start"], second["end"]), (160, 170))
+        self.assertEqual(second["parts"], [["gpu", 160, 170]])
         self.assertEqual((third["start"], third["ongoing"], first["ongoing"]), (900, True, False))  # silence before 900
-        self.assertEqual(sum(p[2] - p[1] for r in d["runs"] for p in r["parts"]), d["seconds"]["run"] + d["seconds"]["run+gpu"])
+        self.assertEqual(sum(p[2] - p[1] for r in d["runs"] for p in r["parts"]),
+                         sum(d["seconds"][s] for s in wc.HEATING))
+
+    def test_a_disk_heats_apart_from_the_cpu_and_does_not_count_as_its_cold_sensor(self):
+        a, b = "drivetemp@4:0:0:0", "drivetemp@2:0:0:0"
+        temps = {f"{a} temp1": 20.0, "asus_wmi_sensors Motherboard Temperature": 22.0}
+        old = wc.parse(line(0, **temps) + line(60, "run", **temps))
+        self.assertEqual(wc.chart(old, 0, 60)["disks"], [])
+        self.assertEqual(wc.chart(old, 0, 60)["runs"][0]["cold"], ["Hard disk, SATA 4", 20.0])  # it did count then
+        new = wc.parse(b"".join(line(t, s, {a: h, b: "warm"}, **temps) for t, s, h in [
+            (0, "warm", "warm"), (60, "warm", "run"), (120, "run", "run"), (180, "run", "paused"), (240, "warm", "run")]))
+        d = wc.chart(new, 0, 240)
+        self.assertEqual([(r["start"], r["end"], r["cold"]) for r in d["runs"]], [(60, 180, ["Motherboard", 22.0])])
+        self.assertEqual([k["name"] for k in d["disks"]], ["Hard disk, SATA 2", "Hard disk, SATA 4"])
+        self.assertEqual([(r["start"], r["end"], r["ongoing"]) for r in d["disks"][1]["runs"]], [(0, 120, False), (180, 240, True)])
+        self.assertEqual(d["disks"][0]["runs"], [])
 
     def test_names(self):
         self.assertEqual(wc.display("nvme@SAMSUNG_MZALQ512HBLU-00BL2 Composite"), ("NVMe SAMSUNG MZALQ512HBLU-00BL2", True))
