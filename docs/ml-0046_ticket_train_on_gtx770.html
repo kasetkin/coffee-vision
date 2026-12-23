@@ -14,7 +14,7 @@
     OPS-40; D1&ndash;D9 decided the same day, D10&ndash;D22 from the grilling after it; planned, not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; D1&ndash;D13 and D15&ndash;D21 decided 2026-12-22; D14 and D22 wait for the numbers; planned (<a href="ml-0046_plan_train_on_gtx770.html">plan</a>, P1&ndash;P8); pass20 and test3 labelled, not yet pushed; the card's path not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; D1&ndash;D13 and D15&ndash;D21 decided 2026-12-22; D14 and D22 wait for the numbers; planned (<a href="ml-0046_plan_train_on_gtx770.html">plan</a>, P1&ndash;P8); pass20 and test3 labelled and pushed; P1&ndash;P3 and P5 done; P4 measured, waits for the owner</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: a GPU path, a segmenter fine-tune and a classifier refit</span></div>
@@ -90,19 +90,19 @@
       <code>dino3b16_segxl0v8_s123</code>, was fitted on a pool of 1,992 photos; the pool now holds 2,069.</li>
   </ul>
 
-  <h3>Expected times</h3>
-  <p>Estimates from the figures above, not measurements. A segmenter epoch on <code>pass19</code> draws 1,791 samples.
-    D4 replaces these with measured times.</p>
+  <h3>Measured times</h3>
+  <p>From P4 (2026-12-22 and 23), in place of the estimates. A segmenter epoch on <code>pass19</code> draws 1,791 samples.
+    D2 (b), everything on the card, was not built. Peak card memory: segmenter 732 MiB, classifier 616 MiB.</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>On bighome</th><th>CPU only</th><th>D2 (a): frozen part on the card</th><th>D2 (b): everything on the card</th></tr></thead>
+    <thead><tr><th>On bighome</th><th>CPU only</th><th>D2 (a): frozen part on the card</th><th>Gain</th></tr></thead>
     <tbody>
-      <tr><td>Segmenter, one epoch</td><td>About 50 min</td><td>About 19 min; about 12 if the card and the CPU work at the
-        same time</td><td>About 15 min</td></tr>
-      <tr><td>Segmenter, 30 epochs</td><td>About 25 h</td><td>About 6&ndash;9 h</td><td>About 8 h</td></tr>
-      <tr><td>Classifier, one seed</td><td>3 h 25 min (measured, exp304)</td><td>About 1 h 50 min, of which 66 min builds
-        patches</td><td>The same: the head is fitted on the CPU either way</td></tr>
+      <tr><td>Segmenter, one epoch</td><td>49.3 min</td><td>22.0 min</td><td>2.24&times;</td></tr>
+      <tr><td>Segmenter, 30 epochs (calculated)</td><td>About 25 h</td><td>About 11 h</td><td>2.24&times;</td></tr>
+      <tr><td>Classifier, one seed</td><td>137.3 min (exp306)</td><td>91.6 min (exp305)</td><td>1.5&times;</td></tr>
     </tbody>
   </table></div>
+  <p>Loading and encoding the photos before a segmenter run adds 17 min on the card and 20 on the CPU. The classifier's
+    times include building patches on eight threads, new since exp304's 205.7 min.</p>
 
   <h2>3. Before and after</h2>
   <div class="compare">

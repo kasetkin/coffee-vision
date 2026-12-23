@@ -10,7 +10,7 @@
     the card is proved against the CPU before any real run. The first new models come in P5.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; Q1 answered 2026-12-22; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; Q1 answered 2026-12-22; P1&ndash;P3 and P5 done, P4 waits for the owner</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0046_ticket_train_on_gtx770.html"><code>ml-0046_ticket_train_on_gtx770.html</code></a> (ML-46)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -92,7 +92,7 @@
     <li><span class="box done"></span><span>Test-first: the helper's protocol, tested with a CPU helper so the suite needs no card. A helper that dies, answers late or returns a NaN or an infinity stops the run with a clear error, and so does a missing card, too little free card memory or a wrong weights hash. It never falls back to the CPU.</span></li>
     <li><span class="box done"></span><span><code>seg_finetune</code>: an opt-in device flag. The card encodes the training samples, one at a time, and the validation photos. Overlapped within a batch only (D10), since batches and point prompts share one random stream.</span></li>
     <li><span class="box done"></span><span><code>fit_frozen_head</code>: the same flag, for the patches and the views. Views are seeded one by one, so they may be prepared ahead.</span></li>
-    <li><span class="box done"></span><span>cuDNN's benchmark mode off and deterministic settings on (R2), with the cost timed. <span class="result">On since ab96234; its cost is timed in P4.</span></span></li>
+    <li><span class="box done"></span><span>cuDNN's benchmark mode off and deterministic settings on (R2), with the cost timed. <span class="result">On since ab96234; its cost: P4.</span></span></li>
     <li><span class="box done"></span><span>The reference check (D12): one fixed input, encoded at the start and before each epoch or chunk is saved.</span></li>
     <li><span class="box done"></span><span>Device, card, its torch and the environment's lock hash go into configs, cards and both resume fingerprints; the helper's code joins the fingerprinted files.</span></li>
     <li><span class="box done"></span><span>Checks: without the flag, a short run of each command gives the same numbers as before the change, same machine and threads. Overlap on and off give identical numbers. A state saved on one device is not resumed on the other. <code>scripts/check.sh</code> passes.</span></li>
@@ -110,30 +110,68 @@
 
   <h2>6. P4 &mdash; The proof <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">measured 2026-12-23; waits for the owner to read the pairs</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <p>D4's checks, on data that exists today: <code>pass19</code> and the current pool.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Embeddings: DINOv3 on 1,024 patches, and XL0 on 50 photos on the card, bighome's CPU and the laptop's CPU, held to D11's bar.</span></li>
-    <li><span class="box"></span><span>The same short job twice on the card: identical, or the difference reported (R2).</span></li>
-    <li><span class="box"></span><span>Segmenter: 2 epochs on the CPU and on the card. If the card gains less than 2&times;, stop (R8).</span></li>
-    <li><span class="box"></span><span>Classifier: seed 123 in full on both, as recorded runs on the current pool.</span></li>
-    <li><span class="box"></span><span>Interrupt and resume one card run of each command (R5), with the card's temperature and peak memory logged.</span></li>
+    <li><span class="box done"></span><span>Embeddings: DINOv3 on 1,024 patches, and XL0 on 50 photos on the card, bighome's CPU and the laptop's CPU, held to D11's bar.</span></li>
+    <li><span class="box done"></span><span>The same short job twice on the card: identical, or the difference reported (R2).</span></li>
+    <li><span class="box done"></span><span>Segmenter: 2 epochs on the CPU and on the card. If the card gains less than 2&times;, stop (R8).</span></li>
+    <li><span class="box done"></span><span>Classifier: seed 123 in full on both, as recorded runs on the current pool.</span></li>
+    <li><span class="box done"></span><span>Interrupt and resume one card run of each command (R5), with the card's temperature and peak memory logged.</span></li>
     <li><span class="box"></span><span>Stop for the owner: read the pairs. Put the measured times into the ticket's §2.</span></li>
   </ol>
+  <p><b>As run (2026-12-22 and 23).</b></p>
+  <ul>
+    <li><b>Embeddings:</b> the bar is met. Lowest cosine to bighome's CPU: XL0 1 &minus; 1.4e-10, DINOv3 1 &minus; 3.6e-11. The
+      card repeats itself to the bit.</li>
+    <li><b>Resume:</b> a killed and resumed run of each command equals the uninterrupted one. The segmenter peaked at
+      61 &deg;C and 732 MiB, the classifier at 72 &deg;C and 616 MiB.</li>
+    <li><b>Classifier, seed 123</b> (exp305 card, exp306 CPU): 91.6 against 137.3 min, 1.5&times;. Validation macro-F1 0.9567
+      on both, test 0.8428 against 0.8433; 1 of 3,520 patches gets another answer. The heads are not bit-identical.</li>
+    <li><b>Segmenter, 2 epochs:</b> 22.0 against 49.3 min an epoch, 2.24&times;. The two runs are not the same run:</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Score</th><th>Start</th><th>Epoch 1</th><th>Epoch 2</th></tr></thead>
+    <tbody>
+      <tr><td>CPU</td><td>0.9898</td><td>0.9883</td><td>0.9838</td></tr>
+      <tr><td>Card</td><td>0.9898</td><td>0.9813</td><td>0.9764</td></tr>
+    </tbody>
+  </table></div>
+  <p>Both keep the starting decoder, so this pair does not show whether training on the card ends as well as on the CPU.</p>
+  <p><b>Why the segmenter's runs part.</b> Rounding, magnified by training. Recorded photo by photo, the card's embeddings
+    stay within 5e-5 of the CPU's (relative, on 64 sampled values) up to photo 599, at step 75 of 224. There the CPU's
+    decoder has 98 wrong pixels and the card's has none. Points are drawn only where pixels are wrong, so the card draws
+    none, and from there the one random stream gives the two runs different photos and points. On the CPU alone, with
+    noise of the card's size added to the embeddings, 2 of 7 copies left the stream in the first epoch, one at this same
+    photo. The helper process is cleared: with the CPU behind it, the epoch is identical. Scripts:
+    <code>analysis/ml46/p4_trace.py</code>, <code>p4_divergence.py</code>.</p>
+  <p><b>What repeatability costs (R2).</b> With cuDNN's benchmark mode on and the deterministic settings off, XL0 takes
+    400 ms a photo instead of 666, and DINOv3 2,024 ms for 32 patches instead of 2,305
+    (<code>analysis/ml46/p4_benchmark_mode.py</code>). Not used: a run might then not repeat itself.</p>
 
   <h2>7. P5 &mdash; The classifier on today's crops</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-23; exp305, exp307, exp308, committed 58800b1</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
   </div>
   <p>The <code>xl0_v8</code> side of D7, needed whether or not a segmenter is adopted (D13).</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Seeds 42 and 7 on the card; P4's seed-123 card run is the third.</span></li>
-    <li><span class="box"></span><span>Set beside exp301&ndash;303, noting that the photos differ (1,992 against 2,069).</span></li>
-    <li><span class="box"></span><span>Checks: configs differ only in the seed; the runs are committed and brought home.</span></li>
+    <li><span class="box done"></span><span>Seeds 42 and 7 on the card; P4's seed-123 card run is the third.</span></li>
+    <li><span class="box done"></span><span>Set beside exp301&ndash;303, noting that the photos differ (1,992 against 2,069).</span></li>
+    <li><span class="box done"></span><span>Checks: configs differ only in the seed; the runs are committed and brought home.</span></li>
   </ol>
+  <p><b>As run (2026-12-23).</b> Macro-F1, the earlier CPU runs (exp302, exp301, exp303) and the card's. The photos differ, so
+    the gaps are not the card's alone. The three configs have the same settings but for the seed.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Seed</th><th>Validation, earlier</th><th>Validation, card</th><th>Test, earlier</th><th>Test, card</th></tr></thead>
+    <tbody>
+      <tr><td>123</td><td>0.9579</td><td>0.9567</td><td>0.8466</td><td>0.8428</td></tr>
+      <tr><td>42</td><td>0.9001</td><td>0.8969</td><td>0.8388</td><td>0.8357</td></tr>
+      <tr><td>7</td><td>0.9611</td><td>0.9685</td><td>0.9346</td><td>0.9351</td></tr>
+    </tbody>
+  </table></div>
 
   <h2>8. P6 &mdash; The segmenter <span class="pill sm open">stop</span></h2>
   <div class="fields">
@@ -195,6 +233,8 @@
   <div class="log">
     <div><div class="when">2026-12-22</div>Claude reads ticket ML-46 at <code>a90f2ac</code>, grills the owner
       (D10&ndash;D22) and writes this plan. Q1 answered the same day: yes. Not implemented.</div>
+    <div><div class="when">2026-12-23</div>P4 measured and P5 run overnight on bighome. The segmenter's card and CPU runs
+      part by rounding; whether that meets D10's "same result" is the owner's to say, and P6 waits for it.</div>
   </div>
 
   <footer>Related: <a href="ml-0046_ticket_train_on_gtx770.html">ML-46 ticket</a>, <a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test</a>,
