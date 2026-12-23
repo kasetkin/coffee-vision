@@ -1,0 +1,115 @@
+<title>The queue's stop test fails now and then</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket OPS-41 · coffee-vision · web app tests</div>
+  <h1>Make the queue's stop test independent of timing</h1>
+  <p class="lede"><code>test_on_sigterm_each_waiter_is_told_the_classifier_is_offline</code> fails now and then, more
+    often on a busy machine. The likely cause is the test's own 10-second limit, not the check service. Written, not
+    implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">bug, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Low</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Tests: a flaky test</span></div>
+    <div class="field"><span class="k">Component</span><span class="v"><code>tests/test_front_queue.py</code> (<code>AStop</code>), <code>tests/test_front_check_service.py</code> (<code>FakeInferenceHost</code>)</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-24</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">None expected: a change to tests</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-24.</strong> Create a ticket for the flaky queue test found during ML-46.</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>The test holds one photo at a stand-in inference host, queues two more, sends SIGTERM and expects both waiting
+    visitors to be told that the classifier is offline (OPS-8 D18). When it fails, the second photo has already moved up:
+    its last line is <code>"stage": "crossing"</code>, and its two files stay in the spool.</p>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>How often.</strong> On bighome, at the merge base of ML-46 and on its branch, taken in turn: 1 of 22 runs
+      failed before the branch, 2 of 22 with it (both of those under CPU load). The test loads no file that branch
+      changed. It also failed once in ML-46's full suite, run four files at a time.</li>
+    <li><strong>Likely cause.</strong> The stand-in holds a photo for at most 10 s (<code>release.wait(10)</code>), then
+      answers it. The test sends SIGTERM 10.03 to 10.05 s after that hold begins, in all 32 runs timed. The service it
+      starts uses <code>serving.toml</code>'s <code>heartbeat_s = 5</code>, and the test appears to wait one heartbeat for
+      each of the two waiting photos. So the held photo's answer and SIGTERM race, and a small delay lets the second photo
+      move up first.</li>
+    <li><strong>Not shown.</strong> None of those 32 timed runs failed, so no failure has been caught with its timing. With
+      a 3 s limit the second photo moves up every time (2 of 2).</li>
+    <li><strong>When it runs.</strong> It is marked <code>@real_data</code>: <code>scripts/check.sh</code>, and so a push,
+      skips it; <code>scripts/check.sh --full</code>, and so a deploy, runs it. A chance failure can stop a deploy.</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>The result depends on which of two events, a few hundredths of a second apart, comes first.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>The held photo stays held until the test releases it, so the test fails only if the service is wrong.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The check service and <code>serving.toml</code>.</strong> Nothing found so far points at them.</li>
+    <li><strong>What the test checks.</strong> Each waiting visitor is still told, and only the cut photo's files remain.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>A longer hold hides a real fault in the service.</strong></td>
+        <td>The queue refuses every turn once it is closing (<code>photo_queue.wait_for</code>), so a photo should not move
+          up after SIGTERM. If the test still fails after the fix, treat it as a fault in the service.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>How is the race removed?</td>
+        <td>(a) The stand-in holds for much longer, e.g. 60 s, as a safety limit only; recommended, one line.
+          (b) The test's service gets a shorter heartbeat, which also saves about 10 s a run but needs a way to pass
+          it.</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>The held photo is not answered before SIGTERM, however slow the machine.</span></li>
+    <li><span class="box"></span><span>The test passes 30 of 30 runs on bighome under CPU load.</span></li>
+    <li><span class="box"></span><span>The other tests that use <code>FakeInferenceHost</code> still pass.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li><code>test_strip_metadata</code>'s Ctrl-C test, which failed once in the same loaded suite and passed 3 of 3 alone.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-24</div>Ticket written from ML-46's test runs and a timing of the test on bighome. D1
+      open. Not planned, not implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0046_plan_train_on_gtx770.html">ML-46's plan</a> (Verification),
+    <a href="ops-0008_ticket_webapp_request_queue.html">OPS-8</a> (D18).</footer>
+</main>

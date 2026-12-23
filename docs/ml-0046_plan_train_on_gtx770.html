@@ -10,7 +10,7 @@
     the card is proved against the CPU before any real run. The first new models come in P5.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">closed by the owner 2026-12-24; merged into <code>main</code> by <code>dc96662</code>; written 2026-12-22; Q1 answered 2026-12-22; P6&ndash;P9 rewritten 2026-12-23 for D23; P1&ndash;P9 done</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">closed by the owner 2026-12-24; merged into <code>main</code> by <code>dc96662</code>; written 2026-12-22; Q1 answered 2026-12-22; P6&ndash;P9 rewritten 2026-12-23 for D23; P1&ndash;P9 done</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0046_ticket_train_on_gtx770.html"><code>ml-0046_ticket_train_on_gtx770.html</code></a> (ML-46)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -255,7 +255,7 @@
     <li><span class="box done"></span><span>P4: D11's bar met, both pairs read by the owner, one resume of each command.</span></li>
     <li><span class="box done"></span><span>P5&ndash;P7: every recorded run made from committed code; P5 at seeds 42, 123 and 7, P7 at seed 123 (D23).</span></li>
     <li><span class="box done"></span><span>P7, P8: both models' results on the CPU and on the iGPU reported beside the card's.</span></li>
-    <li><span class="box done"></span><span>Full suite green at each phase's last commit. As run: at P3's end, and once more at d81783d, before the merge, on bighome with the photos, the weights and the card. There 103 of 105 test files passed; the other two are timing tests of code this ticket does not touch, run four files at a time. <code>test_strip_metadata</code>'s Ctrl-C test then passed 3 of 3 alone. <code>test_front_queue</code>'s SIGTERM test fails now and then, on the code from before the branch too, and loads no file the branch changed: it needs a ticket of its own.</span></li>
+    <li><span class="box done"></span><span>Full suite green at each phase's last commit. As run: at P3's end, and once more at d81783d, before the merge, on bighome with the photos, the weights and the card. There 103 of 105 test files passed; the other two are timing tests of code this ticket does not touch, run four files at a time. <code>test_strip_metadata</code>'s Ctrl-C test then passed 3 of 3 alone. <code>test_front_queue</code>'s SIGTERM test fails now and then, on the code from before the branch too, and loads no file the branch changed: its ticket is <a href="ops-0041_ticket_flaky_queue_stop_test.html">OPS-41</a>.</span></li>
   </ul>
 
   <h3>Explicitly not in this change</h3>
