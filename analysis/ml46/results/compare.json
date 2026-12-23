@@ -1,0 +1,97 @@
+{
+ "bars": {
+  "least_mask_iou": 0.999,
+  "least_cosine": 0.999,
+  "photo_answers_changed_share": 0.01,
+  "p95_probability_change": 0.05
+ },
+ "segmenter": {
+  "photos": 344,
+  "least_mask_iou": 0.9998231530189514,
+  "median_mask_iou": 1.0,
+  "below_bar": 0,
+  "worst": [
+   [
+    0.9998231530189514,
+    "ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative"
+   ],
+   [
+    0.9999066591262817,
+    "ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative"
+   ],
+   [
+    0.9999253153800964,
+    "segmenter_positives__20261028_112737_Galaxy_Z_Fold6_Brazil"
+   ],
+   [
+    0.9999346733093262,
+    "ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative"
+   ],
+   [
+    0.9999555945396423,
+    "segmenter_positives__PXL_20260724_114430936.RAW-01"
+   ]
+  ],
+  "scores": {
+   "igpu": {
+    "bean_iou": 0.9493046937226771,
+    "negatives_right": 102,
+    "negatives": 102
+   },
+   "torch": {
+    "bean_iou": 0.9493049821401938,
+    "negatives_right": 102,
+    "negatives": 102
+   }
+  }
+ },
+ "classifier": {
+  "least_cosine": 0.9995256066322327,
+  "least_cosine_every_patch": 0.9829336404800415,
+  "refused": [
+   "PXL_20261021_085812106__cropped.jxl"
+  ],
+  "verdicts_changed": 0,
+  "finite": true,
+  "splits": {
+   "val": {
+    "patches": 1760,
+    "photos": 310,
+    "igpu": {
+     "patch_macro_f1": 0.954460442560004,
+     "photo_macro_f1": 0.9821729807273712
+    },
+    "torch": {
+     "patch_macro_f1": 0.9534064840131768,
+     "photo_macro_f1": 0.9821729807273712
+    },
+    "patch_answers_changed": 10,
+    "photo_answers_changed": 0
+   },
+   "test": {
+    "patches": 1760,
+    "photos": 310,
+    "igpu": {
+     "patch_macro_f1": 0.8369220245340472,
+     "photo_macro_f1": 0.8938574307579771
+    },
+    "torch": {
+     "patch_macro_f1": 0.8375570511492311,
+     "photo_macro_f1": 0.896031805056245
+    },
+    "patch_answers_changed": 9,
+    "photo_answers_changed": 1
+   }
+  },
+  "photo_answers_changed_share": 0.0016129032258064516,
+  "p95_probability_change": 0.017022881656885147
+ },
+ "passed": {
+  "least_mask_iou": true,
+  "finite": true,
+  "least_cosine": true,
+  "verdicts": true,
+  "photo_answers_changed_share": true,
+  "p95_probability_change": true
+ }
+}

@@ -11,10 +11,10 @@
     time goes into a frozen network, which the card runs 3.7 to 3.9 times faster than the host's CPU. The ticket puts
     the card to work in the two training commands, proves that the results match the CPU's, and then trains a new
     segmenter and a new classifier on the photos added since the live models. Written 2026-12-22, taking over from
-    OPS-40; D1&ndash;D9 decided the same day, D10&ndash;D22 from the grilling after it; planned, not implemented.</p>
+    OPS-40; D1&ndash;D9 decided the same day, D10&ndash;D22 from the grilling after it; carried out on 2026-12-22 and 23, narrowed by D23.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; D1&ndash;D13 and D15&ndash;D21 decided 2026-12-22; D23 and D24 decided 2026-12-23: this pair of models is not for release, and D14 and D22 fall away; planned (<a href="ml-0046_plan_train_on_gtx770.html">plan</a>, P1&ndash;P9); pass20 and test3 labelled and pushed; P1&ndash;P5 done (the card accepted for the segmenter, 2026-12-23); P6 running, seed 42 only; P7 queued behind it</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; D1&ndash;D13 and D15&ndash;D21 decided 2026-12-22; D23 and D24 decided 2026-12-23: this pair of models is not for release, and D14 and D22 fall away; planned (<a href="ml-0046_plan_train_on_gtx770.html">plan</a>, P1&ndash;P9); pass20 and test3 labelled and pushed; P1&ndash;P5 done (the card accepted for the segmenter, 2026-12-23); P6&ndash;P8 done (2026-12-23): both models score the same on the CPU and pass on <code>yappy</code>'s iGPU; <code>xl0_v9_s42</code> in DVC; not closed, which is the owner's</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: a GPU path, a segmenter fine-tune and a classifier refit</span></div>
@@ -282,21 +282,21 @@
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
     <li><span class="box done"></span><span>A plan written from D1&ndash;D22. <span class="result">Done 2026-12-22.</span></span></li>
-    <li><span class="box"></span><span>The GPU environment is built on bighome from committed files, per D3, and
+    <li><span class="box done"></span><span>The GPU environment is built on bighome from committed files, per D3, and
       <code>check_gpu.py</code> passes in it.</span></li>
-    <li><span class="box"></span><span>Both commands take an opt-in device flag. Without it, a short run of each gives the
+    <li><span class="box done"></span><span>Both commands take an opt-in device flag. Without it, a short run of each gives the
       same numbers as before the change, on the same machine and thread count.</span></li>
-    <li><span class="box"></span><span>With the flag and no working card, both stop with a clear error.</span></li>
-    <li><span class="box"></span><span>Run configs, model cards and resume fingerprints name the device, its torch and its
+    <li><span class="box done"></span><span>With the flag and no working card, both stop with a clear error.</span></li>
+    <li><span class="box done"></span><span>Run configs, model cards and resume fingerprints name the device, its torch and its
       environment. A state saved on one device is not resumed on the other (a test).</span></li>
-    <li><span class="box"></span><span>D4's checks pass and the owner has read them, with measured times and peak card
+    <li><span class="box done"></span><span>D4's checks pass and the owner has read them, with measured times and peak card
       memory in place of §2's estimates.</span></li>
-    <li><span class="box"></span><span>An interrupted run on the card has been resumed, for each command.</span></li>
-    <li><span class="box"></span><span>The labels of D5 are judged, counted and in DVC.</span></li>
+    <li><span class="box done"></span><span>An interrupted run on the card has been resumed, for each command.</span></li>
+    <li><span class="box done"></span><span>The labels of D5 are judged, counted and in DVC.</span></li>
     <li><span class="box done"></span><span>The segmenter is trained with the card at seed 42, and a classifier with the card on its crops (D23, in place of three seeds each and the owner's choice).</span></li>
     <li><span class="box done"></span><span>Both models score the same or similar on the CPU as in the card's own run (D23).</span></li>
     <li><span class="box done"></span><span>Both models, converted, score the same or similar on <code>yappy</code>'s iGPU, within ADR 0020's bars. The live site is back up with the release it had (D24).</span></li>
-    <li><span class="box"></span><span>Runs and cards are committed. Checkpoints the owner keeps are in DVC, every object
+    <li><span class="box done"></span><span>Runs and cards are committed. Checkpoints the owner keeps are in DVC, every object
       checked on the remote.</span></li>
     <li><span class="box"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a> says how to launch, watch and
       resume a run on the card. <code>scripts/check.sh</code> passes.</span></li>
@@ -315,9 +315,36 @@
     </tbody>
   </table>
   <p>Changes are against PyTorch in fp32. The iGPU runs DINOv3 in fp16, as the live release does; its graph is the live
-    one, byte for byte, so its changes are not the card's. Every bar of ADR 0020 passes (plan P8).
-    <code>xl0_v9_s42</code> is no candidate for release (D23), and by its crops not a good one: it left 21 pool photos
-    without a usable mask, against 3 with <code>xl0_v8</code> (plan P6, P7).</p>
+    one, byte for byte, so its changes are not the card's. ADR 0020's bars pass on
+    these photos (plan P8). Not run: its deploy fixtures, and negatives through the guard. Both read DINOv3's graph,
+    which passed them for the live release, but a pair to be shipped is held to them again. The raw results are in
+    <code>analysis/ml46/results/</code>.
+    <code>xl0_v9_s42</code> is no candidate for release (D23), and by its crops not a good one: it left 21 of
+    the 2,134 photos cropped without a usable mask, against 3 with <code>xl0_v8</code>; after the pool's exclusions, 11
+    against none (plan P6, P7).</p>
+
+  <h3>Per-class F1 of the classifiers fitted with the card</h3>
+  <p>Patches, from the same pool of 2,069 photos; each seed draws its own split, so columns of different seeds score
+    different photos. exp305, exp307 and exp308 use
+    <code>xl0_v8</code>'s crops, exp309 uses <code>xl0_v9_s42</code>'s and pairs with exp305. Nicaragua has one photo in
+    each validation and test split, so its F1 is that photo's.</p>
+  <table>
+    <thead><tr><th>Country</th><th>Val exp305, s123</th><th>Val exp307, s42</th><th>Val exp308, s7</th><th>Val exp309, s123</th><th>Test exp305, s123</th><th>Test exp307, s42</th><th>Test exp308, s7</th><th>Test exp309, s123</th></tr></thead>
+    <tbody>
+      <tr><td>Ethiopia</td><td>0.916</td><td>0.906</td><td>0.910</td><td>0.921</td><td>0.768</td><td>0.648</td><td>0.867</td><td>0.804</td></tr>
+      <tr><td>Kenya</td><td>0.966</td><td>0.968</td><td>0.978</td><td>0.972</td><td>0.963</td><td>0.965</td><td>0.942</td><td>0.958</td></tr>
+      <tr><td>Colombia</td><td>0.926</td><td>0.800</td><td>0.926</td><td>0.924</td><td>0.837</td><td>0.877</td><td>0.818</td><td>0.824</td></tr>
+      <tr><td>CostaRica</td><td>0.978</td><td>0.836</td><td>0.988</td><td>0.975</td><td>0.969</td><td>0.954</td><td>0.962</td><td>0.948</td></tr>
+      <tr><td>Guatemala</td><td>0.905</td><td>0.898</td><td>0.957</td><td>0.889</td><td>0.933</td><td>0.904</td><td>0.899</td><td>0.918</td></tr>
+      <tr><td>Brazil</td><td>0.972</td><td>0.975</td><td>0.975</td><td>0.969</td><td>0.959</td><td>0.955</td><td>0.957</td><td>0.956</td></tr>
+      <tr><td>Vietnam</td><td>0.985</td><td>0.994</td><td>1.000</td><td>0.985</td><td>0.988</td><td>0.978</td><td>0.984</td><td>0.985</td></tr>
+      <tr><td>Indonesia</td><td>0.991</td><td>0.958</td><td>0.969</td><td>0.984</td><td>0.988</td><td>0.994</td><td>0.960</td><td>0.991</td></tr>
+      <tr><td>Peru</td><td>0.917</td><td>0.913</td><td>0.966</td><td>0.900</td><td>0.876</td><td>0.926</td><td>0.926</td><td>0.833</td></tr>
+      <tr><td>Rwanda</td><td>0.975</td><td>0.984</td><td>0.994</td><td>0.975</td><td>0.991</td><td>0.991</td><td>0.975</td><td>0.997</td></tr>
+      <tr><td>Nicaragua</td><td>0.994</td><td>0.633</td><td>0.991</td><td>0.994</td><td>0.000</td><td>0.000</td><td>0.997</td><td>0.000</td></tr>
+      <tr><td><strong>Macro</strong></td><td>0.957</td><td>0.897</td><td>0.968</td><td>0.953</td><td>0.843</td><td>0.836</td><td>0.935</td><td>0.838</td></tr>
+    </tbody>
+  </table>
 
   <h2>Out of scope</h2>
   <ul>
@@ -326,7 +353,8 @@
     <li><strong>Distilling DINOv3</strong> (<a href="../.out-of-scope/distillation.md">closed</a> for lack of hardware).
       This card does not change that by itself; reopening it is the owner's call.</li>
     <li><strong>Building the classifier's patches faster.</strong> It becomes the longest part of a fit, but it is a
-      separate change.</li>
+      separate change. <em>Amended 2026-12-22 at the owner's word: patches are built on 8 threads, byte for byte the same,
+      on the CPU path too (273f3c9, plan P3).</em></li>
     <li>Re-cropping or serving with the card, another card, and mixed precision.</li>
     <li>New photos beyond those in the dataset at <code>2f50461</code>.</li>
   </ul>

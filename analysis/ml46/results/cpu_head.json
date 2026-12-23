@@ -1,0 +1,22 @@
+{
+  "run": "outputs/ml46_p7_card/s123",
+  "recorded_device": "cuda",
+  "splits": {
+    "val": {
+      "patches": 1760,
+      "cpu_macro_f1": 0.9534064840131768,
+      "recorded_macro_f1": 0.9534064840131768,
+      "answers_changed": 0,
+      "largest_probability_gap": 7.446115875242576e-05,
+      "p95_probability_gap": 4.658651542677192e-06
+    },
+    "test": {
+      "patches": 1760,
+      "cpu_macro_f1": 0.8375570511492311,
+      "recorded_macro_f1": 0.8375570511492311,
+      "answers_changed": 0,
+      "largest_probability_gap": 1.9629215240457576e-05,
+      "p95_probability_gap": 4.93966794015005e-06
+    }
+  }
+}
