@@ -10,7 +10,7 @@
     the card is proved against the CPU before any real run. The first new models come in P5.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; Q1 answered 2026-12-22; P1&ndash;P3 and P5 done, P4 waits for the owner</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-22; Q1 answered 2026-12-22; P1&ndash;P5 done, P6 started</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0046_ticket_train_on_gtx770.html"><code>ml-0046_ticket_train_on_gtx770.html</code></a> (ML-46)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -110,7 +110,7 @@
 
   <h2>6. P4 &mdash; The proof <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">measured 2026-12-23; waits for the owner to read the pairs</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-23; the owner read the pairs and accepts the card for the segmenter</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <p>D4's checks, on data that exists today: <code>pass19</code> and the current pool.</p>
@@ -120,7 +120,7 @@
     <li><span class="box done"></span><span>Segmenter: 2 epochs on the CPU and on the card. If the card gains less than 2&times;, stop (R8).</span></li>
     <li><span class="box done"></span><span>Classifier: seed 123 in full on both, as recorded runs on the current pool.</span></li>
     <li><span class="box done"></span><span>Interrupt and resume one card run of each command (R5), with the card's temperature and peak memory logged.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: read the pairs. Put the measured times into the ticket's §2.</span></li>
+    <li><span class="box done"></span><span>Stop for the owner: read the pairs. Put the measured times into the ticket's §2.</span></li>
   </ol>
   <p><b>As run (2026-12-22 and 23).</b></p>
   <ul>
@@ -175,7 +175,7 @@
 
   <h2>8. P6 &mdash; The segmenter <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">started 2026-12-23: stages seg_ml46_refine, xl0_v9_s42, _s123, _s7</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1, P4</span></div>
   </div>
   <p>Three DVC stages with the flag in their command (D17): <code>pass20</code>, <code>--init models/seg/xl0_v8.pt --lr 2e-5</code>, seeds 42, 123 and 7 (D6). It goes before P5's remaining seeds if the labels are ready first.</p>
@@ -235,6 +235,8 @@
       (D10&ndash;D22) and writes this plan. Q1 answered the same day: yes. Not implemented.</div>
     <div><div class="when">2026-12-23</div>P4 measured and P5 run overnight on bighome. The segmenter's card and CPU runs
       part by rounding; whether that meets D10's "same result" is the owner's to say, and P6 waits for it.</div>
+    <div><div class="when">2026-12-23</div>The owner, having read P4's pairs: "ok, i accept gpu for segmentation training,
+      lets see what it can do". So D10's "same result" does not hold the segmenter back, and P6 starts.</div>
   </div>
 
   <footer>Related: <a href="ml-0046_ticket_train_on_gtx770.html">ML-46 ticket</a>, <a href="../gpu_tests/gtx770_test/README.md">gpu_tests/gtx770_test</a>,
