@@ -19,7 +19,8 @@ other decoders is refused.
 report: per model and set, bean IoU, the bean photos lost and the negatives masked, at params.yaml's
 seg_min_area_frac. Lost (D6): the mask is under that share of the photo, so the live site takes the whole frame; or it
 is not, but its IoU with the label is under 0.5. Then the two sides seed by seed, each model against xl0_v8 photo by
-photo, and every lost or masked photo by name. For a model that cut the tracked crops, how many masks are the same.
+photo, and every lost or masked photo by name. A model named <run>_eNN is epoch NN of that run, which its card did not
+keep (outputs/seg_epochs; D11): scored like the rest, but not counted among a side's seeds. For a model that cut the tracked crops, how many masks are the same.
 """
 from __future__ import annotations
 
@@ -114,8 +115,22 @@ class ManyDecoders:
         return out
 
 
+def epoch_of(model: str) -> tuple[str, int] | None:
+    """xl0_v10r_s42_e25 -> (xl0_v10r_s42, 25): a saved epoch of a run; None for a finished model."""
+    m = re.fullmatch(r"(\w+)_e(\d+)", model)
+    return (m[1], int(m[2])) if m else None
+
+
 def decoder_file(model: str) -> str:
-    return f"models/seg/{model}.pt"
+    e = epoch_of(model)
+    return f"outputs/seg_epochs/{e[0]}/epoch_{e[1]:02d}.pt" if e else f"models/seg/{model}.pt"
+
+
+def card_line(model: str, card: dict) -> str:
+    e = epoch_of(model)
+    c = next(h for h in card["history"] if h["epoch"] == e[1]) if e else card["chosen"]
+    return (f"  {model:16s} epoch {c['epoch']:2d} of {len(card['history']) - 1:2d}  IoU {c['val_miou']:.4f}  negatives right "
+            f"{c['neg_select_empty']:.4f}  score {c['score']:.4f}  ({card['labels']}{', not the epoch kept' if e else ''})")
 
 
 def run_masks(models: list[str], sets: list[str], out: Path, shard: tuple[int, int], limit: int | None) -> None:
@@ -216,7 +231,7 @@ def report(out: Path) -> str:
         labelled = [p for p in pos if p in labels]
         L += ["", f"== {s}: {len(got)} of {len(want)} photos: {len(pos)} with beans ({len(labelled)} labelled), "
                   f"{len(neg)} negatives, {len(got) - len(pos) - len(neg)} dropped by the owner, not scored ==",
-              f"  {'model':14s} {'mean IoU':>8s} {'median':>7s} {'<0.9':>5s} {'no mask':>8s} {'wrong area':>11s} {'neg masked':>11s}"]
+              f"  {'model':16s} {'mean IoU':>8s} {'median':>7s} {'<0.9':>5s} {'no mask':>8s} {'wrong area':>11s} {'neg masked':>11s}"]
         for m in models:
             what = {p: outcome(rows[p]["models"][m], p in neg, t) for p in (*pos, *neg)}
             bad[m] += [(s, w, p, rows[p]["models"][m]["area"]) for p, w in what.items() if w]
@@ -224,7 +239,7 @@ def report(out: Path) -> str:
             n = {w: sum(v == w for v in what.values()) for w in ("no usable mask", "wrong area", "masked")}
             stats[m, s] = {"IoU": float(np.mean(ious)) if ious else float("nan"),
                            "lost": n["no usable mask"] + n["wrong area"], "masked": n["masked"]}
-            L.append(f"  {m:14s} " + (f"{np.mean(ious):8.4f} {np.median(ious):7.4f} {sum(i < 0.9 for i in ious):5d}"
+            L.append(f"  {m:16s} " + (f"{np.mean(ious):8.4f} {np.median(ious):7.4f} {sum(i < 0.9 for i in ious):5d}"
                                      if ious else f"{'-':>8s} {'-':>7s} {'-':>5s}")
                      + f" {n['no usable mask']:8d} {n['wrong area']:11d} {n['masked']:11d}")
         if BASE in models and labelled:
@@ -236,10 +251,8 @@ def report(out: Path) -> str:
 
     L += ["", "== The cards: the epoch kept, on the validation photos, negatives by seg_ft.select_min_area_frac =="]
     for m in models:
-        card = json.loads((REPO_ROOT / "models" / "seg" / f"{m}.json").read_text())
-        c = card["chosen"]
-        L.append(f"  {m:14s} epoch {c['epoch']:2d} of {len(card['history']) - 1:2d}  IoU {c['val_miou']:.4f}  negatives right "
-                 f"{c['neg_select_empty']:.4f}  score {c['score']:.4f}  ({card['labels']})")
+        run = (epoch_of(m) or (m,))[0]
+        L.append(card_line(m, json.loads((REPO_ROOT / "models" / "seg" / f"{run}.json").read_text())))
 
     sides = {side_of(m): m for m in models if side_of(m)}
     pairs = [(sides["refined", x], sides["fresh", x], x) for x in SEEDS
@@ -273,7 +286,7 @@ def report(out: Path) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=("masks", "report"))
-    ap.add_argument("--models", nargs="+", help="names in models/seg/")
+    ap.add_argument("--models", nargs="+", help="names in models/seg/, or <run>_eNN for a saved epoch")
     ap.add_argument("--sets", nargs="+", choices=SETS, default=list(SETS))
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--shard", default="0/1", help="i/n: every n-th photo from the i-th")
