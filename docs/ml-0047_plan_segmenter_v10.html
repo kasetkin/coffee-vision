@@ -74,7 +74,7 @@
 
   <h2>4. P2 &mdash; One tool scores many segmenters</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-24: the tool and its test written; its proof on the two known counts running</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>A script in <code>analysis/ml47/</code> takes a list of decoders over the same base weights. It encodes each photo
@@ -92,15 +92,15 @@
 
   <h2>5. P3 &mdash; The ten runs</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-24: the queue started on <code>bighome</code> at 10:32 (UTC+5), from <code>35e27da</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <p>Ten <code>dvc.yaml</code> stages, modelled on ML-46's removed <code>seg_ml46_refine</code>, with the card's flag in the
     command. The refined ones add <code>--init models/seg/xl0_v8.pt --lr 2e-5</code>; the fresh ones use
     <code>params.yaml</code>'s 1e-4 and no <code>--init</code>. Expected: 3 to 5.5 days, at most about 6.5.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Sync the branch and the private patterns file to <code>bighome</code> by <a href="agents/remote-sweeps.md">remote-sweeps.md</a>; check <code>git log</code>, the driver (<code>dkms status</code>, <code>check_gpu.py</code>), the free disk, and that nothing else is running.</span></li>
-    <li><span class="box"></span><span>A toy run of each side on the card, 2 epochs on a few photos: epoch files written, the card check passing, the start and learning rate right in the card.</span></li>
+    <li><span class="box done"></span><span>Sync the branch and the private patterns file to <code>bighome</code> by <a href="agents/remote-sweeps.md">remote-sweeps.md</a>; check <code>git log</code>, the driver (<code>dkms status</code>, <code>check_gpu.py</code>), the free disk, and that nothing else is running.</span></li>
+    <li><span class="box done"></span><span>A toy run of each side on the card, 2 epochs on a few photos: epoch files written, the card check passing, the start and learning rate right in the card.</span></li>
     <li><span class="box"></span><span>A queue script runs the stages one at a time: refined then fresh, at seed 42, 123, 7, 1, 2 (D14). After each it commits the model's card and <code>dvc.lock</code>. It stops at the first failure and leaves the resume state.</span></li>
     <li><span class="box"></span><span>Launch it detached, and wait for it. After the first pair, compare the epoch time and temperature with ML-46's (23 min, at most 73 &deg;C).</span></li>
     <li><span class="box"></span><span>A failed card check or a crash: report it to the owner, and resume with the same command once the cause is known.</span></li>
@@ -167,6 +167,10 @@
       findings not in the ticket; no open questions. Not implemented.</div>
     <div><div class="when">2026-12-24</div>The owner approves the phases. P1 done: every epoch's decoder saved, patience 10;
       the segmenter's tests and <code>scripts/check.sh</code> pass.</div>
+    <div><div class="when">2026-12-24</div>P3's trial on the card (<code>analysis/ml47/p3_toy.py</code>): both sides start,
+      learn and stop as decided, every card check passes, at most 57 &deg;C. The queue of ten started
+      (<code>analysis/ml47/p3_queue.sh</code>). P2's tool written: its masks from a shared encoding are the ones
+      <code>predict_mask</code> gives.</div>
   </div>
 
   <footer>Related: <a href="ml-0047_ticket_segmenter_v10.html">ML-47 ticket</a>,
