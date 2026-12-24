@@ -9,10 +9,11 @@
   <p class="lede">The live segmenter, <code>xl0_v8</code>, has not seen the labels and negatives added since ML-40. ML-46
     showed that <code>bighome</code>'s GTX 770 can train a segmenter. This ticket trains ten there, five seeds from each of
     two starting points, compares them all with <code>xl0_v8</code>, and ends with the owner's choice. The classifier is
-    the next ticket's. D1&ndash;D15 decided 2026-12-24; not planned, not implemented.</p>
+    the next ticket's. D1&ndash;D15 decided 2026-12-24; planned
+    (<a href="ml-0047_plan_segmenter_v10.html">the plan</a>, P1&ndash;P6), not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24; D1&ndash;D15 decided 2026-12-24; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24; D1&ndash;D15 decided 2026-12-24; planned (P1&ndash;P6), not implemented</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -195,7 +196,7 @@
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>A plan written from D1&ndash;D15.</span></li>
+    <li><span class="box done"></span><span>A plan written from D1&ndash;D15.</span></li>
     <li><span class="box"></span><span>The training command saves every epoch's decoder (D9) and patience is 10 (D10). A
       test shows that saving them changes no number of a run, and that an interrupted run keeps the earlier ones.</span></li>
     <li><span class="box"></span><span>Ten runs finished on the card from committed code, every card check passing, their
@@ -224,6 +225,9 @@
       D1&ndash;D15, from ML-40, ML-46, the segmenters' cards, <code>seg_finetune.py</code>,
       <code>labels/ml5/seg_dataset.yaml</code> and a research note on choosing an epoch. Not planned, not
       implemented.</div>
+    <div><div class="when">2026-12-24</div>The plan written
+      (<a href="ml-0047_plan_segmenter_v10.html">ml-0047_plan_segmenter_v10.html</a>), P1&ndash;P6, from a read of the
+      code at <code>c30aaf6</code>. Not implemented.</div>
   </div>
 
   <footer>Related: <a href="ml-0046_ticket_train_on_gtx770.html">ML-46</a> (training on the card, <code>xl0_v9_s42</code>),
