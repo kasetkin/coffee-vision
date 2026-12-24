@@ -74,7 +74,7 @@
 
   <h2>4. P2 &mdash; One tool scores many segmenters</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-24: the tool and its test written; its proof on the two known counts running</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-24, on <code>ml47-segmenter-v10</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>A script in <code>analysis/ml47/</code> takes a list of decoders over the same base weights. It encodes each photo
@@ -82,13 +82,18 @@
     <code>seg_predict</code>'s format, which the blind pages already read, and one report. It runs on the CPU at 4
     threads, as the tracked masks and crops were made.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Photo sets (D11, D12): validation with <code>pass20</code>'s labels, test with <code>test3</code>'s, ML-23's 12 hard photos, and the 2,134 photos the pool's sessions crop. A photo in two sets is encoded once.</span></li>
-    <li><span class="box"></span><span>The report, per model: mean and median bean IoU; bean photos lost, by an unusable mask and by IoU under 0.5 apart (D6); negatives masked at 1.745%. Each lost or masked photo is listed by path. The model cards' validation scores stand beside them.</span></li>
-    <li><span class="box"></span><span>The two sides, paired by seed: each delta, their mean and range (ADR 0002). Each candidate against <code>xl0_v8</code>, photo by photo.</span></li>
-    <li><span class="box"></span><span>Proof, on this machine: <code>xl0_v8</code>'s masks have the tracked crops' mask hashes. Over the 2,134 photos <code>xl0_v8</code> has 3 without a usable mask and <code>xl0_v9_s42</code> 21. If a count differs, find out why before P4.</span></li>
-    <li><span class="box"></span><span>A test on a few photos: a mask made from a shared encoding is the same as one made alone.</span></li>
-    <li><span class="box"></span><span>Time it, and put the expected time for eleven models here. Checks: <code>scripts/check.sh</code> passes.</span></li>
+    <li><span class="box done"></span><span>Photo sets (D11, D12): validation with <code>pass20</code>'s labels, test with <code>test3</code>'s, ML-23's 12 hard photos, and the 2,134 photos the pool's sessions crop. A photo in two sets is encoded once.</span></li>
+    <li><span class="box done"></span><span>The report, per model: mean and median bean IoU; bean photos lost, by an unusable mask and by IoU under 0.5 apart (D6); negatives masked at 1.745%. Each lost or masked photo is listed by path. The model cards' validation scores stand beside them.</span></li>
+    <li><span class="box done"></span><span>The two sides, paired by seed: each delta, their mean and range (ADR 0002). Each candidate against <code>xl0_v8</code>, photo by photo.</span></li>
+    <li><span class="box done"></span><span>Proof, on this machine: <code>xl0_v8</code>'s masks have the tracked crops' mask hashes. Over the 2,134 photos <code>xl0_v8</code> has 3 without a usable mask and <code>xl0_v9_s42</code> 21. If a count differs, find out why before P4.</span></li>
+    <li><span class="box done"></span><span>A test on a few photos: a mask made from a shared encoding is the same as one made alone.</span></li>
+    <li><span class="box done"></span><span>Time it, and put the expected time for eleven models here. Checks: <code>scripts/check.sh</code> passes.</span></li>
   </ol>
+  <p><b>As run (2026-12-24).</b> The proof holds. Over the 2,134 photos <code>xl0_v8</code> has 3 without a usable mask and
+    <code>xl0_v9_s42</code> 21, and all 2,134 of <code>xl0_v8</code>'s masks are the tracked crops', bit for bit. Its mean IoU
+    on validation is 0.9730, as at epoch 0 of the refined run. The four sets hold 2,575 different photos. Two models took
+    93 minutes in two processes on this machine. Each further model adds about 0.3 s to a photo's 4.3 s, measured on 24
+    photos, so eleven models should take about 2.5 to 3 hours here. <code>bighome</code> has not been timed.</p>
 
   <h2>5. P3 &mdash; The ten runs</h2>
   <div class="fields">
