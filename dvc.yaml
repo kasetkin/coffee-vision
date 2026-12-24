@@ -187,6 +187,89 @@ stages:
       - models/seg/xl0_v8.json:
           cache: false
 
+  # Ticket ML-47 P3 (D2-D5): ten segmenters on pass20, on bighome's GTX 770 (ML-46), run by analysis/ml47/p3_queue.sh.
+  # Five refined from xl0_v8 at 2e-5, five from the published decoder at params.yaml's 1e-4, at the same seeds.
+  seg_ml47_refine:
+    foreach:
+      xl0_v10r_s42: {seed: 42}
+      xl0_v10r_s123: {seed: 123}
+      xl0_v10r_s7: {seed: 7}
+      xl0_v10r_s1: {seed: 1}
+      xl0_v10r_s2: {seed: 2}
+    do:
+      cmd: >-
+        python -m coffeecv.seg_finetune train --labels pass20 --seed ${item.seed} --name ${key}
+        --init models/seg/xl0_v8.pt --lr 2e-5 --threads 8 --device cuda
+      deps:
+        - coffeecv/seg_finetune.py
+        - coffeecv/augment.py
+        - coffeecv/sam_loader.py
+        - coffeecv/canonical.py
+        - coffeecv/canonical_store.py
+        - coffeecv/model_io.py
+        - coffeecv/seg_dataset.py
+        - coffeecv/card.py
+        - coffeecv/card_helper.py
+        - coffeecv/backbones.py
+        - gpu_env/uv.lock
+        - gpu_env/toolchain-linux-64.txt
+        - labels/ml5/seg_dataset.yaml
+        - third_party/efficientvit/efficientvit
+        - data/ml5_labels/pass20
+        - data/canonical
+        - models_pretrained/${seg_ft.weights}
+        - models/seg/xl0_v8.pt
+      params:
+        - params.yaml:
+            - seg_ft
+            - augment
+            - seg_prompt
+            - seg_mask_select
+      outs:
+        - models/seg/${key}.pt
+        - models/seg/${key}.json:
+            cache: false
+
+  seg_ml47_fresh:
+    foreach:
+      xl0_v10_s42: {seed: 42}
+      xl0_v10_s123: {seed: 123}
+      xl0_v10_s7: {seed: 7}
+      xl0_v10_s1: {seed: 1}
+      xl0_v10_s2: {seed: 2}
+    do:
+      cmd: >-
+        python -m coffeecv.seg_finetune train --labels pass20 --seed ${item.seed} --name ${key}
+        --threads 8 --device cuda
+      deps:
+        - coffeecv/seg_finetune.py
+        - coffeecv/augment.py
+        - coffeecv/sam_loader.py
+        - coffeecv/canonical.py
+        - coffeecv/canonical_store.py
+        - coffeecv/model_io.py
+        - coffeecv/seg_dataset.py
+        - coffeecv/card.py
+        - coffeecv/card_helper.py
+        - coffeecv/backbones.py
+        - gpu_env/uv.lock
+        - gpu_env/toolchain-linux-64.txt
+        - labels/ml5/seg_dataset.yaml
+        - third_party/efficientvit/efficientvit
+        - data/ml5_labels/pass20
+        - data/canonical
+        - models_pretrained/${seg_ft.weights}
+      params:
+        - params.yaml:
+            - seg_ft
+            - augment
+            - seg_prompt
+            - seg_mask_select
+      outs:
+        - models/seg/${key}.pt
+        - models/seg/${key}.json:
+            cache: false
+
   # Ticket ML-19 P7 (D14, D48): the segmenter's masks of the canonical test split. xl0_v7r_s123 (ML-16 D8), the
   # segmenter the release ships: for the tiny-mask threshold and the owner's look. xl0_v6_s42's, the baseline for
   # ML-16's blind paired session, dropped by the owner 2026-11-11 (ML-25 D7); its last masks are in dvc.lock at 727ac3b.
