@@ -499,12 +499,12 @@ class EntryPointAtToyScale:
     through main() and a params.yaml that is the repo's with seg_ft at toy scale and its base weights set to WEIGHTS
     (CODING_STANDARDS "Run the real entry point"). The label set is three synthetic photos: one epoch trains with
     every batch adding points, the card names the base weights, the pipeline and albumentations' version, and
-    nothing but the model and its card is left behind (ML-6 D12; the resume state is gone once they are written,
-    ML-13 P2)."""
+    nothing but the model, its card and its epochs' decoders (ML-47 D9) is left behind (ML-6 D12; the resume state is
+    gone once they are written, ML-13 P2)."""
 
     WEIGHTS = FRAME = None
 
-    def test_train_through_main_writes_only_the_model_and_its_card(self):
+    def test_train_through_main_writes_only_the_model_its_card_and_its_epochs(self):
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp:
             tmp = Path(tmp)
             raw = yaml.safe_load(PARAMS_FILE.read_text())
@@ -517,10 +517,12 @@ class EntryPointAtToyScale:
             read = RunConfig.from_params_yaml
             with (mock.patch.object(RunConfig, "from_params_yaml", lambda: read(params)),
                   mock.patch.object(ft, "MODEL_DIR", tmp / "m"), mock.patch.object(ft, "RESUME_ROOT", tmp / "resume"),
+                  mock.patch.object(ft, "EPOCHS_ROOT", tmp / "epochs"),
                   mock.patch.object(ft, "label_rows", lambda session: rows)):
                 ft.main(["train", "--labels", "toy", "--seed", "42", "--name", "toy_s42", "--threads", "4"])
             self.assertEqual({f.relative_to(tmp) for f in tmp.rglob("*")} - {f.relative_to(tmp) for f in before},
-                             {Path("m"), Path("m/toy_s42.pt"), Path("m/toy_s42.json")})
+                             {Path("m"), Path("m/toy_s42.pt"), Path("m/toy_s42.json"),
+                              Path("epochs"), Path("epochs/toy_s42"), Path("epochs/toy_s42/epoch_01.pt")})
             card = json.loads((tmp / "m" / "toy_s42.json").read_text())
             self.assertEqual((card["name"], card["labels"], card["base_weights"], card["seg_ft"]["epochs"],
                               len(card["history"]), card["frame"]), ("toy_s42", "toy", self.WEIGHTS, 1, 2, self.FRAME))
@@ -565,6 +567,7 @@ class ToyRuns:
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp(dir=self.tmp.name))
         self.root = self.dir / "resume"
+        self.epochs = self.dir / "epochs"
 
     def run_main(self, name: str, *, epochs: int = 3, seed: int = 42, rows=None, seg_ft=None, augment=None,
                  interrupt_at: int | None = None, extra: tuple[str, ...] = ()) -> str:
@@ -588,6 +591,7 @@ class ToyRuns:
         out = io.StringIO()
         with (mock.patch.object(RunConfig, "from_params_yaml", lambda: read(params)),
               mock.patch.object(ft, "MODEL_DIR", self.dir / "m"), mock.patch.object(ft, "RESUME_ROOT", self.root),
+              mock.patch.object(ft, "EPOCHS_ROOT", self.epochs),
               mock.patch.object(ft, "label_rows", lambda session: rows or self.rows),
               mock.patch.object(ft, "evaluate", interrupting), contextlib.redirect_stdout(out)):
             try:
@@ -654,6 +658,58 @@ class Resume(ToyRuns, unittest.TestCase):
         log = self.run_main("other", epochs=1)
         self.assertIn("deleting another run's resume state", log)
         self.assertFalse(self.root.exists())
+
+
+@real_data
+@unittest.skipUnless(HAVE_L0, SKIP_L0)
+class EveryEpochKept(ToyRuns, unittest.TestCase):
+    """Ticket ML-47 D9: a run leaves each epoch's decoder in outputs/seg_epochs/<name>/, and saving them changes
+    nothing else about it."""
+
+    def decoders(self, name: str) -> dict[str, dict]:
+        return {f.name: torch.load(f, weights_only=True) for f in sorted((self.epochs / name).iterdir())}
+
+    def assert_same(self, a: dict, b: dict) -> None:
+        self.assertEqual({k: v for k, v in a.items() if k != "mask_decoder"},
+                         {k: v for k, v in b.items() if k != "mask_decoder"})
+        self.assertEqual(list(a["mask_decoder"]), list(b["mask_decoder"]))
+        for k, v in a["mask_decoder"].items():
+            self.assertTrue(torch.equal(v, b["mask_decoder"][k]), k)
+
+    def test_saving_them_changes_no_byte_of_the_model_and_the_chosen_one_is_the_model(self):
+        with mock.patch.object(ft, "save_epoch"):
+            self.run_main("run")
+        without = self.card("run")
+        self.assertFalse(self.epochs.exists())
+        self.setUp()
+        self.run_main("run")
+        card, saved = self.card("run"), self.decoders("run")
+        self.assertEqual((card["sha256"], self.without_seconds(card["history"]), card["chosen"]),
+                         (without["sha256"], self.without_seconds(without["history"]), without["chosen"]))
+        self.assertEqual(list(saved), ["epoch_01.pt", "epoch_02.pt", "epoch_03.pt"])
+        self.assertGreater(card["chosen"]["epoch"], 0)
+        self.assert_same(saved[f"epoch_{card['chosen']['epoch']:02d}.pt"],
+                         torch.load(self.dir / "m" / "run.pt", weights_only=True))
+
+    def test_a_resumed_run_has_every_epoch_of_an_uninterrupted_one(self):
+        self.run_main("run")
+        whole = self.decoders("run")
+        self.setUp()
+        self.run_main("run", interrupt_at=2)
+        self.assertEqual(list(self.decoders("run")), ["epoch_01.pt"])
+        self.assertIn("resuming at epoch 2", self.run_main("run"))
+        resumed = self.decoders("run")
+        self.assertEqual(list(resumed), list(whole))
+        for name in whole:
+            self.assert_same(resumed[name], whole[name])
+
+    def test_a_fresh_start_empties_its_own_folder_and_no_other(self):
+        self.run_main("first", epochs=2)
+        self.run_main("second", epochs=2)
+        self.assertEqual(list(self.decoders("first")), ["epoch_01.pt", "epoch_02.pt"])
+        self.run_main("second", epochs=1, seed=7)
+        self.assertEqual(list(self.decoders("second")), ["epoch_01.pt"])
+        self.assertEqual(list(self.decoders("first")), ["epoch_01.pt", "epoch_02.pt"])
 
 
 @real_data

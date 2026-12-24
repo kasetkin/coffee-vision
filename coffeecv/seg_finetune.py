@@ -52,6 +52,11 @@ _toy), which touches its own only; the slot goes once the model and its card are
 DVC deletes those before it reruns a stage. A reboot after the model is written and before DVC writes dvc.lock
 leaves the model and no slot: then `dvc commit` the stage (after checking the card's chosen), do not rerun it.
 
+Every epoch kept (ticket ML-47 D9): each epoch's decoder is also written, atomically, to
+outputs/seg_epochs/<name>/epoch_NN.pt, in the finished model's format, so that another epoch can be looked at without
+training again. Apart from the slots, which a run deletes for every other name; no run deletes another's epochs. A run
+that starts fresh empties its own folder first, one that resumes keeps it. Not a DVC output, and nothing reads it here.
+
 Warm start (ticket ML-16 D7): `--init models/seg/<model>.pt` loads a fine-tuned decoder of the same base weights,
 output and prompt before the run, so it refines that decoder rather than the pretrained one (the optimizer starts
 fresh). Epoch 0's selection is then the init's own, so a run that never beats it writes the init's decoder again. The
@@ -97,6 +102,7 @@ from coffeecv.seg_dataset import load_seg_dataset
 LABELS_ROOT = REPO_ROOT / "data" / "ml5_labels"     # seg_review.MASK_ROOT: <session>/labels.csv
 MODEL_DIR = REPO_ROOT / "models" / "seg"
 RESUME_ROOT = REPO_ROOT / "outputs" / "seg_finetune"   # <name>/resume.pt, a run's slot (ML-13 P2); not a DVC output
+EPOCHS_ROOT = REPO_ROOT / "outputs" / "seg_epochs"      # <name>/epoch_NN.pt, every epoch's decoder (ML-47 D9)
 TOY_SUFFIX = "_toy"               # a toy run touches its own slot only
 # The fine-tune stages' code deps in dvc.yaml (a test holds them); the canonical modules since ML-19 P6 (photos are
 # read from the canonical store), first a dep of seg_ml16_finetune; model_io since ML-40 P4 (TrainSet's frames are
@@ -476,6 +482,18 @@ class ResumeSlot:
         atomic_write(self.file, lambda f: torch.save({**state, "fingerprint": self.fingerprint}, f))
 
 
+def checkpoint(state: dict, weights_sha256: str, cfg: RunConfig) -> dict:
+    """What a decoder's file holds: a finished model's (write_model) and each epoch's (save_epoch) alike."""
+    return {"mask_decoder": state, "base_weights_sha256": weights_sha256, "output": cfg.seg_mask_select,
+            "prompt": cfg.seg_prompt}
+
+
+def save_epoch(name: str, epoch: int, state: dict, weights_sha256: str, cfg: RunConfig) -> None:
+    """The epoch's decoder, EPOCHS_ROOT/<name>/epoch_NN.pt (ML-47 D9)."""
+    atomic_write(EPOCHS_ROOT / name / f"epoch_{epoch:02d}.pt",
+                 lambda f: torch.save(checkpoint(state, weights_sha256, cfg), f))
+
+
 # ---------------------------------------------------------------- the decoder pass and the loss
 
 def decode(model, emb: torch.Tensor, box: torch.Tensor, k: int,
@@ -613,6 +631,7 @@ def _train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, 
     opt = torch.optim.AdamW(model.mask_decoder.parameters(), lr=p.lr, weight_decay=p.weight_decay)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=p.epochs * steps, eta_min=p.lr_min)
     if resume is None:
+        remove_tree(EPOCHS_ROOT / name)        # an earlier run's epochs of this name: two runs' never mix
         model.mask_decoder.eval()
         history = [{"epoch": 0, **evaluate(model, sel, k, p.select_min_area_frac)}]
         print(f"seed {seed}: batch {n_pos}+{n_neg}, {steps} steps/epoch, point batches {p.point_share}; augment "
@@ -667,6 +686,7 @@ def _train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, 
         if better:
             best = dict(ev, epoch=epoch, state={n: t.clone() for n, t in model.mask_decoder.state_dict().items()})
         encoder.check(f"epoch {epoch}")        # D12: before anything of this epoch is saved
+        save_epoch(name, epoch, model.mask_decoder.state_dict(), wsha, cfg)     # before the slot: a resume has them all
         stopped = not better and epoch - best["epoch"] >= p.patience
         slot.save({"epoch": epoch, "stopped": stopped, "decoder": model.mask_decoder.state_dict(),
                    "optimizer": opt.state_dict(), "scheduler": sched.state_dict(), "torch_rng": torch.get_rng_state(),
@@ -684,8 +704,7 @@ def write_model(res: dict, cfg: RunConfig, p: FtParams, labels: dict, name: str)
     """The decoder and its card; `labels` is `label_set`'s."""
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     out = MODEL_DIR / f"{name}.pt"
-    torch.save({"mask_decoder": res["state"], "base_weights_sha256": res["weights_sha256"],
-                "output": cfg.seg_mask_select, "prompt": cfg.seg_prompt}, out)
+    torch.save(checkpoint(res["state"], res["weights_sha256"], cfg), out)
     card = {"name": name, "seed": res["seed"], "labels": labels["session"], "label_set": labels,
             "base_weights": p.weights, "base_weights_sha256": res["weights_sha256"], "init": res.get("init"),
             "sha256": hashlib.sha256(out.read_bytes()).hexdigest(), "seg_ft": asdict(p),

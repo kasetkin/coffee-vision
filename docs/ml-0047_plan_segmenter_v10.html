@@ -11,7 +11,7 @@
     then take days on <code>bighome</code>, and the comparison, the owner's choice and the clean-up follow.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24; no open questions; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24; no open questions; P1 done 2026-12-24</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0047_ticket_segmenter_v10.html"><code>ml-0047_ticket_segmenter_v10.html</code></a> (ML-47)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -56,19 +56,21 @@
 
   <h2>3. P1 &mdash; Training keeps every epoch's decoder</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-24, on <code>ml47-segmenter-v10</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <p>After each epoch the run also writes that epoch's decoder to <code>outputs/seg_epochs/&lt;name&gt;/epoch_NN.pt</code>,
     in the format of a finished model, so any tool that loads a candidate loads it. A decoder is about 16 MB; ten runs of
     40 epochs take about 6.5 GB. The folder is outside git, DVC and the resume folder (D9).</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Write the epoch's decoder atomically, after the card check and before the resume state. An epoch that is run again after a crash overwrites its own file.</span></li>
-    <li><span class="box"></span><span>A run that starts fresh empties its own epoch folder first, so files of two different runs never mix. It never touches another run's.</span></li>
-    <li><span class="box"></span><span><code>params.yaml</code>: <code>seg_ft.patience</code> 8 &rarr; 10 (D10). No current <code>dvc.yaml</code> stage reads it, so none goes stale.</span></li>
-    <li><span class="box"></span><span>Tests, on the existing toy runs: the finished model, history and chosen epoch are the same bytes and numbers with the epochs saved as without; an interrupted and resumed run has every epoch's file, equal to an uninterrupted run's; the chosen epoch's file holds the finished model's decoder; another run's start leaves the folder alone.</span></li>
-    <li><span class="box"></span><span>Checks: <code>scripts/check.sh</code> passes.</span></li>
+    <li><span class="box done"></span><span>Write the epoch's decoder atomically, after the card check and before the resume state. An epoch that is run again after a crash overwrites its own file.</span></li>
+    <li><span class="box done"></span><span>A run that starts fresh empties its own epoch folder first, so files of two different runs never mix. It never touches another run's.</span></li>
+    <li><span class="box done"></span><span><code>params.yaml</code>: <code>seg_ft.patience</code> 8 &rarr; 10 (D10). No current <code>dvc.yaml</code> stage reads it, so none goes stale.</span></li>
+    <li><span class="box done"></span><span>Tests, on the existing toy runs: the finished model, history and chosen epoch are the same bytes and numbers with the epochs saved as without; an interrupted and resumed run has every epoch's file, equal to an uninterrupted run's; the chosen epoch's file holds the finished model's decoder; another run's start leaves the folder alone.</span></li>
+    <li><span class="box done"></span><span>Checks: <code>scripts/check.sh</code> passes.</span></li>
   </ol>
+  <p><b>As run (2026-12-24).</b> As planned. The interrupted toy run is stopped before epoch 2 is scored, so it leaves epoch 1's
+    file and the resumed run adds the rest.</p>
 
   <h2>4. P2 &mdash; One tool scores many segmenters</h2>
   <div class="fields">
@@ -163,6 +165,8 @@
   <div class="log">
     <div><div class="when">2026-12-24</div>Claude reads ticket ML-47 at <code>c30aaf6</code> and writes this plan. Four
       findings not in the ticket; no open questions. Not implemented.</div>
+    <div><div class="when">2026-12-24</div>The owner approves the phases. P1 done: every epoch's decoder saved, patience 10;
+      the segmenter's tests and <code>scripts/check.sh</code> pass.</div>
   </div>
 
   <footer>Related: <a href="ml-0047_ticket_segmenter_v10.html">ML-47 ticket</a>,
