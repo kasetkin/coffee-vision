@@ -2,7 +2,7 @@
 
     python -m analysis.ml47.p3_toy --device cuda
 
-Checks the epoch files, the start, the rate and the patience in the cards. Writes to outputs/ml47_toy/; the names end _toy, so no
+Checks the epoch files, the start, the rate and the selection rule in the cards, and the photos' file. Writes to outputs/ml47_toy/; the names end _toy, so no
 other run's resume state is touched.
 """
 from __future__ import annotations
@@ -38,11 +38,15 @@ def main() -> None:
         ft.main(["train", "--labels", "pass20", "--seed", "42", "--name", name, *extra, "--threads", "8",
                  "--device", args.device])
         card = json.loads((ft.MODEL_DIR / f"{name}.json").read_text())
-        got = (card["seg_ft"]["lr"], card["seg_ft"]["patience"], card["init"] and card["init"]["model"],
+        got = (card["seg_ft"]["lr"], card["seg_ft"]["select_min_area_frac"], card["seg_ft"]["select_beta"], card["init"] and card["init"]["model"],
                card["label_set"]["roles"], sorted(f.name for f in (ft.EPOCHS_ROOT / name).iterdir()))
-        want = (lr, 10, init, PER_ROLE, ["epoch_01.pt", "epoch_02.pt"])
+        want = (lr, 0.01, 2.0, init, PER_ROLE, ["epoch_01.pt", "epoch_02.pt"])
         if got != want:
             raise SystemExit(f"{name}: {got}, expected {want}")
+        photos = json.loads(ft.photos_file(ft.MODEL_DIR / f"{name}.pt").read_text())["epochs"]
+        again = [ft.selection_score(e, *want[1:3])["score"] for e in photos]
+        if again != [h["score"] for h in card["history"]]:
+            raise SystemExit(f"{name}: the photos' file gives {again}, not the card's scores")
         print(f"{name}: as decided; device {card['device']}", flush=True)
 
 

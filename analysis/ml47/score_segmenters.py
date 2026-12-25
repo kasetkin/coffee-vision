@@ -249,7 +249,7 @@ def report(out: Path) -> str:
                     L.append(f"  {m} against {BASE}, per photo: mean {np.mean(d):+.4f}; better by over 0.05: "
                              f"{sum(x > 0.05 for x in d)}, worse: {sum(x < -0.05 for x in d)}")
 
-    L += ["", "== The cards: the epoch kept, on the validation photos, negatives by seg_ft.select_min_area_frac =="]
+    L += ["", "== The cards: the epoch kept, on the validation photos, by each card's own rule (cards from before ML-47 D17 score otherwise) =="]
     for m in models:
         run = (epoch_of(m) or (m,))[0]
         L.append(card_line(m, json.loads((REPO_ROOT / "models" / "seg" / f"{run}.json").read_text())))

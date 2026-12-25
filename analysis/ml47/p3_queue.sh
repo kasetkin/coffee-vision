@@ -14,7 +14,7 @@ for seed in 42 123 7 1 2; do
     name=${run#*@}
     mark "start $name"
     dvc repro -s "$run" || { mark "STOP: $name failed"; exit 1; }
-    git add dvc.lock "models/seg/$name.json"
+    git add dvc.lock "models/seg/$name.json" "models/seg/${name}_photos.json"
     if git diff --cached --quiet; then mark "$name was done"; continue; fi
     git commit -q -m "ML-47 P3: $name, trained with the encoder on the card" \
       -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"

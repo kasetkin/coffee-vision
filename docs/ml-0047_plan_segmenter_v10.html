@@ -11,7 +11,7 @@
     then take days on <code>bighome</code>, and the comparison, the owner's choice and the clean-up follow.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24; no open questions; P1 done 2026-12-24</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24, changed 2026-12-25 for D16&ndash;D20; P1, P2 and P2b done; P3 starts again</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0047_ticket_segmenter_v10.html"><code>ml-0047_ticket_segmenter_v10.html</code></a> (ML-47)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -44,7 +44,8 @@
     <tbody>
       <tr><td class="id">P1</td><td>Training keeps every epoch's decoder; patience 10</td><td>local</td><td>None</td><td>only when a run stops</td></tr>
       <tr><td class="id">P2</td><td>One tool scores many segmenters, proven on <code>xl0_v8</code> and <code>xl0_v9_s42</code></td><td>local</td><td>None</td><td>no</td></tr>
-      <tr><td class="id">P3</td><td>The ten runs</td><td><code>bighome</code>, the card</td><td>P1</td><td>ten new models</td></tr>
+      <tr><td class="id">P2b</td><td>Every photo's result kept; F2 at 1%; no early stopping (D16&ndash;D19)</td><td>local</td><td>None</td><td>which epoch is kept, and when a run stops</td></tr>
+      <tr><td class="id">P3</td><td>The ten runs, started again (D20)</td><td><code>bighome</code>, the card</td><td>P2b</td><td>ten new models</td></tr>
       <tr><td class="id">P4</td><td>All eleven compared; the owner's shortlist <span class="pill sm open">stop</span></td><td><code>bighome</code>, owner</td><td>P2, P3</td><td>no</td></tr>
       <tr><td class="id">P5</td><td>Blind pairs; the owner's choice <span class="pill sm open">stop</span></td><td>local, owner</td><td>P4</td><td>no</td></tr>
       <tr><td class="id">P6</td><td>The adopted name, DVC, the merge and the clean-up <span class="pill sm open">stop</span></td><td>local, <code>bighome</code>, owner</td><td>P5</td><td>no</td></tr>
@@ -52,7 +53,7 @@
   </table></div>
 
   <h2>2. Questions for the owner</h2>
-  <p>None open. D1&ndash;D15 in the ticket cover the work.</p>
+  <p>None open. D1&ndash;D20 in the ticket cover the work.</p>
 
   <h2>3. P1 &mdash; Training keeps every epoch's decoder</h2>
   <div class="fields">
@@ -95,21 +96,46 @@
     93 minutes in two processes on this machine. Each further model adds about 0.3 s to a photo's 4.3 s, measured on 24
     photos, so eleven models should take about 2.5 to 3 hours here. <code>bighome</code> has not been timed.</p>
 
+  <h2>4b. P2b &mdash; Every photo's result kept, a new score, no early stopping</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-25, on <code>ml47-segmenter-v10</code></span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">None</span></div>
+  </div>
+  <p>Added 2026-12-25 for D16&ndash;D19. The training itself does not change: each epoch's decoder must be the one the first runs saved.</p>
+  <ol class="tasks">
+    <li><span class="box done"></span><span><code>evaluate</code> gives each validation photo's mask share and each bean photo's IoU; <code>selection_score</code> makes the score from them alone. Both are saved for every epoch, 0 included, in <code>models/seg/&lt;name&gt;_photos.json</code>, in git beside the card (D16).</span></li>
+    <li><span class="box done"></span><span><code>seg_ft.select_min_area_frac</code> 0.083 &rarr; 0.01 (D17), <code>seg_ft.select_beta</code> 2 (D18). A mask is one when it covers <em>more</em> than the threshold. The old test, "under it is right", would have called an empty mask wrong at threshold 0.</span></li>
+    <li><span class="box done"></span><span><code>seg_ft.patience</code> and the early stop are removed (D19).</span></li>
+    <li><span class="box done"></span><span><code>analysis/ml47/rescore_epochs.py</code>: the epoch each run keeps at any thresholds and betas, from the saved results, by the training's own <code>selection_score</code>.</span></li>
+    <li><span class="box done"></span><span>Tests: the score by hand, at threshold 0 too; the saved results give the card's scores exactly; another threshold and beta change no epoch's decoder; no run stops early; a resumed run's results are an uninterrupted one's.</span></li>
+  </ol>
+  <p><b>On real photos.</b> From the results already measured on validation, F2 at 1%: <code>xl0_v8</code> 0.9726,
+    <code>xl0_v10r_s42</code> epoch 17 0.9575 and epoch 25 0.9770, <code>xl0_v10r_s123</code> epoch 13 0.9761. At threshold 0 they
+    are 0.9710, 0.9567, 0.9761 and 0.9745, in the same order.</p>
+
   <h2>5. P3 &mdash; The ten runs</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-24: the queue started on <code>bighome</code> at 10:32 (UTC+5), from <code>35e27da</code></span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-25: the first queue (2026-12-24, from <code>35e27da</code>) stopped by D20 during <code>xl0_v10_s123</code>, which finishes; then all ten again</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2b</span></div>
   </div>
   <p>Ten <code>dvc.yaml</code> stages, modelled on ML-46's removed <code>seg_ml46_refine</code>, with the card's flag in the
     command. The refined ones add <code>--init models/seg/xl0_v8.pt --lr 2e-5</code>; the fresh ones use
-    <code>params.yaml</code>'s 1e-4 and no <code>--init</code>. Expected: 3 to 5.5 days, at most about 6.5.</p>
+    <code>params.yaml</code>'s 1e-4 and no <code>--init</code>. Expected: 15.3 h a run, 6.4 days
+    for ten (40 epochs at 23 min, D19).</p>
+  <p><b>Starting again (D20).</b> The steps below marked done are the first queue's; these come before the second.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>When <code>xl0_v10_s123</code> has finished and its card is committed there, bring <code>bighome</code>'s commits home, then sync the P2b code to it.</span></li>
+    <li><span class="box"></span><span>Move the four finished runs' <code>outputs/seg_epochs/</code> folders to <code>outputs/seg_epochs_first/</code>: a run that starts fresh empties its own.</span></li>
+    <li><span class="box"></span><span>The toy run of each side on the card again, with the new code. Then launch the queue.</span></li>
+    <li><span class="box"></span><span>After the second <code>xl0_v10r_s42</code>'s first epochs: their decoders equal the first run's, tensor for tensor. If not, stop the queue and find out why.</span></li>
+  </ol>
   <ol class="tasks">
     <li><span class="box done"></span><span>Sync the branch and the private patterns file to <code>bighome</code> by <a href="agents/remote-sweeps.md">remote-sweeps.md</a>; check <code>git log</code>, the driver (<code>dkms status</code>, <code>check_gpu.py</code>), the free disk, and that nothing else is running.</span></li>
     <li><span class="box done"></span><span>A toy run of each side on the card, 2 epochs on a few photos: epoch files written, the card check passing, the start and learning rate right in the card.</span></li>
     <li><span class="box"></span><span>A queue script runs the stages one at a time: refined then fresh, at seed 42, 123, 7, 1, 2 (D14). After each it commits the model's card and <code>dvc.lock</code>. It stops at the first failure and leaves the resume state.</span></li>
     <li><span class="box"></span><span>Launch it detached, and wait for it. After the first pair, compare the epoch time and temperature with ML-46's (23 min, at most 73 &deg;C). First pair, 2026-12-25: 22.8 and 23.3 min an epoch; at most 73 &deg;C at the card checks, and 80 &deg;C when read under load; every check the same bits. <code>xl0_v10r_s42</code> took 10.6 h (27 epochs), <code>xl0_v10_s42</code> 12.0 h (30).</span></li>
     <li><span class="box"></span><span>A failed card check or a crash: report it to the owner, and resume with the same command once the cause is known.</span></li>
-    <li><span class="box"></span><span>Checks: ten cards; the five refined runs' epoch 0 agree with each other and with ML-46's 0.9571; seeds, start, rate, labels and patience are as D1&ndash;D4 and D10 say; every epoch file is there; no card check failed. The commits are brought home.</span></li>
+    <li><span class="box"></span><span>Checks: ten cards; the five refined runs' epoch 0 agree with each other and with ML-46's mean IoU of 0.9730 (its score, 0.9571, was by D8's rule); seeds, start, rate and labels are as D1&ndash;D4 say, threshold and beta as D17 and D18; 40 epoch files and 41 epochs of photo results each; no card check failed. The commits are brought home.</span></li>
   </ol>
 
   <h2>6. P4 &mdash; All eleven compared <span class="pill sm open">stop</span></h2>
@@ -118,6 +144,7 @@
     <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
   </div>
   <ol class="tasks">
+    <li><span class="box"></span><span>First, on validation alone: <code>rescore_epochs</code> over the ten at thresholds 0, 1% and 1.745% and betas 1 and 2, and the epoch D8's rule would keep. Stop for the owner: the threshold question (D17) and the epochs that go on. No test photo is scored before that.</span></li>
     <li><span class="box"></span><span>Run P2's tool on <code>bighome</code> over the ten, <code>xl0_v8</code>, and two saved epochs the owner added, <code>xl0_v10r_s42_e25</code> and <code>xl0_v10r_s123_e13</code> (D11; they are not among the refined side's five seeds). First confirm there that <code>xl0_v8</code> again has 3 of the 2,134 without a usable mask, since masks can differ by a few pixels between CPUs.</span></li>
     <li><span class="box"></span><span>Commit the report. Say beside the test scores that the best of ten on the same photos looks better than it is (R2).</span></li>
     <li><span class="box"></span><span>A page for the owner with every lost bean photo and masked negative of each model, mask drawn on the photo. It stays out of git.</span></li>
@@ -134,7 +161,7 @@
     <li><span class="box"></span><span>For each shortlisted model, a blind paired session against <code>xl0_v8</code> on the test photos whose two masks have an IoU under 0.95 (D13), with <code>seg_review paired</code> and P4's masks. Say how many photos each has before it starts.</span></li>
     <li><span class="box"></span><span>Stop for the owner: the verdicts.</span></li>
     <li><span class="box"></span><span>The verdicts added to the report, beside the scores.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: one model, or <code>xl0_v8</code> stays. The answer goes into the ticket as D16.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: one model, or <code>xl0_v8</code> stays. The answer goes into the ticket as D21.</span></li>
   </ol>
 
   <h2>8. P6 &mdash; The name, DVC, the merge and the clean-up <span class="pill sm open">stop</span></h2>
@@ -163,7 +190,7 @@
   <h3>Explicitly not in this change</h3>
   <ul>
     <li>Everything in the ticket's "Out of scope".</li>
-    <li>A new epoch rule (D8), and sharing encodings inside <code>seg_predict</code>.</li>
+    <li>Sharing encodings inside <code>seg_predict</code>.</li>
   </ul>
 
   <h2>Activity</h2>
@@ -176,6 +203,9 @@
       learn and stop as decided, every card check passes, at most 57 &deg;C. The queue of ten started
       (<code>analysis/ml47/p3_queue.sh</code>). P2's tool written: its masks from a shared encoding are the ones
       <code>predict_mask</code> gives.</div>
+    <div><div class="when">2026-12-25</div>The owner decides D16&ndash;D20. The queue script stopped on <code>bighome</code> at
+      22:05 (UTC+5) with <code>xl0_v10_s123</code> in epoch 17; the run goes on, and a waiter commits its card. P2b written and
+      tested; <code>scripts/check.sh</code> passes.</div>
   </div>
 
   <footer>Related: <a href="ml-0047_ticket_segmenter_v10.html">ML-47 ticket</a>,

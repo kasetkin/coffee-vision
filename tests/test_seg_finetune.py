@@ -348,6 +348,38 @@ class Points(unittest.TestCase):
         np.testing.assert_allclose(ft.frame_to_prompt([[0, 1023]], 1024), [[0.5, 1023.5]])
 
 
+class SelectionScore(unittest.TestCase):
+    PHOTOS = {"val_area": [0.3, 0.2, 0.005, 0.0], "val_iou": [1.0, 0.8, 0.9, 0.0], "neg_area": [0.0, 0.005, 0.4]}
+
+    def score(self, t: float, beta: float) -> dict:
+        return ft.selection_score(self.PHOTOS, t, beta)
+
+    def test_by_hand(self):
+        # At 1%: TP 1.8 (the 0.5% mask is none), FN 2.2, one negative masked.
+        got = self.score(0.01, 2.0)
+        self.assertAlmostEqual(got["score"], 5 * 1.8 / (5 * 1.8 + 4 * 2.2 + 1))
+        self.assertEqual((got["val_no_mask"], round(got["neg_select_empty"], 6)), (2, round(2 / 3, 6)))
+        self.assertAlmostEqual(got["val_miou"], 0.675)
+
+    def test_at_threshold_0_any_pixel_is_a_mask_and_an_empty_mask_is_right(self):
+        got = self.score(0.0, 1.0)
+        self.assertAlmostEqual(got["score"], 2 * 2.7 / (2 * 2.7 + 1.3 + 2))
+        self.assertEqual((got["val_no_mask"], round(got["neg_select_empty"], 6)), (1, round(1 / 3, 6)))
+        clean = ft.selection_score({"val_area": [0.2], "val_iou": [1.0], "neg_area": [0.0]}, 0.0, 2.0)
+        self.assertEqual((clean["score"], clean["neg_select_empty"]), (1.0, 1.0))
+
+    def test_beta_over_1_makes_a_lost_positive_cost_more_than_a_masked_negative(self):
+        full = {"val_area": [0.2] * 10, "val_iou": [1.0] * 10, "neg_area": [0.0] * 5}
+        lost = {**full, "val_area": [0.0] + [0.2] * 9, "val_iou": [0.0] + [1.0] * 9}
+        masked = {**full, "neg_area": [0.4] + [0.0] * 4}
+        for beta, worse in ((2.0, lost), (0.5, masked)):
+            other = masked if worse is lost else lost
+            self.assertLess(ft.selection_score(worse, 0.01, beta)["score"], ft.selection_score(other, 0.01, beta)["score"])
+
+    def test_nothing_found_scores_0(self):
+        self.assertEqual(ft.selection_score({"val_area": [0.0], "val_iou": [0.0], "neg_area": []}, 0.01, 2.0)["score"], 0)
+
+
 class Params(unittest.TestCase):
     def test_unknown_key_is_an_error(self):
         with self.assertRaises(ValueError):
@@ -356,6 +388,8 @@ class Params(unittest.TestCase):
             ft.FtParams.from_config(RunConfig(seg_ft={"weights": XL0_WEIGHTS, "views": ["id", "hflip"]}))
         with self.assertRaisesRegex(ValueError, "point_share"):
             ft.FtParams.from_config(RunConfig(seg_ft={"weights": XL0_WEIGHTS, "point_share": 1.5}))
+        with self.assertRaisesRegex(ValueError, "select_beta"):
+            ft.FtParams.from_config(RunConfig(seg_ft={"weights": XL0_WEIGHTS, "select_beta": 0}))
 
     def test_base_weights_are_params_yamls_and_name_a_variant(self):
         with self.assertRaisesRegex(ValueError, "seg_ft.weights"):
@@ -499,7 +533,7 @@ class EntryPointAtToyScale:
     through main() and a params.yaml that is the repo's with seg_ft at toy scale and its base weights set to WEIGHTS
     (CODING_STANDARDS "Run the real entry point"). The label set is three synthetic photos: one epoch trains with
     every batch adding points, the card names the base weights, the pipeline and albumentations' version, and
-    nothing but the model, its card and its epochs' decoders (ML-47 D9) is left behind (ML-6 D12; the resume state is
+    nothing but the model, its card, its photos' results and its epochs' decoders (ML-47 D9) is left behind (ML-6 D12; the resume state is
     gone once they are written, ML-13 P2)."""
 
     WEIGHTS = FRAME = None
@@ -521,7 +555,7 @@ class EntryPointAtToyScale:
                   mock.patch.object(ft, "label_rows", lambda session: rows)):
                 ft.main(["train", "--labels", "toy", "--seed", "42", "--name", "toy_s42", "--threads", "4"])
             self.assertEqual({f.relative_to(tmp) for f in tmp.rglob("*")} - {f.relative_to(tmp) for f in before},
-                             {Path("m"), Path("m/toy_s42.pt"), Path("m/toy_s42.json"),
+                             {Path("m"), Path("m/toy_s42.pt"), Path("m/toy_s42.json"), Path("m/toy_s42_photos.json"),
                               Path("epochs"), Path("epochs/toy_s42"), Path("epochs/toy_s42/epoch_01.pt")})
             card = json.loads((tmp / "m" / "toy_s42.json").read_text())
             self.assertEqual((card["name"], card["labels"], card["base_weights"], card["seg_ft"]["epochs"],
@@ -575,7 +609,7 @@ class ToyRuns:
         printed log. `interrupt_at`: the selection pass (0 before training, n after epoch n) that never returns,
         as if the host rebooted while epoch n ran."""
         raw = yaml.safe_load(PARAMS_FILE.read_text())
-        raw["seg_ft"] = {**raw["seg_ft"], "weights": L0_WEIGHTS, "epochs": epochs, "patience": 10, "batch_size": 2,
+        raw["seg_ft"] = {**raw["seg_ft"], "weights": L0_WEIGHTS, "epochs": epochs, "batch_size": 2,
                          "point_share": 0.5, **(seg_ft or {})}
         raw["augment"] = {**raw["augment"], **(augment or {})}
         params = self.dir / f"params_{name}.yaml"
@@ -600,6 +634,9 @@ class ToyRuns:
                 pass
         return out.getvalue()
 
+    def photos(self, name: str) -> dict:
+        return json.loads((self.dir / "m" / f"{name}_photos.json").read_text())
+
     def card(self, name: str) -> dict:
         return json.loads((self.dir / "m" / f"{name}.json").read_text())
 
@@ -614,12 +651,12 @@ class Resume(ToyRuns, unittest.TestCase):
     every epoch, in outputs/seg_finetune/<name>/, and run again after a reboot it continues where it stopped: the
     model, history and chosen epoch are those of a run straight through. A state with other inputs is deleted and
     the run starts fresh; a run deletes other runs' leftovers, a toy run (`_toy`) only its own; nothing stays once
-    the model is written. L0, three synthetic photos, patience above the epochs so no run stops early."""
+    the model is written. L0, five synthetic photos."""
 
     def test_a_run_stopped_in_epoch_2_and_run_again_gives_the_uninterrupted_model(self):
         # One name for both, in two directories: torch.save names its archive after the file.
         self.run_main("run")
-        a = self.card("run")
+        a, a_photos = self.card("run"), self.photos("run")
         self.setUp()
         self.run_main("run", interrupt_at=2)
         self.assertTrue((self.root / "run" / "resume.pt").exists())
@@ -630,6 +667,7 @@ class Resume(ToyRuns, unittest.TestCase):
         self.assertEqual(len(a["history"]), 4)
         self.assertEqual((b["sha256"], self.without_seconds(b["history"]), b["chosen"]),
                          (a["sha256"], self.without_seconds(a["history"]), a["chosen"]))
+        self.assertEqual(self.photos("run"), a_photos)
         self.assertEqual((a["resumed_at"], b["resumed_at"]), ([], [2]))
         self.assertFalse(self.root.exists())
 
@@ -658,6 +696,35 @@ class Resume(ToyRuns, unittest.TestCase):
         log = self.run_main("other", epochs=1)
         self.assertIn("deleting another run's resume state", log)
         self.assertFalse(self.root.exists())
+
+
+@real_data
+@unittest.skipUnless(HAVE_L0, SKIP_L0)
+class SelectionRule(ToyRuns, unittest.TestCase):
+    """Ticket ML-47 D16-D19: a run writes every validation photo's result at every epoch, which give the card's scores
+    again; the threshold and beta choose the epoch and touch no training; every epoch is trained."""
+
+    def test_the_photos_file_gives_the_cards_scores_and_the_rule_changes_no_decoder(self):
+        self.run_main("run")
+        card, photos = self.card("run"), self.photos("run")
+        self.assertEqual({k: len(v) for k, v in photos["ids"].items()}, {"val": 1, "neg_select": 1})
+        self.assertEqual([e["epoch"] for e in photos["epochs"]], [0, 1, 2, 3])
+        p = card["seg_ft"]
+        self.assertEqual([ft.selection_score(e, p["select_min_area_frac"], p["select_beta"]) for e in photos["epochs"]],
+                         [{k: h[k] for k in ("val_miou", "val_no_mask", "neg_select_empty", "score")} for h in card["history"]])
+        epochs = {f.name: torch.load(f, weights_only=True)["mask_decoder"] for f in (self.epochs / "run").iterdir()}
+        self.setUp()
+        self.run_main("run", seg_ft={"select_min_area_frac": 0.0, "select_beta": 0.5})
+        self.assertEqual(self.photos("run"), photos)
+        for name, decoder in epochs.items():
+            again = torch.load(self.epochs / "run" / name, weights_only=True)["mask_decoder"]
+            self.assertTrue(all(torch.equal(v, again[k]) for k, v in decoder.items()), name)
+
+    def test_no_run_stops_early(self):
+        flat = {"val_miou": 0.5, "val_no_mask": 0, "neg_select_empty": 1.0, "score": 0.5}
+        with mock.patch.object(ft, "selection_score", lambda *a: dict(flat)):
+            self.run_main("run", epochs=12)
+        self.assertEqual((len(self.card("run")["history"]), self.card("run")["chosen"]["epoch"]), (13, 0))
 
 
 @real_data
