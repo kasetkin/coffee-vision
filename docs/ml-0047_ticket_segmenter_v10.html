@@ -175,7 +175,9 @@
         <td>(b), 2026-12-24: "all ten on everything, I will choose later". With <code>xl0_v8</code>: validation,
           <code>test3</code>, and ML-23's 12 hard photos. Added the same day by the owner: epoch 25 of <code>xl0_v10r_s42</code> too, as <code>xl0_v10r_s42_e25</code>. D8
           kept epoch 17 (mean IoU 0.9493, 102 of 102 negatives right, score 0.9747); epoch 25 has 0.9773, 99 of 102 and
-          0.9740, so it beats <code>xl0_v8</code> on both. D8 is unchanged.</td></tr>
+          0.9740, so it beats <code>xl0_v8</code> on both. On 2026-12-25 the owner added epoch 13 of <code>xl0_v10r_s123</code>, as
+          <code>xl0_v10r_s123_e13</code>: 0.9753, 98 of 102 and 0.9680, where D8 kept epoch 6 (0.9581, 101 of 102, 0.9741).
+          D8 is unchanged.</td></tr>
       <tr><td class="id">D12</td><td>Are lost photos also counted over the 2,134 photos cropped for the pool?</td>
         <td>Yes, for some or all models, as scratch output on <code>bighome</code>; or no</td>
         <td>Yes, all ten and <code>xl0_v8</code>, 2026-12-24. They share the frozen encoder, so each photo is encoded
