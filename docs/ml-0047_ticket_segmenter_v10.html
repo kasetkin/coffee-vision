@@ -13,7 +13,7 @@
     (<a href="ml-0047_plan_segmenter_v10.html">the plan</a>, P1&ndash;P6), not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-24; D1&ndash;D15 decided 2026-12-24, D16&ndash;D20 2026-12-25; P1, P2 and P2b done; the ten runs start again (D20)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-24; D1&ndash;D15 decided 2026-12-24, D16&ndash;D20 2026-12-25; P1, P2 and P2b done; four of ten runs kept, six to train (D20)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -204,22 +204,25 @@
         <td>8.3% of the photo, as D8 had it; the live site's 1.745%; 1%; or no threshold</td>
         <td>1% for now, 2026-12-25. The owner is not sure a threshold is needed at all: D16's records let 0 be tried
           afterwards. It applies to bean photos too: one whose mask is not over 1% scores 0.</td></tr>
-      <tr><td class="id">D18</td><td>Which score chooses the epoch in the runs of D20?</td>
+      <tr><td class="id">D18</td><td>Which score chooses the epoch from now on?</td>
         <td>D8's; the mean over all photos (<a href="../analysis/ml47/research_selection_metric.md">research_selection_metric.md</a>);
           F-beta</td>
         <td>F-beta with beta 2, "for now", 2026-12-25, to see how it changes the results. D8 is not reopened: its text stands
-          as the rule of the runs before D20. TP is the sum of the bean photos' IoU, FN the bean photos less TP, FP the
+          as the rule the first four runs were trained and stopped by. TP is the sum of the bean photos' IoU, FN the bean photos less TP, FP the
           masked negatives (this form is the implementation's). A lost bean photo then costs about 4 masked negatives; under D8 a masked
           negative cost 2.37 lost bean photos. Scores under the two rules do not compare.</td></tr>
       <tr><td class="id">D19</td><td>May a run stop early?</td>
         <td>Yes, by patience 10 (D10); or never</td>
-        <td>Never, 2026-12-25: the best epoch is not known while the score may still change. Replaces D10. All 40 epochs, about 15.3 h a
-          run and 6.4 days for ten.</td></tr>
+        <td>Never, 2026-12-25: the best epoch is not known while the score may still change. Replaces D10 for the runs that
+          follow. All 40 epochs, about 15.3 h a run and 3.8 days for six.</td></tr>
       <tr><td class="id">D20</td><td>What happens to the runs under way?</td>
-        <td>Let the queue finish; or stop it and start again</td>
-        <td>2026-12-25: <code>xl0_v10_s123</code> finishes, the later runs do not start, the code is changed, and the runs are
-          launched again. All ten, under the same names, since a finished run cannot be continued (its optimizer state is
-          gone) and the four finished ones stopped early. Their epoch files are set aside, not deleted (D15).</td></tr>
+        <td>(a) let the queue finish (b) stop it, change the code and train all ten again (c) stop it, change the code, keep
+          the finished runs and train only the seeds that are left</td>
+        <td>(c), 2026-12-25. <code>xl0_v10_s123</code> finishes and the later runs do not start. The owner first said to
+          launch again, which Claude took as (b); then: "keep old sessions as they are and just add more new
+          seeds". Seeds 42 and 123 of both sides stay as trained, seeds 7, 1 and 2 train on the new code. The four old
+          runs' saved epochs are scored again for D16, so D17 and D18 apply to all ten. They stopped early, at 16 to 30
+          epochs for the three finished by then, so they had fewer epochs to choose from.</td></tr>
     </tbody>
   </table></div>
 
@@ -232,10 +235,11 @@
     <li><span class="box"></span><span>Ten runs finished on the card from committed code, every card check passing, their
       cards committed.</span></li>
     <li><span class="box"></span><span>The owner has seen which epoch other thresholds, 0 among them, and other betas would keep, on validation
-      only, and has settled the epochs before the test split is scored.</span></li>
+      only, of all ten, and has settled the epochs before the test split is scored.</span></li>
     <li><span class="box"></span><span>All ten and <code>xl0_v8</code> scored on validation, <code>test3</code> and ML-23's 12
       photos (D11), with lost bean photos and masked negatives counted at 1.745% (D6) and listed by photo.</span></li>
-    <li><span class="box"></span><span>The two sides compared seed by seed: each delta, their mean and range.</span></li>
+    <li><span class="box"></span><span>The two sides compared seed by seed: each delta, their mean and range, with the pairs that stopped early
+      (42, 123) marked.</span></li>
     <li><span class="box"></span><span>Lost photos counted over the 2,134 photos for all eleven (D12).</span></li>
     <li><span class="box"></span><span>The owner has seen D13's evidence, and the choice is recorded here.</span></li>
     <li><span class="box"></span><span>If one is adopted, it is named <code>xl0_v10</code>. The shortlisted checkpoints are in

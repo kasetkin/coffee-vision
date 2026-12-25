@@ -6,7 +6,7 @@ reopen D8 of [ML-47](../../docs/ml-0047_ticket_segmenter_v10.html). Follows
 and early stopping. **Inference** marks this note's own reasoning. Nothing was trained and no code was changed.
 
 **Outcome, 2026-12-25:** the owner chose F-beta with beta 2 at a 1% threshold for now, every photo's result saved, and no
-early stopping, and has the ten runs started again (ML-47 D16-D20). D8 was not reopened.
+early stopping for the six runs still to train; the first four are kept and scored again (ML-47 D16-D20). D8 was not reopened.
 
 ## Summary
 

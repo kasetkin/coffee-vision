@@ -188,11 +188,11 @@ stages:
           cache: false
 
   # Ticket ML-47 P3 (D2-D5): ten segmenters on pass20, on bighome's GTX 770 (ML-46), run by analysis/ml47/p3_queue.sh.
-  # Five refined from xl0_v8 at 2e-5, five from the published decoder at params.yaml's 1e-4, at the same seeds.
+  # Five refined from xl0_v8 at 2e-5, five from the published decoder at params.yaml's 1e-4, at the same seeds. Seeds 42
+  # and 123 of both sides were trained from 35e27da, by D8's score and with patience 10, and are kept (D20); their
+  # stages are at that commit. Seeds 7, 1 and 2 train all 40 epochs (D19).
   seg_ml47_refine:
     foreach:
-      xl0_v10r_s42: {seed: 42}
-      xl0_v10r_s123: {seed: 123}
       xl0_v10r_s7: {seed: 7}
       xl0_v10r_s1: {seed: 1}
       xl0_v10r_s2: {seed: 2}
@@ -234,8 +234,6 @@ stages:
 
   seg_ml47_fresh:
     foreach:
-      xl0_v10_s42: {seed: 42}
-      xl0_v10_s123: {seed: 123}
       xl0_v10_s7: {seed: 7}
       xl0_v10_s1: {seed: 1}
       xl0_v10_s2: {seed: 2}
