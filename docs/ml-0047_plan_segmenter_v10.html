@@ -125,7 +125,7 @@
   <p><b>Going on (D20).</b> Seeds 42 and 123 of both sides are kept. The steps below marked done are the first queue's; these
     come before the second, which trains seeds 7, 1 and 2.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>analysis/ml47/photos_of_saved_epochs.py</code>: the four kept runs' photo results at every epoch, from their saved decoders. By D8's score they must give each card's numbers again: the same negatives right, the mean IoU within 0.001 (CPU here, the card there).</span></li>
+    <li><span class="box"></span><span><code>analysis/ml47/photos_of_saved_epochs.py</code>: the four kept runs' photo results at every epoch, from their saved decoders. By D8's score they must give each card's numbers again: the same negatives right, the mean IoU within 0.001 (CPU here, the card there). Three done 2026-12-25: every one of their 76 epochs, 0 included, agrees, the mean IoU within 0.000001. F2 at 1% keeps epoch 25 of <code>xl0_v10r_s42</code> (0.9769), 29 of <code>xl0_v10_s42</code> (0.9737) and 13 of <code>xl0_v10r_s123</code> (0.9761); <code>xl0_v8</code> has 0.9726. Their <code>models/seg/&lt;name&gt;.pt</code> still hold D8's epochs, so P4 scores these by their <code>_eNN</code> names. <code>xl0_v10_s123</code> is left.</span></li>
     <li><span class="box"></span><span>When <code>xl0_v10_s123</code> has finished and its card is committed there, bring <code>bighome</code>'s commits home, then sync the P2b code to it. The four kept decoders become plain <code>.dvc</code> files, since their stages have left <code>dvc.yaml</code>.</span></li>
     <li><span class="box"></span><span>The toy run of each side on the card again, with the new code. Then launch the queue.</span></li>
   </ol>
