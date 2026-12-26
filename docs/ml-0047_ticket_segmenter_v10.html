@@ -13,7 +13,7 @@
     (<a href="ml-0047_plan_segmenter_v10.html">the plan</a>, P1&ndash;P6), not implemented.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-24; D1&ndash;D15 decided 2026-12-24, D16&ndash;D20 2026-12-25; P1, P2 and P2b done; four of ten runs kept, six to train (D20)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-24; D1&ndash;D15 decided 2026-12-24, D16&ndash;D20 2026-12-25; P1, P2 and P2b done; four of ten runs done and kept, six under way since 2026-12-26 (D20)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -268,6 +268,9 @@
       counted twice. They are not, but they weigh 2.37 times a bean photo
       (<a href="../analysis/ml47/research_selection_metric.md">research_selection_metric.md</a>). The owner decides
       D16&ndash;D20. The queue is stopped during <code>xl0_v10_s123</code>, which goes on to its end.</div>
+    <div><div class="when">2026-12-26</div><code>xl0_v10_s123</code> ends after all 40 epochs, every card check passing.
+      F2 at 1% keeps its epoch 26 (0.9784 on validation; <code>xl0_v8</code> has 0.9726). The six other runs start on the
+      new code, <code>xl0_v10r_s7</code> first.</div>
   </div>
 
   <footer>Related: <a href="ml-0046_ticket_train_on_gtx770.html">ML-46</a> (training on the card, <code>xl0_v9_s42</code>),

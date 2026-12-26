@@ -115,7 +115,7 @@
 
   <h2>5. P3 &mdash; The ten runs</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-25: the first queue (2026-12-24, from <code>35e27da</code>) stopped by D20 during <code>xl0_v10_s123</code>, which finishes; then seeds 7, 1 and 2 on the new code</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-25: the first queue (2026-12-24, from <code>35e27da</code>) stopped by D20, its four runs done; since 2026-12-26 the second trains seeds 7, 1 and 2 on the new code</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2b</span></div>
   </div>
   <p>Ten <code>dvc.yaml</code> stages, modelled on ML-46's removed <code>seg_ml46_refine</code>, with the card's flag in the
@@ -125,9 +125,9 @@
   <p><b>Going on (D20).</b> Seeds 42 and 123 of both sides are kept. The steps below marked done are the first queue's; these
     come before the second, which trains seeds 7, 1 and 2.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>analysis/ml47/photos_of_saved_epochs.py</code>: the four kept runs' photo results at every epoch, from their saved decoders. By D8's score they must give each card's numbers again: the same negatives right, the mean IoU within 0.001 (CPU here, the card there). Three done 2026-12-25: every one of their 76 epochs, 0 included, agrees, the mean IoU within 0.000001. F2 at 1% keeps epoch 25 of <code>xl0_v10r_s42</code> (0.9769), 29 of <code>xl0_v10_s42</code> (0.9737) and 13 of <code>xl0_v10r_s123</code> (0.9761); <code>xl0_v8</code> has 0.9726. Their <code>models/seg/&lt;name&gt;.pt</code> still hold D8's epochs, so P4 scores these by their <code>_eNN</code> names. <code>xl0_v10_s123</code> is left.</span></li>
-    <li><span class="box"></span><span>When <code>xl0_v10_s123</code> has finished and its card is committed there, bring <code>bighome</code>'s commits home, then sync the P2b code to it. The four kept decoders become plain <code>.dvc</code> files, since their stages have left <code>dvc.yaml</code>.</span></li>
-    <li><span class="box"></span><span>The toy run of each side on the card again, with the new code. Then launch the queue.</span></li>
+    <li><span class="box done"></span><span><code>analysis/ml47/photos_of_saved_epochs.py</code>: the four kept runs' photo results at every epoch, from their saved decoders. By D8's score they must give each card's numbers again: the same negatives right, the mean IoU within 0.001 (CPU here, the card there). Three done 2026-12-25: every one of their 76 epochs, 0 included, agrees, the mean IoU within 0.000001. F2 at 1% keeps epoch 25 of <code>xl0_v10r_s42</code> (0.9769), 29 of <code>xl0_v10_s42</code> (0.9737) and 13 of <code>xl0_v10r_s123</code> (0.9761); <code>xl0_v8</code> has 0.9726. Their <code>models/seg/&lt;name&gt;.pt</code> still hold D8's epochs, so P4 scores these by their <code>_eNN</code> names. <code>xl0_v10_s123</code>, 2026-12-26: all 41 agree, within 0.000003; F2 at 1% keeps epoch 26 (0.9784), D8's score keeps 35.</span></li>
+    <li><span class="box done"></span><span>When <code>xl0_v10_s123</code> has finished and its card is committed there, bring <code>bighome</code>'s commits home, then sync the P2b code to it. The four kept decoders become plain <code>.dvc</code> files, since their stages have left <code>dvc.yaml</code>. Done 2026-12-26; the four files are only in <code>bighome</code>'s cache until P6's push.</span></li>
+    <li><span class="box done"></span><span>The toy run of each side on the card again, with the new code. Then launch the queue. 2026-12-26: both sides pass, with the losses of the toy run before P2b; launched at 09:24 (UTC+5), log <code>~/ml47_queue2.log</code>.</span></li>
   </ol>
   <ol class="tasks">
     <li><span class="box done"></span><span>Sync the branch and the private patterns file to <code>bighome</code> by <a href="agents/remote-sweeps.md">remote-sweeps.md</a>; check <code>git log</code>, the driver (<code>dkms status</code>, <code>check_gpu.py</code>), the free disk, and that nothing else is running.</span></li>
