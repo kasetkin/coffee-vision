@@ -1,0 +1,6 @@
+outs:
+- md5: 60d85c87d4aaf07574863c8952de8cc8
+  size: 16273091
+  hash: md5
+  path: xl0_v10r_s123.pt
+  desc: Made by the stage seg_ml47_refine@xl0_v10r_s123 (ML-47) on bighome's GTX 770 and kept (D20); it holds the epoch D8's score chose; its recipe is in xl0_v10r_s123.json and in dvc.lock at 5dd38ae.
