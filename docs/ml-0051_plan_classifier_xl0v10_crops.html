@@ -91,10 +91,11 @@
     <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
-  <p>Everything that embeds patches runs on <code>bighome</code> (the owner, 2026-12-30: "we are using bighome"): the average against its
-    members, the comparison with the live head, exp316 on the 59 photos and the probe.</p>
+  <p>Everything that embeds patches runs on <code>bighome</code> (the owner, 2026-12-30: "we are using bighome"): exp316 on the 59 photos
+    and the probe. The exception is the average against its members and the live head: its 1,457 photos were embedded once on the laptop, in
+    the night the owner gave it for, and scoring any heads on them takes seconds.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Averaging in <code>coffeecv.fit_frozen_head</code>, test-first; it can be written before P2 ends. The mean of the six heads' weights and biases, refused unless backbone, readout, C, class list and pool agree. The test: its logits are the mean of the six heads' logits.</span></li>
+    <li><span class="box done"></span><span>Averaging in <code>coffeecv.fit_frozen_head</code>, test-first; it can be written before P2 ends. The mean of the six heads' weights and biases, refused unless backbone, readout, C, class list and pool agree. The test: its logits are the mean of the six heads' logits.</span></li>
     <li><span class="box"></span><span>The average against its members (ticket D11), test-first in <code>analysis/ml51/</code>: for every pool photo that at least two of the six did not train on, the average of those heads and each of them singly, on the same patches pooled as serving pools them. Photos right and photo macro-F1, overall and by country, Nicaragua's photos left out. If the average is not better, seed 123 (exp311) is the candidate.</span></li>
     <li><span class="box"></span><span>Validation and test macro-F1 per seed and their range, per-class F1 with photo counts, with and without Nicaragua.</span></li>
     <li><span class="box"></span><span>The live head and the candidate on photos neither trained on, on the same <code>xl0_v10</code> crops, by P1's script; for the average, each photo by the members that did not train on it. A country that lost photos is named (ticket D12).</span></li>
@@ -155,6 +156,11 @@
       exp316. P3 averages the six and checks the average against its members; Nicaragua's and roasted Kenya's own analysis is cut. P4 ships
       the average, or seed 123.</div>
     <div><div class="when">2026-12-30</div>P2 starts at the owner's word, "as soon as possible", with ML-50's DVC upload stopped for it.</div>
+    <div><div class="when">2026-12-30</div>P3's code, while P2 runs: <code>fit_frozen_head --ship --average</code> and
+      <code>analysis/ml51/oob_average.py</code>. The photos both comparisons need are embedded. Checked against P1: the live head's top class is
+      the same on all 138 photos, its shares equal to the four decimals P1 kept. A rehearsal on ML-43's three heads (exp301&ndash;303), 552
+      photos two or more of them did not train on: average 497 right, members 496.8 (difference +0.2, 95% bootstrap &minus;2.3 to +2.7), macro-F1
+      0.8821 and 0.8832. No gain there; those are other heads, and the six decide (ticket D11).</div>
   </div>
 
   <footer>Related: <a href="ml-0051_ticket_classifier_xl0v10_crops.html">ML-51 ticket</a>,
