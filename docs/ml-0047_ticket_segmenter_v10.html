@@ -1,0 +1,332 @@
+<title>Segmenter XL0-v10: five seeds refined from xl0_v8 and five from the published decoder, trained on the GTX 770</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket ML-47 · coffee-vision · segmenter</div>
+  <h1>Ten segmenters trained on today's data, five from <code>xl0_v8</code> and five from the published decoder, and the owner's choice of one</h1>
+  <p class="lede">The live segmenter, <code>xl0_v8</code>, has not seen the labels and negatives added since ML-40. ML-46
+    showed that <code>bighome</code>'s GTX 770 can train a segmenter. This ticket trains ten there, five seeds from each of
+    two starting points, compares them all with <code>xl0_v8</code>, and ends with the owner's choice. The classifier is
+    the next ticket's. D1&ndash;D15 decided 2026-12-24, D16&ndash;D20 on 2026-12-25, D21 and D22 on 2026-12-30: <code>xl0_v10_s1</code> is adopted as <code>xl0_v10</code>; planned
+    (<a href="ml-0047_plan_segmenter_v10.html">the plan</a>, P1&ndash;P6).</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-24; D1&ndash;D15 decided 2026-12-24, D16&ndash;D20 2026-12-25, D21 and D22 2026-12-30; P1&ndash;P5 done, <code>xl0_v10_s1</code> adopted as <code>xl0_v10</code>; the push, the merge and the clean-up left (P6)</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
+    <div class="field"><span class="k">Component</span><span class="v"><code>coffeecv/seg_finetune.py</code> (every epoch's decoder
+      saved), <code>params.yaml</code> (<code>seg_ft.patience</code>), <code>dvc.yaml</code> (the fine-tune stages),
+      <code>models/seg/</code>, <code>analysis/ml47/</code></span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, mask judging, the choice)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-24</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">None (D7)</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">ML-44, ML-45 (the last intakes) and ML-46 (the card) are Closed</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-24.</strong> "We already know that GTX 770 path is okay both for segmentation and
+      for classification. Create new ML ticket for segmentation model only (no classifier, will be next ticket). Try 5
+      seeds from old checkpoint and 5 seeds from fresh start."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>Only the mask decoder trains; the image and prompt encoders stay frozen
+    (<a href="adr/0015-xl0-segmenter-owner-judged-labels.md">ADR 0015</a>). The two sides:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Side</th><th>Starts from</th><th>Learning rate</th><th>Names</th></tr></thead>
+    <tbody>
+      <tr><td>Refined</td><td><code>xl0_v8</code>, the live segmenter</td><td>2e-5</td><td><code>xl0_v10r_s&lt;seed&gt;</code></td></tr>
+      <tr><td>Fresh</td><td>The published EfficientViT-SAM XL0 decoder</td><td>1e-4</td><td><code>xl0_v10_s&lt;seed&gt;</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Both use seeds 42, 123, 7, 1 and 2 and the labels of <code>pass20</code>. The parts, in order: two small changes to
+    the training command and settings (D9, D10); the ten runs; the comparison (D11&ndash;D13); the owner's choice.</p>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>The data needs no new labels.</strong> <code>pass20</code> holds an accepted label for every training
+      and validation positive in <code>labels/ml5/seg_dataset.yaml</code>, and <code>test3</code> covers the test split:
+      <div class="table-wrap"><table>
+        <thead><tr><th>Split</th><th>Positives</th><th>Negatives</th><th>Session</th></tr></thead>
+        <tbody>
+          <tr><td>Training</td><td>966</td><td>435</td><td><code>pass20</code></td></tr>
+          <tr><td>Validation</td><td>242</td><td>102</td><td><code>pass20</code></td></tr>
+          <tr><td>Test</td><td>400 (1 more dropped)</td><td>188</td><td><code>test3</code></td></tr>
+        </tbody>
+      </table></div></li>
+    <li><strong>What is new to the live segmenter.</strong> <code>xl0_v8</code> trained on <code>pass18</code>: 828
+      positives and 382 negatives. The 53 training negatives added since include 51 of ML-44's 85.</li>
+    <li><strong>Training is balanced, validation is not.</strong> Each batch of 8 holds 4 positives and 4 negatives. An
+      epoch shows each positive once and draws as many negatives with replacement. Validation scores each photo
+      once.</li>
+    <li><strong>How an epoch is chosen.</strong> The score is (mean bean IoU on the validation positives + the share of
+      validation negatives masked under 8.3% of the photo) / 2, and the best-scoring epoch is kept.</li>
+    <li><strong>What ML-46 saw with that rule.</strong> <code>xl0_v9_s42</code> kept epoch 17 (bean IoU 0.949, 102 of 102
+      negatives right) over epoch 25 (0.977, 99 of 102). It then left 21 of the 2,134 photos cropped for the pool
+      without a usable mask, against 3 with <code>xl0_v8</code>. ML-46 left the rule to be settled before the next
+      training; D8 settles it.</li>
+    <li><strong>Learning rates tried before.</strong> On <code>pass4</code>, runs from the published decoder at 3e-5
+      scored 0.920 and 0.916 (seeds 123 and 42), against 0.961 and 0.958 at 1e-4.</li>
+    <li><strong>Time.</strong> An epoch takes about 23 min on the card
+      (<a href="agents/remote-sweeps.md">remote-sweeps.md</a>). With ML-40's and ML-46's lengths plus the longer patience,
+      17&ndash;33 epochs a run, ten runs take about 3 to 5.5 days, one at a time. If all reach 40 epochs, 6.5 days.</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li><code>xl0_v8</code> serves, trained on <code>pass18</code>.</li>
+        <li>The one segmenter trained on <code>pass20</code>, <code>xl0_v9_s42</code>, is not for release (ML-46 D23).</li>
+        <li>A run keeps only its best epoch's decoder.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>Ten segmenters trained on <code>pass20</code>, compared with each other and with <code>xl0_v8</code>.</li>
+        <li>The owner has adopted one as <code>xl0_v10</code>, or kept <code>xl0_v8</code>.</li>
+        <li>Every epoch's decoder can be looked at until the ticket closes.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The live site, <code>params.yaml</code>'s <code>seg_decoder</code> and the pool's crops.</strong> The
+      classifier ticket re-crops, refits and releases (D7).</li>
+    <li><strong>The classifier and its OOD probe.</strong></li>
+    <li><strong>The training recipe</strong>, apart from when a run stops (D10, then D19) and how its epoch is scored (D8, then
+      D17 and D18): loss, batch, augmentation and learning rates. An epoch's decoder is the same under either.</li>
+    <li><strong>The dataset and its labels.</strong> A photo added after 2026-12-24 waits for a later ticket (D1).</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>A run keeps an epoch that loses bean photos, as <code>xl0_v9_s42</code> did.</strong></td>
+        <td>The rule stays (D8), accepted by the owner. Every epoch's decoder is saved (D9), and D12 counts the lost
+          photos of all ten, so such a run is seen before the choice.</td></tr>
+      <tr><td class="id">R2</td><td><strong>The chosen model's test score looks better than it is.</strong></td>
+        <td>All ten are scored on the test split and one is then chosen (D11), so the best of ten benefits from luck.
+          Accepted by the owner. The report shows validation beside test, and each side's range over its seeds. Since
+          2026-12-29 the test scores are also seen before the threshold, the epochs and ML-48's shortlist are settled
+          (D11), so those choices must rest on validation alone, and the report says the test was seen first.</td></tr>
+      <tr><td class="id">R3</td><td><strong>The two sides differ in two things, start and learning rate.</strong></td>
+        <td>The comparison is of two recipes (D3) and cannot say which of the two made a difference.</td></tr>
+      <tr><td class="id">R4</td><td><strong>The card or the host fails in several days of runs.</strong></td>
+        <td>The longest use of the card so far is ML-46's. A run resumes from its last epoch, the card check runs before
+          each save, and the runs alternate sides (D14), so an early stop leaves whole pairs.</td></tr>
+      <tr><td class="id">R5</td><td><strong>No model beats <code>xl0_v8</code>.</strong></td>
+        <td>Then <code>xl0_v8</code> stays, and the classifier ticket uses it (D13).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <p>All decided by the owner on 2026-12-24, in a grilling before the ticket was written.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Which data?</td>
+        <td>(a) <code>pass20</code> as it is, the dataset frozen for this ticket (b) wait for new photos</td>
+        <td>(a), 2026-12-24: no new data is coming; ML-44's is already in.</td></tr>
+      <tr><td class="id">D2</td><td>The two starting points?</td>
+        <td>Old: <code>xl0_v8</code> or <code>xl0_v9_s42</code>. Fresh: the published decoder or random weights.</td>
+        <td><code>xl0_v8</code> and the published pretrained decoder, 2026-12-24. <code>xl0_v9_s42</code> is ignored.</td></tr>
+      <tr><td class="id">D3</td><td>The learning rate of each side?</td>
+        <td>(a) each side its own, 2e-5 refined and 1e-4 fresh, as before (b) one rate for both</td>
+        <td>(a), 2026-12-24, as recommended.</td></tr>
+      <tr><td class="id">D4</td><td>Which five seeds?</td>
+        <td>42, 123 and 7 (<a href="adr/0002-paired-multi-seed-evidence.md">ADR 0002</a>) and two more, the same on both sides</td>
+        <td>42, 123, 7, 1 and 2, 2026-12-24, as recommended.</td></tr>
+      <tr><td class="id">D5</td><td>Names?</td>
+        <td><code>xl0_v10r_s&lt;seed&gt;</code> refined, <code>xl0_v10_s&lt;seed&gt;</code> fresh, as <code>xl0_v7r</code> and
+          <code>xl0_v7</code>; the adopted one <code>xl0_v10</code></td>
+        <td>As recommended, 2026-12-24.</td></tr>
+      <tr><td class="id">D6</td><td>When is a bean photo counted as lost in the reports?</td>
+        <td>(a) its mask is under 1.745% of the photo, so the live site takes the whole frame (b) also when its mask's IoU
+          with the label is under 0.5</td>
+        <td>(b), 2026-12-24, as recommended. For the reports only, not for choosing an epoch (D8). Photos without a label
+          are counted by the first test alone.</td></tr>
+      <tr><td class="id">D7</td><td>Where does the ticket end?</td>
+        <td>(a) with the owner's choice, in DVC; the classifier ticket re-crops, refits and releases (b) with the new
+          segmenter live beside today's classifier</td>
+        <td>(a), 2026-12-24.</td></tr>
+      <tr><td class="id">D8</td><td>Which epoch does a run keep?</td>
+        <td>(a) today's score, positives and negatives half each (b) lost positives first, then masked negatives, then
+          IoU, with a limit on masked negatives (c) one average over all validation photos at the live 1.745%
+          threshold</td>
+        <td>(a), 2026-12-24: "we should keep metrics as it was earlier". (b) was tried on paper and found too complex; (c)
+          came from the research
+          (<a href="../analysis/ml47/research_checkpoint_selection.md">research_checkpoint_selection.md</a>). The owner
+          does not hold a lost bean photo to be worse than a masked negative.</td></tr>
+      <tr><td class="id">D9</td><td>Is every epoch's decoder saved?</td>
+        <td>Yes, on <code>bighome</code> outside DVC, about 7 GB at most; or only the best, as now</td>
+        <td>Yes, 2026-12-24, as recommended. Another epoch can then be looked at without retraining.</td></tr>
+      <tr><td class="id">D10</td><td>When does a run stop?</td>
+        <td>(a) at most 40 epochs, or after 8 without a better score (b) always 40</td>
+        <td>(a) with patience 10 in place of 8, 2026-12-24.</td></tr>
+      <tr><td class="id">D11</td><td>Which models are compared, and on what?</td>
+        <td>(a) the best seed of each side goes on to the test split (b) all ten on everything</td>
+        <td>(b), 2026-12-24: "all ten on everything, I will choose later". With <code>xl0_v8</code>: validation,
+          <code>test3</code>, and ML-23's 12 hard photos. Added the same day by the owner: epoch 25 of <code>xl0_v10r_s42</code> too, as <code>xl0_v10r_s42_e25</code>. D8
+          kept epoch 17 (mean IoU 0.9493, 102 of 102 negatives right, score 0.9747); epoch 25 has 0.9773, 99 of 102 and
+          0.9740, so it beats <code>xl0_v8</code> on both. On 2026-12-25 the owner added epoch 13 of <code>xl0_v10r_s123</code>, as
+          <code>xl0_v10r_s123_e13</code>: 0.9753, 98 of 102 and 0.9680, where D8 kept epoch 6 (0.9581, 101 of 102, 0.9741).
+          D8 is unchanged. On 2026-12-29 the owner added the averaged decoders shortlisted in
+          <a href="ml-0048_ticket_average_segmenter_decoders.html">ML-48</a> (its D6): they are chosen on validation, and one of them may become <code>xl0_v10</code>.
+          Amended later that day by the owner: the test split is scored now, while <code>xl0_v10_s2</code> trains, for
+          <code>xl0_v8</code> and the nine finished runs, seeds 42 and 123 at the epochs F2 at 1% keeps (D20).
+          <code>xl0_v10_s2</code> and ML-48's shortlist are scored when they exist.</td></tr>
+      <tr><td class="id">D12</td><td>Are lost photos also counted over the 2,134 photos cropped for the pool?</td>
+        <td>Yes, for some or all models, as scratch output on <code>bighome</code>; or no</td>
+        <td>Yes, all ten and <code>xl0_v8</code>, 2026-12-24. They share the frozen encoder, so each photo is encoded
+          once.</td></tr>
+      <tr><td class="id">D13</td><td>What does the owner see before choosing?</td>
+        <td>(a) scores (b) scores, every lost bean photo and masked negative, and blind pairs against <code>xl0_v8</code>
+          for test photos whose two masks clearly differ (IoU under 0.95)</td>
+        <td>(b), 2026-12-24. The owner decides, with no numeric gate; <code>xl0_v8</code> stays if none convinces. The
+          blind pairs are for the models the owner shortlists from the scores.</td></tr>
+      <tr><td class="id">D14</td><td>May the runs start on <code>bighome</code> without asking each time?</td>
+        <td>Yes, one at a time, sides alternating by seed; or ask before each</td>
+        <td>Yes, 2026-12-24: "use bighome resources freely. Do not ask me each time." A failed card check or a crash stops
+          the queue for the owner. A merge or a push waits for the owner's word.</td></tr>
+      <tr><td class="id">D15</td><td>What is kept?</td>
+        <td>All ten cards in git and the shortlisted checkpoints in DVC; the rest on <code>bighome</code> until the
+          ticket closes</td>
+        <td>As recommended, 2026-12-24. Nothing is deleted without the owner's OK. Amended 2026-12-29 (ML-48 D5): the saved epochs stay on <code>bighome</code> until ML-48 closes too.</td></tr>
+      <tr><td class="id">D16</td><td>What does a run record for each validation photo?</td>
+        <td>Only the means, as until now; or each photo's own result at every epoch</td>
+        <td>Each photo's, 2026-12-25: the share of the photo its mask covers, "so we can shift threshold after experiment
+          finish". The implementation adds the bean photos' IoU, so beta can be shifted too. In git, as
+          <code>models/seg/&lt;name&gt;_photos.json</code>.</td></tr>
+      <tr><td class="id">D17</td><td>From what size is a mask a mask, when an epoch is scored?</td>
+        <td>8.3% of the photo, as D8 had it; the live site's 1.745%; 1%; or no threshold</td>
+        <td>1% for now, 2026-12-25. The owner is not sure a threshold is needed at all: D16's records let 0 be tried
+          afterwards. It applies to bean photos too: one whose mask is not over 1% scores 0.</td></tr>
+      <tr><td class="id">D18</td><td>Which score chooses the epoch from now on?</td>
+        <td>D8's; the mean over all photos (<a href="../analysis/ml47/research_selection_metric.md">research_selection_metric.md</a>);
+          F-beta</td>
+        <td>F-beta with beta 2, "for now", 2026-12-25, to see how it changes the results. D8 is not reopened: its text stands
+          as the rule the first four runs were trained and stopped by. TP is the sum of the bean photos' IoU, FN the bean photos less TP, FP the
+          masked negatives (this form is the implementation's). A lost bean photo then costs about 4 masked negatives; under D8 a masked
+          negative cost 2.37 lost bean photos. Scores under the two rules do not compare.</td></tr>
+      <tr><td class="id">D19</td><td>May a run stop early?</td>
+        <td>Yes, by patience 10 (D10); or never</td>
+        <td>Never, 2026-12-25: the best epoch is not known while the score may still change. Replaces D10 for the runs that
+          follow. All 40 epochs, about 15.3 h a run and 3.8 days for six.</td></tr>
+      <tr><td class="id">D20</td><td>What happens to the runs under way?</td>
+        <td>(a) let the queue finish (b) stop it, change the code and train all ten again (c) stop it, change the code, keep
+          the finished runs and train only the seeds that are left</td>
+        <td>(c), 2026-12-25. <code>xl0_v10_s123</code> finishes and the later runs do not start. The owner first said to
+          launch again, which Claude took as (b); then: "keep old sessions as they are and just add more new
+          seeds". Seeds 42 and 123 of both sides stay as trained, seeds 7, 1 and 2 train on the new code. The four old
+          runs' saved epochs are scored again for D16, so D17 and D18 apply to all ten. They stopped early, at 16 to 30
+          epochs for the three finished by then, so they had fewer epochs to choose from.</td></tr>
+      <tr><td class="id">D21</td><td>Do threshold 1%, beta 2 and the epochs they keep stand (P4's first stop)?</td>
+        <td>(a) Yes. At beta 2, 1% and 1.745% keep the same epoch in all ten runs, and 0 changes three, each by under 0.001 of
+          F2. (b) Another threshold or beta; at 1%, beta 1 changes the epoch of five runs</td>
+        <td>(a), 2026-12-30, final. The epochs: refined 25 (seed 42), 13 (123), 37 (7), 34 (1), 28 (2); fresh 29, 26, 27, 38, 39.
+          The recommendation rests on validation alone, but the owner and Claude had seen the test scores by then (D11, R2).</td></tr>
+      <tr><td class="id">D22</td><td>Which model is adopted (P5)?</td>
+        <td>One of the ten, or <code>xl0_v8</code> stays. Claude proposed blind pairs of <code>xl0_v10_s1</code> and
+          <code>xl0_v10r_s1</code> against <code>xl0_v8</code> (D13)</td>
+        <td><code>xl0_v10_s1</code>, 2026-12-30: "I've already checked test pool with all models, we will use xl0_v10_s1 as new
+          segmentation model." The owner's own look at the masks replaces D13's blind pairs, which were not held.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box done"></span><span>A plan written from D1&ndash;D15.</span></li>
+    <li><span class="box done"></span><span>The training command saves every epoch's decoder (D9), and every validation photo's result (D16), and
+      never stops early (D19). A
+      test shows that saving them changes no number of a run, and that an interrupted run keeps the earlier ones.</span></li>
+    <li><span class="box done"></span><span>Ten runs finished on the card from committed code, every card check passing, their
+      cards committed.</span></li>
+    <li><span class="box done"></span><span>The owner has seen which epoch other thresholds, 0 among them, and other betas would keep, on validation
+      only, of all ten, and has settled the epochs. The test split may be scored before that (D11, amended 2026-12-29).</span></li>
+    <li><span class="box done"></span><span>All ten and <code>xl0_v8</code> scored on validation, <code>test3</code> and ML-23's 12
+      photos (D11), with lost bean photos and masked negatives counted at 1.745% (D6) and listed by photo.</span></li>
+    <li><span class="box done"></span><span>The two sides compared seed by seed: each delta, their mean and range, with the pairs that stopped early
+      (42, 123) marked.</span></li>
+    <li><span class="box done"></span><span>Lost photos counted over the 2,134 photos for all eleven (D12).</span></li>
+    <li><span class="box done"></span><span>The owner has seen D13's evidence, but for the blind pairs (D22), and the choice is recorded here.</span></li>
+    <li><span class="box"></span><span>If one is adopted, it is named <code>xl0_v10</code>. The shortlisted checkpoints are in
+      DVC, checked on the remote.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh</code> passes.</span></li>
+  </ul>
+
+  <h2>8. Results</h2>
+  <p><code>xl0_v10_s1</code>, trained from the published decoder at seed 1, its epoch 38, is <code>xl0_v10</code> (D22). Against
+    the live <code>xl0_v8</code>, a photo counted as lost or masked by D6:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th><code>xl0_v8</code></th><th><code>xl0_v10</code></th></tr></thead>
+    <tbody>
+      <tr><td>F2 at 1% on validation</td><td>0.9726</td><td>0.9821</td></tr>
+      <tr><td>Test bean photos lost, of 400</td><td>11</td><td>5</td></tr>
+      <tr><td>Test negatives masked, of 188</td><td>16</td><td>6</td></tr>
+      <tr><td>Pool photos lost, of 2,134</td><td>6</td><td>1</td></tr>
+      <tr><td>ML-23's hard photos lost, of 12</td><td>5</td><td>1</td></tr>
+      <tr><td>Bean photos lost, all 2,575 photos once each</td><td>20</td><td>8</td></tr>
+      <tr><td>Negatives masked, the same photos</td><td>23</td><td>11</td></tr>
+    </tbody>
+  </table></div>
+  <p>It puts 27 of <code>xl0_v8</code>'s wrong photos right and gets 3 wrong that <code>xl0_v8</code> had right. The best of ten
+    on the same photos looks better than it is (R2). All eleven models are in
+    <a href="../analysis/ml47/scores.txt">scores.txt</a>. Every crop and the classifier still come from <code>xl0_v8</code>
+    until the next ticket (D7).</p>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>The classifier, its OOD probe, the re-crop, the LiteRT conversion and the release: the next ticket.</li>
+    <li>Training the encoder (<a href="adr/0015-xl0-segmenter-owner-judged-labels.md">ADR 0015</a>).</li>
+    <li>Averaging the weights of several epochs or runs: <a href="ml-0048_ticket_average_segmenter_decoders.html">ML-48</a>, from D9's saved epochs.</li>
+    <li>A new tiny-mask threshold for serving.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-24</div>Ticket written at <code>305e6fa</code>, after a grilling that settled
+      D1&ndash;D15, from ML-40, ML-46, the segmenters' cards, <code>seg_finetune.py</code>,
+      <code>labels/ml5/seg_dataset.yaml</code> and a research note on choosing an epoch. Not planned, not
+      implemented.</div>
+    <div><div class="when">2026-12-24</div>The plan written
+      (<a href="ml-0047_plan_segmenter_v10.html">ml-0047_plan_segmenter_v10.html</a>), P1&ndash;P6, from a read of the
+      code at <code>c30aaf6</code>. Not implemented.</div>
+    <div><div class="when">2026-12-25</div>Three runs finished and a fourth under way. The owner asks whether negatives are
+      counted twice. They are not, but they weigh 2.37 times a bean photo
+      (<a href="../analysis/ml47/research_selection_metric.md">research_selection_metric.md</a>). The owner decides
+      D16&ndash;D20. The queue is stopped during <code>xl0_v10_s123</code>, which goes on to its end.</div>
+    <div><div class="when">2026-12-26</div><code>xl0_v10_s123</code> ends after all 40 epochs, every card check passing.
+      F2 at 1% keeps its epoch 26 (0.9784 on validation; <code>xl0_v8</code> has 0.9726). The six other runs start on the
+      new code, <code>xl0_v10r_s7</code> first.</div>
+    <div><div class="when">2026-12-29</div>The owner opens ML-48, which averages the saved decoders. Its shortlist joins D11's
+      comparison, so P4 scores no test photo before it, and the saved epochs stay until ML-48 closes (D15).</div>
+    <div><div class="when">2026-12-29</div>The owner amends D11: the test photos are scored now, while <code>xl0_v10_s2</code>
+      trains, without waiting for P4's first stop or ML-48's shortlist. The owner had already asked for the ten models' masks
+      of the test photos, as pages to look at (scratch, no scores).</div>
+    <div><div class="when">2026-12-30</div>The tenth run ends. On validation, F2 at 1%, all ten are above <code>xl0_v8</code>
+      (0.9726): refined 0.9761&ndash;0.9802, fresh 0.9737&ndash;0.9821, refined minus fresh +0.0010 on average over the five seeds
+      (range &minus;0.0023 to +0.0039). All ten and <code>xl0_v8</code> are scored on the test photos. The owner decides D21 and
+      starts ML-48.</div>
+    <div><div class="when">2026-12-30</div>All eleven scored on the four photo sets. The owner chooses <code>xl0_v10_s1</code>
+      (D22). It is <code>xl0_v10</code>, by the stage <code>seg_ml47_adopt</code>; the ten training stages are gone from
+      <code>dvc.yaml</code>. Not pushed or merged yet.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0046_ticket_train_on_gtx770.html">ML-46</a> (training on the card, <code>xl0_v9_s42</code>),
+    <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (<code>xl0_v8</code>),
+    <a href="ml-0044_ticket_negatives_fp_scan.html">ML-44</a> and
+    <a href="ml-0045_ticket_intake_2026_12_20.html">ML-45</a> (the newest data),
+    <a href="ml-0023_ticket_segmenter_misses_green.html">ML-23</a> (the 12 hard photos),
+    <a href="adr/0002-paired-multi-seed-evidence.md">ADR 0002</a>,
+    <a href="adr/0015-xl0-segmenter-owner-judged-labels.md">ADR 0015</a>,
+    <a href="agents/remote-sweeps.md">remote-sweeps.md</a>.</footer>
+</main>

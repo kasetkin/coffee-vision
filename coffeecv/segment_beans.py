@@ -349,10 +349,12 @@ def decoder_base(decoder: str) -> str:
 # D4, 2026-10-23), XL0-v5 too (the owner, 2026-10-26), XL0-v6 seed 42 (ML-13 D14, the owner, 2026-10-29), and
 # XL0-v7r seed 123, adopted by ML-16 D8 (2026-11-06) and named on 2026-11-17 for the owner's pass17.
 # XL0-v8, xl0_v8_s42 adopted by ML-40 D15 (2026-12-03) and copied to xl0_v8 (seg_ml40_adopt).
+# XL0-v10, xl0_v10_s1 adopted by ML-47 D22 (2026-12-30) and copied to xl0_v10 (seg_ml47_adopt).
 NAMED_SEGMENTERS = {"pretrained_l0": (weights_for("l0"), None), "pretrained_xl0": (weights_for("xl0"), None),
                     "xl0_v3": (None, "models/seg/xl0_v3.pt"), "xl0_v4": (None, "models/seg/xl0_v4.pt"),
                     "xl0_v5": (None, "models/seg/xl0_v5.pt"), "xl0_v6_s42": (None, "models/seg/xl0_v6_s42.pt"),
-                    "xl0_v7r_s123": (None, "models/seg/xl0_v7r_s123.pt"), "xl0_v8": (None, "models/seg/xl0_v8.pt")}
+                    "xl0_v7r_s123": (None, "models/seg/xl0_v7r_s123.pt"), "xl0_v8": (None, "models/seg/xl0_v8.pt"),
+                    "xl0_v10": (None, "models/seg/xl0_v10.pt")}
 
 
 def named_params(name: str, mask_select: str = "multi3") -> SegParams:

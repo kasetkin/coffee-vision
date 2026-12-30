@@ -1,0 +1,15 @@
+Euclidean distances of the mask decoders' weights
+  run            epochs start-last  20-last  30-last
+  xl0_v10r_s42       27       2.22     0.46        -
+  xl0_v10r_s123      16       1.90        -        -
+  xl0_v10r_s7        40       2.28     0.60     0.17
+  xl0_v10r_s1        40       2.21     0.58     0.16
+  xl0_v10r_s2        40       2.17     0.57     0.16
+  xl0_v10_s42        30      10.22     1.96        -
+  xl0_v10_s123       40       9.48     2.20     0.54
+  xl0_v10_s7         40      10.03     2.02     0.45
+  xl0_v10_s1         40      10.29     2.06     0.52
+  xl0_v10_s2         40      10.30     2.35     0.45
+  refined: two runs' moves from their start, cosine 0.53 to 0.59; their last decoders 1.96 to 2.08 apart
+  fresh: two runs' moves from their start, cosine 0.28 to 0.35; their last decoders 11.38 to 12.39 apart
+  a seed's refined and fresh last decoders: 10.53 to 11.41 apart

@@ -42,8 +42,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -126,8 +126,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -210,8 +210,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -294,8 +294,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -378,8 +378,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -462,8 +462,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -546,8 +546,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -630,8 +630,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -714,8 +714,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -798,8 +798,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -882,8 +882,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -966,8 +966,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -1050,8 +1050,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -1134,8 +1134,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -1218,8 +1218,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -1302,8 +1302,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -1608,8 +1608,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -2934,8 +2934,8 @@ stages:
       size: 9163
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -3170,8 +3170,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -3253,8 +3253,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -3562,8 +3562,8 @@ stages:
       size: 10637
     - path: coffeecv/segment_beans.py
       hash: md5
-      md5: e9e54f1871878254b7eb30bfa6046a2a
-      size: 25593
+      md5: 4434a29a7015ebb0f51c35a24112251e
+      size: 25753
     - path: coffeecv/tone_map.py
       hash: md5
       md5: 69165330a2ab02d5c93f42769d5243e4
@@ -3653,3 +3653,29 @@ stages:
       md5: 7f21ebf2987bb441607de42a25a1afad.dir
       size: 815672298
       nfiles: 7
+  seg_ml47_adopt:
+    cmd: 'python -m coffeecv.seg_adopt --candidate xl0_v10_s1 --name xl0_v10 --decision
+      "ML-47 D22, 2026-12-30, the owner: we will use xl0_v10_s1 as new segmentation
+      model"'
+    deps:
+    - path: coffeecv/seg_adopt.py
+      hash: md5
+      md5: 0a42b56760e9d8471f86d4c940527864
+      size: 2116
+    - path: models/seg/xl0_v10_s1.json
+      hash: md5
+      md5: bc0755b05d4502c030f7d1212981e0d8
+      size: 19271
+    - path: models/seg/xl0_v10_s1.pt
+      hash: md5
+      md5: d00e4571a75d4ca9920143a718b6114d
+      size: 16272713
+    outs:
+    - path: models/seg/xl0_v10.json
+      hash: md5
+      md5: 44eab74d0482d90927386499750d0af8
+      size: 19420
+    - path: models/seg/xl0_v10.pt
+      hash: md5
+      md5: d00e4571a75d4ca9920143a718b6114d
+      size: 16272713

@@ -1,0 +1,244 @@
+<title>Implementation plan: ten XL0-v10 segmenters on the GTX 770</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · ML-47 · coffee-vision · implementation</div>
+  <h1>Implementation plan: ten XL0-v10 segmenters on the GTX 770</h1>
+  <p class="lede">The order of work for <a href="ml-0047_ticket_segmenter_v10.html">ticket ML-47</a>. Two pieces of code come first and do not depend on
+    each other: training that keeps every epoch, and a tool that scores many segmenters on one encoding. The ten runs
+    then take days on <code>bighome</code>, and the comparison, the owner's choice and the clean-up follow.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24, changed 2026-12-25 for D16&ndash;D20; P1&ndash;P5 done; P6 in progress</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0047_ticket_segmenter_v10.html"><code>ml-0047_ticket_segmenter_v10.html</code></a> (ML-47)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-24</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>c30aaf6</code>, not from the ticket alone. Four things the ticket does not
+      cover turned up. None needs a decision.</p>
+    <ol>
+      <li><b>A run deletes the other runs' resume folders when it starts.</b> <code>ResumeSlot.open</code> clears
+        everything else under <code>outputs/seg_finetune/</code>, so epochs saved there would go with the next run. They
+        get a folder of their own (P1).</li>
+      <li><b>One encoding can serve every decoder.</b> <code>BeanSegmenter.encode</code> and <code>set_encoding</code>
+        already allow it, but <code>seg_predict</code> encodes every photo again for each model. The comparison gets its
+        own tool (P2).</li>
+      <li><b>Two known counts can prove that tool.</b> Of the 2,134 photos cropped for the pool, <code>xl0_v8</code>
+        leaves 3 without a usable mask and <code>xl0_v9_s42</code> 21 (ML-46 P7). It must give both (P2).</li>
+      <li><b><code>xl0_v8</code> is scored inside the runs.</b> Epoch 0 of each refined run is <code>xl0_v8</code> on
+        <code>pass20</code>'s validation photos: 0.9571 in ML-46. All five must agree (P3).</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 must be in place before the first run, since an epoch not saved can only be had again by training. P2 does not
+    wait for models and can be built while they train. P1 changes when a run stops, and nothing else about its numbers.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Blocked by</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>Training keeps every epoch's decoder; patience 10</td><td>local</td><td>None</td><td>only when a run stops</td></tr>
+      <tr><td class="id">P2</td><td>One tool scores many segmenters, proven on <code>xl0_v8</code> and <code>xl0_v9_s42</code></td><td>local</td><td>None</td><td>no</td></tr>
+      <tr><td class="id">P2b</td><td>Every photo's result kept; F2 at 1%; no early stopping (D16&ndash;D19)</td><td>local</td><td>None</td><td>which epoch is kept, and when a run stops</td></tr>
+      <tr><td class="id">P3</td><td>The ten runs: four kept, six on the new code (D20)</td><td><code>bighome</code>, the card</td><td>P2b</td><td>ten new models</td></tr>
+      <tr><td class="id">P4</td><td>All eleven compared; the owner's shortlist <span class="pill sm open">stop</span></td><td><code>bighome</code>, owner</td><td>P2, P3</td><td>no</td></tr>
+      <tr><td class="id">P5</td><td>Blind pairs; the owner's choice <span class="pill sm open">stop</span></td><td>local, owner</td><td>P4</td><td>no</td></tr>
+      <tr><td class="id">P6</td><td>The adopted name, DVC, the merge and the clean-up <span class="pill sm open">stop</span></td><td>local, <code>bighome</code>, owner</td><td>P5</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>None open. D1&ndash;D20 in the ticket cover the work.</p>
+
+  <h2>3. P1 &mdash; Training keeps every epoch's decoder</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-24, on <code>ml47-segmenter-v10</code></span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p>After each epoch the run also writes that epoch's decoder to <code>outputs/seg_epochs/&lt;name&gt;/epoch_NN.pt</code>,
+    in the format of a finished model, so any tool that loads a candidate loads it. A decoder is about 16 MB; ten runs of
+    40 epochs take about 6.5 GB. The folder is outside git, DVC and the resume folder (D9).</p>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>Write the epoch's decoder atomically, after the card check and before the resume state. An epoch that is run again after a crash overwrites its own file.</span></li>
+    <li><span class="box done"></span><span>A run that starts fresh empties its own epoch folder first, so files of two different runs never mix. It never touches another run's.</span></li>
+    <li><span class="box done"></span><span><code>params.yaml</code>: <code>seg_ft.patience</code> 8 &rarr; 10 (D10). No current <code>dvc.yaml</code> stage reads it, so none goes stale.</span></li>
+    <li><span class="box done"></span><span>Tests, on the existing toy runs: the finished model, history and chosen epoch are the same bytes and numbers with the epochs saved as without; an interrupted and resumed run has every epoch's file, equal to an uninterrupted run's; the chosen epoch's file holds the finished model's decoder; another run's start leaves the folder alone.</span></li>
+    <li><span class="box done"></span><span>Checks: <code>scripts/check.sh</code> passes.</span></li>
+  </ol>
+  <p><b>As run (2026-12-24).</b> As planned. The interrupted toy run is stopped before epoch 2 is scored, so it leaves epoch 1's
+    file and the resumed run adds the rest.</p>
+
+  <h2>4. P2 &mdash; One tool scores many segmenters</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-24, on <code>ml47-segmenter-v10</code></span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <p>A script in <code>analysis/ml47/</code> takes a list of decoders over the same base weights. It encodes each photo
+    once, decodes it with each of them at the live site's prompt and output, and writes one mask folder per model in
+    <code>seg_predict</code>'s format, which the blind pages already read, and one report. It runs on the CPU at 4
+    threads, as the tracked masks and crops were made.</p>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>Photo sets (D11, D12): validation with <code>pass20</code>'s labels, test with <code>test3</code>'s, ML-23's 12 hard photos, and the 2,134 photos the pool's sessions crop. A photo in two sets is encoded once.</span></li>
+    <li><span class="box done"></span><span>The report, per model: mean and median bean IoU; bean photos lost, by an unusable mask and by IoU under 0.5 apart (D6); negatives masked at 1.745%. Each lost or masked photo is listed by path. The model cards' validation scores stand beside them.</span></li>
+    <li><span class="box done"></span><span>The two sides, paired by seed: each delta, their mean and range (ADR 0002). Each candidate against <code>xl0_v8</code>, photo by photo.</span></li>
+    <li><span class="box done"></span><span>Proof, on this machine: <code>xl0_v8</code>'s masks have the tracked crops' mask hashes. Over the 2,134 photos <code>xl0_v8</code> has 3 without a usable mask and <code>xl0_v9_s42</code> 21. If a count differs, find out why before P4.</span></li>
+    <li><span class="box done"></span><span>A test on a few photos: a mask made from a shared encoding is the same as one made alone.</span></li>
+    <li><span class="box done"></span><span>Time it, and put the expected time for eleven models here. Checks: <code>scripts/check.sh</code> passes.</span></li>
+  </ol>
+  <p><b>As run (2026-12-24).</b> The proof holds. Over the 2,134 photos <code>xl0_v8</code> has 3 without a usable mask and
+    <code>xl0_v9_s42</code> 21, and all 2,134 of <code>xl0_v8</code>'s masks are the tracked crops', bit for bit. Its mean IoU
+    on validation is 0.9730, as at epoch 0 of the refined run. The four sets hold 2,575 different photos. Two models took
+    93 minutes in two processes on this machine. Each further model adds about 0.3 s to a photo's 4.3 s, measured on 24
+    photos, so eleven models should take about 2.5 to 3 hours here. <code>bighome</code> has not been timed.</p>
+
+  <h2>4b. P2b &mdash; Every photo's result kept, a new score, no early stopping</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-25, on <code>ml47-segmenter-v10</code></span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">None</span></div>
+  </div>
+  <p>Added 2026-12-25 for D16&ndash;D19. The training steps do not change, only how an epoch is scored and when a run stops, so the four runs already trained stay comparable (D20).</p>
+  <ol class="tasks">
+    <li><span class="box done"></span><span><code>evaluate</code> gives each validation photo's mask share and each bean photo's IoU; <code>selection_score</code> makes the score from them alone. Both are saved for every epoch, 0 included, in <code>models/seg/&lt;name&gt;_photos.json</code>, in git beside the card (D16).</span></li>
+    <li><span class="box done"></span><span><code>seg_ft.select_min_area_frac</code> 0.083 &rarr; 0.01 (D17), <code>seg_ft.select_beta</code> 2 (D18). A mask is one when it covers <em>more</em> than the threshold. The old test, "under it is right", would have called an empty mask wrong at threshold 0.</span></li>
+    <li><span class="box done"></span><span><code>seg_ft.patience</code> and the early stop are removed (D19).</span></li>
+    <li><span class="box done"></span><span><code>analysis/ml47/rescore_epochs.py</code>: the epoch each run keeps at any thresholds and betas, from the saved results, by the training's own <code>selection_score</code>.</span></li>
+    <li><span class="box done"></span><span>Tests: the score by hand, at threshold 0 too; the saved results give the card's scores exactly; another threshold and beta change no epoch's decoder; no run stops early; a resumed run's results are an uninterrupted one's.</span></li>
+  </ol>
+  <p><b>On real photos.</b> From the results already measured on validation, F2 at 1%: <code>xl0_v8</code> 0.9726,
+    <code>xl0_v10r_s42</code> epoch 17 0.9575 and epoch 25 0.9770, <code>xl0_v10r_s123</code> epoch 13 0.9761. At threshold 0 they
+    are 0.9710, 0.9567, 0.9761 and 0.9745, in the same order.</p>
+
+  <h2>5. P3 &mdash; The ten runs</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30. The first queue (2026-12-24, from <code>35e27da</code>) stopped by D20, its four runs done; the second, 2026-12-26 to 30, trained seeds 7, 1 and 2 on the new code</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2b</span></div>
+  </div>
+  <p>Ten <code>dvc.yaml</code> stages, modelled on ML-46's removed <code>seg_ml46_refine</code>, with the card's flag in the
+    command. The refined ones add <code>--init models/seg/xl0_v8.pt --lr 2e-5</code>; the fresh ones use
+    <code>params.yaml</code>'s 1e-4 and no <code>--init</code>. Expected for the six: 15.3 h a run,
+    3.8 days (40 epochs at 23 min, D19).</p>
+  <p><b>Going on (D20).</b> Seeds 42 and 123 of both sides are kept. The steps below marked done are the first queue's; these
+    come before the second, which trains seeds 7, 1 and 2.</p>
+  <ol class="tasks">
+    <li><span class="box done"></span><span><code>analysis/ml47/photos_of_saved_epochs.py</code>: the four kept runs' photo results at every epoch, from their saved decoders. By D8's score they must give each card's numbers again: the same negatives right, the mean IoU within 0.001 (CPU here, the card there). Three done 2026-12-25: every one of their 76 epochs, 0 included, agrees, the mean IoU within 0.000001. F2 at 1% keeps epoch 25 of <code>xl0_v10r_s42</code> (0.9769), 29 of <code>xl0_v10_s42</code> (0.9737) and 13 of <code>xl0_v10r_s123</code> (0.9761); <code>xl0_v8</code> has 0.9726. Their <code>models/seg/&lt;name&gt;.pt</code> still hold D8's epochs, so P4 scores these by their <code>_eNN</code> names. <code>xl0_v10_s123</code>, 2026-12-26: all 41 agree, within 0.000003; F2 at 1% keeps epoch 26 (0.9784), D8's score keeps 35.</span></li>
+    <li><span class="box done"></span><span>When <code>xl0_v10_s123</code> has finished and its card is committed there, bring <code>bighome</code>'s commits home, then sync the P2b code to it. The four kept decoders become plain <code>.dvc</code> files, since their stages have left <code>dvc.yaml</code>. Done 2026-12-26; the four files are only in <code>bighome</code>'s cache until P6's push.</span></li>
+    <li><span class="box done"></span><span>The toy run of each side on the card again, with the new code. Then launch the queue. 2026-12-26: both sides pass, with the losses of the toy run before P2b; launched at 09:24 (UTC+5), log <code>~/ml47_queue2.log</code>.</span></li>
+  </ol>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>Sync the branch and the private patterns file to <code>bighome</code> by <a href="agents/remote-sweeps.md">remote-sweeps.md</a>; check <code>git log</code>, the driver (<code>dkms status</code>, <code>check_gpu.py</code>), the free disk, and that nothing else is running.</span></li>
+    <li><span class="box done"></span><span>A toy run of each side on the card, 2 epochs on a few photos: epoch files written, the card check passing, the start and learning rate right in the card.</span></li>
+    <li><span class="box done"></span><span>A queue script runs the stages one at a time: refined then fresh, at seed 42, 123, 7, 1, 2 (D14). After each it commits the model's card and <code>dvc.lock</code>. It stops at the first failure and leaves the resume state.</span></li>
+    <li><span class="box done"></span><span>Launch it detached, and wait for it. After the first pair, compare the epoch time and temperature with ML-46's (23 min, at most 73 &deg;C). First pair, 2026-12-25: 22.8 and 23.3 min an epoch; at most 73 &deg;C at the card checks, and 80 &deg;C when read under load; every check the same bits. <code>xl0_v10r_s42</code> took 10.6 h (27 epochs), <code>xl0_v10_s42</code> 12.0 h (30).</span></li>
+    <li><span class="box done"></span><span>A failed card check or a crash: report it to the owner, and resume with the same command once the cause is known. None happened.</span></li>
+    <li><span class="box done"></span><span>Checks: ten cards; the five refined runs' epoch 0 agree with each other and with ML-46's mean IoU of 0.9730 (its score, 0.9571, was by D8's rule); seeds, start, rate and labels are as D1&ndash;D4 say, and, for seeds 7, 1 and 2, threshold and beta as D17 and D18 and all 40 epochs; every epoch file and every epoch's photo results are there; no card check failed. The commits are brought home.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; All eleven compared <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30: the epochs settled (D21), all eleven scored; the owner went straight to the choice (D22)</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>First, on validation alone: <code>rescore_epochs</code> over the ten at thresholds 0, 1% and 1.745% and betas 1 and 2, and the epoch D8's rule would keep. Show the pairs that stopped early (42, 123) apart from the full ones: a run with fewer epochs has fewer to pick from. Stop for the owner: the threshold question (D17) and the epochs that go on. These rest on validation alone, though the test photos may be scored before it (the owner, 2026-12-29). Done 2026-12-30: 1%, beta 2 and the epochs they keep are final (D21).</span></li>
+    <li><span class="box done"></span><span>The test photos now, while <code>xl0_v10_s2</code> trains (D11, amended 2026-12-29): P2's tool with <code>--sets test</code>, on the laptop because <code>bighome</code>'s CPU is training, over <code>xl0_v8</code> and the nine finished runs, seeds 42 and 123 by their <code>_eNN</code> names (P2b). Done 2026-12-29 at 4 threads, 589 photos: lost beans (of 400) <code>xl0_v8</code> 11, refined 7&ndash;10, fresh 5&ndash;8; negatives masked (of 188) 16, 4&ndash;7 and 6&ndash;11. <code>xl0_v10_s2</code> added 2026-12-30: 6 and 9, so all five seeds of both sides are within those ranges. The report of all eleven is scratch, <code>outputs/ml47_test_all/report.txt</code>.</span></li>
+    <li><span class="box done"></span><span>Wait for <a href="ml-0048_ticket_average_segmenter_decoders.html">ML-48</a>'s validation report and the owner's shortlist of averaged decoders (its D6). They join the next step's models. If none is shortlisted, go on without. The test scores above do not wait for it, and do not choose the averages. None shortlisted, 2026-12-30 (ML-48 D9).</span></li>
+    <li><span class="box done"></span><span>Run P2's tool on <code>bighome</code> over the ten, <code>xl0_v8</code>, and two saved epochs the owner added, <code>xl0_v10r_s42_e25</code> and <code>xl0_v10r_s123_e13</code> (D11; they are not among the refined side's five seeds). First confirm there that <code>xl0_v8</code> again has 3 of the 2,134 without a usable mask, since masks can differ by a few pixels between CPUs.</span></li>
+    <li><span class="box done"></span><span>Commit the report. Say beside the test scores that the best of ten on the same photos looks better than it is (R2).</span></li>
+    <li><span class="box done"></span><span>A page for the owner with every lost bean photo and masked negative of each model, mask drawn on the photo. It stays out of git.</span></li>
+    <li><span class="box done"></span><span>If a model scores well but loses many photos (R1), say so, with the scores its other epochs had. Scoring another epoch is the owner's call. One does, on the pool: <code>xl0_v10r_s123_e13</code> loses 7 of the 2,134, <code>xl0_v8</code> 6.</span></li>
+    <li><span class="box done"></span><span>Stop for the owner: the shortlist for the blind pairs, or <code>xl0_v8</code> stays and P5 is skipped. No shortlist: the owner chose <code>xl0_v10_s1</code> at once (D22).</span></li>
+  </ol>
+
+  <p><b>As run (2026-12-30).</b> 2,575 photos and eleven models took 1 h 43 min on <code>bighome</code> in two processes.
+    <code>xl0_v8</code> has its known 3 of 2,134, all its pool masks are the tracked crops' bit for bit, and all 6,479
+    test masks are the laptop's. The report is <code>analysis/ml47/scores.txt</code>. The best of ten on the same photos looks
+    better than it is (R2).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Over all 2,575 photos, each counted once</th><th>Beans lost</th><th>Negatives masked</th></tr></thead>
+    <tbody>
+      <tr><td><code>xl0_v8</code></td><td>20</td><td>23</td></tr>
+      <tr><td>Refined, seeds 42, 123, 7, 1, 2</td><td>14, 17, 12, 11, 14</td><td>10, 11, 11, 9, 10</td></tr>
+      <tr><td>Fresh, seeds 42, 123, 7, 1, 2</td><td>15, 10, 14, 8, 11</td><td>13, 17, 18, 11, 13</td></tr>
+    </tbody>
+  </table></div>
+  <p>70 photos are wrong for one model or more, 9 of them for all eleven. <code>analysis/ml47/error_page.py</code> draws
+    them into <code>outputs/ml47_errors/</code>, outside git. Against <code>xl0_v8</code> a blind session would have about 28 to
+    43 test photos a model, counted on masks reduced to 512 px.</p>
+
+  <h2>7. P5 &mdash; Blind pairs and the choice <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30: the owner chose <code>xl0_v10_s1</code> from the scores and masks (D22); the blind pairs skipped</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>For each shortlisted model, a blind paired session against <code>xl0_v8</code> on the test photos whose two masks have an IoU under 0.95 (D13), with <code>seg_review paired</code> and P4's masks. Say how many photos each has before it starts.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the verdicts.</span></li>
+    <li><span class="box"></span><span>The verdicts added to the report, beside the scores.</span></li>
+    <li><span class="box done"></span><span>Stop for the owner: one model, or <code>xl0_v8</code> stays. The answer goes into the ticket as D22. <code>xl0_v10_s1</code>, 2026-12-30.</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; The name, DVC, the merge and the clean-up <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-30: adopted and recorded; the push, the merge and the clean-up wait for the owner</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>If one is adopted: <code>seg_adopt</code> names it <code>xl0_v10</code>, and its card holds the decision. <code>params.yaml</code> and the live site stay as they are (D7).</span></li>
+    <li><span class="box done"></span><span>The shortlisted checkpoints as plain <code>.dvc</code> files, and the ten training stages retired from <code>dvc.yaml</code>, as OPS-38 did. All ten cards stay in git (D15). Done: <code>xl0_v10_s1</code>, beside the four <code>.dvc</code> files P3 made for seeds 42 and 123. The other five, <code>xl0_v10_s7</code>, <code>_s2</code> and <code>xl0_v10r_s7</code>, <code>_s1</code>, <code>_s2</code>, are files on <code>bighome</code> and the laptop only.</span></li>
+    <li><span class="box done"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a>: the times and temperatures of several days on the card, and where the epoch files are. The ticket's Results.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> passes.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the merge into <code>main</code> (<code>git merge --no-ff</code>) and the push, DVC first, every object checked on the remote (<a href="agents/dvc.md">dvc.md</a>).</span></li>
+    <li><span class="box"></span><span>Stop for the owner: what may be deleted on <code>bighome</code> (the epoch files, the other checkpoints, the scratch masks), listed with sizes. The epoch files stay until ML-48 closes (its D5). Closing the ticket.</span></li>
+  </ol>
+
+  <h2>9. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: saving epochs changes no byte of a model.</span></li>
+    <li><span class="box"></span><span>P2: the known counts, 3 and 21, come out.</span></li>
+    <li><span class="box"></span><span>P3: ten cards as decided, every card check passing.</span></li>
+    <li><span class="box"></span><span>P4: every number in the report comes from the committed tool.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh</code> green at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope".</li>
+    <li>Sharing encodings inside <code>seg_predict</code>.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-24</div>Claude reads ticket ML-47 at <code>c30aaf6</code> and writes this plan. Four
+      findings not in the ticket; no open questions. Not implemented.</div>
+    <div><div class="when">2026-12-24</div>The owner approves the phases. P1 done: every epoch's decoder saved, patience 10;
+      the segmenter's tests and <code>scripts/check.sh</code> pass.</div>
+    <div><div class="when">2026-12-24</div>P3's trial on the card (<code>analysis/ml47/p3_toy.py</code>): both sides start,
+      learn and stop as decided, every card check passes, at most 57 &deg;C. The queue of ten started
+      (<code>analysis/ml47/p3_queue.sh</code>). P2's tool written: its masks from a shared encoding are the ones
+      <code>predict_mask</code> gives.</div>
+    <div><div class="when">2026-12-25</div>The owner decides D16&ndash;D20. The queue script stopped on <code>bighome</code> at
+      22:05 (UTC+5) with <code>xl0_v10_s123</code> in epoch 17; the run goes on, and a waiter commits its card. P2b written and
+      tested; <code>scripts/check.sh</code> passes.</div>
+    <div><div class="when">2026-12-29</div>P4 waits, after its first stop, for ML-48's shortlist of averaged decoders, and P6
+      keeps the epoch files until ML-48 closes, both by the owner's decision (ML-48 D5, D6).</div>
+    <div><div class="when">2026-12-29</div>The owner amends that: the test photos of the nine finished runs and
+      <code>xl0_v8</code> are scored now. The rest of P4 keeps its order.</div>
+    <div><div class="when">2026-12-30</div>P3 done. The second queue's six runs took 15.1 to 15.8 h each; all 246 card checks
+      in its log gave the same bits. The commits are home. P4's first stop is settled (D21); its next step waits for ML-48.</div>
+    <div><div class="when">2026-12-30</div>ML-48 gives no average. P2's tool runs over all four photo sets and eleven models, not
+      thirteen: the two epochs the owner added are the ones D21 keeps. Its report now counts seeds 42 and 123 at D21's epochs.</div>
+    <div><div class="when">2026-12-30</div>The owner chooses <code>xl0_v10_s1</code> without blind pairs (D22). P6: the stage
+      <code>seg_ml47_adopt</code> makes <code>xl0_v10</code>, the same bytes; the name joins <code>NAMED_SEGMENTERS</code>, and the 21
+      stages that read that file were recorded with <code>dvc commit</code>, no output changed.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0047_ticket_segmenter_v10.html">ML-47 ticket</a>,
+    <a href="ml-0046_plan_train_on_gtx770.html">ML-46's plan</a> (the card's runs, the pool check),
+    <a href="ml-0040_plan_segmenter_v8.html">ML-40's plan</a> (the last comparison and adoption),
+    <a href="agents/remote-sweeps.md">remote-sweeps.md</a>.</footer>
+</main>

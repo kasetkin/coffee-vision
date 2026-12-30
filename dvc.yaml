@@ -187,6 +187,22 @@ stages:
       - models/seg/xl0_v8.json:
           cache: false
 
+  # Ticket ML-47 (D5, D22): the one of ten segmenters trained on pass20 that the owner adopted, as xl0_v10; not served
+  # yet (D7). The ten runs' stages, seg_ml47_refine and seg_ml47_fresh, were removed: seeds 42 and 123 are in dvc.yaml
+  # at 35e27da, seeds 7, 1 and 2 in dvc.yaml and dvc.lock at 948f6ea. Each run's recipe is in its card in models/seg.
+  seg_ml47_adopt:
+    cmd: >-
+      python -m coffeecv.seg_adopt --candidate xl0_v10_s1 --name xl0_v10
+      --decision "ML-47 D22, 2026-12-30, the owner: we will use xl0_v10_s1 as new segmentation model"
+    deps:
+      - coffeecv/seg_adopt.py
+      - models/seg/xl0_v10_s1.pt
+      - models/seg/xl0_v10_s1.json
+    outs:
+      - models/seg/xl0_v10.pt
+      - models/seg/xl0_v10.json:
+          cache: false
+
   # Ticket ML-19 P7 (D14, D48): the segmenter's masks of the canonical test split. xl0_v7r_s123 (ML-16 D8), the
   # segmenter the release ships: for the tiny-mask threshold and the owner's look. xl0_v6_s42's, the baseline for
   # ML-16's blind paired session, dropped by the owner 2026-11-11 (ML-25 D7); its last masks are in dvc.lock at 727ac3b.

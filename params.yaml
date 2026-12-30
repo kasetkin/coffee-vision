@@ -180,9 +180,10 @@ augment:
 # negatives (D10/D11); the validation negatives choose the checkpoint (ML-5 D8; ML-2 held out a random
 # neg_select_frac of 0.2 of its negative groups instead). point_share: ticket ML-5 D15, the share of batches
 # that add 1 to max_points points from the error region of the box-only prediction to the box (0.5: box or
-# points at random, as EfficientViT-SAM trains). select_min_area_frac: the tiny-mask rule of checkpoint
-# selection on the validation negatives, the value XL0-v1 and v2 were selected with (ML-2 D18's 0.083); the
-# fine-tune's own since ML-5 P11, so that moving serving's seg_min_area_frac retrains nothing. weights: the
+# points at random, as EfficientViT-SAM trains). select_min_area_frac, select_beta: checkpoint
+# selection's F-beta (ML-47 D17, D18; seg_finetune.selection_score): a mask over at most that share of the photo is
+# no mask, 0 making any pixel one; the threshold is the fine-tune's own since ML-5 P11, so that moving serving's
+# seg_min_area_frac retrains nothing. epochs: all are trained, with no early stopping (ML-47 D19). weights: the
 # pretrained base under models_pretrained/; its variant sets the training frame and the loss's frame (ticket ML-5 P4: 512 for L0, 1024 for XL0). It is the fine-tune's own, not
 # seg_weights, which names the classifier's segmenter and moves only when the classifier is re-cropped.
 # The one place the fine-tune's base is written: seg_predict's "pretrained" is it, and each decoder runs over
@@ -202,7 +203,6 @@ seg_ft:
                                                      {transform: Defocus, p: 1.0, args: {radius: [1, 3]}}]}}
     - {use: noise}
   epochs: 40
-  patience: 8
   batch_size: 8
   lr: 1.0e-4
   lr_min: 1.0e-6
@@ -215,7 +215,8 @@ seg_ft:
   neg_share: 0.5
   point_share: 0.5
   max_points: 3
-  select_min_area_frac: 0.083
+  select_min_area_frac: 0.01    # 0.083 until ML-47 D17
+  select_beta: 2.0
 
 # Ticket ML-8 D4 (docs/adr/0025): the frozen DINOv3 head is fitted on `views` augmented views of every training
 # patch beside the patch itself, drawn per run (seeded by the run's seed, the patch and the view), embedded and held

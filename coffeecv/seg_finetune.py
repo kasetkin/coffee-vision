@@ -11,9 +11,9 @@ out, a pending one stops the run, and a test photo stops it too (D4): a row whos
 labels/ml5/seg_dataset.yaml puts in test by its sha256 (ticket ML-40 R2, D11). Roles, by split (D8):
 
     train       training positives
-    val         validation positives: checkpoint selection only (mean IoU)
+    val         validation positives: checkpoint selection only
     neg_train   training negatives
-    neg_select  validation negatives: checkpoint selection only (share empty or tiny, ML-2 D18 threshold)
+    neg_select  validation negatives: checkpoint selection only
 
 ML-2's fine-tunes (ft_s{42,123,7}, code at a1e73e3) and ML-5's XL0-v1 and v2 (an embedding cache of 4 dihedral
 views, code at 46ec14c) left dvc.yaml on 2026-10-21; they are in git history.
@@ -38,19 +38,29 @@ point where the label is bean and an exclude point where it is not, and decoded 
 as a redraw on the review page decodes them. Checkpoint selection stays box-only. The loss is focal_weight x focal
 + dice_weight x soft dice (smooth 1) + iou_weight x MSE of the IoU head against the IoU it achieves. Each epoch
 shows every train positive once, augmented; each batch holds neg_share negatives, drawn with replacement. AdamW
-with cosine decay to lr_min; the epoch with the best selection score is kept: (mean val IoU + neg_select
-empty-or-tiny share) / 2, tiny meaning under seg_ft.select_min_area_frac (the fine-tune's own; params.yaml
-seg_min_area_frac is serving's, ML-5 P11). Stops after `patience` epochs without a better score.
+with cosine decay to lr_min. Every run trains all its epochs (ML-47 D19: no early stopping, so that another rule can
+choose the epoch afterwards); the epoch with the best selection score is kept.
+
+The selection score (ML-47 D17, D18; `selection_score`) is an F-beta over the validation photos, beta seg_ft.select_beta.
+A mask over at most seg_ft.select_min_area_frac of the photo is no mask (the fine-tune's own threshold; params.yaml
+seg_min_area_frac is serving's, ML-5 P11). TP is the sum of the positives' IoU, 0 for one with no mask; FN is the
+positives less TP; FP is the negatives with a mask. Until ML-47 D17 it was (mean val IoU + share of negatives under
+8.3%) / 2: scores of cards from before and after do not compare.
 
 Resume (ticket ML-13 D7, D8; plan P2): after every epoch the run writes, atomically, outputs/seg_finetune/<name>/
 resume.pt: the epoch, the decoder, the optimizer, the schedule, the torch, numpy and augmentation random states, the
-best epoch's decoder and metrics, the history, and a fingerprint of what the run reads (run_fingerprint). Run again
+best epoch's decoder and metrics, the history, the photos' results, and a fingerprint of what the run reads (run_fingerprint). Run again
 with the same arguments (dvc repro -s after a reboot), it rebuilds the photos and validation encodings and
 continues at the next epoch, training as an uninterrupted run would. A state with another fingerprint is deleted
 and the run starts fresh; a run deletes every other name's slot when it starts, except a toy run (a name ending
 _toy), which touches its own only; the slot goes once the model and its card are written. It is not a DVC output:
 DVC deletes those before it reruns a stage. A reboot after the model is written and before DVC writes dvc.lock
 leaves the model and no slot: then `dvc commit` the stage (after checking the card's chosen), do not rerun it.
+
+Every epoch kept (ticket ML-47 D9): each epoch's decoder is also written, atomically, to
+outputs/seg_epochs/<name>/epoch_NN.pt, in the finished model's format, so that another epoch can be looked at without
+training again. Apart from the slots, which a run deletes for every other name; no run deletes another's epochs. A run
+that starts fresh empties its own folder first, one that resumes keeps it. Not a DVC output, and nothing reads it here.
 
 Warm start (ticket ML-16 D7): `--init models/seg/<model>.pt` loads a fine-tuned decoder of the same base weights,
 output and prompt before the run, so it refines that decoder rather than the pretrained one (the optimizer starts
@@ -65,7 +75,9 @@ fingerprint and the card; before each epoch is saved the reference check runs, a
 
 Out: models/seg/<name>.pt ({"mask_decoder", "base_weights_sha256", ...}) + .json (params with the pipeline,
 albumentations' version, the training frames' precision, label session and label-set hash, history, the chosen
-epoch, the epochs a run resumed at).
+epoch, the epochs a run resumed at) + _photos.json (ML-47 D16: at every epoch, each validation photo's mask share and
+each positive's IoU, all that `selection_score` reads, so another threshold or beta needs no decoder;
+analysis/ml47/rescore_epochs.py).
 segment_beans.SegParams(weights=..., decoder=...) loads it over the pretrained weights it was fine-tuned from,
 which the card's base_weights names (segment_beans.decoder_base).
 """
@@ -97,6 +109,7 @@ from coffeecv.seg_dataset import load_seg_dataset
 LABELS_ROOT = REPO_ROOT / "data" / "ml5_labels"     # seg_review.MASK_ROOT: <session>/labels.csv
 MODEL_DIR = REPO_ROOT / "models" / "seg"
 RESUME_ROOT = REPO_ROOT / "outputs" / "seg_finetune"   # <name>/resume.pt, a run's slot (ML-13 P2); not a DVC output
+EPOCHS_ROOT = REPO_ROOT / "outputs" / "seg_epochs"      # <name>/epoch_NN.pt, every epoch's decoder (ML-47 D9)
 TOY_SUFFIX = "_toy"               # a toy run touches its own slot only
 # The fine-tune stages' code deps in dvc.yaml (a test holds them); the canonical modules since ML-19 P6 (photos are
 # read from the canonical store), first a dep of seg_ml16_finetune; model_io since ML-40 P4 (TrainSet's frames are
@@ -118,7 +131,6 @@ class FtParams:
     weights: str                  # the pretrained base under models_pretrained/ (params.yaml); its variant sets the frame
     augment: tuple[dict, ...] = ()        # ML-6 D12, D16: albumentations transforms, each {transform, p, args}
     epochs: int = 40
-    patience: int = 8
     batch_size: int = 8
     lr: float = 1e-4
     lr_min: float = 1e-6
@@ -131,7 +143,8 @@ class FtParams:
     neg_share: float = 0.5
     point_share: float = 0.0      # share of batches that add points to the box (D15)
     max_points: int = 3
-    select_min_area_frac: float = 0.083   # selection's tiny-mask rule on the validation negatives (ML-2 D18)
+    select_min_area_frac: float = 0.01    # selection: a mask over at most this share is no mask; 0 = any pixel is one
+    select_beta: float = 2.0              # selection's F-beta: over 1, a lost positive costs more than a masked negative
 
     @classmethod
     def from_config(cls, cfg: RunConfig) -> "FtParams":
@@ -145,6 +158,8 @@ class FtParams:
         p = cls(**{k: tuple(v) if isinstance(v, list) else v for k, v in cfg.seg_ft.items()})
         if not 0 <= p.point_share <= 1 or p.max_points < 1:
             raise ValueError("seg_ft.point_share must be in [0, 1] and max_points at least 1")
+        if not 0 <= p.select_min_area_frac < 1 or not p.select_beta > 0:
+            raise ValueError("seg_ft.select_min_area_frac must be in [0, 1) and select_beta positive")
         variant_of(p.weights)
         build_augment(p.augment, seed=0)
         return p
@@ -380,11 +395,14 @@ class Encoder:
 
 class Selection:
     """The validation photos (val, neg_select), unaugmented, encoded once at full resolution as at serving and
-    held in memory: `val` and `neg`, lists of (embedding, label frame x frame, box)."""
+    held in memory: `val` and `neg`, lists of (embedding, label frame x frame, box), and `ids`, the photos' by role."""
 
     def __init__(self, rows: list[dict], encoder: Encoder):
         frame = encoder.side
         self.val, self.neg = [], []
+        self.ids = {role: [r["id"] for r in rows if r["role"] == role] for role in SELECT_ROLES}
+        if not self.ids["val"]:
+            raise ValueError("no validation positive: nothing to choose an epoch by")
         for r in rows:
             if r["role"] not in SELECT_ROLES:
                 continue
@@ -439,7 +457,7 @@ def drop_slot(name: str) -> None:
 class ResumeSlot:
     """A run's resume state, RESUME_ROOT/<name>/resume.pt, written after every epoch (D7): the epoch, the
     decoder, the optimizer, the schedule, the torch, numpy and augmentation random states, the best epoch's
-    decoder and metrics, the history, and the run's fingerprint. Outside DVC's outputs, which DVC deletes before it
+    decoder and metrics, the history, the photos' results, and the run's fingerprint. Outside DVC's outputs, which DVC deletes before it
     reruns a stage. Leftovers go (D8): `open` deletes every other name's slot, unless this run is a toy (`_toy`),
     so a toy run cannot delete an interrupted real run's hours; a state in this slot with another fingerprint is
     deleted and the run starts fresh."""
@@ -474,6 +492,18 @@ class ResumeSlot:
 
     def save(self, state: dict) -> None:
         atomic_write(self.file, lambda f: torch.save({**state, "fingerprint": self.fingerprint}, f))
+
+
+def checkpoint(state: dict, weights_sha256: str, cfg: RunConfig) -> dict:
+    """What a decoder's file holds: a finished model's (write_model) and each epoch's (save_epoch) alike."""
+    return {"mask_decoder": state, "base_weights_sha256": weights_sha256, "output": cfg.seg_mask_select,
+            "prompt": cfg.seg_prompt}
+
+
+def save_epoch(name: str, epoch: int, state: dict, weights_sha256: str, cfg: RunConfig) -> None:
+    """The epoch's decoder, EPOCHS_ROOT/<name>/epoch_NN.pt (ML-47 D9)."""
+    atomic_write(EPOCHS_ROOT / name / f"epoch_{epoch:02d}.pt",
+                 lambda f: torch.save(checkpoint(state, weights_sha256, cfg), f))
 
 
 # ---------------------------------------------------------------- the decoder pass and the loss
@@ -548,20 +578,33 @@ def hard_iou(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
 
 
 @torch.no_grad()
-def evaluate(model, sel: Selection, k: int, min_area_frac: float) -> dict:
-    """Selection metrics, unaugmented: mean IoU on val, share of neg_select empty or tiny."""
-    ious = []
-    for emb, lab, box in sel.val:
-        logits, _ = decode(model, emb, box, k)
-        valid = lab != IGNORE
-        ious.append(float(hard_iou(logits[valid] > 0, lab[valid] == 1)))
-    empty = []
-    for emb, lab, box in sel.neg:
-        logits, _ = decode(model, emb, box, k)
-        empty.append(float((logits[lab != IGNORE] > 0).float().mean()) < min_area_frac)
-    miou = float(np.mean(ious)) if ious else math.nan
-    neg = float(np.mean(empty)) if empty else math.nan
-    return {"val_miou": miou, "neg_select_empty": neg, "score": float(np.nanmean([miou, neg]))}
+def evaluate(model, sel: Selection, k: int) -> dict[str, list[float]]:
+    """Each validation photo's result, unaugmented: the share of the photo its mask covers, and on a positive its IoU
+    with the label. To 6 decimals, finer than one pixel of the 1024 px frame, so an empty mask alone gives 0; the
+    score is computed from these, so the photos' file gives it again exactly."""
+    out = {"val_area": [], "val_iou": [], "neg_area": []}
+    for items, area in ((sel.val, out["val_area"]), (sel.neg, out["neg_area"])):
+        for emb, lab, box in items:
+            logits, _ = decode(model, emb, box, k)
+            valid = lab != IGNORE
+            mask = logits[valid] > 0
+            area.append(round(float(mask.float().mean()), 6))
+            if items is sel.val:
+                out["val_iou"].append(round(float(hard_iou(mask, lab[valid] == 1)), 6))
+    return out
+
+
+def selection_score(photos: dict[str, list[float]], min_area_frac: float, beta: float) -> dict:
+    """The epoch's metrics from `evaluate`'s photos (ML-47 D17, D18). score: F-beta with TP = the sum of the positives'
+    IoU, FN = positives - TP and FP = negatives with a mask, a mask over at most `min_area_frac` being none. Beside it:
+    the positives' mean IoU, how many of them have no mask, and the share of negatives with none (NaN without any)."""
+    found = [a > min_area_frac for a in photos["val_area"]]
+    masked = sum(a > min_area_frac for a in photos["neg_area"])
+    n_pos, n_neg, b2 = len(found), len(photos["neg_area"]), beta ** 2
+    tp = sum(iou for iou, f in zip(photos["val_iou"], found) if f)
+    score = (1 + b2) * tp / ((1 + b2) * tp + b2 * (n_pos - tp) + masked)
+    return {"val_miou": float(np.mean(photos["val_iou"])), "val_no_mask": n_pos - sum(found),
+            "neg_select_empty": 1 - masked / n_neg if n_neg else math.nan, "score": score}
 
 
 def load_init(model, path: Path, weights_sha256: str, cfg: RunConfig) -> dict:
@@ -613,8 +656,10 @@ def _train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, 
     opt = torch.optim.AdamW(model.mask_decoder.parameters(), lr=p.lr, weight_decay=p.weight_decay)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=p.epochs * steps, eta_min=p.lr_min)
     if resume is None:
+        remove_tree(EPOCHS_ROOT / name)        # an earlier run's epochs of this name: two runs' never mix
         model.mask_decoder.eval()
-        history = [{"epoch": 0, **evaluate(model, sel, k, p.select_min_area_frac)}]
+        photos = [{"epoch": 0, **evaluate(model, sel, k)}]
+        history = [{"epoch": 0, **selection_score(photos[0], p.select_min_area_frac, p.select_beta)}]
         print(f"seed {seed}: batch {n_pos}+{n_neg}, {steps} steps/epoch, point batches {p.point_share}; augment "
               f"{[t['transform'] for t in p.augment]}; epoch 0 {history[0]}", flush=True)
         best = dict(history[0], state={n: t.clone() for n, t in model.mask_decoder.state_dict().items()})
@@ -626,8 +671,8 @@ def _train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, 
         torch.set_rng_state(resume["torch_rng"])
         rng.bit_generator.state = resume["numpy_rng"]
         aug.set_rng_state(resume["augment_rng"])
-        history, best = resume["history"], resume["best"]
-        start = p.epochs + 1 if resume["stopped"] else resume["epoch"] + 1
+        history, best, photos = resume["history"], resume["best"], resume["photos"]
+        start = resume["epoch"] + 1
         resumed_at = [*resume["resumed_at"], resume["epoch"] + 1]
         print(f"seed {seed}: resuming at epoch {resume['epoch'] + 1} from {slot.file} (best so far epoch "
               f"{best['epoch']}, score {best['score']:.4f})", flush=True)
@@ -658,34 +703,30 @@ def _train(seed: int, cfg: RunConfig, p: FtParams, rows: list[dict], name: str, 
             if s % 10 == 0:
                 print(f"  epoch {epoch} step {s}/{steps}  {time.perf_counter() - t0:.0f} s", flush=True)
         model.mask_decoder.eval()
-        ev = evaluate(model, sel, k, p.select_min_area_frac)
+        photos.append({"epoch": epoch, **evaluate(model, sel, k)})
+        ev = selection_score(photos[-1], p.select_min_area_frac, p.select_beta)
         row = {"epoch": epoch, **{f"train_{a}": round(b, 5) for a, b in sums.items()}, "point_steps": point_steps, **ev,
                "lr": sched.get_last_lr()[0], "seconds": round(time.perf_counter() - t0, 1)}
         history.append(row)
         print(json.dumps(row), flush=True)
-        better = ev["score"] > best["score"]
-        if better:
+        if ev["score"] > best["score"]:
             best = dict(ev, epoch=epoch, state={n: t.clone() for n, t in model.mask_decoder.state_dict().items()})
         encoder.check(f"epoch {epoch}")        # D12: before anything of this epoch is saved
-        stopped = not better and epoch - best["epoch"] >= p.patience
-        slot.save({"epoch": epoch, "stopped": stopped, "decoder": model.mask_decoder.state_dict(),
+        save_epoch(name, epoch, model.mask_decoder.state_dict(), wsha, cfg)     # before the slot: a resume has them all
+        slot.save({"epoch": epoch, "decoder": model.mask_decoder.state_dict(),
                    "optimizer": opt.state_dict(), "scheduler": sched.state_dict(), "torch_rng": torch.get_rng_state(),
                    "numpy_rng": rng.bit_generator.state, "augment_rng": aug.rng_state(), "best": best,
-                   "history": history, "resumed_at": resumed_at})
-        if stopped:
-            print(f"no better score for {p.patience} epochs; stopping", flush=True)
-            break
+                   "history": history, "photos": photos, "resumed_at": resumed_at})
     return {"seed": seed, "best": {a: b for a, b in best.items() if a != "state"}, "state": best["state"],
-            "history": history, "weights_sha256": wsha, "k": k, "frame": frame, "resumed_at": resumed_at,
+            "history": history, "photos": {"ids": sel.ids, "epochs": photos}, "weights_sha256": wsha, "k": k, "frame": frame, "resumed_at": resumed_at,
             "init": init_ref, "device": encoder.record()}
 
 
 def write_model(res: dict, cfg: RunConfig, p: FtParams, labels: dict, name: str) -> Path:
-    """The decoder and its card; `labels` is `label_set`'s."""
+    """The decoder, its card and its validation photos' results; `labels` is `label_set`'s."""
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     out = MODEL_DIR / f"{name}.pt"
-    torch.save({"mask_decoder": res["state"], "base_weights_sha256": res["weights_sha256"],
-                "output": cfg.seg_mask_select, "prompt": cfg.seg_prompt}, out)
+    torch.save(checkpoint(res["state"], res["weights_sha256"], cfg), out)
     card = {"name": name, "seed": res["seed"], "labels": labels["session"], "label_set": labels,
             "base_weights": p.weights, "base_weights_sha256": res["weights_sha256"], "init": res.get("init"),
             "sha256": hashlib.sha256(out.read_bytes()).hexdigest(), "seg_ft": asdict(p),
@@ -694,7 +735,19 @@ def write_model(res: dict, cfg: RunConfig, p: FtParams, labels: dict, name: str)
             "chosen": res["best"], "history": res["history"], "threads": torch.get_num_threads(),
             "resumed_at": res["resumed_at"], "device": res["device"]}
     out.with_suffix(".json").write_text(json.dumps(card, indent=2) + "\n")
+    photos_file(out).write_text(photos_json(res["photos"]))
     return out
+
+
+def photos_file(model: Path) -> Path:
+    return model.with_name(f"{model.stem}_photos.json")
+
+
+def photos_json(photos: dict) -> str:
+    """{"ids": {role: [photo id]}, "epochs": [{"epoch", "val_area", "val_iou", "neg_area"}]}, each list in its role's
+    order of ids; one line per epoch."""
+    epochs = ",\n".join(json.dumps(e, separators=(",", ":")) for e in photos["epochs"])
+    return f'{{"ids": {json.dumps(photos["ids"])},\n"epochs": [\n{epochs}\n]}}\n'
 
 
 def main(argv: list[str] | None = None) -> None:
