@@ -12,7 +12,7 @@
     owner's crop review and the push come last. The first step that changes a number is P2's segmenter dataset.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30; re-ordered 2026-12-30 for <code>bighome</code> (D5); Q1 answered 2026-12-30; P1&ndash;P4 done, P5 running</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30; re-ordered 2026-12-30 for <code>bighome</code> (D5); Q1 answered 2026-12-30; P1&ndash;P7 done; P8 waits for the owner</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0050_ticket_intake_2026_12_30.html"><code>ml-0050_ticket_intake_2026_12_30.html</code></a> (ML-50)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -131,39 +131,39 @@
 
   <h2>7. P5 &mdash; Every session re-cropped on bighome (D4, D5)</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">running on <code>bighome</code> since 2026-12-30, two sessions at a time at 4 threads each</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30, <code>82de3c3</code> on <code>bighome</code>, merged here</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
   </div>
   <p>As ML-43 P2, on 2,193 photos.</p>
   <ol class="tasks">
-    <li><span class="box"></span><span>Launched detached with <code>scripts/remote_launch.sh</code>, waited for with <code>remote_wait.sh</code>: <code>dvc repro -s segcrop@&lt;session&gt;</code> for each of the 20 sessions, then <code>merge_segpool</code>; never a plain <code>dvc repro</code> (<code>experiments.md</code>). It stops at the first failure.</span></li>
-    <li><span class="box"></span><span>The first session's time gives the estimate for the rest.</span></li>
-    <li><span class="box"></span><span>Checks: every session and class keeps its photo count, plus the 59; the pool 2,069 &rarr; 2,128 before the review. The photos without a usable mask, before (3 of 2,134) and after, go in the Activity. Every <code>segcrop_manifest.json</code> names <code>xl0_v10</code>.</span></li>
-    <li><span class="box"></span><span><code>dvc.lock</code> committed there and brought home by a fetch (<code>remote-sweeps.md</code>).</span></li>
+    <li><span class="box done"></span><span>Launched detached with <code>scripts/remote_launch.sh</code>, waited for with <code>remote_wait.sh</code>: <code>dvc repro -s segcrop@&lt;session&gt;</code> for each of the 20 sessions, then <code>merge_segpool</code>; never a plain <code>dvc repro</code> (<code>experiments.md</code>). It stops at the first failure. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>The first session's time gives the estimate for the rest. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>Checks: every session and class keeps its photo count, plus the 59; the pool 2,069 &rarr; 2,128 before the review. The photos without a usable mask, before (3 of 2,134) and after, go in the Activity. Every <code>segcrop_manifest.json</code> names <code>xl0_v10</code>. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span><code>dvc.lock</code> committed there and brought home by a fetch (<code>remote-sweeps.md</code>). <span class="result">Done 2026-12-30.</span></span></li>
   </ol>
 
   <h2>8. P6 &mdash; The full check and the crop review <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30, the owner's review applied in P7</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>The items, made on <code>bighome</code> (finding 4): <code>analysis/ml43/review_items.py --before 655c8fa --out outputs/intake_2026-12-30/review</code>. It lists the 59 new photos and the ones with a big change (Q1). The folder is copied here.</span></li>
-    <li><span class="box"></span><span>Measure the disk here. With 15 GB free or more, <code>dvc fetch -r bighome</code> and <code>dvc checkout</code> of the 20 sessions and the pool; under that, stop for the owner (ticket R4). Nothing is deleted.</span></li>
-    <li><span class="box"></span><span>A few crops opened at full size with the mask drawn, every photo without a usable mask among them, and all 59 new photos looked at by Claude (Q1); the owner's list is the big changes plus any doubtful new photo.</span></li>
-    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: <code>python -m coffeecv.review_masks --items outputs/intake_2026-12-30/review/items_owner.csv --name ml50_xl0v10_crops_2026-12-30 --canonical</code>.</span></li>
+    <li><span class="box done"></span><span>The items, made on <code>bighome</code> (finding 4): <code>analysis/ml43/review_items.py --before 655c8fa --out outputs/intake_2026-12-30/review</code>. It lists the 59 new photos and the ones with a big change (Q1). The folder is copied here. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>Measure the disk here. With 15 GB free or more, <code>dvc fetch -r bighome</code> and <code>dvc checkout</code> of the 20 sessions and the pool; under that, stop for the owner (ticket R4). Nothing is deleted. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>A few crops opened at full size with the mask drawn, every photo without a usable mask among them, and all 59 new photos looked at by Claude (Q1); the owner's list is the big changes plus any doubtful new photo. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span><code>scripts/check.sh --full</code> green. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>Stop for the owner: <code>python -m coffeecv.review_masks --items outputs/intake_2026-12-30/review/items_owner.csv --name ml50_xl0v10_crops_2026-12-30 --canonical</code>. <span class="result">Done 2026-12-30.</span></span></li>
   </ol>
 
   <h2>9. P7 &mdash; The review applied</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30, <code>9563ce4</code> and the merge <code>a69a518</code></span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P6</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>Each decline becomes a row in <code>labels/ml3/pool_exclude.csv</code> with its reason; <code>merge_segpool</code> runs again (it copies crops and makes no mask, so either machine will do); the count pinned in <code>tests/test_seg_parity.py</code> (65) follows. The pool's count before and after goes in the Activity.</span></li>
-    <li><span class="box"></span><span><code>docs/status.md</code> says that the pool is <code>xl0_v10</code>'s while the site serves <code>xl0_v8</code> (ticket R3). <code>remote-sweeps.md</code> and <code>experiments.md</code> say that crops are made on <code>bighome</code>, with the time it took.</span></li>
-    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green. Commit.</span></li>
+    <li><span class="box done"></span><span>Each decline becomes a row in <code>labels/ml3/pool_exclude.csv</code> with its reason; <code>merge_segpool</code> runs again (it copies crops and makes no mask, so either machine will do); the count pinned in <code>tests/test_seg_parity.py</code> (65) follows. The pool's count before and after goes in the Activity. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span><code>docs/status.md</code> says that the pool is <code>xl0_v10</code>'s while the site serves <code>xl0_v8</code> (ticket R3). <code>remote-sweeps.md</code> and <code>experiments.md</code> say that crops are made on <code>bighome</code>, with the time it took. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span><code>scripts/check.sh --full</code> green. Commit. <span class="result">Done 2026-12-30.</span></span></li>
   </ol>
 
   <h2>10. P8 &mdash; Merge and push <span class="pill sm open">stop</span></h2>
@@ -204,6 +204,11 @@
     <div><div class="when">2026-12-30</div>Claude does P3 on the laptop. <code>canonicalize@</code>, all incremental, none failing: <code>random_date_raccoon</code> 788 &rarr; 843, <code>tasty_coffee</code> 91 &rarr; 95, <code>segmenter_positives</code> 366 &rarr; 367. <code>seg_ml19_predict</code>: 17 new test masks, 590 &rarr; 607 files. R2 met: against <code>dvc.lock</code> at <code>655c8fa</code>, file by file, nothing removed and nothing changed but the masks' <code>index.csv</code>. <code>params.yaml</code> on <code>xl0_v10</code> (D4).</div>
     <div><div class="when">2026-12-30</div>Claude does P4. The branch pushed to <code>bighome</code>'s checkout at <code>a469232</code>, with the private patterns file. <code>dvc push -r bighome</code> by explicit targets, 554 files; checked out there. Every object the four folders, the <code>canonicalize@</code> stages, the test masks and <code>xl0_v10</code> name is there and matches its hash; the 64 new photos have their stripped sha256. The 6,910 objects of the crops and canonical photos of <code>655c8fa</code> are in its cache, for the review. <code>dvc status</code> there names the 20 <code>segcrop@</code> stages, as here, and the exports and weights that host never held.</div>
     <div><div class="when">2026-12-30</div>The owner answers Q1: "i will review only crops with big changes, select what "big" means yourself". Claude reads it as replacing D3 too: a new photo has no earlier crop to change from, so Claude checks those 59 and passes on only the doubtful ones. "Big" is an IoU under 0.95 against the crop at <code>655c8fa</code>, or a usable mask lost or gained. Measured on the 9 sessions finished by then, 1,656 photos with a mask on both sides and not excluded: 4 are under 0.92, the next is at 0.957, 17 are under 0.98.</div>
+    <div><div class="when">2026-12-30</div>P5 done on <code>bighome</code>: 20 sessions and <code>merge_segpool</code> in 88 min, no failure. Every session kept its photos, 59 added; the pool 2,069 &rarr; 2,128. Photos without a usable mask 3 of 2,134 &rarr; 1 of 2,193, excluded before and still: <code>xl0_v10</code> masks two green Peru photos that <code>xl0_v8</code> did not (<code>PXL_20261021_090529833.jpg</code>, <code>PXL_20261021_090648983.jpg</code>). Of the 2,069 photos with a mask on both sides and not excluded, 4 are under 0.95 IoU and the next is at 0.954.</div>
+    <div><div class="when">2026-12-30</div>The crops brought here, 11 GB, all 3,863 objects matching their hashes. Claude looked at all 59 new crops: 53 usable, 6 doubtful (the bag's valve or a patch of its shiny wall marked as beans). The owner's review: 12 crops, the 4 big changes, the 6 doubtful and, at the owner's word, the 2 Peru photos. 11 accepted, 1 declined (<code>20261105_115025_Pixel_9_Pro_Brazil_decaff.jpg</code>); the 2 Peru photos are back in the pool. The exclusion list 65 &rarr; 64, derived by <code>mask_review.py</code>; the pool 2,128 &rarr; 2,129, merged on <code>bighome</code>.</div>
+    <div><div class="when">2026-12-30</div>At the owner's word, the crops of <code>xl0_v7r_s123</code> deleted from this machine's DVC cache: 2,861 objects, 9.49 GB, each on the store with a matching hash (<code>docs/agents/dvc.md</code>). Only 0.6 GB of disk came free: <code>outputs/ml43/v7r_crops</code>, ML-43's scratch pool, hard-links most of them.</div>
+    <div><div class="when">2026-12-30</div>P6 done. Five crops opened at full resolution, the one photo without a usable mask among them (<code>20261104_120916_Pixel_9_Pro_Brazil.jpg</code>, a whole kitchen, excluded since before). The full check, its steps run in parallel parts on the merged branch with the reviewed pool: all six checks and 1,864 tests in 107 modules pass, 2 modules with one skip each, 760 s. One run serves P6 and P7, since nothing but this record changed after it.</div>
+    <div><div class="when">2026-12-30</div>P7 done: the exclusions, the pool, <code>docs/status.md</code> and both runbooks. P8, the merge into <code>main</code> and the pushes, waits for the owner.</div>
   </div>
 
   <footer>Related: <a href="ml-0050_ticket_intake_2026_12_30.html">ML-50 ticket</a>,

@@ -21,7 +21,7 @@ Read before launching a recorded run or a screen, comparing runs, or reporting r
 
 A new segmenter decoder or tiny-mask threshold in `params.yaml` (`seg_decoder`, `seg_min_area_frac`) changes every crop the classifier sees. The follow-through, in order:
 
-1. Re-crop: `dvc repro -s` each `segcrop` stage, then `merge_segpool`, never a plain `dvc repro`. Open a few crops at full size, every D18 fallback included; a photo new to the crops is judged by the owner before it trains (`analysis/ml8/p4_review_items.py`, `coffeecv.review_masks`, declines to `labels/ml3/pool_exclude.csv`; ML-8 P4).
+1. Re-crop: `dvc repro -s` each `segcrop` stage, then `merge_segpool`, never a plain `dvc repro`. Every session on one machine, since a mask's bits differ between machines: the crops since ML-50 (2026-12-30) are `bighome`'s, so a new photo is cropped there too ([remote-sweeps.md](remote-sweeps.md)). Open a few crops at full size, every D18 fallback included; a photo new to the crops is judged by the owner before it trains (`analysis/ml8/p4_review_items.py`, `coffeecv.review_masks`, declines to `labels/ml3/pool_exclude.csv`; ML-8 P4).
 2. Retrain the classifier as a recorded run (seeds 42/123/7) and compare against the previous segmenter's runs; refit the OOD probe on the shipped candidate.
 3. Convert the shipped candidate for serving (below).
 
