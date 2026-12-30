@@ -20,7 +20,7 @@ report: per model and set, bean IoU, the bean photos lost and the negatives mask
 seg_min_area_frac. Lost (D6): the mask is under that share of the photo, so the live site takes the whole frame; or it
 is not, but its IoU with the label is under 0.5. Then the two sides seed by seed, each model against xl0_v8 photo by
 photo, and every lost or masked photo by name. A model named <run>_eNN is epoch NN of that run, which its card did not
-keep (outputs/seg_epochs; D11): scored like the rest, but not counted among a side's seeds. For a model that cut the tracked crops, how many masks are the same.
+keep (outputs/seg_epochs; D11): scored like the rest, and its side's for that seed only if D21 keeps it (KEPT). For a model that cut the tracked crops, how many masks are the same.
 """
 from __future__ import annotations
 
@@ -49,6 +49,9 @@ SETS = ("validation", "test", "ml23", "pool")
 LABELS = {"validation": "pass20", "train": "pass20", "test": "test3"}
 BASE = "xl0_v8"
 SEEDS = (42, 123, 7, 1, 2)
+STOPPED_EARLY = (42, 123)    # seeds of which a run stopped before epoch 40 (D20)
+# D21: the epoch that stands for a run whose card kept another, by D8's older score
+KEPT = {"xl0_v10r_s42": 25, "xl0_v10r_s123": 13, "xl0_v10_s42": 29, "xl0_v10_s123": 26}
 THREADS = 4
 WRONG_IOU = 0.5              # D6 (b)
 CROPS = REPO_ROOT / "data" / "segcropped"
@@ -130,7 +133,7 @@ def card_line(model: str, card: dict) -> str:
     e = epoch_of(model)
     c = next(h for h in card["history"] if h["epoch"] == e[1]) if e else card["chosen"]
     return (f"  {model:16s} epoch {c['epoch']:2d} of {len(card['history']) - 1:2d}  IoU {c['val_miou']:.4f}  negatives right "
-            f"{c['neg_select_empty']:.4f}  score {c['score']:.4f}  ({card['labels']}{', not the epoch kept' if e else ''})")
+            f"{c['neg_select_empty']:.4f}  score {c['score']:.4f}  ({card['labels']}{', kept by D21' if e and KEPT.get(e[0]) == e[1] else ', not the epoch kept' if e else ''})")
 
 
 def run_masks(models: list[str], sets: list[str], out: Path, shard: tuple[int, int], limit: int | None) -> None:
@@ -206,7 +209,11 @@ def outcome(r: dict, negative: bool, t: float) -> str:
 
 
 def side_of(model: str) -> tuple[str, int] | None:
-    m = re.fullmatch(r"xl0_v10(r?)_s(\d+)", model)
+    """(side, seed) of the decoder that stands for a run: the epoch D21 keeps, else the finished model."""
+    run, epoch = epoch_of(model) or (model, None)
+    if KEPT.get(run) != epoch:
+        return None
+    m = re.fullmatch(r"xl0_v10(r?)_s(\d+)", run)
     return (("refined" if m[1] else "fresh"), int(m[2])) if m else None
 
 
@@ -258,14 +265,14 @@ def report(out: Path) -> str:
     pairs = [(sides["refined", x], sides["fresh", x], x) for x in SEEDS
              if ("refined", x) in sides and ("fresh", x) in sides]
     if pairs:
-        L += ["", "== The two sides by seed: refined minus fresh =="]
+        L += ["", "== The two sides by seed: refined minus fresh; * a run of the pair stopped early =="]
         for s in SETS:
             for key in ("IoU", "lost", "masked"):
                 if (pairs[0][0], s) not in stats or np.isnan(stats[pairs[0][0], s]["IoU"]) and key == "IoU":
                     continue
                 d = [stats[a, s][key] - stats[b, s][key] for a, b, _ in pairs]
                 f = "+.4f" if key == "IoU" else "+.0f"
-                L.append(f"  {s:10s} {key:6s} " + "  ".join(f"s{x} {v:{f}}" for (_, _, x), v in zip(pairs, d))
+                L.append(f"  {s:10s} {key:6s} " + "  ".join(f"s{x}{'*' if x in STOPPED_EARLY else ''} {v:{f}}" for (_, _, x), v in zip(pairs, d))
                          + f"   mean {np.mean(d):+.4f}, range {min(d):{f}} to {max(d):{f}}")
 
     tracked = dict(pool_reports())

@@ -11,7 +11,7 @@
     closes the idea. Only a shortlisted average goes on to the test photos and the blind pairs, with ML-47's models.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-30; no open question; P1 and P2 done; P3 waits for the owner's shortlist</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-30; no open question; P1&ndash;P3 done, P4 skipped, P5's clean-up left</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0048_ticket_average_segmenter_decoders.html"><code>ml-0048_ticket_average_segmenter_decoders.html</code></a> (ML-48)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -83,12 +83,12 @@
     (<code>analysis/ml48/distances.txt</code>).</p>
   <h2>5. P3 &mdash; The report and the shortlist <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">the report is written, 2026-12-30; the owner's shortlist is open</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30: none shortlisted (D9)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <ol class="tasks">
     <li><span class="box done"></span><span><code>report</code> into <code>analysis/ml48/validation.txt</code>, committed with a short reading of it: inside a run by seed, the half-and-half check, the midpoints, between runs with one left out.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: the shortlist, or none. None closes the idea: go to P5.</span></li>
+    <li><span class="box done"></span><span>Stop for the owner: the shortlist, or none. None closes the idea: go to P5. None, 2026-12-30.</span></li>
   </ol>
   <p><b>What the report says (2026-12-30).</b> F2 on validation; one lost bean photo costs about 0.0033, one masked negative about 0.0008.</p>
   <ul>
@@ -107,7 +107,7 @@
 
   <h2>6. P4 &mdash; The shortlist beside ML-47's models <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">skipped: nothing shortlisted (D9)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
   </div>
   <ol class="tasks">
@@ -118,11 +118,11 @@
 
   <h2>7. P5 &mdash; The outcome and the clean-up <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">the outcome recorded 2026-12-30; the rest goes with ML-47 P6</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P3, and P4 if an average is shortlisted</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>The result in the ticket. If averaging is rejected, a note in <code>.out-of-scope/</code> says what was tried.</span></li>
+    <li><span class="box done"></span><span>The result in the ticket. If averaging is rejected, a note in <code>.out-of-scope/</code> says what was tried.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh --full</code> passes.</span></li>
     <li><span class="box"></span><span>Stop for the owner: closing the ticket, and with ML-47 what may be deleted on <code>bighome</code> (D5): the saved epochs and <code>outputs/ml48/</code>, listed with sizes.</span></li>
   </ol>
@@ -131,7 +131,7 @@
   <ul class="checks">
     <li><span class="box done"></span><span>P1: the tests above pass.</span></li>
     <li><span class="box done"></span><span>P2: the known results come out before any average is read.</span></li>
-    <li><span class="box"></span><span>P3: no test photo is scored for an average before the shortlist.</span></li>
+    <li><span class="box done"></span><span>P3: no test photo is scored for an average before the shortlist.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh</code> passes at each phase's last commit.</span></li>
   </ul>
 
@@ -146,6 +146,7 @@
     <div><div class="when">2026-12-30</div>Claude reads ticket ML-48 at <code>4c73e8b</code>, writes this plan and does P1. No
       question is open; the five points above are fixed before any score.</div>
     <div><div class="when">2026-12-30</div>P2 done on <code>bighome</code>, the report written. P3 stops for the shortlist.</div>
+    <div><div class="when">2026-12-30</div>The owner shortlists none. P4 is skipped, and the outcome recorded.</div>
   </div>
 
   <footer>Related: <a href="ml-0048_ticket_average_segmenter_decoders.html">ML-48 ticket</a>,

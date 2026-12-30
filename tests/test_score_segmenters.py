@@ -42,13 +42,16 @@ class Outcome(unittest.TestCase):
             self.assertEqual(sc.outcome({"area": area, "iou": None}, True, 0.01745), want)
 
     def test_the_sides_by_name(self):
-        self.assertEqual([sc.side_of(m) for m in ("xl0_v10r_s42", "xl0_v10_s7", "xl0_v8", "xl0_v9_s42")],
-                         [("refined", 42), ("fresh", 7), None, None])
+        self.assertEqual([sc.side_of(m) for m in ("xl0_v10r_s1", "xl0_v10_s7", "xl0_v8", "xl0_v9_s42")],
+                         [("refined", 1), ("fresh", 7), None, None])
 
-    def test_a_saved_epoch_is_scored_beside_the_run_not_as_its_seed(self):
+    def test_a_saved_epoch_stands_for_its_seed_only_if_it_is_the_one_kept(self):
         self.assertEqual(sc.decoder_file("xl0_v10r_s42_e25"), "outputs/seg_epochs/xl0_v10r_s42/epoch_25.pt")
         self.assertEqual(sc.decoder_file("xl0_v10r_s42"), "models/seg/xl0_v10r_s42.pt")
-        self.assertIsNone(sc.side_of("xl0_v10r_s42_e25"))
+        self.assertEqual([sc.side_of(m) for m in ("xl0_v10r_s42_e25", "xl0_v10_s123_e26")],
+                         [("refined", 42), ("fresh", 123)])
+        for m in ("xl0_v10r_s42", "xl0_v10r_s42_e17", "xl0_v10r_s7_e37"):
+            self.assertIsNone(sc.side_of(m), m)
         rows = [{"epoch": e, "val_miou": 0.9 + e / 100, "neg_select_empty": 1.0, "score": 0.95} for e in range(3)]
         card = {"history": rows, "chosen": rows[1], "labels": "pass20"}
         self.assertIn("epoch  1 of  2  IoU 0.9100", sc.card_line("xl0_v10r_s42", card))

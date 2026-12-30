@@ -13,7 +13,7 @@
     planned 2026-12-30 (<a href="ml-0048_plan_average_segmenter_decoders.html">the plan</a>, P1&ndash;P5).</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-29; D1&ndash;D8 decided 2026-12-29; planned 2026-12-30; P1 and P2 done; the validation report is ready, the shortlist open</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-29; D1&ndash;D8 decided 2026-12-29; planned 2026-12-30; P1&ndash;P3 done; no average shortlisted (D9), outcome recorded; open until ML-47 P6's clean-up (D5)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -201,6 +201,11 @@
         <td>(a), 2026-12-29: "this test also should be done at bighome host, not here". Averaging, every scoring run and the
           shortlist's comparison run there, one job at a time, after <code>xl0_v10_s2</code> has ended. Code is written and
           its unit tests run here; the owner's review pages open here, as before.</td></tr>
+      <tr><td class="id">D9</td><td>Which averages go on to the test photos and the blind pairs?</td>
+        <td>(a) <strong>Recommended.</strong> None: no average is clearly better on validation. (b) The five best epochs of
+          <code>xl0_v10_s1</code></td>
+        <td>(a), 2026-12-30: "shortlist none". Averaging is rejected for ML-47's choice
+          (<a href="../.out-of-scope/averaging-segmenter-decoders.md">.out-of-scope</a>).</td></tr>
     </tbody>
   </table></div>
 
@@ -259,6 +264,8 @@
     <div><div class="when">2026-12-30</div>All 99 averages scored on validation
       (<code>analysis/ml48/validation.txt</code>, read in the plan's P3). None is clearly better than the kept epochs. The
       owner's shortlist is open; no average has been scored on a test photo.</div>
+    <div><div class="when">2026-12-30</div>The owner shortlists none (D9). The reasons are in
+      <a href="../.out-of-scope/averaging-segmenter-decoders.md">.out-of-scope</a>.</div>
   </div>
 
   <footer>Related: <a href="ml-0047_ticket_segmenter_v10.html">ML-47</a> (the ten runs and their saved epochs) and

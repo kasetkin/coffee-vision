@@ -11,7 +11,7 @@
     then take days on <code>bighome</code>, and the comparison, the owner's choice and the clean-up follow.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24, changed 2026-12-25 for D16&ndash;D20; P1&ndash;P3 done; P4 waits for ML-48's shortlist</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24, changed 2026-12-25 for D16&ndash;D20; P1&ndash;P3 done; P4 in progress</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0047_ticket_segmenter_v10.html"><code>ml-0047_ticket_segmenter_v10.html</code></a> (ML-47)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -140,13 +140,13 @@
 
   <h2>6. P4 &mdash; All eleven compared <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">the first stop settled 2026-12-30 (D21); waits for ML-48's shortlist</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">the first stop settled 2026-12-30 (D21); all eleven being scored on <code>bighome</code> since 11:40 (UTC+5)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
   </div>
   <ol class="tasks">
     <li><span class="box done"></span><span>First, on validation alone: <code>rescore_epochs</code> over the ten at thresholds 0, 1% and 1.745% and betas 1 and 2, and the epoch D8's rule would keep. Show the pairs that stopped early (42, 123) apart from the full ones: a run with fewer epochs has fewer to pick from. Stop for the owner: the threshold question (D17) and the epochs that go on. These rest on validation alone, though the test photos may be scored before it (the owner, 2026-12-29). Done 2026-12-30: 1%, beta 2 and the epochs they keep are final (D21).</span></li>
     <li><span class="box done"></span><span>The test photos now, while <code>xl0_v10_s2</code> trains (D11, amended 2026-12-29): P2's tool with <code>--sets test</code>, on the laptop because <code>bighome</code>'s CPU is training, over <code>xl0_v8</code> and the nine finished runs, seeds 42 and 123 by their <code>_eNN</code> names (P2b). Done 2026-12-29 at 4 threads, 589 photos: lost beans (of 400) <code>xl0_v8</code> 11, refined 7&ndash;10, fresh 5&ndash;8; negatives masked (of 188) 16, 4&ndash;7 and 6&ndash;11. <code>xl0_v10_s2</code> added 2026-12-30: 6 and 9, so all five seeds of both sides are within those ranges. The report of all eleven is scratch, <code>outputs/ml47_test_all/report.txt</code>.</span></li>
-    <li><span class="box"></span><span>Wait for <a href="ml-0048_ticket_average_segmenter_decoders.html">ML-48</a>'s validation report and the owner's shortlist of averaged decoders (its D6). They join the next step's models. If none is shortlisted, go on without. The test scores above do not wait for it, and do not choose the averages.</span></li>
+    <li><span class="box done"></span><span>Wait for <a href="ml-0048_ticket_average_segmenter_decoders.html">ML-48</a>'s validation report and the owner's shortlist of averaged decoders (its D6). They join the next step's models. If none is shortlisted, go on without. The test scores above do not wait for it, and do not choose the averages. None shortlisted, 2026-12-30 (ML-48 D9).</span></li>
     <li><span class="box"></span><span>Run P2's tool on <code>bighome</code> over the ten, <code>xl0_v8</code>, and two saved epochs the owner added, <code>xl0_v10r_s42_e25</code> and <code>xl0_v10r_s123_e13</code> (D11; they are not among the refined side's five seeds). First confirm there that <code>xl0_v8</code> again has 3 of the 2,134 without a usable mask, since masks can differ by a few pixels between CPUs.</span></li>
     <li><span class="box"></span><span>Commit the report. Say beside the test scores that the best of ten on the same photos looks better than it is (R2).</span></li>
     <li><span class="box"></span><span>A page for the owner with every lost bean photo and masked negative of each model, mask drawn on the photo. It stays out of git.</span></li>
@@ -214,6 +214,8 @@
       <code>xl0_v8</code> are scored now. The rest of P4 keeps its order.</div>
     <div><div class="when">2026-12-30</div>P3 done. The second queue's six runs took 15.1 to 15.8 h each; all 246 card checks
       in its log gave the same bits. The commits are home. P4's first stop is settled (D21); its next step waits for ML-48.</div>
+    <div><div class="when">2026-12-30</div>ML-48 gives no average. P2's tool runs over all four photo sets and eleven models, not
+      thirteen: the two epochs the owner added are the ones D21 keeps. Its report now counts seeds 42 and 123 at D21's epochs.</div>
   </div>
 
   <footer>Related: <a href="ml-0047_ticket_segmenter_v10.html">ML-47 ticket</a>,
