@@ -32,7 +32,7 @@ THREADS = 4
 USABLE, WRONG_IOU = 0.01745, 0.5                      # ML-47 D6
 V8 = {"lost": 5, "masked": 7, "iou": 0.9730}          # ML-47's known validation result
 FAILED = -0.005                                       # R2: the side fails if its midpoints average this far under the
-#                                                       worse parent; about 1.2 lost bean photos, set before any score
+#                                                       worse parent; about 1.5 lost bean photos, set before any score
 INSIDE = ("last10", "half2", "best5")
 
 

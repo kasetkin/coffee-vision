@@ -29,7 +29,7 @@
       <li><b>Epoch 0 is never averaged.</b> It is a run's starting decoder, not one of its epochs.</li>
       <li><b>The second half of an odd run</b> is every epoch after the middle: 14&ndash;27 of 27.</li>
       <li><b>The midpoints (R2) are of kept epochs.</b> The ticket says "clearly below both parents" without a number. A
-        side fails if its ten midpoints lie, on average, more than 0.005 of F2 under the worse parent, about 1.2 lost bean
+        side fails if its ten midpoints lie, on average, more than 0.005 of F2 under the worse parent, about 1.5 lost bean
         photos. Everything is scored in one run all the same, since a photo is encoded once.</li>
       <li><b>The halves (R1)</b> split beans and negatives apart, 121 + 51 photos each, by the segmenter dataset's groups.</li>
     </ol>
@@ -90,7 +90,7 @@
     <li><span class="box done"></span><span><code>report</code> into <code>analysis/ml48/validation.txt</code>, committed with a short reading of it: inside a run by seed, the half-and-half check, the midpoints, between runs with one left out.</span></li>
     <li><span class="box"></span><span>Stop for the owner: the shortlist, or none. None closes the idea: go to P5.</span></li>
   </ol>
-  <p><b>What the report says (2026-12-30).</b> F2 on validation; 0.004 is about one bean photo.</p>
+  <p><b>What the report says (2026-12-30).</b> F2 on validation; one lost bean photo costs about 0.0033, one masked negative about 0.0008.</p>
   <ul>
     <li><b>Inside a run, no recipe beats the kept epoch on all photos.</b> Refined and fresh, on average: the last ten
       epochs &minus;0.0015 and &minus;0.0034, the second half &minus;0.0021 and &minus;0.0053, the five best &minus;0.0005 and 0.0000.</li>
