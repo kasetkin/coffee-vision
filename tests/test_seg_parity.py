@@ -202,14 +202,15 @@ class TestMergeCarriesMasks(unittest.TestCase):
         declines of the 140 photos new to the crops on 2026-11-28, both fallbacks, one of them since removed from the
         dataset by the owner; then ML-41's 7 declines of the 51 photos new to the crops on 2026-12-07, 6 of them class
         019's Nicaragua photos, 2 of them fallbacks, one of those since removed from the dataset by the owner; then ML-43's 1 decline of the 18 masks xl0_v8 changed
-        most, 2026-12-10). The decisions hold for their photos across re-crops: XL0-v4's changed nearly every mask."""
+        most, 2026-12-10; then ML-50's 1 decline of the 12 it judged on xl0_v10's crops, 2026-12-30, less the 2 green
+        Peru photos it readmits). The decisions hold for their photos across re-crops: XL0-v4's changed nearly every mask."""
         import importlib.util
         spec = importlib.util.spec_from_file_location("mask_review", REPO_ROOT / "analysis/ml3/mask_review.py")
         mask_review = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mask_review)
         want = {(r["session"], r["class_folder"], r["file"]) for r in mask_review.exclusions()}
         self.assertEqual(read_exclusions(mask_review.POOL_EXCLUDE), want)
-        self.assertEqual(len(want), 65)
+        self.assertEqual(len(want), 64)
 
 
 class TestSegPoolsWiring(unittest.TestCase):

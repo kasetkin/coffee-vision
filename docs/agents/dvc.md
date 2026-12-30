@@ -105,3 +105,5 @@ On 2026-12-09 the owner had OPS-37's nine categories deleted from the cache (P4)
 | All | 32,238 objects | 63.29 | 45.14 | 18.45 | |
 
 B and O on the remote are as P5's inventory counted them: once P4 removed the old `.dir` listings that only the cache held, 0.18 GiB of B's remote objects were named by no listing either store still had and counted as O. The remote's list was the same, file for file, as before P4. The cache went from 107 to 43 GB, the remote's store from 88 to 43 GB. The per-path logs were written to `/tmp` and are not kept; with the old `.dir` listings gone, the exact lists cannot be rebuilt, only the categories and sizes above.
+
+On 2026-12-30 the owner had `xl0_v7r_s123`'s crops deleted from the laptop's cache only (ML-50): 2,861 objects, 9.49 GB, of category A, whose newest naming commit is `b6a49b4`. Each was on the remote with an `md5sum` equal to its name, and the remote keeps them, so an older checkout of `data/segcropped` fetches them again. The cache shrank by all of it, the disk by 0.6 GB: `outputs/ml43/v7r_crops` hard-links most of the files. Check the link counts (`find .dvc/cache -links +1`) before promising space.

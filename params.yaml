@@ -134,11 +134,13 @@ crop_method: segment
 # (models/seg/xl0_v7r_s123.json; val mIoU 0.981, neg_select empty 1.000, score 0.9903 against xl0_v7_s42's 0.9792),
 # chosen by the owner on these scores; seg_min_area_frac above kept (D9). xl0_v8 (ML-40 D15, the owner, 2026-12-03:
 # xl0_v8_s42 adopted as xl0_v8, models/seg/xl0_v8.json), served since ML-40 over the head's training_config; every
-# session re-cropped with it in ML-43 P2 (D2), at seg_min_area_frac above.
+# session re-cropped with it in ML-43 P2 (D2), at seg_min_area_frac above. xl0_v10 (ML-47 D22, the owner, 2026-12-30:
+# xl0_v10_s1 adopted as xl0_v10, models/seg/xl0_v10.json): every session re-cropped with it in ML-50 P5 (D4), on
+# bighome (D5), at the same seg_min_area_frac. The live site still serves xl0_v8, by its own head's card.
 seg_weights: efficientvit_sam/efficientvit_sam_xl0.pt
 seg_weights_sha256: 9bc2f87bd23d6e6d1f7b5beff910f98835c7c333fac73e695bac0bec685968f8
-seg_decoder: models/seg/xl0_v8.pt
-seg_decoder_sha256: c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+seg_decoder: models/seg/xl0_v10.pt
+seg_decoder_sha256: 0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
 # D4: keep >= 95% of the bean region (cut 1.25% of its pixels per side).
 seg_keep_frac: 0.95
 # D17: reject a patch box under 80% bean region; after 20 x n candidates, top up

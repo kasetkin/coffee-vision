@@ -38,8 +38,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -53,9 +53,9 @@ stages:
       md5: 94729f32377f7c882410be0f95d5533d.dir
       size: 66229692
       nfiles: 40
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -68,9 +68,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -81,8 +81,8 @@ stages:
     outs:
     - path: data/segcropped/2026-08-30__oneplus
       hash: md5
-      md5: b983ccff299ab0d4b594fda9609f3f65.dir
-      size: 299217960
+      md5: 00c861adefb4b2dfec5357e7d8f15cae.dir
+      size: 299203804
       nfiles: 82
   segcrop@2026-08-07__box_pictures_all_classes:
     cmd: python -m coffeecv.segcrop_session --session 
@@ -122,8 +122,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -137,9 +137,9 @@ stages:
       md5: 6cf303dd0efb2c1510a81f09823c57af.dir
       size: 296715776
       nfiles: 180
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -152,9 +152,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -165,8 +165,8 @@ stages:
     outs:
     - path: data/segcropped/2026-08-07__box_pictures_all_classes
       hash: md5
-      md5: c764a2fcc5da4e362606c6c3f6a45ccc.dir
-      size: 342250218
+      md5: ccfbf917cfcaf491489afce18f0221e7.dir
+      size: 343812780
       nfiles: 370
   segcrop@2026-08-09__pixel_cam:
     cmd: python -m coffeecv.segcrop_session --session 2026-08-09__pixel_cam 
@@ -206,8 +206,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -221,9 +221,9 @@ stages:
       md5: 056d572d9b66d27c4c96a973a17638f1.dir
       size: 344174823
       nfiles: 180
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -236,9 +236,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -249,8 +249,8 @@ stages:
     outs:
     - path: data/segcropped/2026-08-09__pixel_cam
       hash: md5
-      md5: 2ba3c911fb7bc11a47ec454168914e69.dir
-      size: 1486008756
+      md5: 07d6f018279c88834402a4325c93a43f.dir
+      size: 1485476012
       nfiles: 370
   segcrop@2026-08-30__pixel:
     cmd: python -m coffeecv.segcrop_session --session 2026-08-30__pixel 
@@ -290,8 +290,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -305,9 +305,9 @@ stages:
       md5: 7ed615d0444e5b72423aa5e5eb5981e4.dir
       size: 94731754
       nfiles: 46
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -320,9 +320,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -333,8 +333,8 @@ stages:
     outs:
     - path: data/segcropped/2026-08-30__pixel
       hash: md5
-      md5: e9d91bdddb486ec249b22395a3a65a6f.dir
-      size: 394834269
+      md5: 43717b95e0372d215157f21b8b0b0bd7.dir
+      size: 391878475
       nfiles: 94
   segcrop@2026-08-27__oneplus_flash:
     cmd: python -m coffeecv.segcrop_session --session 2026-08-27__oneplus_flash 
@@ -374,8 +374,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -389,9 +389,9 @@ stages:
       md5: f93c9f4bfc5fce71ecdfbfba7560cd3d.dir
       size: 205991303
       nfiles: 90
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -404,9 +404,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -417,8 +417,8 @@ stages:
     outs:
     - path: data/segcropped/2026-08-27__oneplus_flash
       hash: md5
-      md5: 76d26f1596fea80a0d93d26ce7d5913f.dir
-      size: 698951721
+      md5: d9050b63107c90b2a5167aba735939d9.dir
+      size: 698792513
       nfiles: 190
   segcrop@2026-08-09__sony_cam:
     cmd: python -m coffeecv.segcrop_session --session 2026-08-09__sony_cam 
@@ -458,8 +458,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -473,9 +473,9 @@ stages:
       md5: 5a0f89b9bc0fa46d307c73d4864a473e.dir
       size: 446283064
       nfiles: 180
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -488,9 +488,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -501,8 +501,8 @@ stages:
     outs:
     - path: data/segcropped/2026-08-09__sony_cam
       hash: md5
-      md5: a106f5b2c93617615933dd90eb8116a9.dir
-      size: 2044009934
+      md5: 1bb95dc757b4aa7850aa09894986f8ca.dir
+      size: 2043696995
       nfiles: 370
   segcrop@2026-08-30__sony:
     cmd: python -m coffeecv.segcrop_session --session 2026-08-30__sony --threads
@@ -542,8 +542,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -557,9 +557,9 @@ stages:
       md5: 132825e4c69701002486571fa9312027.dir
       size: 42933542
       nfiles: 39
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -572,9 +572,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -585,8 +585,8 @@ stages:
     outs:
     - path: data/segcropped/2026-08-30__sony
       hash: md5
-      md5: 70a7205ff710e530d9bc83b97e7a4f9c.dir
-      size: 349560126
+      md5: ba818fb6b2e1b03b2e607dc20de890e1.dir
+      size: 349561825
       nfiles: 80
   segcrop@2026-08-25__oneplus:
     cmd: python -m coffeecv.segcrop_session --session 2026-08-25__oneplus 
@@ -626,8 +626,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -641,9 +641,9 @@ stages:
       md5: 41e3d0cbc874611b31a7dc0b1d88d49e.dir
       size: 118569354
       nfiles: 90
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -656,9 +656,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -669,8 +669,8 @@ stages:
     outs:
     - path: data/segcropped/2026-08-25__oneplus
       hash: md5
-      md5: 6513f53c0b5791d10b07bf7f8d8edbe1.dir
-      size: 259863750
+      md5: 7426e0f520e435eeab1c0ef06afae01b.dir
+      size: 260345747
       nfiles: 190
   segcrop@2026-08-25__iphone:
     cmd: python -m coffeecv.segcrop_session --session 2026-08-25__iphone 
@@ -710,8 +710,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -725,9 +725,9 @@ stages:
       md5: 2dfacd9396a10d4dc9f36e35daa2b72d.dir
       size: 276197316
       nfiles: 91
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -740,9 +740,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -753,8 +753,8 @@ stages:
     outs:
     - path: data/segcropped/2026-08-25__iphone
       hash: md5
-      md5: 8e65f3092d51c250135831b6e7f48b26.dir
-      size: 401067700
+      md5: ad4776f18a814d23d358cbdd302ce74e.dir
+      size: 402099511
       nfiles: 191
   segcrop@2026-09-11__oneplus:
     cmd: python -m coffeecv.segcrop_session --session 2026-09-11__oneplus 
@@ -794,8 +794,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -809,9 +809,9 @@ stages:
       md5: 3d2d3cb4801f19335db040e5e305aa77.dir
       size: 38124705
       nfiles: 20
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -824,9 +824,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -837,8 +837,8 @@ stages:
     outs:
     - path: data/segcropped/2026-09-11__oneplus
       hash: md5
-      md5: e8d8dda5ec96f85ae20787aff22fccd5.dir
-      size: 156114469
+      md5: 9120314a617792289513350eeb38090f.dir
+      size: 156099414
       nfiles: 42
   segcrop@2026-09-11__pixel:
     cmd: python -m coffeecv.segcrop_session --session 2026-09-11__pixel 
@@ -878,8 +878,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -893,9 +893,9 @@ stages:
       md5: 06eae38c8c5e5991a83f4ee6d5aff02c.dir
       size: 49559852
       nfiles: 20
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -908,9 +908,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -921,8 +921,8 @@ stages:
     outs:
     - path: data/segcropped/2026-09-11__pixel
       hash: md5
-      md5: f1ff57303ec9ef9f5c1b5540ff098128.dir
-      size: 185827585
+      md5: f6f4a2844b2f263b0fd966978054b6aa.dir
+      size: 185789210
       nfiles: 42
   segcrop@2026-09-11__sony:
     cmd: python -m coffeecv.segcrop_session --session 2026-09-11__sony --threads
@@ -962,8 +962,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -977,9 +977,9 @@ stages:
       md5: d560c61d75c70744191273a76cfb390f.dir
       size: 75441197
       nfiles: 20
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -992,9 +992,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -1005,8 +1005,8 @@ stages:
     outs:
     - path: data/segcropped/2026-09-11__sony
       hash: md5
-      md5: 6ea551999c778e998d583303b2a75bdf.dir
-      size: 264347500
+      md5: 73f9d42b8eec2b74416816a09878e8c8.dir
+      size: 264341624
       nfiles: 42
   segcrop@2026-09-24__oneplus:
     cmd: python -m coffeecv.segcrop_session --session 2026-09-24__oneplus 
@@ -1046,8 +1046,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -1061,9 +1061,9 @@ stages:
       md5: 7b999de3f9f198d022db92c1dca15225.dir
       size: 141330487
       nfiles: 69
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -1076,9 +1076,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -1089,8 +1089,8 @@ stages:
     outs:
     - path: data/segcropped/2026-09-24__oneplus
       hash: md5
-      md5: 9e79271013272d55d9c40419109642cd.dir
-      size: 537057384
+      md5: 46787ede44fdc03fac08cae23a5b531e.dir
+      size: 536977928
       nfiles: 141
   segcrop@2026-09-24__pixel:
     cmd: python -m coffeecv.segcrop_session --session 2026-09-24__pixel 
@@ -1130,8 +1130,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -1145,9 +1145,9 @@ stages:
       md5: 21696983f1abb36151b7c8f9bbcb3bd4.dir
       size: 173217811
       nfiles: 70
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -1160,9 +1160,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -1173,8 +1173,8 @@ stages:
     outs:
     - path: data/segcropped/2026-09-24__pixel
       hash: md5
-      md5: 563e0c4db122f167bdab3820d43d78fb.dir
-      size: 650409610
+      md5: b91e789ab4e140710d8b33f41e47ec79.dir
+      size: 650309459
       nfiles: 143
   segcrop@2026-09-24__sony:
     cmd: python -m coffeecv.segcrop_session --session 2026-09-24__sony --threads
@@ -1214,8 +1214,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -1229,9 +1229,9 @@ stages:
       md5: cb83a028dd96f11e1482320147549ee5.dir
       size: 274061819
       nfiles: 70
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -1244,9 +1244,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -1257,8 +1257,8 @@ stages:
     outs:
     - path: data/segcropped/2026-09-24__sony
       hash: md5
-      md5: b9ca86379c6a9d12774bd0592410712a.dir
-      size: 945856141
+      md5: 93b7cecd10d2ef72b2a32c2510fa0086.dir
+      size: 945976546
       nfiles: 143
   segcrop@random_date_raccoon:
     cmd: python -m coffeecv.segcrop_session --session random_date_raccoon 
@@ -1298,8 +1298,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -1310,12 +1310,12 @@ stages:
       size: 13467
     - path: data/canonical/random_date_raccoon
       hash: md5
-      md5: 76ed57cf9a260ba7d37b36164659e532.dir
-      size: 2352174209
-      nfiles: 788
-    - path: models/seg/xl0_v8.pt
+      md5: f00d842c49bf74b76add26661ee7e65a.dir
+      size: 2470494846
+      nfiles: 843
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -1328,9 +1328,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -1341,9 +1341,9 @@ stages:
     outs:
     - path: data/segcropped/random_date_raccoon
       hash: md5
-      md5: 7e6b08c8d99551c0e7c7ca6b22487ed9.dir
-      size: 6613558270
-      nfiles: 1586
+      md5: 2e996bf7940677a6048561cbc33d09a9.dir
+      size: 7091403522
+      nfiles: 1697
   litert_export@allrigs_dino3b16_segxl0v3_country_s42:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
       models/allrigs_dino3b16_segxl0v3_country_s42.pt --profile gpu_split && 
@@ -1409,114 +1409,114 @@ stages:
       size: 8008
     - path: data/segcropped/2026-08-07__box_pictures_all_classes
       hash: md5
-      md5: c764a2fcc5da4e362606c6c3f6a45ccc.dir
-      size: 342250218
+      md5: ccfbf917cfcaf491489afce18f0221e7.dir
+      size: 343812780
       nfiles: 370
     - path: data/segcropped/2026-08-09__pixel_cam
       hash: md5
-      md5: 2ba3c911fb7bc11a47ec454168914e69.dir
-      size: 1486008756
+      md5: 07d6f018279c88834402a4325c93a43f.dir
+      size: 1485476012
       nfiles: 370
     - path: data/segcropped/2026-08-09__sony_cam
       hash: md5
-      md5: a106f5b2c93617615933dd90eb8116a9.dir
-      size: 2044009934
+      md5: 1bb95dc757b4aa7850aa09894986f8ca.dir
+      size: 2043696995
       nfiles: 370
     - path: data/segcropped/2026-08-25__iphone
       hash: md5
-      md5: 8e65f3092d51c250135831b6e7f48b26.dir
-      size: 401067700
+      md5: ad4776f18a814d23d358cbdd302ce74e.dir
+      size: 402099511
       nfiles: 191
     - path: data/segcropped/2026-08-25__oneplus
       hash: md5
-      md5: 6513f53c0b5791d10b07bf7f8d8edbe1.dir
-      size: 259863750
+      md5: 7426e0f520e435eeab1c0ef06afae01b.dir
+      size: 260345747
       nfiles: 190
     - path: data/segcropped/2026-08-27__oneplus_flash
       hash: md5
-      md5: 76d26f1596fea80a0d93d26ce7d5913f.dir
-      size: 698951721
+      md5: d9050b63107c90b2a5167aba735939d9.dir
+      size: 698792513
       nfiles: 190
     - path: data/segcropped/2026-08-30__oneplus
       hash: md5
-      md5: b983ccff299ab0d4b594fda9609f3f65.dir
-      size: 299217960
+      md5: 00c861adefb4b2dfec5357e7d8f15cae.dir
+      size: 299203804
       nfiles: 82
     - path: data/segcropped/2026-08-30__pixel
       hash: md5
-      md5: e9d91bdddb486ec249b22395a3a65a6f.dir
-      size: 394834269
+      md5: 43717b95e0372d215157f21b8b0b0bd7.dir
+      size: 391878475
       nfiles: 94
     - path: data/segcropped/2026-08-30__sony
       hash: md5
-      md5: 70a7205ff710e530d9bc83b97e7a4f9c.dir
-      size: 349560126
+      md5: ba818fb6b2e1b03b2e607dc20de890e1.dir
+      size: 349561825
       nfiles: 80
     - path: data/segcropped/2026-09-11__oneplus
       hash: md5
-      md5: e8d8dda5ec96f85ae20787aff22fccd5.dir
-      size: 156114469
+      md5: 9120314a617792289513350eeb38090f.dir
+      size: 156099414
       nfiles: 42
     - path: data/segcropped/2026-09-11__pixel
       hash: md5
-      md5: f1ff57303ec9ef9f5c1b5540ff098128.dir
-      size: 185827585
+      md5: f6f4a2844b2f263b0fd966978054b6aa.dir
+      size: 185789210
       nfiles: 42
     - path: data/segcropped/2026-09-11__sony
       hash: md5
-      md5: 6ea551999c778e998d583303b2a75bdf.dir
-      size: 264347500
+      md5: 73f9d42b8eec2b74416816a09878e8c8.dir
+      size: 264341624
       nfiles: 42
     - path: data/segcropped/2026-09-24__oneplus
       hash: md5
-      md5: 9e79271013272d55d9c40419109642cd.dir
-      size: 537057384
+      md5: 46787ede44fdc03fac08cae23a5b531e.dir
+      size: 536977928
       nfiles: 141
     - path: data/segcropped/2026-09-24__pixel
       hash: md5
-      md5: 563e0c4db122f167bdab3820d43d78fb.dir
-      size: 650409610
+      md5: b91e789ab4e140710d8b33f41e47ec79.dir
+      size: 650309459
       nfiles: 143
     - path: data/segcropped/2026-09-24__sony
       hash: md5
-      md5: b9ca86379c6a9d12774bd0592410712a.dir
-      size: 945856141
+      md5: 93b7cecd10d2ef72b2a32c2510fa0086.dir
+      size: 945976546
       nfiles: 143
     - path: data/segcropped/2026-10-21__new_green
       hash: md5
-      md5: a1b76a14598fe02639b0dcc4f7f8bfde.dir
-      size: 292404636
-      nfiles: 83
+      md5: dd85878f1659c25f79d453705113ac35.dir
+      size: 271227418
+      nfiles: 85
     - path: data/segcropped/massimo
       hash: md5
-      md5: 10a3e717ceccab631cd7a8076cc90682.dir
-      size: 25255323
+      md5: 0054eecbcad5052db570ff9e295854aa.dir
+      size: 25541510
       nfiles: 15
     - path: data/segcropped/random_date_raccoon
       hash: md5
-      md5: 7e6b08c8d99551c0e7c7ca6b22487ed9.dir
-      size: 6613558270
-      nfiles: 1586
+      md5: 2e996bf7940677a6048561cbc33d09a9.dir
+      size: 7091403522
+      nfiles: 1697
     - path: data/segcropped/random_income
       hash: md5
-      md5: 879760f184c70fc20ba6051830970a3f.dir
-      size: 8789366
+      md5: ba3f103fe9d846719f57c5d2b6b8d6f7.dir
+      size: 8768198
       nfiles: 10
     - path: data/segcropped/tasty_coffee
       hash: md5
-      md5: 2d87bf55377d5f912f5c77a3c429a656.dir
-      size: 727367865
-      nfiles: 185
+      md5: 31b94d775c2ebfb1b2f27f5b8c96ad8f.dir
+      size: 751388516
+      nfiles: 193
     - path: labels/ml3/pool_exclude.csv
       hash: md5
-      md5: efcc198c94dad694b97945eccadcb5c3
-      size: 6931
+      md5: 1803bcc4f82b6e23864e4efb67dd2419
+      size: 6835
     outs:
     - path: data/segcropped/pool
       hash: md5
-      md5: 87ff73f0f4da33b80a80cee9e1951bb8.dir
-      size: 15912439794
-      nfiles: 4139
+      md5: 19ebba53d454f53e8ca8470b87e5eec7.dir
+      size: 16424103766
+      nfiles: 4259
   litert_export@dino3b16_segxl0v3_country_aug8_s123:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
       models/dino3b16_segxl0v3_country_aug8_s123.pt --profile gpu_split && 
@@ -1604,8 +1604,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -1619,9 +1619,9 @@ stages:
       md5: cd914045d8aeb26c57e80d212a5902ec.dir
       size: 94291290
       nfiles: 41
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -1634,9 +1634,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -1647,9 +1647,9 @@ stages:
     outs:
     - path: data/segcropped/2026-10-21__new_green
       hash: md5
-      md5: a1b76a14598fe02639b0dcc4f7f8bfde.dir
-      size: 292404636
-      nfiles: 83
+      md5: dd85878f1659c25f79d453705113ac35.dir
+      size: 271227418
+      nfiles: 85
   litert_export@dino3b16_segxl0v4_country_aug8_s42:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
       models/dino3b16_segxl0v4_country_aug8_s42.pt --profile gpu_split && python
@@ -1896,15 +1896,15 @@ stages:
       size: 13467
     - path: dataset/random_date_raccoon
       hash: md5
-      md5: c9c9a305ec79469b6b9323d4fd01a62b.dir
-      size: 4976333769
-      nfiles: 788
+      md5: 363ded03fe6826f6f5b654c9e528c284.dir
+      size: 5107929021
+      nfiles: 843
     outs:
     - path: data/canonical/random_date_raccoon
       hash: md5
-      md5: 76ed57cf9a260ba7d37b36164659e532.dir
-      size: 2352174209
-      nfiles: 788
+      md5: f00d842c49bf74b76add26661ee7e65a.dir
+      size: 2470494846
+      nfiles: 843
   canonicalize@ood_negatives:
     cmd: python -m coffeecv.canonicalize_folder ood_negatives --jobs 4
     deps:
@@ -2382,15 +2382,15 @@ stages:
       size: 13467
     - path: dataset/segmenter_positives
       hash: md5
-      md5: 6a8fbc543ae0cf8973e8f03d3486c73d.dir
-      size: 1576809277
-      nfiles: 366
+      md5: 55741337e89c6704301cb40187dde512.dir
+      size: 1579131259
+      nfiles: 367
     outs:
     - path: data/canonical/segmenter_positives
       hash: md5
-      md5: f5c95da5783c593b6e94f2b3c4de9cfe.dir
-      size: 929470101
-      nfiles: 366
+      md5: c0c52cd54c6e0ff0a467ba18351d369c.dir
+      size: 932810277
+      nfiles: 367
   canonicalize@ood_positives_internet:
     cmd: python -m coffeecv.canonicalize_folder ood_positives_internet --jobs 4
     deps:
@@ -2942,13 +2942,13 @@ stages:
       size: 13467
     - path: data/canonical
       hash: md5
-      md5: fda052a34a4f7a6a646a2a9a88652e38.dir
-      size: 7970077485
-      nfiles: 3237
+      md5: 3a92d158a3253d5d84951f73b8b8d69e.dir
+      size: 8101111436
+      nfiles: 3297
     - path: labels/ml5/seg_dataset.yaml
       hash: md5
-      md5: 2fe0828570ee46e83300e45cea6aaa39
-      size: 742060
+      md5: 282befbb0fd82999663d0c325cac87c3
+      size: 762972
     - path: models/seg/xl0_v7r_s123.pt
       hash: md5
       md5: 33f460a8fba55e7cea9e56157cb97b39
@@ -2969,9 +2969,9 @@ stages:
     outs:
     - path: data/seg_masks_ml19/xl0_v7r_s123
       hash: md5
-      md5: 1721487c61ad815bec230d10dbb390a5.dir
-      size: 5516108
-      nfiles: 590
+      md5: 5544d3467523e9074a83e805e2d826c4.dir
+      size: 5703706
+      nfiles: 607
   litert_export@dino3b16_segxl0v7r_country_aug8_s42:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
       models/dino3b16_segxl0v7r_country_aug8_s42.pt --profile gpu_split && 
@@ -3120,15 +3120,15 @@ stages:
       size: 13467
     - path: dataset/tasty_coffee
       hash: md5
-      md5: 78386b6a77500ae0491b3fdb5f2a8e56.dir
-      size: 863353867
-      nfiles: 91
+      md5: 87110af00fbfbce1f3b75e5f2fb1b758.dir
+      size: 875480037
+      nfiles: 95
     outs:
     - path: data/canonical/tasty_coffee
       hash: md5
-      md5: 03498b9cf2951b257241368b868cb1af.dir
-      size: 250213306
-      nfiles: 91
+      md5: f4cf3bd0a15df2f9e5d179310fa90cdf.dir
+      size: 259586444
+      nfiles: 95
   segcrop@massimo:
     cmd: python -m coffeecv.segcrop_session --session massimo --threads 4
     deps:
@@ -3166,8 +3166,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -3181,9 +3181,9 @@ stages:
       md5: 4d354a91b59f4e6f9775516b458a0e0d.dir
       size: 11913646
       nfiles: 6
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -3196,9 +3196,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -3209,8 +3209,8 @@ stages:
     outs:
     - path: data/segcropped/massimo
       hash: md5
-      md5: 10a3e717ceccab631cd7a8076cc90682.dir
-      size: 25255323
+      md5: 0054eecbcad5052db570ff9e295854aa.dir
+      size: 25541510
       nfiles: 15
   segcrop@tasty_coffee:
     cmd: python -m coffeecv.segcrop_session --session tasty_coffee --threads 4
@@ -3249,8 +3249,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -3261,12 +3261,12 @@ stages:
       size: 13467
     - path: data/canonical/tasty_coffee
       hash: md5
-      md5: 03498b9cf2951b257241368b868cb1af.dir
-      size: 250213306
-      nfiles: 91
-    - path: models/seg/xl0_v8.pt
+      md5: f4cf3bd0a15df2f9e5d179310fa90cdf.dir
+      size: 259586444
+      nfiles: 95
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -3279,9 +3279,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -3292,9 +3292,9 @@ stages:
     outs:
     - path: data/segcropped/tasty_coffee
       hash: md5
-      md5: 2d87bf55377d5f912f5c77a3c429a656.dir
-      size: 727367865
-      nfiles: 185
+      md5: 31b94d775c2ebfb1b2f27f5b8c96ad8f.dir
+      size: 751388516
+      nfiles: 193
   litert_export@dino3b16_segxl0v7r_country_aug8_ml27_s42:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
       models/dino3b16_segxl0v7r_country_aug8_ml27_s42.pt --profile gpu_split && 
@@ -3558,8 +3558,8 @@ stages:
       size: 3296
     - path: coffeecv/segcrop_session.py
       hash: md5
-      md5: 04111e04503bf62ed92b20e1be3aba4f
-      size: 10637
+      md5: 33ab4b24970cbf6c95dc344ccdcccd2d
+      size: 10664
     - path: coffeecv/segment_beans.py
       hash: md5
       md5: 4434a29a7015ebb0f51c35a24112251e
@@ -3573,9 +3573,9 @@ stages:
       md5: 7959289e45ed02631333c1b8edf380cd.dir
       size: 4187694
       nfiles: 3
-    - path: models/seg/xl0_v8.pt
+    - path: models/seg/xl0_v10.pt
       hash: md5
-      md5: 65125dadd3d493f1972baaf21b2c80ff
+      md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
     - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
       hash: md5
@@ -3588,9 +3588,9 @@ stages:
       nfiles: 129
     params:
       params.yaml:
-        seg_decoder: models/seg/xl0_v8.pt
+        seg_decoder: models/seg/xl0_v10.pt
         seg_decoder_sha256: 
-          c1415b61ec3bc219148fd7613c75a14d807ba3060ebdda8c8647f2a64d272dd2
+          0c88069413bfe0d49588ed0abbd5ed52fc8ca01be88b707735cad61172ad693d
         seg_keep_frac: 0.95
         seg_mask_select: multi3
         seg_min_area_frac: 0.01745
@@ -3601,8 +3601,8 @@ stages:
     outs:
     - path: data/segcropped/random_income
       hash: md5
-      md5: 879760f184c70fc20ba6051830970a3f.dir
-      size: 8789366
+      md5: ba3f103fe9d846719f57c5d2b6b8d6f7.dir
+      size: 8768198
       nfiles: 10
   litert_export@dino3b16_segxl0v8_s123:
     cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint

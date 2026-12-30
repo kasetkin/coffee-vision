@@ -88,6 +88,11 @@ Since 2026-12-10 it also holds the owner's review for ticket ML-43 of the 18 mas
 crops of 921303f, IoU under 0.95 (labels/ml2/review/ml43_xl0v8_crops.decisions.jsonl, 18 items, from
 analysis/ml43/review_items.py), every one judged one by one on its canonical photo and none a fallback: one decline,
 "mask declined".
+Since 2026-12-30 it also holds the owner's review for ticket ML-50 on xl0_v10's crops
+(labels/ml2/review/ml50_xl0v10_crops_2026-12-30.decisions.jsonl, 12 items, one by one on their canonical photos): the 4
+masks changed most against the crops of 655c8fa, IoU under 0.95; 6 of the 59 new photos, the doubtful ones by Claude's
+look at all 59; and 2 green Peru photos out as D18 fallbacks since ML-16, which xl0_v10 masks. One decline, "mask
+declined"; an accept readmits its photo, like ML-9 P5's, so the 2 Peru photos are back in the pool.
 A photo the owner moved out of its session leaves the file with it (MOVED_OUT), and so does one the owner removed
 from the dataset (REMOVED): there is no crop left for merge_rig to exclude, and it refuses a row that matches none.
 The decisions stay in the review files.
@@ -170,6 +175,8 @@ ML41_FALLBACKS = {   # the D18 fallbacks among ML-41's items, as segcrop recorde
 }
 ML43_DECISIONS = REPO_ROOT / "labels" / "ml2" / "review" / "ml43_xl0v8_crops.decisions.jsonl"
 ML43_ITEMS = 18
+ML50_DECISIONS = REPO_ROOT / "labels" / "ml2" / "review" / "ml50_xl0v10_crops_2026-12-30.decisions.jsonl"
+ML50_ITEMS = 12
 ML16_FALLBACKS = {   # the D18 fallbacks among ML-16's items, as segcrop recorded them with xl0_v7r_s123
     "dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_121749_Pixel_9_Pro_Ethiopia.jpg",
     "dataset/random_date_raccoon/class_001__Ethiopia_Sidamo/20261105_122859_OnePlus_Ethiopia.jpg",
@@ -287,6 +294,7 @@ def exclusions() -> list[dict]:
     rows += ml38_exclusions()
     rows += ml41_exclusions()
     rows += ml43_exclusions()
+    rows += ml50_exclusions()
     for it in its:
         declined = dec[it["item"]]["decision"] == "decline"
         if it["path"] in BACKGROUND_FALLBACKS:
@@ -297,7 +305,7 @@ def exclusions() -> list[dict]:
             continue
         _, session, class_folder, file = it["path"].split("/")
         rows.append({"session": session, "class_folder": class_folder, "file": file, "reason": reason})
-    readmitted = {r["path"] for f in (ML9_DECISIONS, REREVIEW_DECISIONS)
+    readmitted = {r["path"] for f in (ML9_DECISIONS, REREVIEW_DECISIONS, ML50_DECISIONS)
                   for r in last_decisions(f).values() if r["decision"] == "accept"}
     gone = readmitted | MOVED_OUT | REMOVED
     rows = [r for r in rows if f"dataset/{r['session']}/{r['class_folder']}/{r['file']}" not in gone]
@@ -459,6 +467,14 @@ def ml43_exclusions() -> list[dict]:
     dec = last_decisions(ML43_DECISIONS)
     if len(dec) != ML43_ITEMS:
         raise ValueError(f"ML-43: {len(dec)} items judged, not all {ML43_ITEMS}")
+    return declined_rows(list(dec.values()), lambda r: False)
+
+
+def ml50_exclusions() -> list[dict]:
+    """Ticket ML-50's declines (see the module docstring): every item of its review judged, none a fallback."""
+    dec = last_decisions(ML50_DECISIONS)
+    if len(dec) != ML50_ITEMS:
+        raise ValueError(f"ML-50: {len(dec)} items judged, not all {ML50_ITEMS}")
     return declined_rows(list(dec.values()), lambda r: False)
 
 
