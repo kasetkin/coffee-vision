@@ -11,7 +11,7 @@
     closes the idea. Only a shortlisted average goes on to the test photos and the blind pairs, with ML-47's models.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-30; no open question; P1 done</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-30; no open question; P1 and P2 done; P3 waits for the owner's shortlist</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0048_ticket_average_segmenter_decoders.html"><code>ml-0048_ticket_average_segmenter_decoders.html</code></a> (ML-48)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -66,26 +66,44 @@
 
   <h2>4. P2 &mdash; Validation on <code>bighome</code></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>Sync the branch to <code>bighome</code> by <a href="agents/remote-sweeps.md">remote-sweeps.md</a>. Check that nothing else runs there.</span></li>
-    <li><span class="box"></span><span><code>make</code>, and <code>distances</code> into <code>analysis/ml48/distances.txt</code>.</span></li>
-    <li><span class="box"></span><span>A trial on a few photos through the real command, to time it.</span></li>
-    <li><span class="box"></span><span><code>score</code> in two processes at 4 threads, detached.</span></li>
-    <li><span class="box"></span><span>Checks: <code>xl0_v8</code> gives IoU 0.9730, 5 lost, 7 masked; each kept epoch gives its run's F2 within 0.0005.</span></li>
+    <li><span class="box done"></span><span>Sync the branch to <code>bighome</code> by <a href="agents/remote-sweeps.md">remote-sweeps.md</a>. Check that nothing else runs there.</span></li>
+    <li><span class="box done"></span><span><code>make</code>, and <code>distances</code> into <code>analysis/ml48/distances.txt</code>.</span></li>
+    <li><span class="box done"></span><span>A trial on a few photos through the real command, to time it.</span></li>
+    <li><span class="box done"></span><span><code>score</code> in two processes at 4 threads, detached.</span></li>
+    <li><span class="box done"></span><span>Checks: <code>xl0_v8</code> gives IoU 0.9730, 5 lost, 7 masked; each kept epoch gives its run's F2 within 0.0005.</span></li>
   </ol>
 
+  <p><b>As run (2026-12-30).</b> About 19 s a photo in each of the two processes, an hour in all. Both checks hold. The
+    three full refined runs move 0.16&ndash;0.17 from epoch 30 to 40 and 0.57&ndash;0.60 from 20 to 40, a little more than
+    the ticket's throwaway script gave (0.14&ndash;0.15, 0.50&ndash;0.56); the committed figures stand
+    (<code>analysis/ml48/distances.txt</code>).</p>
   <h2>5. P3 &mdash; The report and the shortlist <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">the report is written, 2026-12-30; the owner's shortlist is open</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>report</code> into <code>analysis/ml48/validation.txt</code>, committed with a short reading of it: inside a run by seed, the half-and-half check, the midpoints, between runs with one left out.</span></li>
+    <li><span class="box done"></span><span><code>report</code> into <code>analysis/ml48/validation.txt</code>, committed with a short reading of it: inside a run by seed, the half-and-half check, the midpoints, between runs with one left out.</span></li>
     <li><span class="box"></span><span>Stop for the owner: the shortlist, or none. None closes the idea: go to P5.</span></li>
   </ol>
+  <p><b>What the report says (2026-12-30).</b> F2 on validation; 0.004 is about one bean photo.</p>
+  <ul>
+    <li><b>Inside a run, no recipe beats the kept epoch on all photos.</b> Refined and fresh, on average: the last ten
+      epochs &minus;0.0015 and &minus;0.0034, the second half &minus;0.0021 and &minus;0.0053, the five best &minus;0.0005 and 0.0000.</li>
+    <li><b>The kept epoch's score is flattered by the choice.</b> Chosen on one half of the photos and scored on the other, it
+      gives 0.9728 on average, against 0.9779 when chosen and scored on all. There the last ten epochs' average, which
+      chooses nothing, gives 0.9755 and is better in 9 of 10 runs.</li>
+    <li><b>Between refined runs averaging works, without a gain.</b> The five kept epochs' average has 0.9788; the runs have
+      0.9761&ndash;0.9802. Leaving any one run out moves it by 0.0002 at most.</li>
+    <li><b>Between fresh runs it is unsteady.</b> 0.9759, and 0.9685 to 0.9784 with one run left out. Neither side fails the
+      midpoint rule, but the fresh midpoints range from 0.0048 under the worse parent to 0.0046 over it.</li>
+    <li><b>Refined and fresh do not mix.</b> Four of the five midpoints are under both parents.</li>
+    <li><b>Averaged outputs (D7)</b> are no better than averaged weights: &minus;0.0005 and +0.0002 against the kept epoch.</li>
+  </ul>
 
   <h2>6. P4 &mdash; The shortlist beside ML-47's models <span class="pill sm open">stop</span></h2>
   <div class="fields">
@@ -112,7 +130,7 @@
   <h2>8. Verification</h2>
   <ul class="checks">
     <li><span class="box done"></span><span>P1: the tests above pass.</span></li>
-    <li><span class="box"></span><span>P2: the known results come out before any average is read.</span></li>
+    <li><span class="box done"></span><span>P2: the known results come out before any average is read.</span></li>
     <li><span class="box"></span><span>P3: no test photo is scored for an average before the shortlist.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh</code> passes at each phase's last commit.</span></li>
   </ul>
@@ -127,6 +145,7 @@
   <div class="log">
     <div><div class="when">2026-12-30</div>Claude reads ticket ML-48 at <code>4c73e8b</code>, writes this plan and does P1. No
       question is open; the five points above are fixed before any score.</div>
+    <div><div class="when">2026-12-30</div>P2 done on <code>bighome</code>, the report written. P3 stops for the shortlist.</div>
   </div>
 
   <footer>Related: <a href="ml-0048_ticket_average_segmenter_decoders.html">ML-48 ticket</a>,

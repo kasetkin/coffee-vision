@@ -1,0 +1,630 @@
+ML-48: averaged mask decoders on ML-47's validation photos, 242 with beans and 102 without. Nothing chosen.
+F2 at 1%, beta 2 (ML-47 D21). lost: no usable mask (under 1.745%) or IoU under 0.5; masked: 1.745% or more.
+* a run that stopped early (seeds 42 and 123 refined, 42 fresh).
+
+== Checks ==
+  xl0_v8: IoU 0.9730, 5 lost, 7 masked: as known
+  xl0_v10r_s42_e25: F2 0.9769, its run's photo results give 0.9769
+  xl0_v10r_s123_e13: F2 0.9761, its run's photo results give 0.9761
+  xl0_v10r_s7_e37: F2 0.9790, its run's photo results give 0.9790
+  xl0_v10r_s1_e34: F2 0.9800, its run's photo results give 0.9800
+  xl0_v10r_s2_e28: F2 0.9802, its run's photo results give 0.9802
+  xl0_v10_s42_e29: F2 0.9737, its run's photo results give 0.9737
+  xl0_v10_s123_e26: F2 0.9784, its run's photo results give 0.9784
+  xl0_v10_s7_e27: F2 0.9752, its run's photo results give 0.9752
+  xl0_v10_s1_e38: F2 0.9821, its run's photo results give 0.9821
+  xl0_v10_s2_e39: F2 0.9779, its run's photo results give 0.9779
+
+== The last ten epochs of each run, from its photo results ==
+  run            epochs  kept     F2, last ten   lost  masked
+  xl0_v10r_s42       27    25  0.9585 - 0.9769   3-10    3-11
+  xl0_v10r_s123      16    13  0.9552 - 0.9761   4-11    3-10
+  xl0_v10r_s7        40    37  0.9745 - 0.9790    3-4     4-6
+  xl0_v10r_s1        40    34  0.9781 - 0.9800    3-3     3-6
+  xl0_v10r_s2        40    28  0.9757 - 0.9787    3-4     3-7
+  xl0_v10_s42        30    29  0.9603 - 0.9737    2-9    4-14
+  xl0_v10_s123       40    26  0.9701 - 0.9772    4-6     2-4
+  xl0_v10_s7         40    27  0.9647 - 0.9721    5-8     3-5
+  xl0_v10_s1         40    38  0.9686 - 0.9821    3-7     2-5
+  xl0_v10_s2         40    39  0.9669 - 0.9779    3-7     3-8
+
+== Inside a run (D2); pred5 is a reference, not a candidate (D7) ==
+  model                                 F2     IoU  lost  masked
+  xl0_v8                            0.9726  0.9730     5       7
+  xl0_v10r_s42_e25 kept             0.9769  0.9773     3       6
+  last10_xl0_v10r_s42               0.9737  0.9733     5       6
+  half2_xl0_v10r_s42                0.9728  0.9723     5       6
+  best5_xl0_v10r_s42                0.9750  0.9780     4       8
+  pred5_xl0_v10r_s42                0.9766  0.9779     4       6
+  xl0_v10r_s123_e13 kept            0.9761  0.9753     4       5
+  last10_xl0_v10r_s123              0.9741  0.9749     5       7
+  half2_xl0_v10r_s123               0.9738  0.9745     4       6
+  best5_xl0_v10r_s123               0.9767  0.9791     3       7
+  pred5_xl0_v10r_s123               0.9752  0.9741     4       5
+  xl0_v10r_s7_e37 kept              0.9790  0.9790     3       5
+  last10_xl0_v10r_s7                0.9780  0.9777     3       5
+  half2_xl0_v10r_s7                 0.9768  0.9782     3       7
+  best5_xl0_v10r_s7                 0.9784  0.9782     3       5
+  pred5_xl0_v10r_s7                 0.9784  0.9781     3       5
+  xl0_v10r_s1_e34 kept              0.9800  0.9792     3       4
+  last10_xl0_v10r_s1                0.9798  0.9790     3       4
+  half2_xl0_v10r_s1                 0.9792  0.9781     3       4
+  best5_xl0_v10r_s1                 0.9801  0.9792     3       4
+  pred5_xl0_v10r_s1                 0.9800  0.9792     3       4
+  xl0_v10r_s2_e28 kept              0.9802  0.9784     3       3
+  last10_xl0_v10r_s2                0.9789  0.9778     3       4
+  half2_xl0_v10r_s2                 0.9793  0.9783     3       4
+  best5_xl0_v10r_s2                 0.9797  0.9788     3       4
+  pred5_xl0_v10r_s2                 0.9795  0.9786     3       3
+  xl0_v10_s42_e29 kept              0.9737  0.9723     5       5
+  last10_xl0_v10_s42                0.9715  0.9706     5       6
+  half2_xl0_v10_s42                 0.9696  0.9682     6       6
+  best5_xl0_v10_s42                 0.9765  0.9789     3       8
+  pred5_xl0_v10_s42                 0.9795  0.9785     4       4
+  xl0_v10_s123_e26 kept             0.9784  0.9813     2       8
+  last10_xl0_v10_s123               0.9769  0.9733     4       2
+  half2_xl0_v10_s123                0.9763  0.9778     3       6
+  best5_xl0_v10_s123                0.9783  0.9781     3       5
+  pred5_xl0_v10_s123                0.9770  0.9754     4       4
+  xl0_v10_s7_e27 kept               0.9752  0.9774     4       7
+  last10_xl0_v10_s7                 0.9685  0.9660     6       5
+  half2_xl0_v10_s7                  0.9677  0.9661     6       5
+  best5_xl0_v10_s7                  0.9752  0.9773     4       7
+  pred5_xl0_v10_s7                  0.9746  0.9745     5       6
+  xl0_v10_s1_e38 kept               0.9821  0.9828     3       5
+  last10_xl0_v10_s1                 0.9772  0.9758     4       4
+  half2_xl0_v10_s1                  0.9721  0.9694     6       4
+  best5_xl0_v10_s1                  0.9802  0.9804     4       5
+  pred5_xl0_v10_s1                  0.9803  0.9795     4       4
+  xl0_v10_s2_e39 kept               0.9779  0.9767     3       4
+  last10_xl0_v10_s2                 0.9760  0.9752     3       5
+  half2_xl0_v10_s2                  0.9752  0.9752     4       6
+  best5_xl0_v10_s2                  0.9771  0.9767     3       5
+  pred5_xl0_v10_s2                  0.9771  0.9766     3       5
+  refined, F2 minus the kept epoch's
+    last10         s42* -0.0032  s123* -0.0019  s7 -0.0011  s1 -0.0002  s2 -0.0013   mean -0.0015, range -0.0032 to -0.0002; full runs alone -0.0008
+    half2          s42* -0.0041  s123* -0.0022  s7 -0.0022  s1 -0.0008  s2 -0.0009   mean -0.0021, range -0.0041 to -0.0008; full runs alone -0.0013
+    best5          s42* -0.0019  s123* +0.0006  s7 -0.0006  s1 +0.0001  s2 -0.0005   mean -0.0005, range -0.0019 to +0.0006; full runs alone -0.0003
+    pred5          s42* -0.0003  s123* -0.0009  s7 -0.0007  s1 +0.0000  s2 -0.0007   mean -0.0005, range -0.0009 to +0.0000; full runs alone -0.0004
+  fresh, F2 minus the kept epoch's
+    last10         s42* -0.0022  s123 -0.0015  s7 -0.0066  s1 -0.0050  s2 -0.0020   mean -0.0034, range -0.0066 to -0.0015; full runs alone -0.0038
+    half2          s42* -0.0041  s123 -0.0020  s7 -0.0074  s1 -0.0100  s2 -0.0028   mean -0.0053, range -0.0100 to -0.0020; full runs alone -0.0056
+    best5          s42* +0.0028  s123 -0.0001  s7 +0.0000  s1 -0.0020  s2 -0.0008   mean +0.0000, range -0.0020 to +0.0028; full runs alone -0.0007
+    pred5          s42* +0.0058  s123 -0.0014  s7 -0.0006  s1 -0.0019  s2 -0.0008   mean +0.0002, range -0.0019 to +0.0058; full runs alone -0.0012
+
+== Chosen on one half of the photos, scored on the other (R1): F2, mean of both ways ==
+  run            kept epoch   best5  last10   half2
+  xl0_v10r_s42       0.9738  0.9683  0.9737  0.9728
+  xl0_v10r_s123      0.9702  0.9732  0.9742  0.9739
+  xl0_v10r_s7        0.9741  0.9761  0.9780  0.9769
+  xl0_v10r_s1        0.9766  0.9778  0.9799  0.9792
+  xl0_v10r_s2        0.9779  0.9781  0.9789  0.9793
+  xl0_v10_s42        0.9670  0.9698  0.9715  0.9695
+  xl0_v10_s123       0.9735  0.9751  0.9769  0.9763
+  xl0_v10_s7         0.9641  0.9691  0.9685  0.9677
+  xl0_v10_s1         0.9763  0.9804  0.9772  0.9721
+  xl0_v10_s2         0.9750  0.9761  0.9760  0.9752
+  mean               0.9728  0.9744  0.9755  0.9743
+  minus the kept epoch: best5 +0.0016 (better in 9 of 10), last10 +0.0026 (better in 9 of 10), half2 +0.0015 (better in 8 of 10)
+
+== Midpoints of two runs' kept epochs (R2, D4) ==
+  model                                 F2     IoU  lost  masked  minus the worse, the better parent
+  mid_xl0_v10r_s42+xl0_v10r_s123    0.9781  0.9788     3       6  +0.0020 +0.0012
+  mid_xl0_v10r_s42+xl0_v10r_s7      0.9789  0.9798     3       6  +0.0020 -0.0001
+  mid_xl0_v10r_s42+xl0_v10r_s1      0.9803  0.9796     3       4  +0.0034 +0.0003
+  mid_xl0_v10r_s42+xl0_v10r_s2      0.9796  0.9797     3       5  +0.0027 -0.0006
+  mid_xl0_v10r_s123+xl0_v10r_s7     0.9763  0.9776     3       7  +0.0002 -0.0027
+  mid_xl0_v10r_s123+xl0_v10r_s1     0.9782  0.9792     3       6  +0.0021 -0.0018
+  mid_xl0_v10r_s123+xl0_v10r_s2     0.9779  0.9776     3       5  +0.0018 -0.0023
+  mid_xl0_v10r_s7+xl0_v10r_s1       0.9796  0.9797     3       5  +0.0006 -0.0004
+  mid_xl0_v10r_s7+xl0_v10r_s2       0.9794  0.9795     3       5  +0.0004 -0.0008
+  mid_xl0_v10r_s1+xl0_v10r_s2       0.9802  0.9794     3       4  +0.0002 +0.0000
+  refined: midpoint minus the worse parent, mean +0.0016: not failed
+  mid_xl0_v10_s42+xl0_v10_s123      0.9775  0.9803     3       8  +0.0038 -0.0009
+  mid_xl0_v10_s42+xl0_v10_s7        0.9777  0.9784     4       6  +0.0040 +0.0026
+  mid_xl0_v10_s42+xl0_v10_s1        0.9740  0.9710     5       3  +0.0003 -0.0081
+  mid_xl0_v10_s42+xl0_v10_s2        0.9764  0.9776     4       6  +0.0027 -0.0016
+  mid_xl0_v10_s123+xl0_v10_s7       0.9744  0.9774     4       8  -0.0007 -0.0039
+  mid_xl0_v10_s123+xl0_v10_s1       0.9829  0.9859     2       7  +0.0046 +0.0008
+  mid_xl0_v10_s123+xl0_v10_s2       0.9759  0.9771     4       7  -0.0021 -0.0025
+  mid_xl0_v10_s7+xl0_v10_s1         0.9760  0.9762     5       5  +0.0009 -0.0061
+  mid_xl0_v10_s7+xl0_v10_s2         0.9764  0.9787     4       7  +0.0013 -0.0015
+  mid_xl0_v10_s1+xl0_v10_s2         0.9732  0.9717     5       5  -0.0048 -0.0090
+  fresh: midpoint minus the worse parent, mean +0.0010: not failed
+  cross_s42                         0.9762  0.9785     3       8  +0.0025 -0.0007
+  cross_s123                        0.9705  0.9737     5      10  -0.0056 -0.0078
+  cross_s7                          0.9729  0.9744     5       8  -0.0023 -0.0062
+  cross_s1                          0.9733  0.9718     5       5  -0.0067 -0.0088
+  cross_s2                          0.9698  0.9709     6       8  -0.0082 -0.0104
+  a seed's refined and fresh, recorded only: midpoint minus the worse parent, mean -0.0040
+
+== Between runs (D3), and with one run left out (R3; they share runs, so they spread less than independent models) ==
+  model                                 F2     IoU  lost  masked
+  refined: its five kept epochs, F2 0.9761 to 0.9802, mean 0.9784
+  kept5_refined                     0.9788  0.9796     3       6
+  kept5_refined_no42                0.9786  0.9794     3       6
+  kept5_refined_no123               0.9789  0.9798     3       6
+  kept5_refined_no7                 0.9787  0.9795     3       6
+  kept5_refined_no1                 0.9787  0.9795     3       6
+  kept5_refined_no2                 0.9787  0.9796     3       6
+  half5_refined                     0.9765  0.9779     4       6
+  half5_refined_no42                0.9776  0.9782     4       6
+  half5_refined_no123               0.9780  0.9786     3       6
+  half5_refined_no7                 0.9771  0.9776     4       6
+  half5_refined_no1                 0.9761  0.9773     4       7
+  half5_refined_no2                 0.9761  0.9774     4       7
+  fresh: its five kept epochs, F2 0.9737 to 0.9821, mean 0.9775
+  kept5_fresh                       0.9759  0.9771     3       7
+  kept5_fresh_no42                  0.9731  0.9727     6       6
+  kept5_fresh_no123                 0.9751  0.9751     4       6
+  kept5_fresh_no7                   0.9685  0.9661     7       5
+  kept5_fresh_no1                   0.9784  0.9801     3       7
+  kept5_fresh_no2                   0.9747  0.9757     4       7
+  half5_fresh                       0.9679  0.9664     6       6
+  half5_fresh_no42                  0.9631  0.9583     9       4
+  half5_fresh_no123                 0.9689  0.9654     6       4
+  half5_fresh_no7                   0.9668  0.9642     8       5
+  half5_fresh_no1                   0.9755  0.9768     4       7
+  half5_fresh_no2                   0.9647  0.9613     8       5
+
+== Every photo lost or masked: the mask's share of the photo ==
+  xl0_v8
+    lost    0.0208  IoU 0.0643  2026-10-21__new_green__class_011__Peru_Minca__PXL_20261021_090618448
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_092322_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.1077              ood_negatives__user_realworld__20190821_074704_unknown_ood_negative
+    masked  0.1060              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.0570              ood_negatives__user_realworld__20190828_164645_unknown_ood_negative
+    masked  0.1356              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3367              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7887              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0947              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+  xl0_v10r_s42_e25
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.0608              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.0274              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3693              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7769              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0771              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9431              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  xl0_v10r_s123_e13
+    lost    0.0001  IoU 0.0002  2026-10-21__new_green__class_011__Peru_Minca__PXL_20261021_090618448
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.3099  IoU 0.4795  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.0234              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.1135              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3683              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7209              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.9227              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  xl0_v10r_s7_e37
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.2650              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.3711              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7869              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0777              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9385              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  xl0_v10r_s1_e34
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.3695              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7953              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0331              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9405              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  xl0_v10r_s2_e28
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.3695              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7674              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.9382              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  xl0_v10_s42_e29
+    lost    0.0005  IoU 0.0005  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  random_date_raccoon__class_013__Brazil_SulDeMinas__20261113_172727-jxl_Canon_EOS_90D_Brazil
+    lost    0.0000  IoU 0.0000  random_date_raccoon__class_013__Brazil_SulDeMinas__20261113_172727_Canon_EOS_90D_Brazil
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0447  IoU 0.4405  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.1876              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.1130              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.1291              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.1085              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.9425              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  xl0_v10_s123_e26
+    lost    0.0079  IoU 0.0079  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0032  IoU 0.0313  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.0224              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.4453              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_005
+    masked  0.1547              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.0567              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3714              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.8001              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.1176              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9440              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  xl0_v10_s7_e27
+    lost    0.0014  IoU 0.0068  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0143  IoU 0.0270  segmenter_positives__20261129_092322_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0056  IoU 0.0552  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  1.0000              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.4438              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_005
+    masked  0.1531              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.2787              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7972              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.1219              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9422              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  xl0_v10_s1_e38
+    lost    0.0633  IoU 0.4024  segmenter_positives__20261028_112737_Galaxy_Z_Fold6_Brazil
+    lost    0.0368  IoU 0.1706  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0433  IoU 0.4268  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.1272              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.0860              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.6844              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0834              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9426              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  xl0_v10_s2_e39
+    lost    0.0000  IoU 0.0000  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0024  IoU 0.0240  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.1519              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.1590              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.0514              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.1131              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+  last10_xl0_v10r_s42
+    lost    0.0827  IoU 0.0828  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.1492  IoU 0.2540  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.0405              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.1061              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.2804              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7074              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0775              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9431              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  half2_xl0_v10r_s42
+    lost    0.0086  IoU 0.0086  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0711  IoU 0.1212  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.0421              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.1143              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.1817              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.6075              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0772              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9425              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  best5_xl0_v10r_s42
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.1603  IoU 0.2725  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0001  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.0325              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.0687              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.1212              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3424              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7846              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0818              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.0385              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9429              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  last10_xl0_v10r_s123
+    lost    0.1010  IoU 0.1011  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0052  IoU 0.0089  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.2602  IoU 0.4206  segmenter_positives__20261129_092322_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.2781              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.0515              ood_negatives__user_realworld__20190821_074704_unknown_ood_negative
+    masked  0.1230              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3383              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7745              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0211              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9340              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  half2_xl0_v10r_s123
+    lost    0.0133  IoU 0.0133  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0150  IoU 0.0255  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.2649              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.1193              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3459              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7782              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0183              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9208              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  best5_xl0_v10r_s123
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0118  IoU 0.0200  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.2762              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.4053              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.0363              ood_negatives__user_realworld__20190821_074704_unknown_ood_negative
+    masked  0.1245              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3677              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7815              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.9409              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  last10_xl0_v10r_s7
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.1983              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.3709              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7858              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0687              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9379              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  half2_xl0_v10r_s7
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.2371              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.0212              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.0314              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3708              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7886              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0724              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9390              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  best5_xl0_v10r_s7
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.1540              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.3710              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7850              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0726              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9377              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  last10_xl0_v10r_s1
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.3681              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7935              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0462              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9397              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  half2_xl0_v10r_s1
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.3566              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7912              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0427              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9398              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  best5_xl0_v10r_s1
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.3679              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7927              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0519              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9393              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  last10_xl0_v10r_s2
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.0600              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3700              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7849              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.9423              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  half2_xl0_v10r_s2
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.0268              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3692              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7843              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.9422              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  best5_xl0_v10r_s2
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.0175              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3702              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7823              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.9421              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  last10_xl0_v10_s42
+    lost    0.0000  IoU 0.0000  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0033  IoU 0.0035  random_date_raccoon__class_013__Brazil_SulDeMinas__20261113_172727-jxl_Canon_EOS_90D_Brazil
+    lost    0.0005  IoU 0.0005  random_date_raccoon__class_013__Brazil_SulDeMinas__20261113_172727_Canon_EOS_90D_Brazil
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0001  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    masked  0.0182              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.1063              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.1419              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.5205              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0721              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9412              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  half2_xl0_v10_s42
+    lost    0.0000  IoU 0.0000  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0028  IoU 0.0030  random_date_raccoon__class_013__Brazil_SulDeMinas__20261113_172727-jxl_Canon_EOS_90D_Brazil
+    lost    0.0003  IoU 0.0004  random_date_raccoon__class_013__Brazil_SulDeMinas__20261113_172727_Canon_EOS_90D_Brazil
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0381  IoU 0.3751  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.0898              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.1356              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3102              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.6954              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0992              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9422              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  best5_xl0_v10_s42
+    lost    0.0207  IoU 0.0208  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0004  IoU 0.0006  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    masked  0.8970              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.1503              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.1464              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3834              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.8019              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0225              ood_negatives__user_realworld__20250914_165934_OnePlus_ood_negative
+    masked  0.0971              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9434              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  last10_xl0_v10_s123
+    lost    0.0000  IoU 0.0001  2026-10-21__new_green__class_011__Peru_Minca__PXL_20261021_090618448
+    lost    0.0000  IoU 0.0000  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0002  IoU 0.0010  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.3559              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.1204              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+  half2_xl0_v10_s123
+    lost    0.0001  IoU 0.0001  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0062  IoU 0.0614  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.1666              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.3639              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.6854              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0206              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.1218              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.7179              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  best5_xl0_v10_s123
+    lost    0.0053  IoU 0.0053  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0060  IoU 0.0280  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0001  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.2363              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.1094              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.3666              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.0404              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.1205              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+  last10_xl0_v10_s7
+    lost    0.0000  IoU 0.0000  2026-10-21__new_green__class_011__Peru_Minca__PXL_20261021_090618448
+    lost    0.0416  IoU 0.0417  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0003  IoU 0.0005  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0362  IoU 0.0688  segmenter_positives__20261129_092322_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0031  IoU 0.0306  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.8351              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.1496              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.0594              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0738              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9419              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  half2_xl0_v10_s7
+    lost    0.0000  IoU 0.0000  2026-10-21__new_green__class_011__Peru_Minca__PXL_20261021_090618448
+    lost    0.0004  IoU 0.0004  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0028  IoU 0.0053  segmenter_positives__20261129_092322_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0023  IoU 0.0222  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.0509              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.1497              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3898              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0929              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9417              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  best5_xl0_v10_s7
+    lost    0.0253  IoU 0.1159  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0023  IoU 0.0044  segmenter_positives__20261129_092322_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0025  IoU 0.0242  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  1.0000              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.3037              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_005
+    masked  0.1553              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.2014              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7949              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.1189              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9419              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  last10_xl0_v10_s1
+    lost    0.0107  IoU 0.0108  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0038  IoU 0.0240  segmenter_positives__20261028_112737_Galaxy_Z_Fold6_Brazil
+    lost    0.0005  IoU 0.0026  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0377  IoU 0.3714  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.1252              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.0623              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0399              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9421              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  half2_xl0_v10_s1
+    lost    0.0001  IoU 0.0001  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.1178  IoU 0.1254  random_date_raccoon__class_013__Brazil_SulDeMinas__20261113_172727-jxl_Canon_EOS_90D_Brazil
+    lost    0.0250  IoU 0.0267  random_date_raccoon__class_013__Brazil_SulDeMinas__20261113_172727_Canon_EOS_90D_Brazil
+    lost    0.0007  IoU 0.0043  segmenter_positives__20261028_112737_Galaxy_Z_Fold6_Brazil
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0383  IoU 0.3772  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.1251              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.6071              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0427              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9423              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  best5_xl0_v10_s1
+    lost    0.0753  IoU 0.0754  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0250  IoU 0.1588  segmenter_positives__20261028_112737_Galaxy_Z_Fold6_Brazil
+    lost    0.0862  IoU 0.3817  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0495  IoU 0.4873  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.1260              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.0293              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.5438              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0772              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9425              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  last10_xl0_v10_s2
+    lost    0.0000  IoU 0.0000  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0017  IoU 0.0171  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.2591              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.1407              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.0790              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.1098              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.1318              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  half2_xl0_v10_s2
+    lost    0.1425  IoU 0.4406  2026-10-21__new_green__class_011__Peru_Minca__PXL_20261021_090618448
+    lost    0.0000  IoU 0.0000  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0001  IoU 0.0004  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0012  IoU 0.0120  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.2797              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.1569              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.1225              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.7894              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.1201              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.9365              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  best5_xl0_v10_s2
+    lost    0.0000  IoU 0.0000  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0023  IoU 0.0227  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.2196              ood_negatives__2026-09__internet_proxy__confusable_grain__confusable_grain_029
+    masked  0.1538              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.0416              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.1125              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.0294              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  kept5_refined
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0000  segmenter_positives__IMG_6584
+    masked  0.5918              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.0594              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3710              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7891              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0617              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9423              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  half5_refined
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.2203  IoU 0.3686  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.0000  IoU 0.0004  segmenter_positives__IMG_6584
+    masked  0.3029              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.0942              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3669              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.7866              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.0621              ood_negatives__user_realworld__20251216_120044_KB2005_ood_negative
+    masked  0.9418              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  kept5_fresh
+    lost    0.0001  IoU 0.0004  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0122  IoU 0.1199  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    masked  0.8317              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.0506              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.1504              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3746              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.0415              ood_negatives__user_realworld__20231021_171422_KB2005_ood_negative
+    masked  0.1018              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.6969              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
+  half5_fresh
+    lost    0.4360  IoU 0.4367  ood_positives_internet__internet_beans__internet_beans_001
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0000  IoU 0.0000  segmenter_positives__20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0294  IoU 0.0573  segmenter_positives__20261129_092322_Pixel_9_Pro_segmenter_positive_ArabicaLLC
+    lost    0.0061  IoU 0.0597  segmenter_positives__20261211_114649_Pixel_9_Pro_segmenter_positive
+    lost    0.2254  IoU 0.2258  segmenter_positives__PXL_20260724_114430936.RAW-01
+    masked  0.1784              ood_negatives__2026-09__internet_proxy__other_nuts_seeds__other_nuts_seeds_001
+    masked  0.0271              ood_negatives__user_realworld__20190828_160013_unknown_ood_negative
+    masked  0.1476              ood_negatives__user_realworld__20190829_155459_SM_G950F_ood_negative
+    masked  0.3689              ood_negatives__user_realworld__20220811_121916_KB2005_ood_negative
+    masked  0.0978              ood_negatives__user_realworld__20261017_144835_Pixel_9_Pro_ood_negative
+    masked  0.1037              ood_negatives__user_realworld__20261017_144918_Pixel_9_Pro_ood_negative
