@@ -32,7 +32,7 @@
 
   <h2>2. Background</h2>
   <p>From the code, the recorded timings and a literature search, 2026-12-30, written up in
-    <a href="../research_notes/Vision%20model%20and%20training%20updates%202026/batch_size.md">batch_size.md</a>.</p>
+    <code>research_notes/Vision model and training updates 2026/batch_size.md</code>.</p>
   <ul>
     <li><b>Today.</b> A batch is 4 bean photos and 4 negatives. <code>seg_finetune.py</code> runs them one at a time and
       updates the decoder once per batch, so the batch size sets only how many photos share an update: 242 updates an
