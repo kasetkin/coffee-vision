@@ -11,7 +11,7 @@
     last the conversion and the release. Everything reads <code>xl0_v10</code>'s crops (ticket D8).</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30; cut to P1&ndash;P5 the same day (ticket D1, D6, D8); not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30; cut to P1&ndash;P5 the same day (ticket D1, D6, D8); P1 done; P2 waits for ML-50's upload</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0051_ticket_classifier_xl0v10_crops.html"><code>ml-0051_ticket_classifier_xl0v10_crops.html</code></a> (ML-51)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -55,15 +55,23 @@
 
   <h2>3. P1 &mdash; What the live head does with the new photos</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>analysis/ml51/head_on_photos.py</code>: a named head on named pool photos, its patches drawn from the pool's <code>xl0_v10</code> crops and pooled per photo as serving pools them. Per photo: the country, the answer, the raw top class before any withholding (D3), and its share. Test-first on made data.</span></li>
-    <li><span class="box"></span><span>Run with <code>dino3b16_segxl0v8_s123</code> on ML-50's 59 new pool photos. The live head is the only thing taken from the live pair.</span></li>
-    <li><span class="box"></span><span>The result by country in the Activity, roasted Kenya and Nicaragua by name. They are single shoots, so they are examples, not rates.</span></li>
-    <li><span class="box"></span><span>Checks: the head's answers on its own archived test photos agree with exp302's record, but for the change of crops. The fast check green.</span></li>
+    <li><span class="box done"></span><span><code>analysis/ml51/head_on_photos.py</code>: a named head on named pool photos, its patches drawn from the pool's <code>xl0_v10</code> crops and pooled per photo as serving pools them. Per photo: the country, the answer, the raw top class before any withholding (D3), and its share. Test-first on made data. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>Run with <code>dino3b16_segxl0v8_s123</code> on ML-50's 59 new pool photos. The live head is the only thing taken from the live pair. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>The result by country in the Activity, roasted Kenya and Nicaragua by name. They are single shoots, so they are examples, not rates. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>Checks: the head's answers on its own archived test photos agree with exp302's record, but for the change of crops. The fast check green. <span class="result">Done 2026-12-30.</span></span></li>
   </ol>
+  <p><b>As run (2026-12-30).</b> The live head has the right top class on 8 of ML-50's 59 photos: Brazil 2 of 2, Ethiopia 2 of 4, Costa Rica
+    2 of 19, Colombia 1 of 11, Nicaragua 1 of 12 (withheld, so no answer), roasted Kenya 0 of 11 (Peru 9, Ethiopia 2). The guard passes all
+    59. Added to the phase: the pool's 79 other photos the head never trained on (77 added between its fit and ML-50, and the 2 readmitted
+    Peru photos): 69 right. Guatemala is 44 of 44 on 2026-12-15, 6 of 15 on 2026-12-16 and 2 of 3 on 2026-12-12; Brazil 15 of 15, Peru 2 of 2.
+    So a new shoot can be answered nearly perfectly or hardly at all, and the in-distribution test score does not say which. Checks: on 31
+    of exp302's own test photos the script's answer is the run's on all 31 (30 right); three of the 59 through <code>coffeecv.infer</code>, with
+    <code>xl0_v8</code>, get the same answers. Results: <code>analysis/ml51/live_head_ml50_photos.csv</code>,
+    <code>live_head_earlier_unseen_photos.csv</code>.</p>
 
   <h2>4. P2 &mdash; The fits (D2)</h2>
   <div class="fields">
@@ -132,6 +140,8 @@
       ticket; Q1 and the ticket's D1&ndash;D7 open for the owner. Not implemented.</div>
     <div><div class="when">2026-12-30</div>The owner decides (ticket D1, D2, D4&ndash;D8). The baseline side, its crop script and the paired
       comparison are cut; P1&ndash;P6 become P1&ndash;P5. Three of the six findings were about that side and are gone.</div>
+    <div><div class="when">2026-12-30</div>Claude does P1: the live head is right on 8 of ML-50's 59 photos and on 69 of 79 others it never
+      trained on (P1's "As run"). Next: P2, when ML-50's upload ends.</div>
   </div>
 
   <footer>Related: <a href="ml-0051_ticket_classifier_xl0v10_crops.html">ML-51 ticket</a>,

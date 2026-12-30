@@ -12,7 +12,7 @@
     decided (D1, D2, D4&ndash;D8) 2026-12-30; D3, Nicaragua, waits for the metrics.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30 at <code>5b59aa3</code>; planned (P1&ndash;P5); D1, D2, D4&ndash;D8 decided 2026-12-30, D3 after the metrics; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30 at <code>5b59aa3</code>; planned (P1&ndash;P5); D1, D2, D4&ndash;D8 decided 2026-12-30, D3 after the metrics; P1 done 2026-12-30</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
@@ -104,7 +104,7 @@
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>The live head's answers on <code>xl0_v10</code>'s crops of the 59 new photos, per country, with its raw top class for Nicaragua (P1).</span></li>
+    <li><span class="box done"></span><span>The live head's answers on <code>xl0_v10</code>'s crops of the 59 new photos, per country, with its raw top class for Nicaragua (P1).</span></li>
     <li><span class="box"></span><span>Three runs recorded at seeds 42, 123 and 7 on the tracked pool, on the card, every card check passing.</span></li>
     <li><span class="box"></span><span>The metrics: validation and test macro-F1 per seed and their range, per-class F1 with photo counts, and the live head beside them on the test photos neither trained on. The owner picks the seed and decides D3.</span></li>
     <li><span class="box"></span><span>The OOD probe of the chosen seed, beside the live one, on the segmenter dataset's test split.</span></li>
@@ -128,6 +128,9 @@
     <div><div class="when">2026-12-30</div>The owner decides D1, D2 and D4&ndash;D8, and leaves D3 for the metrics. No fit on
       <code>xl0_v8</code>'s crops and no comparison with them; the new model will be adopted. The plan cut to P1&ndash;P5: the baseline side and its
       crop script are gone. P1 starts.</div>
+    <div><div class="when">2026-12-30</div>P1: the live head has the right top class on 8 of the 59 new photos (roasted Kenya 0 of 11, Nicaragua 1
+      of 12, Costa Rica 2 of 19, Colombia 1 of 11, Ethiopia 2 of 4, Brazil 2 of 2), and on 69 of 79 other pool photos it never trained on. A
+      few shoots, so examples and not a rate; the plan's P1 has the detail.</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43</a> (the live head),
