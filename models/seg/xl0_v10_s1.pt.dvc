@@ -1,0 +1,6 @@
+outs:
+- md5: d00e4571a75d4ca9920143a718b6114d
+  size: 16272713
+  hash: md5
+  path: xl0_v10_s1.pt
+  desc: Made by the stage seg_ml47_fresh@xl0_v10_s1 (ML-47) on bighome's GTX 770 and adopted as xl0_v10 (D22); its recipe is in xl0_v10_s1.json and in dvc.lock at 948f6ea.

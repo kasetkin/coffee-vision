@@ -11,7 +11,7 @@
     then take days on <code>bighome</code>, and the comparison, the owner's choice and the clean-up follow.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24, changed 2026-12-25 for D16&ndash;D20; P1&ndash;P3 done; P4 in progress</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24, changed 2026-12-25 for D16&ndash;D20; P1&ndash;P5 done; P6 in progress</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0047_ticket_segmenter_v10.html"><code>ml-0047_ticket_segmenter_v10.html</code></a> (ML-47)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -140,7 +140,7 @@
 
   <h2>6. P4 &mdash; All eleven compared <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">the first stop settled 2026-12-30 (D21); all eleven scored; the owner's shortlist for the blind pairs is open</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30: the epochs settled (D21), all eleven scored; the owner went straight to the choice (D22)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
   </div>
   <ol class="tasks">
@@ -150,8 +150,8 @@
     <li><span class="box done"></span><span>Run P2's tool on <code>bighome</code> over the ten, <code>xl0_v8</code>, and two saved epochs the owner added, <code>xl0_v10r_s42_e25</code> and <code>xl0_v10r_s123_e13</code> (D11; they are not among the refined side's five seeds). First confirm there that <code>xl0_v8</code> again has 3 of the 2,134 without a usable mask, since masks can differ by a few pixels between CPUs.</span></li>
     <li><span class="box done"></span><span>Commit the report. Say beside the test scores that the best of ten on the same photos looks better than it is (R2).</span></li>
     <li><span class="box done"></span><span>A page for the owner with every lost bean photo and masked negative of each model, mask drawn on the photo. It stays out of git.</span></li>
-    <li><span class="box"></span><span>If a model scores well but loses many photos (R1), say so, with the scores its other epochs had. Scoring another epoch is the owner's call.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: the shortlist for the blind pairs, or <code>xl0_v8</code> stays and P5 is skipped.</span></li>
+    <li><span class="box done"></span><span>If a model scores well but loses many photos (R1), say so, with the scores its other epochs had. Scoring another epoch is the owner's call. One does, on the pool: <code>xl0_v10r_s123_e13</code> loses 7 of the 2,134, <code>xl0_v8</code> 6.</span></li>
+    <li><span class="box done"></span><span>Stop for the owner: the shortlist for the blind pairs, or <code>xl0_v8</code> stays and P5 is skipped. No shortlist: the owner chose <code>xl0_v10_s1</code> at once (D22).</span></li>
   </ol>
 
   <p><b>As run (2026-12-30).</b> 2,575 photos and eleven models took 1 h 43 min on <code>bighome</code> in two processes.
@@ -172,25 +172,25 @@
 
   <h2>7. P5 &mdash; Blind pairs and the choice <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30: the owner chose <code>xl0_v10_s1</code> from the scores and masks (D22); the blind pairs skipped</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
   </div>
   <ol class="tasks">
     <li><span class="box"></span><span>For each shortlisted model, a blind paired session against <code>xl0_v8</code> on the test photos whose two masks have an IoU under 0.95 (D13), with <code>seg_review paired</code> and P4's masks. Say how many photos each has before it starts.</span></li>
     <li><span class="box"></span><span>Stop for the owner: the verdicts.</span></li>
     <li><span class="box"></span><span>The verdicts added to the report, beside the scores.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: one model, or <code>xl0_v8</code> stays. The answer goes into the ticket as D22.</span></li>
+    <li><span class="box done"></span><span>Stop for the owner: one model, or <code>xl0_v8</code> stays. The answer goes into the ticket as D22. <code>xl0_v10_s1</code>, 2026-12-30.</span></li>
   </ol>
 
   <h2>8. P6 &mdash; The name, DVC, the merge and the clean-up <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-30: adopted and recorded; the push, the merge and the clean-up wait for the owner</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>If one is adopted: <code>seg_adopt</code> names it <code>xl0_v10</code>, and its card holds the decision. <code>params.yaml</code> and the live site stay as they are (D7).</span></li>
-    <li><span class="box"></span><span>The shortlisted checkpoints as plain <code>.dvc</code> files, and the ten training stages retired from <code>dvc.yaml</code>, as OPS-38 did. All ten cards stay in git (D15).</span></li>
-    <li><span class="box"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a>: the times and temperatures of several days on the card, and where the epoch files are. The ticket's Results.</span></li>
+    <li><span class="box done"></span><span>If one is adopted: <code>seg_adopt</code> names it <code>xl0_v10</code>, and its card holds the decision. <code>params.yaml</code> and the live site stay as they are (D7).</span></li>
+    <li><span class="box done"></span><span>The shortlisted checkpoints as plain <code>.dvc</code> files, and the ten training stages retired from <code>dvc.yaml</code>, as OPS-38 did. All ten cards stay in git (D15). Done: <code>xl0_v10_s1</code>, beside the four <code>.dvc</code> files P3 made for seeds 42 and 123. The other five, <code>xl0_v10_s7</code>, <code>_s2</code> and <code>xl0_v10r_s7</code>, <code>_s1</code>, <code>_s2</code>, are files on <code>bighome</code> and the laptop only.</span></li>
+    <li><span class="box done"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a>: the times and temperatures of several days on the card, and where the epoch files are. The ticket's Results.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh --full</code> passes.</span></li>
     <li><span class="box"></span><span>Stop for the owner: the merge into <code>main</code> (<code>git merge --no-ff</code>) and the push, DVC first, every object checked on the remote (<a href="agents/dvc.md">dvc.md</a>).</span></li>
     <li><span class="box"></span><span>Stop for the owner: what may be deleted on <code>bighome</code> (the epoch files, the other checkpoints, the scratch masks), listed with sizes. The epoch files stay until ML-48 closes (its D5). Closing the ticket.</span></li>
@@ -232,6 +232,9 @@
       in its log gave the same bits. The commits are home. P4's first stop is settled (D21); its next step waits for ML-48.</div>
     <div><div class="when">2026-12-30</div>ML-48 gives no average. P2's tool runs over all four photo sets and eleven models, not
       thirteen: the two epochs the owner added are the ones D21 keeps. Its report now counts seeds 42 and 123 at D21's epochs.</div>
+    <div><div class="when">2026-12-30</div>The owner chooses <code>xl0_v10_s1</code> without blind pairs (D22). P6: the stage
+      <code>seg_ml47_adopt</code> makes <code>xl0_v10</code>, the same bytes; the name joins <code>NAMED_SEGMENTERS</code>, and the 21
+      stages that read that file were recorded with <code>dvc commit</code>, no output changed.</div>
   </div>
 
   <footer>Related: <a href="ml-0047_ticket_segmenter_v10.html">ML-47 ticket</a>,
