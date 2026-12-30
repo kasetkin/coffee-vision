@@ -13,7 +13,7 @@
     planned 2026-12-30 (<a href="ml-0048_plan_average_segmenter_decoders.html">the plan</a>, P1&ndash;P5).</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-29; D1&ndash;D8 decided 2026-12-29; planned 2026-12-30; P1&ndash;P3 done; no average shortlisted (D9), outcome recorded; open until ML-47 P6's clean-up (D5)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">closed by the owner 2026-12-30; written 2026-12-29; D1&ndash;D8 decided 2026-12-29; planned 2026-12-30; P1&ndash;P3 done; no average shortlisted (D9), outcome recorded; merged into <code>main</code> by <code>96c36ff</code>; <code>bighome</code> cleaned up (D5)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -211,30 +211,30 @@
 
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>A plan written from D1&ndash;D8.</span></li>
-    <li><span class="box"></span><span>Every score comes from <code>bighome</code> (D8). First <code>xl0_v8</code> is scored there and
+    <li><span class="box done"></span><span>A plan written from D1&ndash;D8.</span></li>
+    <li><span class="box done"></span><span>Every score comes from <code>bighome</code> (D8). First <code>xl0_v8</code> is scored there and
       gives ML-47's known validation result: mean IoU 0.9730, 5 bean photos lost, 7 negatives masked.</span></li>
-    <li><span class="box"></span><span>A committed tool averages a list of saved decoders into one file in the finished models'
+    <li><span class="box done"></span><span>A committed tool averages a list of saved decoders into one file in the finished models'
       format. It refuses decoders with other base weights, output or prompt, and records each source's name, epoch and
       SHA-256.</span></li>
-    <li><span class="box"></span><span>Tests: the average of one decoder with itself is that decoder; the average of two equals
+    <li><span class="box done"></span><span>Tests: the average of one decoder with itself is that decoder; the average of two equals
       a hand-made one; a mismatched decoder is refused.</span></li>
-    <li><span class="box"></span><span>The distances and score ranges of §2 come out of a committed script, all ten runs
+    <li><span class="box done"></span><span>The distances and score ranges of §2 come out of a committed script, all ten runs
       included.</span></li>
-    <li><span class="box"></span><span>On validation, scored by one tool on <code>bighome</code>: every average, the kept epochs and
+    <li><span class="box done"></span><span>On validation, scored by one tool on <code>bighome</code>: every average, the kept epochs and
       <code>xl0_v8</code>. For each: F2 by the threshold and beta ML-47 settles, mean bean IoU, bean photos lost and negatives
       masked (ML-47 D6), with the photos listed.</span></li>
-    <li><span class="box"></span><span>Inside a run: each recipe against the kept epoch, seed by seed, with every delta, their
+    <li><span class="box done"></span><span>Inside a run: each recipe against the kept epoch, seed by seed, with every delta, their
       mean and range, and the short runs marked. The half-and-half check of R1 stands beside it.</span></li>
-    <li><span class="box"></span><span>Between runs: the pair midpoints first, then each side's averages against their own five
+    <li><span class="box done"></span><span>Between runs: the pair midpoints first, then each side's averages against their own five
       runs, and the leave-one-out averages of R3.</span></li>
-    <li><span class="box"></span><span>The owner has seen the validation report and named a shortlist, or none, before any test
+    <li><span class="box done"></span><span>The owner has seen the validation report and named a shortlist, or none, before any test
       photo is scored.</span></li>
-    <li><span class="box"></span><span>The shortlist, if any, scored on <code>test3</code>, ML-23's 12 hard photos and the
+    <li><span class="box"></span><span>Not needed, nothing shortlisted (D9): the shortlist, if any, scored on <code>test3</code>, ML-23's 12 hard photos and the
       2,134 photos cropped for the pool, then judged in blind pairs as ML-47 D13 describes.</span></li>
-    <li><span class="box"></span><span>The outcome is recorded here. If averaging is rejected, a note in
+    <li><span class="box done"></span><span>The outcome is recorded here. If averaging is rejected, a note in
       <code>.out-of-scope/</code> says what was tried.</span></li>
-    <li><span class="box"></span><span><code>scripts/check.sh</code> passes.</span></li>
+    <li><span class="box done"></span><span><code>scripts/check.sh</code> passes.</span></li>
   </ul>
   <p><strong>Cost, an estimate.</strong> Validation takes about 2.5 hours in two processes: about 4 s to encode each of the
     344 photos, and 0.3 s for each of about 150 decodings. The shortlist is then scored with ML-47 P4's models, about 2.5 to 3
@@ -266,6 +266,8 @@
       owner's shortlist is open; no average has been scored on a test photo.</div>
     <div><div class="when">2026-12-30</div>The owner shortlists none (D9). The reasons are in
       <a href="../.out-of-scope/averaging-segmenter-decoders.md">.out-of-scope</a>.</div>
+    <div><div class="when">2026-12-30</div>The owner closes the ticket with ML-47. The saved epochs and the 99 averages are deleted
+      from <code>bighome</code> on the owner's word (D5); the scores stay in <code>analysis/ml48/</code>.</div>
   </div>
 
   <footer>Related: <a href="ml-0047_ticket_segmenter_v10.html">ML-47</a> (the ten runs and their saved epochs) and

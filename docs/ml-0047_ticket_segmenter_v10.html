@@ -13,7 +13,7 @@
     (<a href="ml-0047_plan_segmenter_v10.html">the plan</a>, P1&ndash;P6).</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-24; D1&ndash;D15 decided 2026-12-24, D16&ndash;D20 2026-12-25, D21 and D22 2026-12-30; P1&ndash;P5 done, <code>xl0_v10_s1</code> adopted as <code>xl0_v10</code>; merged into <code>main</code> by <code>96c36ff</code>; the clean-up on <code>bighome</code> left (P6)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">closed by the owner 2026-12-30; written 2026-12-24; D1&ndash;D15 decided 2026-12-24, D16&ndash;D20 2026-12-25, D21 and D22 2026-12-30; P1&ndash;P5 done, <code>xl0_v10_s1</code> adopted as <code>xl0_v10</code>; merged into <code>main</code> by <code>96c36ff</code>; <code>bighome</code> cleaned up</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -260,7 +260,7 @@
     <li><span class="box done"></span><span>The owner has seen D13's evidence, but for the blind pairs (D22), and the choice is recorded here.</span></li>
     <li><span class="box done"></span><span>If one is adopted, it is named <code>xl0_v10</code>. The shortlisted checkpoints are in
       DVC, checked on the remote.</span></li>
-    <li><span class="box"></span><span><code>scripts/check.sh</code> passes.</span></li>
+    <li><span class="box done"></span><span><code>scripts/check.sh</code> passes.</span></li>
   </ul>
 
   <h2>8. Results</h2>
@@ -320,6 +320,11 @@
       (D22). It is <code>xl0_v10</code>, by the stage <code>seg_ml47_adopt</code>; the ten training stages are gone from
       <code>dvc.yaml</code>. On the owner's word the five checkpoints in DVC are pushed, their hashes checked on the store,
       and the branch is merged into <code>main</code> by <code>96c36ff</code>.</div>
+    <div><div class="when">2026-12-30</div>The owner closes the ticket. Deleted on <code>bighome</code> on the owner's word:
+      <code>outputs/seg_epochs</code> (5.5 GB), <code>ml48</code> (1.6 GB), <code>ml47_scores</code> (92 MB) and <code>ml47_toy</code> (32 MB). Another epoch of a run now
+      means training it again. Kept there and on the laptop: the ten finished checkpoints; on the laptop only, outside
+      git and DVC: the four epochs D21 keeps for seeds 42 and 123
+      (<code>outputs/ml47_candidates/decoders/</code>) and the scores and masks (<code>outputs/ml47_scores/</code>).</div>
   </div>
 
   <footer>Related: <a href="ml-0046_ticket_train_on_gtx770.html">ML-46</a> (training on the card, <code>xl0_v9_s42</code>),
