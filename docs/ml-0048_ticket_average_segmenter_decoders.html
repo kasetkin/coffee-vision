@@ -1,0 +1,266 @@
+<title>Averaged segmenter decoders: epochs of one run, and runs of different seeds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket ML-48 · coffee-vision · segmenter</div>
+  <h1>Average ML-47's saved mask decoders, inside one run and between runs, and see whether an average beats the best single epoch</h1>
+  <p class="lede">ML-47 saves the segmenter's mask decoder after every epoch of ten runs. This ticket blends saved
+    decoders into one, first from epochs of the same run, then from runs with different seeds, and compares the result
+    with the epoch each run keeps today. Nothing is trained. It is about the segmentation model only; the classifier has
+    no decoder and no epochs. Everything heavy runs on <code>bighome</code> (D8). Written 2026-12-29; D1&ndash;D8 decided the same day; not planned,
+    not implemented.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-29; D1&ndash;D8 decided 2026-12-29; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">a new averaging tool in <code>analysis/ml48/</code>,
+      <code>analysis/ml47/score_segmenters.py</code> (scoring), <code>models/seg/</code> (a card, only if an average is
+      shortlisted)</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, mask judging, the choice)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-29</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">None. A release is a later ticket's, as in ML-47 D7.</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">ML-47 P3</span> <span class="tag">and P4's first stop. Nine of the ten runs are finished; <code>xl0_v10_s2</code> was training on 2026-12-29. Validation also waits for the threshold, beta and epochs the owner settles at ML-47 P4's first stop. The tool can be written before either</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-29.</strong> "Yes, write the ticket for averaging the decoders. Consider averaging
+      inside one seed run and between different runs."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>A run's validation result jumps from epoch to epoch, and seeds differ, so the kept epoch is partly luck. Averaging
+    means taking the mean of each weight over several saved decoders. The result is one ordinary decoder of the same size
+    and speed. Two kinds are tried:</p>
+  <ul>
+    <li><strong>Inside a run:</strong> several epochs of the same seed. All ten runs give a result, so the seeds can be
+      compared in pairs.</li>
+    <li><strong>Between runs:</strong> one decoder from each of the five seeds of a side. This gives a single model per
+      side, and is the riskier kind.</li>
+  </ul>
+  <p>The parts, in order: the averaging tool; validation scores for both kinds; the owner's shortlist; then the test split
+    and blind pairs for the shortlist only.</p>
+
+  <h2>2. Background</h2>
+  <p>Measured on <code>bighome</code> on 2026-12-29 from the saved decoders and the runs' photo results, by a throwaway
+    script. The first phase repeats the measurements in a committed one.</p>
+  <ul>
+    <li><strong>The scores still move at the end of a run.</strong> F2 at 1% is ML-47's score (D17, D18). "Lost" is a bean
+      photo lost by ML-47 D6, out of 242; "masked" is a negative masked at 1.745%, out of 102.
+      <code>xl0_v8</code> has 0.9726, 5 lost, 7 masked.
+      <div class="table-wrap"><table>
+        <thead><tr><th>Run</th><th>Epochs</th><th>Best epoch</th><th>Its F2</th><th>F2, last ten epochs</th><th>Lost, last ten</th><th>Masked, last ten</th></tr></thead>
+        <tbody>
+          <tr><td><code>xl0_v10r_s42</code></td><td>27</td><td>25</td><td>0.9769</td><td>0.9585&ndash;0.9769</td><td>3&ndash;10</td><td>3&ndash;11</td></tr>
+          <tr><td><code>xl0_v10r_s123</code></td><td>16</td><td>13</td><td>0.9761</td><td>0.9552&ndash;0.9761</td><td>4&ndash;11</td><td>3&ndash;10</td></tr>
+          <tr><td><code>xl0_v10r_s7</code></td><td>40</td><td>37</td><td>0.9790</td><td>0.9745&ndash;0.9790</td><td>3&ndash;4</td><td>4&ndash;6</td></tr>
+          <tr><td><code>xl0_v10r_s1</code></td><td>40</td><td>34</td><td>0.9800</td><td>0.9781&ndash;0.9800</td><td>3</td><td>3&ndash;6</td></tr>
+          <tr><td><code>xl0_v10r_s2</code></td><td>40</td><td>28</td><td>0.9802</td><td>0.9757&ndash;0.9787</td><td>3&ndash;4</td><td>3&ndash;7</td></tr>
+          <tr><td><code>xl0_v10_s42</code></td><td>30</td><td>29</td><td>0.9737</td><td>0.9603&ndash;0.9737</td><td>2&ndash;9</td><td>4&ndash;14</td></tr>
+          <tr><td><code>xl0_v10_s123</code></td><td>40</td><td>26</td><td>0.9784</td><td>0.9701&ndash;0.9772</td><td>4&ndash;6</td><td>2&ndash;4</td></tr>
+          <tr><td><code>xl0_v10_s7</code></td><td>40</td><td>27</td><td>0.9752</td><td>0.9647&ndash;0.9721</td><td>5&ndash;8</td><td>3&ndash;5</td></tr>
+          <tr><td><code>xl0_v10_s1</code></td><td>40</td><td>38</td><td>0.9821</td><td>0.9686&ndash;0.9821</td><td>3&ndash;7</td><td>2&ndash;5</td></tr>
+        </tbody>
+      </table></div></li>
+    <li><strong>In a full run the last ten decoders are nearly the same one.</strong> The learning rate falls to 1e-6 by
+      epoch 40. In the three full refined runs the weights move 0.14&ndash;0.15 (Euclidean distance) from epoch 30 to 40,
+      0.50&ndash;0.56 from epoch 20 to 40, and 2.2&ndash;2.3 from <code>xl0_v8</code> in all. An average of the last ten
+      may therefore change little, so a wider window is tried too (D2).</li>
+    <li><strong>Each side's five runs share a starting decoder:</strong> <code>xl0_v8</code> for the refined side, the
+      published decoder for the fresh one. That is what makes an average between runs worth trying at all.</li>
+    <li><strong>The refined runs moved more alike.</strong> The cosine between two runs' moves from their start is
+      0.53&ndash;0.59 on the refined side and 0.29&ndash;0.33 on the fresh side (four runs). The fresh runs also moved
+      over four times as far, 9.5&ndash;10.3 against 1.9&ndash;2.3. So the refined side is the likelier one to average well
+      between runs (an inference, not a result).</li>
+    <li><strong>What the sources say.</strong> No source was found that averages a SAM mask decoder.
+      <ul>
+        <li>Inside a run: averaging the last five epochs gave small, consistent gains in a
+          <a href="https://arxiv.org/abs/2504.10231">ViT classification study</a>.
+          <a href="https://arxiv.org/abs/2404.07815">Post-Hoc Reversal</a> averages epoch-end checkpoints, as here, and
+          finds the averaged curves smooth.</li>
+        <li>Between runs: <a href="https://arxiv.org/abs/2203.05482">model soups</a> gained on ImageNet, but often rejected
+          models tuned at 1e-4, the fresh side's rate. On
+          <a href="https://arxiv.org/abs/2405.08329">retinal lesion segmentation</a> averaging runs "simply did not
+          work".</li>
+        <li>Averaging predictions: <a href="https://arxiv.org/abs/2611.32290">ε-Seg++</a> averages the outputs of the five
+          best checkpoints. The mean matched the single best, and the worst validation draw was better in 72 of 84
+          settings.</li>
+      </ul>
+      More in ML-47's <a href="../analysis/ml47/research_checkpoint_selection.md">research_checkpoint_selection.md</a>, §3,
+      which named averaging the runner-up.</li>
+    <li><strong>No statistics need recomputing.</strong> The decoder has LayerNorm and no BatchNorm (same note, §3).</li>
+    <li><strong>The saved epochs exist once,</strong> in <code>outputs/seg_epochs/</code> on <code>bighome</code>, outside
+      git and DVC: about 16 MB each, about 5.7 GB when the tenth run ends. ML-47 P6 asks what may be deleted there.</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>A run's result is one epoch, picked by its score on 344 validation photos.</li>
+        <li>Five seeds give five candidates, and four are thrown away.</li>
+        <li>Whether an average is steadier is unknown for this decoder.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>Averages inside each run are compared with the kept epoch, seed by seed.</li>
+        <li>Averages between runs are compared with the runs they were made from.</li>
+        <li>The owner has shortlisted an average, or closed the idea with the numbers recorded.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>ML-47's runs, cards and saved epochs.</strong> They are read, never rewritten. "The kept epoch" here is the best by the score ML-47 settles; the finished files of its first four runs hold the epoch of an older rule (ML-47 P3), so those are read from the saved epochs.</li>
+    <li><strong>The training recipe and the frozen encoder</strong>
+      (<a href="adr/0015-xl0-segmenter-owner-judged-labels.md">ADR 0015</a>). Nothing is trained.</li>
+    <li><strong>The live site, <code>params.yaml</code> and the pool's crops.</strong></li>
+    <li><strong>The served graph.</strong> An averaged decoder has the same architecture, size and speed. If one is ever
+      released, it is converted and checked like any other
+      (<a href="adr/0020-converted-models-pass-d7-before-they-serve.md">ADR 0020</a>).</li>
+    <li><strong>Who decides.</strong> The owner reads the evidence; there is no numeric gate
+      (<a href="adr/0002-paired-multi-seed-evidence.md">ADR 0002</a>).</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>A recipe wins only because many were tried on the same 344 photos.</strong></td>
+        <td>The recipes are fixed before any is scored (D2, D3). The kept epoch and the five best epochs are also chosen on
+          one half of the validation photos and scored on the other, both ways round, with a group of near-copies kept in
+          one half. The test split is scored for the shortlist only (D6).</td></tr>
+      <tr><td class="id">R2</td><td><strong>An average between runs falls apart,</strong> because the runs settled in different
+          solutions.</td>
+        <td>The midpoint of every pair of runs in a side is scored first. If midpoints score clearly below both parents, that
+          side's averages are reported as failed and go no further.</td></tr>
+      <tr><td class="id">R3</td><td><strong>An average between runs cannot be paired by seed.</strong> Five runs make one model,
+          so ADR 0002's evidence does not exist for it.</td>
+        <td>Each side is also averaged five times with one run left out, to show how much the result depends on a single
+          run. The five share most of their runs, so their spread is smaller than that of independent models. The report
+          says so.</td></tr>
+      <tr><td class="id">R4</td><td><strong>The four runs of seeds 42 and 123 differ from the rest.</strong> Three stopped at 16
+          to 30 epochs, before the learning rate had fallen; <code>xl0_v10_s123</code> ran all 40.</td>
+        <td>The three short runs are marked in every table, and the seed comparison is also given without them. The last ten
+          epochs of a short run are not the same stage of training as those of a full run.</td></tr>
+      <tr><td class="id">R5</td><td><strong>The gain is too small to see.</strong></td>
+        <td>The best epochs already lose 2&ndash;5 of 242 bean photos and mask 3&ndash;8 of 102 negatives. The likelier gain is
+          a steadier result. A null result closes the idea, and costs hours, not days.</td></tr>
+      <tr><td class="id">R6</td><td><strong>The saved epochs are deleted, or the disk fails, before this is done.</strong></td>
+        <td>There is one copy. D5 settles how long it stays. Losing it costs days of training to repeat.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Which kinds of averaging?</td>
+        <td>(a) inside one run (b) between runs (c) both</td>
+        <td>(c), 2026-12-29: "inside one seed run and between different runs".</td></tr>
+      <tr><td class="id">D2</td><td>Which averages inside a run?</td>
+        <td>(a) Recommended. Three, each against the kept epoch: the last ten epochs; the second half of the epochs that ran
+          (21&ndash;40 in a full run); the five best by the run's score. The first two choose nothing on validation. (b) The
+          last ten and the five best only.</td>
+        <td>(a), 2026-12-29, as recommended.</td></tr>
+      <tr><td class="id">D3</td><td>Which averages between runs?</td>
+        <td>(a) Recommended. Per side, two equal averages of the five seeds: of their kept epochs, and of their second-half
+          averages from D2. (b) Also a greedy one: start from the best run and add another only if validation improves. It
+          can drop a bad run, but chooses on validation once more.</td>
+        <td>(a), 2026-12-29, as recommended.</td></tr>
+      <tr><td class="id">D4</td><td>Are refined and fresh runs averaged together?</td>
+        <td>(a) Recommended. No; only the midpoint of each seed's pair is scored, to record whether it could work. Their last
+          decoders lie 10.5&ndash;11.3 apart, against about 2 between refined runs. (b) Yes, all ten.</td>
+        <td>(a), 2026-12-29, as recommended.</td></tr>
+      <tr><td class="id">D5</td><td>How long do the saved epochs stay on <code>bighome</code>?</td>
+        <td>(a) Recommended. Until this ticket closes, even if ML-47 closes first. (b) ML-47 P6 decides, as planned there.</td>
+        <td>(a), 2026-12-29, as recommended. ML-47 D15 and its P6 say so too.</td></tr>
+      <tr><td class="id">D6</td><td>When is this run, and can an average become <code>xl0_v10</code>?</td>
+        <td>(a) Recommended. Validation is done before ML-47 P4 scores the test split, and a shortlisted average joins ML-47's
+          test comparison and blind pairs. There is one choice of segmenter and one re-crop. ML-47 waits about a day, and its
+          D11 gains the shortlisted averages. (b) After ML-47's choice. An average that beats it becomes the next version,
+          with its own blind pairs, and the classifier may have to be refitted twice.</td>
+        <td>(a), 2026-12-29, as recommended. ML-47 D11 and its P4 say so too. Amended later that day by the owner: ML-47
+          scores the test split for its finished runs now, without waiting for this ticket. The averages are still
+          shortlisted on validation alone, and only the shortlist is scored on the test split.</td></tr>
+      <tr><td class="id">D7</td><td>Are averaged predictions scored as a reference?</td>
+        <td>(a) Recommended. Yes, on validation only: the mean of the five best epochs' mask outputs before the threshold,
+          for each run. It shows how much of the gain the averaged weights keep. It is not a candidate, since serving it
+          would run the decoder five times. (b) No.</td>
+        <td>(a), 2026-12-29, as recommended.</td></tr>
+      <tr><td class="id">D8</td><td>Which machine does the work?</td>
+        <td>(a) <code>bighome</code> (b) this laptop</td>
+        <td>(a), 2026-12-29: "this test also should be done at bighome host, not here". Averaging, every scoring run and the
+          shortlist's comparison run there, one job at a time, after <code>xl0_v10_s2</code> has ended. Code is written and
+          its unit tests run here; the owner's review pages open here, as before.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>A plan written from D1&ndash;D8.</span></li>
+    <li><span class="box"></span><span>Every score comes from <code>bighome</code> (D8). First <code>xl0_v8</code> is scored there and
+      gives ML-47's known validation result: mean IoU 0.9730, 5 bean photos lost, 7 negatives masked.</span></li>
+    <li><span class="box"></span><span>A committed tool averages a list of saved decoders into one file in the finished models'
+      format. It refuses decoders with other base weights, output or prompt, and records each source's name, epoch and
+      SHA-256.</span></li>
+    <li><span class="box"></span><span>Tests: the average of one decoder with itself is that decoder; the average of two equals
+      a hand-made one; a mismatched decoder is refused.</span></li>
+    <li><span class="box"></span><span>The distances and score ranges of §2 come out of a committed script, all ten runs
+      included.</span></li>
+    <li><span class="box"></span><span>On validation, scored by one tool on <code>bighome</code>: every average, the kept epochs and
+      <code>xl0_v8</code>. For each: F2 by the threshold and beta ML-47 settles, mean bean IoU, bean photos lost and negatives
+      masked (ML-47 D6), with the photos listed.</span></li>
+    <li><span class="box"></span><span>Inside a run: each recipe against the kept epoch, seed by seed, with every delta, their
+      mean and range, and the short runs marked. The half-and-half check of R1 stands beside it.</span></li>
+    <li><span class="box"></span><span>Between runs: the pair midpoints first, then each side's averages against their own five
+      runs, and the leave-one-out averages of R3.</span></li>
+    <li><span class="box"></span><span>The owner has seen the validation report and named a shortlist, or none, before any test
+      photo is scored.</span></li>
+    <li><span class="box"></span><span>The shortlist, if any, scored on <code>test3</code>, ML-23's 12 hard photos and the
+      2,134 photos cropped for the pool, then judged in blind pairs as ML-47 D13 describes.</span></li>
+    <li><span class="box"></span><span>The outcome is recorded here. If averaging is rejected, a note in
+      <code>.out-of-scope/</code> says what was tried.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh</code> passes.</span></li>
+  </ul>
+  <p><strong>Cost, an estimate.</strong> Validation takes about 2.5 hours in two processes: about 4 s to encode each of the
+    344 photos, and 0.3 s for each of about 150 decodings. The shortlist is then scored with ML-47 P4's models, about 2.5 to 3
+    hours for all of them. These are ML-47 P2's times from the laptop's CPU. <code>bighome</code> has not been timed at this
+    job, so the first photos there give the real figure. The GTX 770 is not used: the comparison tool runs on the CPU, as the
+    tracked masks were made.</p>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Any new training, a running average during training included. That is worth a ticket only if an average wins
+      here.</li>
+    <li>A change to the loss, such as no Dice on photos without beans.</li>
+    <li>The classifier, its OOD probe, the re-crop, the LiteRT conversion and the release.</li>
+    <li>Serving several decoders at once.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-29</div>Ticket written at <code>6dbda21</code> from ML-47's ticket, plan and tools, its
+      note on choosing an epoch, a literature search of the same day, and read-only measurements of the saved epochs on
+      <code>bighome</code>. D1 decided by the owner's request; D2&ndash;D7 open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-29</div>The owner accepts every recommendation (D2&ndash;D7) and adds D8: the work runs on
+      <code>bighome</code>. ML-47's D11 and D15, and its plan's P4 and P6, are amended to match.</div>
+    <div><div class="when">2026-12-29</div>The owner amends D6: ML-47's test scores no longer wait for the shortlist.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0047_ticket_segmenter_v10.html">ML-47</a> (the ten runs and their saved epochs) and
+    <a href="ml-0047_plan_segmenter_v10.html">its plan</a> (P4&ndash;P6),
+    <a href="ml-0040_ticket_segmenter_v8.html">ML-40</a> (<code>xl0_v8</code>),
+    <a href="ml-0023_ticket_segmenter_misses_green.html">ML-23</a> (the 12 hard photos),
+    <a href="adr/0002-paired-multi-seed-evidence.md">ADR 0002</a>,
+    <a href="adr/0015-xl0-segmenter-owner-judged-labels.md">ADR 0015</a>,
+    <a href="adr/0020-converted-models-pass-d7-before-they-serve.md">ADR 0020</a>.</footer>
+</main>

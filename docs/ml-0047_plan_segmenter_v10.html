@@ -11,7 +11,7 @@
     then take days on <code>bighome</code>, and the comparison, the owner's choice and the clean-up follow.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24, changed 2026-12-25 for D16&ndash;D20; P1, P2 and P2b done; P3 goes on with six runs</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-24, changed 2026-12-25 for D16&ndash;D20; P1&ndash;P3 done; P4 waits for ML-48's shortlist</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0047_ticket_segmenter_v10.html"><code>ml-0047_ticket_segmenter_v10.html</code></a> (ML-47)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -115,7 +115,7 @@
 
   <h2>5. P3 &mdash; The ten runs</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-25: the first queue (2026-12-24, from <code>35e27da</code>) stopped by D20, its four runs done; since 2026-12-26 the second trains seeds 7, 1 and 2 on the new code</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30. The first queue (2026-12-24, from <code>35e27da</code>) stopped by D20, its four runs done; the second, 2026-12-26 to 30, trained seeds 7, 1 and 2 on the new code</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2b</span></div>
   </div>
   <p>Ten <code>dvc.yaml</code> stages, modelled on ML-46's removed <code>seg_ml46_refine</code>, with the card's flag in the
@@ -132,19 +132,21 @@
   <ol class="tasks">
     <li><span class="box done"></span><span>Sync the branch and the private patterns file to <code>bighome</code> by <a href="agents/remote-sweeps.md">remote-sweeps.md</a>; check <code>git log</code>, the driver (<code>dkms status</code>, <code>check_gpu.py</code>), the free disk, and that nothing else is running.</span></li>
     <li><span class="box done"></span><span>A toy run of each side on the card, 2 epochs on a few photos: epoch files written, the card check passing, the start and learning rate right in the card.</span></li>
-    <li><span class="box"></span><span>A queue script runs the stages one at a time: refined then fresh, at seed 42, 123, 7, 1, 2 (D14). After each it commits the model's card and <code>dvc.lock</code>. It stops at the first failure and leaves the resume state.</span></li>
-    <li><span class="box"></span><span>Launch it detached, and wait for it. After the first pair, compare the epoch time and temperature with ML-46's (23 min, at most 73 &deg;C). First pair, 2026-12-25: 22.8 and 23.3 min an epoch; at most 73 &deg;C at the card checks, and 80 &deg;C when read under load; every check the same bits. <code>xl0_v10r_s42</code> took 10.6 h (27 epochs), <code>xl0_v10_s42</code> 12.0 h (30).</span></li>
-    <li><span class="box"></span><span>A failed card check or a crash: report it to the owner, and resume with the same command once the cause is known.</span></li>
-    <li><span class="box"></span><span>Checks: ten cards; the five refined runs' epoch 0 agree with each other and with ML-46's mean IoU of 0.9730 (its score, 0.9571, was by D8's rule); seeds, start, rate and labels are as D1&ndash;D4 say, and, for seeds 7, 1 and 2, threshold and beta as D17 and D18 and all 40 epochs; every epoch file and every epoch's photo results are there; no card check failed. The commits are brought home.</span></li>
+    <li><span class="box done"></span><span>A queue script runs the stages one at a time: refined then fresh, at seed 42, 123, 7, 1, 2 (D14). After each it commits the model's card and <code>dvc.lock</code>. It stops at the first failure and leaves the resume state.</span></li>
+    <li><span class="box done"></span><span>Launch it detached, and wait for it. After the first pair, compare the epoch time and temperature with ML-46's (23 min, at most 73 &deg;C). First pair, 2026-12-25: 22.8 and 23.3 min an epoch; at most 73 &deg;C at the card checks, and 80 &deg;C when read under load; every check the same bits. <code>xl0_v10r_s42</code> took 10.6 h (27 epochs), <code>xl0_v10_s42</code> 12.0 h (30).</span></li>
+    <li><span class="box done"></span><span>A failed card check or a crash: report it to the owner, and resume with the same command once the cause is known. None happened.</span></li>
+    <li><span class="box done"></span><span>Checks: ten cards; the five refined runs' epoch 0 agree with each other and with ML-46's mean IoU of 0.9730 (its score, 0.9571, was by D8's rule); seeds, start, rate and labels are as D1&ndash;D4 say, and, for seeds 7, 1 and 2, threshold and beta as D17 and D18 and all 40 epochs; every epoch file and every epoch's photo results are there; no card check failed. The commits are brought home.</span></li>
   </ol>
 
   <h2>6. P4 &mdash; All eleven compared <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">the first stop settled 2026-12-30 (D21); waits for ML-48's shortlist</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>First, on validation alone: <code>rescore_epochs</code> over the ten at thresholds 0, 1% and 1.745% and betas 1 and 2, and the epoch D8's rule would keep. Show the pairs that stopped early (42, 123) apart from the full ones: a run with fewer epochs has fewer to pick from. Stop for the owner: the threshold question (D17) and the epochs that go on. No test photo is scored before that.</span></li>
+    <li><span class="box done"></span><span>First, on validation alone: <code>rescore_epochs</code> over the ten at thresholds 0, 1% and 1.745% and betas 1 and 2, and the epoch D8's rule would keep. Show the pairs that stopped early (42, 123) apart from the full ones: a run with fewer epochs has fewer to pick from. Stop for the owner: the threshold question (D17) and the epochs that go on. These rest on validation alone, though the test photos may be scored before it (the owner, 2026-12-29). Done 2026-12-30: 1%, beta 2 and the epochs they keep are final (D21).</span></li>
+    <li><span class="box done"></span><span>The test photos now, while <code>xl0_v10_s2</code> trains (D11, amended 2026-12-29): P2's tool with <code>--sets test</code>, on the laptop because <code>bighome</code>'s CPU is training, over <code>xl0_v8</code> and the nine finished runs, seeds 42 and 123 by their <code>_eNN</code> names (P2b). Done 2026-12-29 at 4 threads, 589 photos: lost beans (of 400) <code>xl0_v8</code> 11, refined 7&ndash;10, fresh 5&ndash;8; negatives masked (of 188) 16, 4&ndash;7 and 6&ndash;11. <code>xl0_v10_s2</code> added 2026-12-30: 6 and 9, so all five seeds of both sides are within those ranges. The report of all eleven is scratch, <code>outputs/ml47_test_all/report.txt</code>.</span></li>
+    <li><span class="box"></span><span>Wait for <a href="ml-0048_ticket_average_segmenter_decoders.html">ML-48</a>'s validation report and the owner's shortlist of averaged decoders (its D6). They join the next step's models. If none is shortlisted, go on without. The test scores above do not wait for it, and do not choose the averages.</span></li>
     <li><span class="box"></span><span>Run P2's tool on <code>bighome</code> over the ten, <code>xl0_v8</code>, and two saved epochs the owner added, <code>xl0_v10r_s42_e25</code> and <code>xl0_v10r_s123_e13</code> (D11; they are not among the refined side's five seeds). First confirm there that <code>xl0_v8</code> again has 3 of the 2,134 without a usable mask, since masks can differ by a few pixels between CPUs.</span></li>
     <li><span class="box"></span><span>Commit the report. Say beside the test scores that the best of ten on the same photos looks better than it is (R2).</span></li>
     <li><span class="box"></span><span>A page for the owner with every lost bean photo and masked negative of each model, mask drawn on the photo. It stays out of git.</span></li>
@@ -161,7 +163,7 @@
     <li><span class="box"></span><span>For each shortlisted model, a blind paired session against <code>xl0_v8</code> on the test photos whose two masks have an IoU under 0.95 (D13), with <code>seg_review paired</code> and P4's masks. Say how many photos each has before it starts.</span></li>
     <li><span class="box"></span><span>Stop for the owner: the verdicts.</span></li>
     <li><span class="box"></span><span>The verdicts added to the report, beside the scores.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: one model, or <code>xl0_v8</code> stays. The answer goes into the ticket as D21.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: one model, or <code>xl0_v8</code> stays. The answer goes into the ticket as D22.</span></li>
   </ol>
 
   <h2>8. P6 &mdash; The name, DVC, the merge and the clean-up <span class="pill sm open">stop</span></h2>
@@ -175,7 +177,7 @@
     <li><span class="box"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a>: the times and temperatures of several days on the card, and where the epoch files are. The ticket's Results.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh --full</code> passes.</span></li>
     <li><span class="box"></span><span>Stop for the owner: the merge into <code>main</code> (<code>git merge --no-ff</code>) and the push, DVC first, every object checked on the remote (<a href="agents/dvc.md">dvc.md</a>).</span></li>
-    <li><span class="box"></span><span>Stop for the owner: what may be deleted on <code>bighome</code> (the epoch files, the other checkpoints, the scratch masks), listed with sizes. Closing the ticket.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: what may be deleted on <code>bighome</code> (the epoch files, the other checkpoints, the scratch masks), listed with sizes. The epoch files stay until ML-48 closes (its D5). Closing the ticket.</span></li>
   </ol>
 
   <h2>9. Verification</h2>
@@ -206,6 +208,12 @@
     <div><div class="when">2026-12-25</div>The owner decides D16&ndash;D20. The queue script stopped on <code>bighome</code> at
       22:05 (UTC+5) with <code>xl0_v10_s123</code> in epoch 17; the run goes on, and a waiter commits its card. P2b written and
       tested; <code>scripts/check.sh</code> passes.</div>
+    <div><div class="when">2026-12-29</div>P4 waits, after its first stop, for ML-48's shortlist of averaged decoders, and P6
+      keeps the epoch files until ML-48 closes, both by the owner's decision (ML-48 D5, D6).</div>
+    <div><div class="when">2026-12-29</div>The owner amends that: the test photos of the nine finished runs and
+      <code>xl0_v8</code> are scored now. The rest of P4 keeps its order.</div>
+    <div><div class="when">2026-12-30</div>P3 done. The second queue's six runs took 15.1 to 15.8 h each; all 246 card checks
+      in its log gave the same bits. The commits are home. P4's first stop is settled (D21); its next step waits for ML-48.</div>
   </div>
 
   <footer>Related: <a href="ml-0047_ticket_segmenter_v10.html">ML-47 ticket</a>,
