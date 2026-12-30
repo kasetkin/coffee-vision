@@ -95,12 +95,12 @@
 
   <h2>4. P2 &mdash; The segmenter dataset</h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30, <code>ML-50 P2</code>'s commit (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>python -m coffeecv.seg_dataset build</code>, then <code>counts</code>. The 59 pool photos (both folders are whole folders) and the segmenter positive go in, plus what the pool draw adds. No earlier entry changes.</span></li>
-    <li><span class="box"></span><span><code>test_seg_dataset</code>'s pinned counts follow. Commit.</span></li>
+    <li><span class="box done"></span><span><code>python -m coffeecv.seg_dataset build</code>, then <code>counts</code>. The 59 pool photos (both folders are whole folders) and the segmenter positive go in, plus what the pool draw adds. No earlier entry changes. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span><code>test_seg_dataset</code>'s pinned counts follow. Commit. <span class="result">Done 2026-12-30.</span></span></li>
   </ol>
 
   <h2>5. P3 &mdash; The new canonical photos</h2>
@@ -200,6 +200,7 @@
       <code>bighome</code>, then the crops there. P1&ndash;P7 became P1&ndash;P8; Q2 withdrawn (§2). The canonical photos stay
       on the laptop (finding 2).</div>
     <div><div class="when">2026-12-30</div>Claude does P1 on <code>ml50-intake-2026-12-30</code>. D1: the Kenya folder renamed. The 64 files had the sha256 they were found with. <code>strip_metadata</code>: 64 stripped, 0 failing, 64 manifest rows. The second look finds no denied tag and no GPS tag in any of the 64; a second <code>--dry-run</code> finds 0 to strip. The 23 HEICs keep their HEIF thumbnail item. The segmenter positive's row and README entry written (D2). <code>dvc add</code>, against the listings at <code>655c8fa</code>: random_date_raccoon 788 &rarr; 843, tasty_coffee 91 &rarr; 95, segmenter_positives 366 &rarr; 367, classes_labels_only 43 &rarr; 47; the added set is exactly the 64, none removed or changed. <code>coverage_report</code> passes again. The fast check passed but for the ticket board, which the commit writes. Not pushed.</div>
+    <div><div class="when">2026-12-30</div>Claude does P2. <code>seg_dataset build</code>: 2,334 &rarr; 2,395 photos, 61 added: the 59 pool photos, the segmenter positive and the pool draw's 1, <code>PIC_20260809_204722.JPG</code> of Costa Rica. Every earlier entry unchanged. The test split 589 &rarr; 606. <code>test_seg_dataset</code>'s 56 tests pass with the new counts.</div>
   </div>
 
   <footer>Related: <a href="ml-0050_ticket_intake_2026_12_30.html">ML-50 ticket</a>,
