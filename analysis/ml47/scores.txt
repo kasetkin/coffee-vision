@@ -1,0 +1,464 @@
+ML-47: segmenters over the same frozen encoder, measured by analysis/ml47/score_segmenters.py. Nothing chosen.
+A mask under 0.01745 of the photo is no usable mask; a mask over a wrong area has an IoU under 0.5.
+
+== validation: 344 of 344 photos: 242 with beans (242 labelled), 102 negatives, 0 dropped by the owner, not scored ==
+  model            mean IoU  median  <0.9  no mask  wrong area  neg masked
+  xl0_v8             0.9730  0.9971     7        4           1           7
+  xl0_v10r_s42_e25   0.9774  0.9974     8        3           0           6
+  xl0_v10r_s123_e13   0.9753  0.9971     7        3           1           5
+  xl0_v10r_s7        0.9790  0.9973     6        3           0           5
+  xl0_v10r_s1        0.9792  0.9974     6        3           0           4
+  xl0_v10r_s2        0.9784  0.9974     6        3           0           3
+  xl0_v10_s42_e29    0.9724  0.9971     7        4           1           5
+  xl0_v10_s123_e26   0.9813  0.9971     6        2           0           8
+  xl0_v10_s7         0.9774  0.9972     5        4           0           7
+  xl0_v10_s1         0.9828  0.9972     7        0           3           5
+  xl0_v10_s2         0.9767  0.9969     9        3           0           4
+  xl0_v10r_s42_e25 against xl0_v8, per photo: mean +0.0044; better by over 0.05: 6, worse: 4
+  xl0_v10r_s123_e13 against xl0_v8, per photo: mean +0.0023; better by over 0.05: 5, worse: 3
+  xl0_v10r_s7 against xl0_v8, per photo: mean +0.0060; better by over 0.05: 5, worse: 1
+  xl0_v10r_s1 against xl0_v8, per photo: mean +0.0062; better by over 0.05: 5, worse: 2
+  xl0_v10r_s2 against xl0_v8, per photo: mean +0.0054; better by over 0.05: 6, worse: 2
+  xl0_v10_s42_e29 against xl0_v8, per photo: mean -0.0006; better by over 0.05: 6, worse: 4
+  xl0_v10_s123_e26 against xl0_v8, per photo: mean +0.0083; better by over 0.05: 7, worse: 1
+  xl0_v10_s7 against xl0_v8, per photo: mean +0.0044; better by over 0.05: 3, worse: 0
+  xl0_v10_s1 against xl0_v8, per photo: mean +0.0099; better by over 0.05: 8, worse: 3
+  xl0_v10_s2 against xl0_v8, per photo: mean +0.0037; better by over 0.05: 5, worse: 4
+
+== test: 589 of 589 photos: 400 with beans (400 labelled), 188 negatives, 1 dropped by the owner, not scored ==
+  model            mean IoU  median  <0.9  no mask  wrong area  neg masked
+  xl0_v8             0.9662  0.9973    13       10           1          16
+  xl0_v10r_s42_e25   0.9696  0.9972    13        8           2           4
+  xl0_v10r_s123_e13   0.9740  0.9969    12        7           0           6
+  xl0_v10r_s7        0.9733  0.9971    12        7           1           6
+  xl0_v10r_s1        0.9741  0.9971    13        7           0           5
+  xl0_v10r_s2        0.9718  0.9968    12        7           2           7
+  xl0_v10_s42_e29    0.9707  0.9967    13        8           0           8
+  xl0_v10_s123_e26   0.9780  0.9963    10        5           0           9
+  xl0_v10_s7         0.9747  0.9966    12        7           1          11
+  xl0_v10_s1         0.9781  0.9969    12        3           2           6
+  xl0_v10_s2         0.9775  0.9969    11        4           2           9
+  xl0_v10r_s42_e25 against xl0_v8, per photo: mean +0.0034; better by over 0.05: 8, worse: 2
+  xl0_v10r_s123_e13 against xl0_v8, per photo: mean +0.0077; better by over 0.05: 5, worse: 2
+  xl0_v10r_s7 against xl0_v8, per photo: mean +0.0070; better by over 0.05: 6, worse: 2
+  xl0_v10r_s1 against xl0_v8, per photo: mean +0.0079; better by over 0.05: 7, worse: 2
+  xl0_v10r_s2 against xl0_v8, per photo: mean +0.0056; better by over 0.05: 6, worse: 5
+  xl0_v10_s42_e29 against xl0_v8, per photo: mean +0.0044; better by over 0.05: 6, worse: 5
+  xl0_v10_s123_e26 against xl0_v8, per photo: mean +0.0118; better by over 0.05: 9, worse: 1
+  xl0_v10_s7 against xl0_v8, per photo: mean +0.0084; better by over 0.05: 7, worse: 1
+  xl0_v10_s1 against xl0_v8, per photo: mean +0.0118; better by over 0.05: 9, worse: 3
+  xl0_v10_s2 against xl0_v8, per photo: mean +0.0112; better by over 0.05: 10, worse: 1
+
+== ml23: 12 of 12 photos: 12 with beans (6 labelled), 0 negatives, 0 dropped by the owner, not scored ==
+  model            mean IoU  median  <0.9  no mask  wrong area  neg masked
+  xl0_v8             0.6559  0.9480     2        4           1           0
+  xl0_v10r_s42_e25   0.8194  0.9800     1        2           0           0
+  xl0_v10r_s123_e13   0.6557  0.9781     2        4           0           0
+  xl0_v10r_s7        0.8064  0.9811     2        1           0           0
+  xl0_v10r_s1        0.8220  0.9867     1        1           0           0
+  xl0_v10r_s2        0.8111  0.9701     1        2           0           0
+  xl0_v10_s42_e29    0.8340  0.9607     1        1           0           0
+  xl0_v10_s123_e26   0.7735  0.9400     3        1           0           0
+  xl0_v10_s7         0.8298  0.8901     3        1           0           0
+  xl0_v10_s1         0.8133  0.9855     1        1           0           0
+  xl0_v10_s2         0.8312  0.9785     2        1           0           0
+  xl0_v10r_s42_e25 against xl0_v8, per photo: mean +0.1635; better by over 0.05: 1, worse: 0
+  xl0_v10r_s123_e13 against xl0_v8, per photo: mean -0.0002; better by over 0.05: 0, worse: 1
+  xl0_v10r_s7 against xl0_v8, per photo: mean +0.1506; better by over 0.05: 1, worse: 0
+  xl0_v10r_s1 against xl0_v8, per photo: mean +0.1661; better by over 0.05: 1, worse: 0
+  xl0_v10r_s2 against xl0_v8, per photo: mean +0.1552; better by over 0.05: 1, worse: 0
+  xl0_v10_s42_e29 against xl0_v8, per photo: mean +0.1781; better by over 0.05: 2, worse: 0
+  xl0_v10_s123_e26 against xl0_v8, per photo: mean +0.1177; better by over 0.05: 1, worse: 0
+  xl0_v10_s7 against xl0_v8, per photo: mean +0.1739; better by over 0.05: 2, worse: 2
+  xl0_v10_s1 against xl0_v8, per photo: mean +0.1574; better by over 0.05: 1, worse: 0
+  xl0_v10_s2 against xl0_v8, per photo: mean +0.1753; better by over 0.05: 2, worse: 0
+
+== pool: 2134 of 2134 photos: 2134 with beans (1232 labelled), 0 negatives, 0 dropped by the owner, not scored ==
+  model            mean IoU  median  <0.9  no mask  wrong area  neg masked
+  xl0_v8             0.9917  0.9980     8        3           3           0
+  xl0_v10r_s42_e25   0.9944  0.9978     2        1           0           0
+  xl0_v10r_s123_e13   0.9917  0.9976     7        6           1           0
+  xl0_v10r_s7        0.9938  0.9977     3        2           0           0
+  xl0_v10r_s1        0.9939  0.9979     2        1           1           0
+  xl0_v10r_s2        0.9933  0.9977     5        2           0           0
+  xl0_v10_s42_e29    0.9904  0.9975     9        3           2           0
+  xl0_v10_s123_e26   0.9923  0.9972     7        3           1           0
+  xl0_v10_s7         0.9923  0.9975     7        3           0           0
+  xl0_v10_s1         0.9941  0.9976     5        1           0           0
+  xl0_v10_s2         0.9932  0.9975     6        2           1           0
+  xl0_v10r_s42_e25 against xl0_v8, per photo: mean +0.0026; better by over 0.05: 10, worse: 0
+  xl0_v10r_s123_e13 against xl0_v8, per photo: mean -0.0001; better by over 0.05: 6, worse: 8
+  xl0_v10r_s7 against xl0_v8, per photo: mean +0.0020; better by over 0.05: 6, worse: 1
+  xl0_v10r_s1 against xl0_v8, per photo: mean +0.0022; better by over 0.05: 7, worse: 2
+  xl0_v10r_s2 against xl0_v8, per photo: mean +0.0015; better by over 0.05: 8, worse: 4
+  xl0_v10_s42_e29 against xl0_v8, per photo: mean -0.0014; better by over 0.05: 7, worse: 10
+  xl0_v10_s123_e26 against xl0_v8, per photo: mean +0.0005; better by over 0.05: 10, worse: 3
+  xl0_v10_s7 against xl0_v8, per photo: mean +0.0006; better by over 0.05: 6, worse: 6
+  xl0_v10_s1 against xl0_v8, per photo: mean +0.0023; better by over 0.05: 8, worse: 3
+  xl0_v10_s2 against xl0_v8, per photo: mean +0.0015; better by over 0.05: 9, worse: 4
+
+== The cards: the epoch kept, on the validation photos, by each card's own rule (cards from before ML-47 D17 score otherwise) ==
+  xl0_v8           epoch 22 of 30  IoU 0.9928  negatives right 1.0000  score 0.9964  (pass18)
+  xl0_v10r_s42_e25 epoch 25 of 27  IoU 0.9773  negatives right 0.9706  score 0.9740  (pass20, kept by D21)
+  xl0_v10r_s123_e13 epoch 13 of 16  IoU 0.9753  negatives right 0.9608  score 0.9680  (pass20, kept by D21)
+  xl0_v10r_s7      epoch 37 of 40  IoU 0.9790  negatives right 0.9510  score 0.9790  (pass20)
+  xl0_v10r_s1      epoch 34 of 40  IoU 0.9792  negatives right 0.9608  score 0.9800  (pass20)
+  xl0_v10r_s2      epoch 28 of 40  IoU 0.9784  negatives right 0.9706  score 0.9802  (pass20)
+  xl0_v10_s42_e29  epoch 29 of 30  IoU 0.9723  negatives right 0.9510  score 0.9617  (pass20, kept by D21)
+  xl0_v10_s123_e26 epoch 26 of 40  IoU 0.9813  negatives right 0.9412  score 0.9612  (pass20, kept by D21)
+  xl0_v10_s7       epoch 27 of 40  IoU 0.9774  negatives right 0.9216  score 0.9752  (pass20)
+  xl0_v10_s1       epoch 38 of 40  IoU 0.9828  negatives right 0.9510  score 0.9821  (pass20)
+  xl0_v10_s2       epoch 39 of 40  IoU 0.9767  negatives right 0.9608  score 0.9779  (pass20)
+
+== The two sides by seed: refined minus fresh; * a run of the pair stopped early ==
+  validation IoU    s42* +0.0050  s123* -0.0060  s7 +0.0016  s1 -0.0036  s2 +0.0017   mean -0.0003, range -0.0060 to +0.0050
+  validation lost   s42* -2  s123* +2  s7 -1  s1 +0  s2 +0   mean -0.2000, range -2 to +2
+  validation masked s42* +1  s123* -3  s7 -2  s1 -1  s2 -1   mean -1.2000, range -3 to +1
+  test       IoU    s42* -0.0011  s123* -0.0041  s7 -0.0014  s1 -0.0039  s2 -0.0056   mean -0.0032, range -0.0056 to -0.0011
+  test       lost   s42* +2  s123* +2  s7 +0  s1 +2  s2 +3   mean +1.8000, range +0 to +3
+  test       masked s42* -4  s123* -3  s7 -5  s1 -1  s2 -2   mean -3.0000, range -5 to -1
+  ml23       IoU    s42* -0.0146  s123* -0.1178  s7 -0.0234  s1 +0.0087  s2 -0.0201   mean -0.0334, range -0.1178 to +0.0087
+  ml23       lost   s42* +1  s123* +3  s7 +0  s1 +0  s2 +1   mean +1.0000, range +0 to +3
+  ml23       masked s42* +0  s123* +0  s7 +0  s1 +0  s2 +0   mean +0.0000, range +0 to +0
+  pool       IoU    s42* +0.0040  s123* -0.0006  s7 +0.0014  s1 -0.0001  s2 +0.0000   mean +0.0010, range -0.0006 to +0.0040
+  pool       lost   s42* -4  s123* +3  s7 -1  s1 +1  s2 -1   mean -0.4000, range -4 to +3
+  pool       masked s42* +0  s123* +0  s7 +0  s1 +0  s2 +0   mean +0.0000, range +0 to +0
+
+xl0_v8 cut the tracked crops: 2134 of 2134 masks are the same, bit for bit.
+
+== Every photo lost or masked: the mask's share of the photo ==
+  xl0_v8
+    validation wrong area     0.0204  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261129_092322_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261211_114649_Pixel_9_Pro_segmenter_positive.jpg
+    validation masked         0.1076  ood_negatives/user_realworld/20190821_074704_unknown_ood_negative.jpg
+    validation masked         0.1060  ood_negatives/user_realworld/20190828_160013_unknown_ood_negative.jpg
+    validation masked         0.0569  ood_negatives/user_realworld/20190828_164645_unknown_ood_negative.jpg
+    validation masked         0.1355  ood_negatives/user_realworld/20190829_155459_SM_G950F_ood_negative.jpg
+    validation masked         0.3375  ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+    validation masked         0.7887  ood_negatives/user_realworld/20231021_171422_KB2005_ood_negative.jpg
+    validation masked         0.0947  ood_negatives/user_realworld/20251216_120044_KB2005_ood_negative.jpg
+    test       no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_003.jpg
+    test       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    test       wrong area     0.1339  random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131248_Pixel_9_Pro_Nicaragua.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261103_104614_Pixel_9_Pro_Colombia.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091626_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091728_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_092337_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261211_114655_Pixel_9_Pro_segmenter_positive.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261211_114710_Pixel_9_Pro_segmenter_positive.jpg
+    test       masked         0.1994  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_014.jpg
+    test       masked         0.9882  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_040.jpg
+    test       masked         0.0868  ood_negatives/2026-09__internet_proxy/ground_coffee/ground_coffee_003.jpg
+    test       masked         0.0757  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_022.jpg
+    test       masked         0.9512  ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+    test       masked         0.0993  ood_negatives/user_realworld/20220103_130252_GM1910_ood_negative.jpg
+    test       masked         0.1417  ood_negatives/user_realworld/20230308_181035_GM1910_ood_negative.jpg
+    test       masked         0.5975  ood_negatives/user_realworld/20230408_211948_GM1910_ood_negative.jpg
+    test       masked         0.0581  ood_negatives/user_realworld/20230827_191915_GM1910_ood_negative.jpg
+    test       masked         0.0297  ood_negatives/user_realworld/20230917_131148_KB2005_ood_negative.jpg
+    test       masked         0.0469  ood_negatives/user_realworld/20240409_114952_GM1910_ood_negative.jpg
+    test       masked         0.1513  ood_negatives/user_realworld/20240412_180820_GM1910_ood_negative.jpg
+    test       masked         0.0248  ood_negatives/user_realworld/20240830_160104_GM1910_ood_negative.jpg
+    test       masked         0.0970  ood_negatives/user_realworld/20260317_193617_Pixel_9_Pro_ood_negative.jpg
+    test       masked         0.0921  ood_negatives/user_realworld/20260705_102004_Pixel_9_Pro_ood_negative.jpg
+    test       masked         0.1741  ood_negatives/user_realworld/20261109_145731_G8441_ood_negative.JPG
+    ml23       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    ml23       no usable mask 0.0000  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090529833.jpg
+    ml23       wrong area     0.0204  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg
+    ml23       no usable mask 0.0000  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090648983.jpg
+    ml23       no usable mask 0.0000  example_photos/PXL_20261007_043818022.jpg
+    pool       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       wrong area     0.1339  random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131248_Pixel_9_Pro_Nicaragua.jpg
+    pool       wrong area     0.0415  random_date_raccoon/class_019__Nicaragua_Macucane/20261127_131302_Pixel_9_Pro_Nicaragua.jpg
+    pool       no usable mask 0.0000  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090529833.jpg
+    pool       wrong area     0.0204  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg
+    pool       no usable mask 0.0000  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090648983.jpg
+  xl0_v10r_s42_e25
+    validation no usable mask 0.0000  segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261211_114649_Pixel_9_Pro_segmenter_positive.jpg
+    validation no usable mask 0.0000  segmenter_positives/IMG_6584.HEIC
+    validation masked         0.0606  ood_negatives/user_realworld/20190828_160013_unknown_ood_negative.jpg
+    validation masked         0.0271  ood_negatives/user_realworld/20190829_155459_SM_G950F_ood_negative.jpg
+    validation masked         0.3694  ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+    validation masked         0.7771  ood_negatives/user_realworld/20231021_171422_KB2005_ood_negative.jpg
+    validation masked         0.0771  ood_negatives/user_realworld/20251216_120044_KB2005_ood_negative.jpg
+    validation masked         0.9431  ood_negatives/user_realworld/20261017_144918_Pixel_9_Pro_ood_negative.jpg
+    test       no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_003.jpg
+    test       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    test       wrong area     0.0275  segmenter_positives/20261103_104614_Pixel_9_Pro_Colombia.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091626_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0014  segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261211_114655_Pixel_9_Pro_segmenter_positive.jpg
+    test       wrong area     0.0752  segmenter_positives/20261211_114710_Pixel_9_Pro_segmenter_positive.jpg
+    test       no usable mask 0.0000  segmenter_positives/IMG_6583.HEIC
+    test       no usable mask 0.0000  segmenter_positives/IMG_6585.HEIC
+    test       masked         0.9901  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_040.jpg
+    test       masked         0.9456  ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+    test       masked         0.0735  ood_negatives/user_realworld/20230408_211948_GM1910_ood_negative.jpg
+    test       masked         0.1692  ood_negatives/user_realworld/20261109_145731_G8441_ood_negative.JPG
+    ml23       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    ml23       no usable mask 0.0000  example_photos/PXL_20261007_043818022.jpg
+    pool       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+  xl0_v10r_s123_e13
+    validation no usable mask 0.0001  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation wrong area     0.3099  segmenter_positives/20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261211_114649_Pixel_9_Pro_segmenter_positive.jpg
+    validation masked         0.0227  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_001.jpg
+    validation masked         0.1137  ood_negatives/user_realworld/20190829_155459_SM_G950F_ood_negative.jpg
+    validation masked         0.3684  ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+    validation masked         0.7214  ood_negatives/user_realworld/20231021_171422_KB2005_ood_negative.jpg
+    validation masked         0.9234  ood_negatives/user_realworld/20261017_144918_Pixel_9_Pro_ood_negative.jpg
+    test       no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_003.jpg
+    test       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091626_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261211_114655_Pixel_9_Pro_segmenter_positive.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261211_114710_Pixel_9_Pro_segmenter_positive.jpg
+    test       masked         0.9876  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_040.jpg
+    test       masked         0.9565  ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+    test       masked         0.0541  ood_negatives/user_realworld/20220103_130252_GM1910_ood_negative.jpg
+    test       masked         0.0335  ood_negatives/user_realworld/20230408_211948_GM1910_ood_negative.jpg
+    test       masked         0.0504  ood_negatives/user_realworld/20240412_180820_GM1910_ood_negative.jpg
+    test       masked         0.1636  ood_negatives/user_realworld/20261109_145731_G8441_ood_negative.JPG
+    ml23       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    ml23       no usable mask 0.0000  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090529833.jpg
+    ml23       no usable mask 0.0001  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg
+    ml23       no usable mask 0.0000  example_photos/PXL_20261007_043818022.jpg
+    pool       no usable mask 0.0023  2026-09-24__oneplus/class_012__Rwanda_Gisuma/PXL_20260924_103804228.jpg
+    pool       no usable mask 0.0000  random_date_raccoon/class_001__Ethiopia_Sidamo/20261111_173722_iPhone_15_Pro_Max_Ethiopia_Sidamo.DNG
+    pool       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       wrong area     0.0505  random_date_raccoon/class_014__Colombia_Excelso/20261103_123806_OnePlus_Colombia.jpg
+    pool       no usable mask 0.0000  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090529833.jpg
+    pool       no usable mask 0.0001  2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_090618448.jpg
+    pool       no usable mask 0.0000  2026-10-21__new_green/class_015__Indonesia/PXL_20261021_085625684.jpg
+  xl0_v10r_s7
+    validation no usable mask 0.0000  segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261211_114649_Pixel_9_Pro_segmenter_positive.jpg
+    validation no usable mask 0.0000  segmenter_positives/IMG_6584.HEIC
+    validation masked         0.2656  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_029.jpg
+    validation masked         0.3711  ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+    validation masked         0.7870  ood_negatives/user_realworld/20231021_171422_KB2005_ood_negative.jpg
+    validation masked         0.0777  ood_negatives/user_realworld/20251216_120044_KB2005_ood_negative.jpg
+    validation masked         0.9387  ood_negatives/user_realworld/20261017_144918_Pixel_9_Pro_ood_negative.jpg
+    test       no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_003.jpg
+    test       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091626_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261211_114655_Pixel_9_Pro_segmenter_positive.jpg
+    test       wrong area     0.0861  segmenter_positives/20261211_114710_Pixel_9_Pro_segmenter_positive.jpg
+    test       no usable mask 0.0000  segmenter_positives/IMG_6585.HEIC
+    test       masked         0.8870  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_040.jpg
+    test       masked         0.9523  ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+    test       masked         0.0737  ood_negatives/user_realworld/20230408_211948_GM1910_ood_negative.jpg
+    test       masked         0.0588  ood_negatives/user_realworld/20240412_180820_GM1910_ood_negative.jpg
+    test       masked         0.3143  ood_negatives/user_realworld/20261017_164339_Pixel_9_Pro_ood_negative.jpg
+    test       masked         0.1658  ood_negatives/user_realworld/20261109_145731_G8441_ood_negative.JPG
+    ml23       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       no usable mask 0.0020  random_date_raccoon/class_014__Colombia_Excelso/20261103_123806_OnePlus_Colombia.jpg
+  xl0_v10r_s1
+    validation no usable mask 0.0000  segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261211_114649_Pixel_9_Pro_segmenter_positive.jpg
+    validation no usable mask 0.0000  segmenter_positives/IMG_6584.HEIC
+    validation masked         0.3695  ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+    validation masked         0.7953  ood_negatives/user_realworld/20231021_171422_KB2005_ood_negative.jpg
+    validation masked         0.0331  ood_negatives/user_realworld/20251216_120044_KB2005_ood_negative.jpg
+    validation masked         0.9405  ood_negatives/user_realworld/20261017_144918_Pixel_9_Pro_ood_negative.jpg
+    test       no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_003.jpg
+    test       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    test       no usable mask 0.0004  segmenter_positives/20261129_091626_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0005  segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261211_114655_Pixel_9_Pro_segmenter_positive.jpg
+    test       no usable mask 0.0000  segmenter_positives/IMG_6585.HEIC
+    test       masked         0.9842  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_040.jpg
+    test       masked         0.9539  ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+    test       masked         0.1844  ood_negatives/user_realworld/20230308_181035_GM1910_ood_negative.jpg
+    test       masked         0.1180  ood_negatives/user_realworld/20240412_180820_GM1910_ood_negative.jpg
+    test       masked         0.1667  ood_negatives/user_realworld/20261109_145731_G8441_ood_negative.JPG
+    ml23       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       wrong area     0.0193  random_date_raccoon/class_014__Colombia_Excelso/20261103_123806_OnePlus_Colombia.jpg
+  xl0_v10r_s2
+    validation no usable mask 0.0000  segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261211_114649_Pixel_9_Pro_segmenter_positive.jpg
+    validation no usable mask 0.0000  segmenter_positives/IMG_6584.HEIC
+    validation masked         0.3696  ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+    validation masked         0.7678  ood_negatives/user_realworld/20231021_171422_KB2005_ood_negative.jpg
+    validation masked         0.9383  ood_negatives/user_realworld/20261017_144918_Pixel_9_Pro_ood_negative.jpg
+    test       no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_003.jpg
+    test       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091626_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0023  segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261211_114655_Pixel_9_Pro_segmenter_positive.jpg
+    test       wrong area     0.0951  segmenter_positives/20261211_114710_Pixel_9_Pro_segmenter_positive.jpg
+    test       no usable mask 0.0000  segmenter_positives/IMG_6585.HEIC
+    test       wrong area     0.2387  segmenter_positives/PIC_20260924_145832.JPG
+    test       masked         0.9710  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_040.jpg
+    test       masked         0.4681  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_024.jpg
+    test       masked         0.9527  ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+    test       masked         0.0335  ood_negatives/user_realworld/20230308_181035_GM1910_ood_negative.jpg
+    test       masked         0.0341  ood_negatives/user_realworld/20230408_211948_GM1910_ood_negative.jpg
+    test       masked         0.0307  ood_negatives/user_realworld/20240412_180820_GM1910_ood_negative.jpg
+    test       masked         0.1627  ood_negatives/user_realworld/20261109_145731_G8441_ood_negative.JPG
+    ml23       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    ml23       no usable mask 0.0000  example_photos/PXL_20261007_043818022.jpg
+    pool       no usable mask 0.0000  random_date_raccoon/class_001__Ethiopia_Sidamo/20261111_173722_iPhone_15_Pro_Max_Ethiopia_Sidamo.DNG
+    pool       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+  xl0_v10_s42_e29
+    validation no usable mask 0.0004  ood_positives_internet/internet_beans/internet_beans_001.jpg
+    validation no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261113_172727-jxl_Canon_EOS_90D_Brazil.jxl
+    validation no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261113_172727_Canon_EOS_90D_Brazil.CR3
+    validation no usable mask 0.0000  segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation wrong area     0.0448  segmenter_positives/20261211_114649_Pixel_9_Pro_segmenter_positive.jpg
+    validation masked         0.1858  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_001.jpg
+    validation masked         0.1130  ood_negatives/user_realworld/20190828_160013_unknown_ood_negative.jpg
+    validation masked         0.1291  ood_negatives/user_realworld/20190829_155459_SM_G950F_ood_negative.jpg
+    validation masked         0.1081  ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+    validation masked         0.9425  ood_negatives/user_realworld/20261017_144918_Pixel_9_Pro_ood_negative.jpg
+    test       no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_003.jpg
+    test       no usable mask 0.0066  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    test       no usable mask 0.0001  segmenter_positives/20261030_185843_iPhone_13_Ethiopia.HEIC
+    test       no usable mask 0.0000  segmenter_positives/20261129_091626_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0002  segmenter_positives/20261211_114655_Pixel_9_Pro_segmenter_positive.jpg
+    test       no usable mask 0.0097  segmenter_positives/20261215_145745_G8441_segmenter_positive.JPG
+    test       masked         0.9905  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_040.jpg
+    test       masked         0.2862  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_016.jpg
+    test       masked         0.2379  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_022.jpg
+    test       masked         0.9573  ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+    test       masked         0.2334  ood_negatives/user_realworld/20230308_181035_GM1910_ood_negative.jpg
+    test       masked         0.0688  ood_negatives/user_realworld/20240412_180820_GM1910_ood_negative.jpg
+    test       masked         0.1095  ood_negatives/user_realworld/20260317_193617_Pixel_9_Pro_ood_negative.jpg
+    test       masked         0.1641  ood_negatives/user_realworld/20261109_145731_G8441_ood_negative.JPG
+    ml23       no usable mask 0.0066  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       no usable mask 0.0066  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       wrong area     0.0444  random_date_raccoon/class_013__Brazil_SulDeMinas/20261113_172704_Canon_EOS_90D_Brazil.CR3
+    pool       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261113_172727-jxl_Canon_EOS_90D_Brazil.jxl
+    pool       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261113_172727_Canon_EOS_90D_Brazil.CR3
+    pool       wrong area     0.1257  massimo/class_016__Ethiopia/20261122_113533_Pixel_9_Pro_Ethiopia_Massimo.jpg
+  xl0_v10_s123_e26
+    validation no usable mask 0.0075  ood_positives_internet/internet_beans/internet_beans_001.jpg
+    validation no usable mask 0.0031  segmenter_positives/20261211_114649_Pixel_9_Pro_segmenter_positive.jpg
+    validation masked         0.0219  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_001.jpg
+    validation masked         0.4455  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_005.jpg
+    validation masked         0.1548  ood_negatives/user_realworld/20190828_160013_unknown_ood_negative.jpg
+    validation masked         0.0568  ood_negatives/user_realworld/20190829_155459_SM_G950F_ood_negative.jpg
+    validation masked         0.3713  ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+    validation masked         0.8001  ood_negatives/user_realworld/20231021_171422_KB2005_ood_negative.jpg
+    validation masked         0.1176  ood_negatives/user_realworld/20261017_144835_Pixel_9_Pro_ood_negative.jpg
+    validation masked         0.9440  ood_negatives/user_realworld/20261017_144918_Pixel_9_Pro_ood_negative.jpg
+    test       no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_003.jpg
+    test       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    test       no usable mask 0.0004  segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261211_114655_Pixel_9_Pro_segmenter_positive.jpg
+    test       masked         0.0368  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_014.jpg
+    test       masked         0.9645  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_040.jpg
+    test       masked         0.2347  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_022.jpg
+    test       masked         0.9599  ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+    test       masked         0.2219  ood_negatives/user_realworld/20230308_181035_GM1910_ood_negative.jpg
+    test       masked         0.5381  ood_negatives/user_realworld/20230408_211948_GM1910_ood_negative.jpg
+    test       masked         0.0265  ood_negatives/user_realworld/20240412_180820_GM1910_ood_negative.jpg
+    test       masked         0.1322  ood_negatives/user_realworld/20260317_193617_Pixel_9_Pro_ood_negative.jpg
+    test       masked         0.1426  ood_negatives/user_realworld/20261109_145731_G8441_ood_negative.JPG
+    ml23       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       no usable mask 0.0088  2026-08-30__pixel/class_010__Indonesia_Java/PXL_20260830_124324645.jpg
+    pool       no usable mask 0.0000  random_date_raccoon/class_001__Ethiopia_Sidamo/20261111_173722_iPhone_15_Pro_Max_Ethiopia_Sidamo.DNG
+    pool       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       wrong area     0.0197  massimo/class_016__Ethiopia/20261122_113533_Pixel_9_Pro_Ethiopia_Massimo.jpg
+  xl0_v10_s7
+    validation no usable mask 0.0014  segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261129_092301_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0137  segmenter_positives/20261129_092322_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0055  segmenter_positives/20261211_114649_Pixel_9_Pro_segmenter_positive.jpg
+    validation masked         1.0000  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_001.jpg
+    validation masked         0.4439  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_005.jpg
+    validation masked         0.1531  ood_negatives/user_realworld/20190829_155459_SM_G950F_ood_negative.jpg
+    validation masked         0.2790  ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+    validation masked         0.7972  ood_negatives/user_realworld/20231021_171422_KB2005_ood_negative.jpg
+    validation masked         0.1220  ood_negatives/user_realworld/20261017_144835_Pixel_9_Pro_ood_negative.jpg
+    validation masked         0.9422  ood_negatives/user_realworld/20261017_144918_Pixel_9_Pro_ood_negative.jpg
+    test       no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_003.jpg
+    test       no usable mask 0.0129  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    test       wrong area     0.0895  segmenter_positives/20261129_091626_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0019  segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_092337_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261211_114655_Pixel_9_Pro_segmenter_positive.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261211_114710_Pixel_9_Pro_segmenter_positive.jpg
+    test       masked         0.0283  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_014.jpg
+    test       masked         0.9900  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_040.jpg
+    test       masked         0.0683  ood_negatives/2026-09__internet_proxy/ground_coffee/ground_coffee_003.jpg
+    test       masked         0.2357  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_022.jpg
+    test       masked         0.9579  ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+    test       masked         0.2694  ood_negatives/user_realworld/20230308_181035_GM1910_ood_negative.jpg
+    test       masked         0.0471  ood_negatives/user_realworld/20230917_131148_KB2005_ood_negative.jpg
+    test       masked         0.0927  ood_negatives/user_realworld/20240412_180820_GM1910_ood_negative.jpg
+    test       masked         0.1129  ood_negatives/user_realworld/20260317_193617_Pixel_9_Pro_ood_negative.jpg
+    test       masked         0.0313  ood_negatives/user_realworld/20260705_102001_Pixel_9_Pro_ood_negative.jpg
+    test       masked         0.1587  ood_negatives/user_realworld/20261109_145731_G8441_ood_negative.JPG
+    ml23       no usable mask 0.0129  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       no usable mask 0.0129  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       no usable mask 0.0002  random_date_raccoon/class_014__Colombia_Excelso/20261103_123806_OnePlus_Colombia.jpg
+    pool       no usable mask 0.0000  massimo/class_016__Ethiopia/20261122_113533_Pixel_9_Pro_Ethiopia_Massimo.jpg
+  xl0_v10_s1
+    validation wrong area     0.0632  segmenter_positives/20261028_112737_Galaxy_Z_Fold6_Brazil.jpg
+    validation wrong area     0.0366  segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation wrong area     0.0434  segmenter_positives/20261211_114649_Pixel_9_Pro_segmenter_positive.jpg
+    validation masked         0.1271  ood_negatives/user_realworld/20190829_155459_SM_G950F_ood_negative.jpg
+    validation masked         0.0853  ood_negatives/user_realworld/20220811_121916_KB2005_ood_negative.jpg
+    validation masked         0.6849  ood_negatives/user_realworld/20231021_171422_KB2005_ood_negative.jpg
+    validation masked         0.0835  ood_negatives/user_realworld/20261017_144835_Pixel_9_Pro_ood_negative.jpg
+    validation masked         0.9426  ood_negatives/user_realworld/20261017_144918_Pixel_9_Pro_ood_negative.jpg
+    test       no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_003.jpg
+    test       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       wrong area     0.0386  segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       wrong area     0.0510  segmenter_positives/20261211_114655_Pixel_9_Pro_segmenter_positive.jpg
+    test       masked         0.9882  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_040.jpg
+    test       masked         0.0890  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_022.jpg
+    test       masked         0.9576  ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+    test       masked         0.0206  ood_negatives/user_realworld/20240412_180820_GM1910_ood_negative.jpg
+    test       masked         0.1211  ood_negatives/user_realworld/20260317_193617_Pixel_9_Pro_ood_negative.jpg
+    test       masked         0.1576  ood_negatives/user_realworld/20261109_145731_G8441_ood_negative.JPG
+    ml23       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       no usable mask 0.0000  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+  xl0_v10_s2
+    validation no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_001.jpg
+    validation no usable mask 0.0000  segmenter_positives/20261129_091748_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    validation no usable mask 0.0023  segmenter_positives/20261211_114649_Pixel_9_Pro_segmenter_positive.jpg
+    validation masked         0.1521  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_029.jpg
+    validation masked         0.1591  ood_negatives/user_realworld/20190828_160013_unknown_ood_negative.jpg
+    validation masked         0.0513  ood_negatives/user_realworld/20190829_155459_SM_G950F_ood_negative.jpg
+    validation masked         0.1133  ood_negatives/user_realworld/20261017_144835_Pixel_9_Pro_ood_negative.jpg
+    test       no usable mask 0.0000  ood_positives_internet/internet_beans/internet_beans_003.jpg
+    test       no usable mask 0.0057  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    test       wrong area     0.0241  segmenter_positives/20261129_091626_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_091814_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       no usable mask 0.0000  segmenter_positives/20261129_092245_Pixel_9_Pro_segmenter_positive_ArabicaLLC.jpg
+    test       wrong area     0.0419  segmenter_positives/20261211_114655_Pixel_9_Pro_segmenter_positive.jpg
+    test       masked         0.0477  ood_negatives/2026-09-11__user_samerig/confusable_grain/PXL_20260911_111911560.jpg
+    test       masked         0.1448  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_014.jpg
+    test       masked         0.9875  ood_negatives/2026-09__internet_proxy/confusable_grain/confusable_grain_040.jpg
+    test       masked         0.0440  ood_negatives/2026-09__internet_proxy/ground_coffee/ground_coffee_003.jpg
+    test       masked         0.0188  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_022.jpg
+    test       masked         0.4335  ood_negatives/2026-09__internet_proxy/other_nuts_seeds/other_nuts_seeds_024.jpg
+    test       masked         0.9571  ood_negatives/2026-09__internet_proxy/wrong_bean_type/wrong_bean_type_011.jpg
+    test       masked         0.0562  ood_negatives/user_realworld/20260317_193617_Pixel_9_Pro_ood_negative.jpg
+    test       masked         0.1579  ood_negatives/user_realworld/20261109_145731_G8441_ood_negative.JPG
+    ml23       no usable mask 0.0057  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       no usable mask 0.0025  random_date_raccoon/class_001__Ethiopia_Sidamo/20261111_173722_iPhone_15_Pro_Max_Ethiopia_Sidamo.DNG
+    pool       no usable mask 0.0057  random_date_raccoon/class_013__Brazil_SulDeMinas/20261104_120916_Pixel_9_Pro_Brazil.jpg
+    pool       wrong area     0.1978  massimo/class_016__Ethiopia/20261122_113533_Pixel_9_Pro_Ethiopia_Massimo.jpg
