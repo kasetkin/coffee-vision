@@ -140,19 +140,35 @@
 
   <h2>6. P4 &mdash; All eleven compared <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">the first stop settled 2026-12-30 (D21); all eleven being scored on <code>bighome</code> since 11:40 (UTC+5)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">the first stop settled 2026-12-30 (D21); all eleven scored; the owner's shortlist for the blind pairs is open</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P2, P3</span></div>
   </div>
   <ol class="tasks">
     <li><span class="box done"></span><span>First, on validation alone: <code>rescore_epochs</code> over the ten at thresholds 0, 1% and 1.745% and betas 1 and 2, and the epoch D8's rule would keep. Show the pairs that stopped early (42, 123) apart from the full ones: a run with fewer epochs has fewer to pick from. Stop for the owner: the threshold question (D17) and the epochs that go on. These rest on validation alone, though the test photos may be scored before it (the owner, 2026-12-29). Done 2026-12-30: 1%, beta 2 and the epochs they keep are final (D21).</span></li>
     <li><span class="box done"></span><span>The test photos now, while <code>xl0_v10_s2</code> trains (D11, amended 2026-12-29): P2's tool with <code>--sets test</code>, on the laptop because <code>bighome</code>'s CPU is training, over <code>xl0_v8</code> and the nine finished runs, seeds 42 and 123 by their <code>_eNN</code> names (P2b). Done 2026-12-29 at 4 threads, 589 photos: lost beans (of 400) <code>xl0_v8</code> 11, refined 7&ndash;10, fresh 5&ndash;8; negatives masked (of 188) 16, 4&ndash;7 and 6&ndash;11. <code>xl0_v10_s2</code> added 2026-12-30: 6 and 9, so all five seeds of both sides are within those ranges. The report of all eleven is scratch, <code>outputs/ml47_test_all/report.txt</code>.</span></li>
     <li><span class="box done"></span><span>Wait for <a href="ml-0048_ticket_average_segmenter_decoders.html">ML-48</a>'s validation report and the owner's shortlist of averaged decoders (its D6). They join the next step's models. If none is shortlisted, go on without. The test scores above do not wait for it, and do not choose the averages. None shortlisted, 2026-12-30 (ML-48 D9).</span></li>
-    <li><span class="box"></span><span>Run P2's tool on <code>bighome</code> over the ten, <code>xl0_v8</code>, and two saved epochs the owner added, <code>xl0_v10r_s42_e25</code> and <code>xl0_v10r_s123_e13</code> (D11; they are not among the refined side's five seeds). First confirm there that <code>xl0_v8</code> again has 3 of the 2,134 without a usable mask, since masks can differ by a few pixels between CPUs.</span></li>
-    <li><span class="box"></span><span>Commit the report. Say beside the test scores that the best of ten on the same photos looks better than it is (R2).</span></li>
-    <li><span class="box"></span><span>A page for the owner with every lost bean photo and masked negative of each model, mask drawn on the photo. It stays out of git.</span></li>
+    <li><span class="box done"></span><span>Run P2's tool on <code>bighome</code> over the ten, <code>xl0_v8</code>, and two saved epochs the owner added, <code>xl0_v10r_s42_e25</code> and <code>xl0_v10r_s123_e13</code> (D11; they are not among the refined side's five seeds). First confirm there that <code>xl0_v8</code> again has 3 of the 2,134 without a usable mask, since masks can differ by a few pixels between CPUs.</span></li>
+    <li><span class="box done"></span><span>Commit the report. Say beside the test scores that the best of ten on the same photos looks better than it is (R2).</span></li>
+    <li><span class="box done"></span><span>A page for the owner with every lost bean photo and masked negative of each model, mask drawn on the photo. It stays out of git.</span></li>
     <li><span class="box"></span><span>If a model scores well but loses many photos (R1), say so, with the scores its other epochs had. Scoring another epoch is the owner's call.</span></li>
     <li><span class="box"></span><span>Stop for the owner: the shortlist for the blind pairs, or <code>xl0_v8</code> stays and P5 is skipped.</span></li>
   </ol>
+
+  <p><b>As run (2026-12-30).</b> 2,575 photos and eleven models took 1 h 43 min on <code>bighome</code> in two processes.
+    <code>xl0_v8</code> has its known 3 of 2,134, all its pool masks are the tracked crops' bit for bit, and all 6,479
+    test masks are the laptop's. The report is <code>analysis/ml47/scores.txt</code>. The best of ten on the same photos looks
+    better than it is (R2).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Over all 2,575 photos, each counted once</th><th>Beans lost</th><th>Negatives masked</th></tr></thead>
+    <tbody>
+      <tr><td><code>xl0_v8</code></td><td>20</td><td>23</td></tr>
+      <tr><td>Refined, seeds 42, 123, 7, 1, 2</td><td>14, 17, 12, 11, 14</td><td>10, 11, 11, 9, 10</td></tr>
+      <tr><td>Fresh, seeds 42, 123, 7, 1, 2</td><td>15, 10, 14, 8, 11</td><td>13, 17, 18, 11, 13</td></tr>
+    </tbody>
+  </table></div>
+  <p>70 photos are wrong for one model or more, 9 of them for all eleven. <code>analysis/ml47/error_page.py</code> draws
+    them into <code>outputs/ml47_errors/</code>, outside git. Against <code>xl0_v8</code> a blind session would have about 28 to
+    43 test photos a model, counted on masks reduced to 512 px.</p>
 
   <h2>7. P5 &mdash; Blind pairs and the choice <span class="pill sm open">stop</span></h2>
   <div class="fields">
