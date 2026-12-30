@@ -9,11 +9,11 @@
   <p class="lede">ML-47 saves the segmenter's mask decoder after every epoch of ten runs. This ticket blends saved
     decoders into one, first from epochs of the same run, then from runs with different seeds, and compares the result
     with the epoch each run keeps today. Nothing is trained. It is about the segmentation model only; the classifier has
-    no decoder and no epochs. Everything heavy runs on <code>bighome</code> (D8). Written 2026-12-29; D1&ndash;D8 decided the same day; not planned,
-    not implemented.</p>
+    no decoder and no epochs. Everything heavy runs on <code>bighome</code> (D8). Written 2026-12-29; D1&ndash;D8 decided the same day;
+    planned 2026-12-30 (<a href="ml-0048_plan_average_segmenter_decoders.html">the plan</a>, P1&ndash;P5).</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-29; D1&ndash;D8 decided 2026-12-29; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-29; D1&ndash;D8 decided 2026-12-29; planned 2026-12-30; P1 done</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -24,7 +24,7 @@
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, mask judging, the choice)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-29</span></div>
     <div class="field"><span class="k">Production impact</span><span class="v">None. A release is a later ticket's, as in ML-47 D7.</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">ML-47 P3</span> <span class="tag">and P4's first stop. Nine of the ten runs are finished; <code>xl0_v10_s2</code> was training on 2026-12-29. Validation also waits for the threshold, beta and epochs the owner settles at ML-47 P4's first stop. The tool can be written before either</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">ML-47 P3 is done, and its D21 (2026-12-30) settles the threshold, beta and epochs</span></span></div>
   </div>
 
   <div class="callout info">
@@ -254,6 +254,8 @@
     <div><div class="when">2026-12-29</div>The owner accepts every recommendation (D2&ndash;D7) and adds D8: the work runs on
       <code>bighome</code>. ML-47's D11 and D15, and its plan's P4 and P6, are amended to match.</div>
     <div><div class="when">2026-12-29</div>The owner amends D6: ML-47's test scores no longer wait for the shortlist.</div>
+    <div><div class="when">2026-12-30</div>The owner settles ML-47 D21 and starts this ticket. The plan
+      (<a href="ml-0048_plan_average_segmenter_decoders.html">P1&ndash;P5</a>) written, P1 done.</div>
   </div>
 
   <footer>Related: <a href="ml-0047_ticket_segmenter_v10.html">ML-47</a> (the ten runs and their saved epochs) and

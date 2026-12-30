@@ -1,0 +1,135 @@
+<title>Implementation plan: averaged segmenter decoders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · ML-48 · coffee-vision · implementation</div>
+  <h1>Implementation plan: averaged segmenter decoders</h1>
+  <p class="lede">The order of work for <a href="ml-0048_ticket_average_segmenter_decoders.html">ticket ML-48</a>. The averaging and scoring tools come
+    first. One validation run on <code>bighome</code> then scores every average, and the owner names a shortlist or
+    closes the idea. Only a shortlisted average goes on to the test photos and the blind pairs, with ML-47's models.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-30; no open question; P1 done</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0048_ticket_average_segmenter_decoders.html"><code>ml-0048_ticket_average_segmenter_decoders.html</code></a> (ML-48)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-30</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">ML-47 P3 is done, and its D21 settles the threshold, beta and epochs</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code at <code>4c73e8b</code>. The ticket leaves these points open. Each is fixed here,
+      before any average is scored.</p>
+    <ol>
+      <li><b>Scores are taken as in training.</b> ML-47's tool measures masks at the photo's size, and F2 is defined on the
+        training's frame. The new tool uses <code>seg_finetune</code>'s own decoding and measure, so the kept epochs must
+        give their runs' photo results again. <code>xl0_v8</code> has the known 5 lost and 7 masked in that frame too.</li>
+      <li><b>Epoch 0 is never averaged.</b> It is a run's starting decoder, not one of its epochs.</li>
+      <li><b>The second half of an odd run</b> is every epoch after the middle: 14&ndash;27 of 27.</li>
+      <li><b>The midpoints (R2) are of kept epochs.</b> The ticket says "clearly below both parents" without a number. A
+        side fails if its ten midpoints lie, on average, more than 0.005 of F2 under the worse parent, about 1.2 lost bean
+        photos. Everything is scored in one run all the same, since a photo is encoded once.</li>
+      <li><b>The halves (R1)</b> split beans and negatives apart, 121 + 51 photos each, by the segmenter dataset's groups.</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 only adds files. P2 gives the first new numbers, on validation alone. The test photos come after the owner's
+    shortlist. Their scores for ML-47's own models are already known (ML-47 D11), so the shortlist must rest on
+    validation.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The averaging tool, the scoring tool, their tests</td><td>local</td><td>no</td></tr>
+      <tr><td class="id">P2</td><td>Averages made, distances, every model scored on validation</td><td>bighome</td><td>new numbers only</td></tr>
+      <tr><td class="id">P3</td><td>The validation report; the owner's shortlist <span class="pill sm open">stop</span></td><td>local, owner</td><td>no</td></tr>
+      <tr><td class="id">P4</td><td>The shortlist on the test photos and in blind pairs, inside ML-47 P4 and P5 <span class="pill sm open">stop</span></td><td>bighome, owner</td><td>new numbers only</td></tr>
+      <tr><td class="id">P5</td><td>The outcome recorded, the clean-up <span class="pill sm open">stop</span></td><td>local, owner</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>None open. D1&ndash;D8 in the ticket cover the work.</p>
+
+  <h2>3. P1 &mdash; The tools</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box done"></span><span><code>analysis/ml48/average_decoders.py</code>: <code>make</code> writes the 99 averages of D2&ndash;D4 to <code>outputs/ml48/</code>, each in a finished model's format, with every source's run, epoch, weight and SHA-256 in <code>averages.json</code>. <code>distances</code> gives §2's distances for all ten runs.</span></li>
+    <li><span class="box done"></span><span><code>analysis/ml48/score_averages.py</code>: <code>score</code> encodes a validation photo once and decodes it with 150 decoders: <code>xl0_v8</code>, each run's five best epochs and the averages. It also scores the mean of the five best epochs' outputs (D7). It goes on where it stopped. <code>report</code> makes every table of the ticket's §7.</span></li>
+    <li><span class="box done"></span><span>Tests: a decoder averaged with itself is that decoder; two decoders give the mean made by hand; other base weights, output or prompt are refused; the recipes' epochs and weights; a group stays in one half; a mask's measure is <code>seg_finetune.evaluate</code>'s.</span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; Validation on <code>bighome</code></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Sync the branch to <code>bighome</code> by <a href="agents/remote-sweeps.md">remote-sweeps.md</a>. Check that nothing else runs there.</span></li>
+    <li><span class="box"></span><span><code>make</code>, and <code>distances</code> into <code>analysis/ml48/distances.txt</code>.</span></li>
+    <li><span class="box"></span><span>A trial on a few photos through the real command, to time it.</span></li>
+    <li><span class="box"></span><span><code>score</code> in two processes at 4 threads, detached.</span></li>
+    <li><span class="box"></span><span>Checks: <code>xl0_v8</code> gives IoU 0.9730, 5 lost, 7 masked; each kept epoch gives its run's F2 within 0.0005.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The report and the shortlist <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>report</code> into <code>analysis/ml48/validation.txt</code>, committed with a short reading of it: inside a run by seed, the half-and-half check, the midpoints, between runs with one left out.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the shortlist, or none. None closes the idea: go to P5.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; The shortlist beside ML-47's models <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Each shortlisted average gets a name and a card in <code>models/seg/</code>, with its sources.</span></li>
+    <li><span class="box"></span><span>ML-47 P4's tool scores it on <code>test3</code>, ML-23's 12 photos and the 2,134 pool photos, in the same run as ML-47's models.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: the blind pairs, as ML-47 D13 and its P5 describe. The choice goes into ML-47 as D22.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; The outcome and the clean-up <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3, and P4 if an average is shortlisted</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The result in the ticket. If averaging is rejected, a note in <code>.out-of-scope/</code> says what was tried.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> passes.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: closing the ticket, and with ML-47 what may be deleted on <code>bighome</code> (D5): the saved epochs and <code>outputs/ml48/</code>, listed with sizes.</span></li>
+  </ol>
+
+  <h2>8. Verification</h2>
+  <ul class="checks">
+    <li><span class="box done"></span><span>P1: the tests above pass.</span></li>
+    <li><span class="box"></span><span>P2: the known results come out before any average is read.</span></li>
+    <li><span class="box"></span><span>P3: no test photo is scored for an average before the shortlist.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh</code> passes at each phase's last commit.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope".</li>
+    <li>A branch of its own: the work goes on <code>ml47-segmenter-v10</code>, since ML-47 waits for it and scores its shortlist.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-30</div>Claude reads ticket ML-48 at <code>4c73e8b</code>, writes this plan and does P1. No
+      question is open; the five points above are fixed before any score.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0048_ticket_average_segmenter_decoders.html">ML-48 ticket</a>,
+    <a href="ml-0047_plan_segmenter_v10.html">ML-47's plan</a> (P4&ndash;P6),
+    <a href="agents/remote-sweeps.md">remote-sweeps.md</a>.</footer>
+</main>
