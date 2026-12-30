@@ -16,7 +16,7 @@
     Planned (<a href="ml-0050_plan_intake_2026_12_30.html">the plan</a>); in progress.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-30 at <code>655c8fa</code>; D1&ndash;D5 decided 2026-12-30; planned (P1&ndash;P8), its Q1 open; P1&ndash;P4 done 2026-12-30, P5 running on <code>bighome</code></span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-30 at <code>655c8fa</code>; D1&ndash;D5 decided 2026-12-30; planned (P1&ndash;P8), its Q1 answered; P1&ndash;P4 done 2026-12-30, P5 running on <code>bighome</code></span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
@@ -29,7 +29,7 @@
     <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-30</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D5 decided 2026-12-30; the plan's Q1 blocks P6</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D5 decided 2026-12-30; the plan's Q1 answered 2026-12-30</span></span></div>
   </div>
 
   <div class="callout info">
@@ -168,7 +168,7 @@
           measures the room here and stops for the owner under 15 GB.</td></tr>
       <tr><td class="id">R5</td><td><strong>A new mask is worse than the old one on a photo already in the pool.</strong></td>
         <td>ML-47 found 3 photos that <code>xl0_v10</code> gets wrong and <code>xl0_v8</code> had right, against 27 the
-          other way, over its 2,575 photos. Mitigation: the plan's Q1, a review of the crops that changed most.</td></tr>
+          other way, over its 2,575 photos. Mitigation: the owner reviews the crops with a big change (the plan's Q1).</td></tr>
     </tbody>
   </table></div>
 
@@ -188,7 +188,8 @@
       <tr><td class="id">D3</td><td>The crop review of the 59 new pool photos?</td>
         <td>(a) every new photo, one by one, as ML-45 D5 (recommended) (b) only the photos whose mask comes out
           empty</td>
-        <td>(a), 2026-12-30: "D1-D3 as recommended".</td></tr>
+        <td>(a), 2026-12-30: "D1-D3 as recommended". Narrowed the same day, in the answer to the plan's Q1: "i will review only crops with big changes, select what "big" means yourself".
+          The owner judges the crops with a big change; Claude checks the 59 new ones and passes on the doubtful ones.</td></tr>
       <tr><td class="id">D4</td><td>Which segmenter crops the new photos?</td>
         <td>(a) <code>xl0_v8</code>, as the rest of the pool; moving the pool to <code>xl0_v10</code> is a ticket of its
           own, as <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43</a> was for <code>xl0_v8</code>
@@ -220,7 +221,7 @@
     <li><span class="box"></span><span><code>params.yaml</code> on <code>xl0_v10</code>; every session and the pool
       re-cropped with it (D4); the counts and the photos without a usable mask, before and after, in the
       Activity.</span></li>
-    <li><span class="box"></span><span>The owner's crop review, as D3 decides, and any decline applied to the pool.</span></li>
+    <li><span class="box"></span><span>The owner's crop review, as D3 and the plan's Q1 decide, and any decline applied to the pool.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
     <li><span class="box"></span><span>Pushed to git and DVC at the owner's word, by explicit targets, and the objects
       checked on the remote (<code>docs/agents/dvc.md</code>).</span></li>
@@ -248,6 +249,7 @@
     <div><div class="when">2026-12-30</div>The owner decided D5: the crops are made on <code>bighome</code>. The plan
       re-ordered, P1&ndash;P8; its Q2 withdrawn.</div>
     <div><div class="when">2026-12-30</div>P1 done on <code>ml50-intake-2026-12-30</code>: the Kenya folder renamed (D1), all 64 files stripped with 0 failing and a clean second look, the four folders in DVC. Details in the plan's Activity. Not pushed.</div>
+    <div><div class="when">2026-12-30</div>The owner answered the plan's Q1, which narrows D3: only the crops with a big change are the owner's to review. P2&ndash;P4 done, P5 running; details in the plan's Activity.</div>
   </div>
 
   <footer>Related: <a href="ml-0045_ticket_intake_2026_12_20.html">ML-45</a> (the last intake),

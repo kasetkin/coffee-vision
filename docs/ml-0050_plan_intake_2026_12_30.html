@@ -12,17 +12,17 @@
     owner's crop review and the push come last. The first step that changes a number is P2's segmenter dataset.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30; re-ordered 2026-12-30 for <code>bighome</code> (D5); Q1 open; not implemented</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30; re-ordered 2026-12-30 for <code>bighome</code> (D5); Q1 answered 2026-12-30; P1&ndash;P4 done, P5 running</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0050_ticket_intake_2026_12_30.html"><code>ml-0050_ticket_intake_2026_12_30.html</code></a> (ML-50)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-30</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">P1 can start; Q1 blocks P6</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">Q1 answered 2026-12-30</span></span></div>
   </div>
 
   <div class="callout info">
     <p>Built from a read of the code and data at <code>655c8fa</code>, not from the ticket alone. Six things the ticket
-      does not cover turned up. They are folded in below, and the one that needs a decision is Q1 (§2).</p>
+      does not cover turned up. They are folded in below, and the one that needed a decision was Q1 (§2, answered).</p>
     <ol>
       <li><b>The re-crop rebuilds everything.</b> <code>segcrop</code> names <code>seg_decoder</code> and its sha256 in its
         params, so changing them re-crops all 20 sessions, 2,193 photos with the 59 new ones. ML-43's took 4 h 22 min
@@ -63,7 +63,7 @@
   </table></div>
 
   <h2>2. Questions for the owner</h2>
-  <p>It has a recommendation, which this plan assumes until it is answered. An earlier Q2, cropping the new photos with
+  <p>Answered on 2026-12-30. An earlier Q2, cropping the new photos with
     <code>xl0_v8</code> first as a baseline for the next classifier ticket, was withdrawn on 2026-12-30: with the crops on
     <code>bighome</code> it would mix two machines' crops. That ticket can crop its own <code>xl0_v8</code> side there.</p>
   <div class="table-wrap"><table>
@@ -71,7 +71,7 @@
     <tbody>
       <tr><td class="id">Q1</td><td>D3 covers the 59 new photos. Does the owner also judge the older photos whose crop
           <code>xl0_v10</code> changes?</td>
-        <td><span class="pill sm open">Open</span> Yes, by ML-43 D5's rule: every photo without a usable mask, and every
+        <td><span class="pill sm ok">Answered</span> 2026-12-30: "i will review only crops with big changes, select what "big" means yourself". So the owner reviews only these, and Claude checks the 59 new photos and passes on the doubtful ones. "Big" is ML-43 D5's rule, which fits a gap in the overlaps measured here (Activity): every photo that lost or gained a usable mask, and every
           photo whose new mask overlaps the old one by less than 0.95 (IoU). That was 18 photos in ML-43; the number here is
           known after P5. The 65 photos already excluded stay excluded.</td><td>P6</td></tr>
     </tbody>
@@ -145,14 +145,14 @@
   <h2>8. P6 &mdash; The full check and the crop review <span class="pill sm open">stop</span></h2>
   <div class="fields">
     <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v">P5, Q1</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>The items, made on <code>bighome</code> (finding 4): <code>analysis/ml43/review_items.py --before 655c8fa --out outputs/intake_2026-12-30/review</code>. It lists the 59 new photos (D3) and the changed ones by Q1. The folder is copied here.</span></li>
+    <li><span class="box"></span><span>The items, made on <code>bighome</code> (finding 4): <code>analysis/ml43/review_items.py --before 655c8fa --out outputs/intake_2026-12-30/review</code>. It lists the 59 new photos and the ones with a big change (Q1). The folder is copied here.</span></li>
     <li><span class="box"></span><span>Measure the disk here. With 15 GB free or more, <code>dvc fetch -r bighome</code> and <code>dvc checkout</code> of the 20 sessions and the pool; under that, stop for the owner (ticket R4). Nothing is deleted.</span></li>
-    <li><span class="box"></span><span>A few crops opened at full size with the mask drawn, every photo without a usable mask among them.</span></li>
+    <li><span class="box"></span><span>A few crops opened at full size with the mask drawn, every photo without a usable mask among them, and all 59 new photos looked at by Claude (Q1); the owner's list is the big changes plus any doubtful new photo.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: <code>python -m coffeecv.review_masks --items outputs/intake_2026-12-30/review/items.csv --name ml50_xl0v10_crops_2026-12-30 --canonical</code>.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: <code>python -m coffeecv.review_masks --items outputs/intake_2026-12-30/review/items_owner.csv --name ml50_xl0v10_crops_2026-12-30 --canonical</code>.</span></li>
   </ol>
 
   <h2>9. P7 &mdash; The review applied</h2>
@@ -203,6 +203,7 @@
     <div><div class="when">2026-12-30</div>Claude does P2. <code>seg_dataset build</code>: 2,334 &rarr; 2,395 photos, 61 added: the 59 pool photos, the segmenter positive and the pool draw's 1, <code>PIC_20260809_204722.JPG</code> of Costa Rica. Every earlier entry unchanged. The test split 589 &rarr; 606. <code>test_seg_dataset</code>'s 56 tests pass with the new counts.</div>
     <div><div class="when">2026-12-30</div>Claude does P3 on the laptop. <code>canonicalize@</code>, all incremental, none failing: <code>random_date_raccoon</code> 788 &rarr; 843, <code>tasty_coffee</code> 91 &rarr; 95, <code>segmenter_positives</code> 366 &rarr; 367. <code>seg_ml19_predict</code>: 17 new test masks, 590 &rarr; 607 files. R2 met: against <code>dvc.lock</code> at <code>655c8fa</code>, file by file, nothing removed and nothing changed but the masks' <code>index.csv</code>. <code>params.yaml</code> on <code>xl0_v10</code> (D4).</div>
     <div><div class="when">2026-12-30</div>Claude does P4. The branch pushed to <code>bighome</code>'s checkout at <code>a469232</code>, with the private patterns file. <code>dvc push -r bighome</code> by explicit targets, 554 files; checked out there. Every object the four folders, the <code>canonicalize@</code> stages, the test masks and <code>xl0_v10</code> name is there and matches its hash; the 64 new photos have their stripped sha256. The 6,910 objects of the crops and canonical photos of <code>655c8fa</code> are in its cache, for the review. <code>dvc status</code> there names the 20 <code>segcrop@</code> stages, as here, and the exports and weights that host never held.</div>
+    <div><div class="when">2026-12-30</div>The owner answers Q1: "i will review only crops with big changes, select what "big" means yourself". Claude reads it as replacing D3 too: a new photo has no earlier crop to change from, so Claude checks those 59 and passes on only the doubtful ones. "Big" is an IoU under 0.95 against the crop at <code>655c8fa</code>, or a usable mask lost or gained. Measured on the 9 sessions finished by then, 1,656 photos with a mask on both sides and not excluded: 4 are under 0.92, the next is at 0.957, 17 are under 0.98.</div>
   </div>
 
   <footer>Related: <a href="ml-0050_ticket_intake_2026_12_30.html">ML-50 ticket</a>,
