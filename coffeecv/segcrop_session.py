@@ -17,8 +17,9 @@ plus a per-class segcrop_report.json (mask_area_frac, bean_frac_in_crop, retaine
 mask_sha256 of the full-frame mask) and a session segcrop_manifest.json (segmenter, thread count, totals).
 No timings are written: the outs must be a pure function of the photos, the code and the params.
 
-Mask bits depend on the CPU and the thread count (P0), so the stage runs on one machine (this one since the VM went)
-at a pinned thread count, like seg_predict, and nothing recomputes its masks.
+Mask bits depend on the CPU and the thread count (P0), so the stage runs on one machine (bighome
+since ML-50 D5, 2026-12-30; the laptop before) at a pinned thread count, like seg_predict, and nothing recomputes its
+masks.
 
 Since ticket ML-26 the stage crops only the photos new or changed since its last run, when nothing else changed
 (coffeecv.incremental reads dvc.lock: the code, the segmenter, its params and the thread count in the command): a
