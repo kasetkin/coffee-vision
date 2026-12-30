@@ -184,15 +184,15 @@
 
   <h2>8. P6 &mdash; The name, DVC, the merge and the clean-up <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-30: adopted and recorded; the push, the merge and the clean-up wait for the owner</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">2026-12-30: adopted, pushed, merged into <code>main</code> by <code>96c36ff</code>; the clean-up waits for the owner</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P5</span></div>
   </div>
   <ol class="tasks">
     <li><span class="box done"></span><span>If one is adopted: <code>seg_adopt</code> names it <code>xl0_v10</code>, and its card holds the decision. <code>params.yaml</code> and the live site stay as they are (D7).</span></li>
     <li><span class="box done"></span><span>The shortlisted checkpoints as plain <code>.dvc</code> files, and the ten training stages retired from <code>dvc.yaml</code>, as OPS-38 did. All ten cards stay in git (D15). Done: <code>xl0_v10_s1</code>, beside the four <code>.dvc</code> files P3 made for seeds 42 and 123. The other five, <code>xl0_v10_s7</code>, <code>_s2</code> and <code>xl0_v10r_s7</code>, <code>_s1</code>, <code>_s2</code>, are files on <code>bighome</code> and the laptop only.</span></li>
     <li><span class="box done"></span><span><a href="agents/remote-sweeps.md">remote-sweeps.md</a>: the times and temperatures of several days on the card, and where the epoch files are. The ticket's Results.</span></li>
-    <li><span class="box"></span><span><code>scripts/check.sh --full</code> passes.</span></li>
-    <li><span class="box"></span><span>Stop for the owner: the merge into <code>main</code> (<code>git merge --no-ff</code>) and the push, DVC first, every object checked on the remote (<a href="agents/dvc.md">dvc.md</a>).</span></li>
+    <li><span class="box done"></span><span><code>scripts/check.sh --full</code> passes. 2026-12-30, its steps and four groups of test modules side by side: all passed but <code>test_strip_metadata</code>'s Ctrl-C test, whose code this branch does not touch; it passed 5 of 5 alone, and its whole file then passed.</span></li>
+    <li><span class="box done"></span><span>Stop for the owner: the merge into <code>main</code> (<code>git merge --no-ff</code>) and the push, DVC first, every object checked on the remote (<a href="agents/dvc.md">dvc.md</a>).</span></li>
     <li><span class="box"></span><span>Stop for the owner: what may be deleted on <code>bighome</code> (the epoch files, the other checkpoints, the scratch masks), listed with sizes. The epoch files stay until ML-48 closes (its D5). Closing the ticket.</span></li>
   </ol>
 

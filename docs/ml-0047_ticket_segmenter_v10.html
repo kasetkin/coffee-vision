@@ -13,7 +13,7 @@
     (<a href="ml-0047_plan_segmenter_v10.html">the plan</a>, P1&ndash;P6).</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-24; D1&ndash;D15 decided 2026-12-24, D16&ndash;D20 2026-12-25, D21 and D22 2026-12-30; P1&ndash;P5 done, <code>xl0_v10_s1</code> adopted as <code>xl0_v10</code>; the push, the merge and the clean-up left (P6)</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-24; D1&ndash;D15 decided 2026-12-24, D16&ndash;D20 2026-12-25, D21 and D22 2026-12-30; P1&ndash;P5 done, <code>xl0_v10_s1</code> adopted as <code>xl0_v10</code>; merged into <code>main</code> by <code>96c36ff</code>; the clean-up on <code>bighome</code> left (P6)</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Model: the segmenter</span></div>
@@ -258,7 +258,7 @@
       (42, 123) marked.</span></li>
     <li><span class="box done"></span><span>Lost photos counted over the 2,134 photos for all eleven (D12).</span></li>
     <li><span class="box done"></span><span>The owner has seen D13's evidence, but for the blind pairs (D22), and the choice is recorded here.</span></li>
-    <li><span class="box"></span><span>If one is adopted, it is named <code>xl0_v10</code>. The shortlisted checkpoints are in
+    <li><span class="box done"></span><span>If one is adopted, it is named <code>xl0_v10</code>. The shortlisted checkpoints are in
       DVC, checked on the remote.</span></li>
     <li><span class="box"></span><span><code>scripts/check.sh</code> passes.</span></li>
   </ul>
@@ -318,7 +318,8 @@
       starts ML-48.</div>
     <div><div class="when">2026-12-30</div>All eleven scored on the four photo sets. The owner chooses <code>xl0_v10_s1</code>
       (D22). It is <code>xl0_v10</code>, by the stage <code>seg_ml47_adopt</code>; the ten training stages are gone from
-      <code>dvc.yaml</code>. Not pushed or merged yet.</div>
+      <code>dvc.yaml</code>. On the owner's word the five checkpoints in DVC are pushed, their hashes checked on the store,
+      and the branch is merged into <code>main</code> by <code>96c36ff</code>.</div>
   </div>
 
   <footer>Related: <a href="ml-0046_ticket_train_on_gtx770.html">ML-46</a> (training on the card, <code>xl0_v9_s42</code>),
