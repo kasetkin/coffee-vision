@@ -3,7 +3,7 @@
 Positives the owner chose for the segmenter because their setup differs from the pools: framing,
 container, distance (GLOSSARY.md, "Segmenter positive"). Ticket ML-5 (D1) repurposed and renamed this folder
 on 2026-10-08; it was `dataset/ood_positives/`, the OOD guard's "never seen" positives, until then.
-**There is no "never seen" claim any more**: 52 of the 366 photos are byte copies of photos in other
+**There is no "never seen" claim any more**: 52 of the 367 photos are byte copies of photos in other
 `dataset/` folders, 49 of them pool photos. Two more were until 2026-11-03, `PXL_20261007_043818022.jpg` and
 `PIC_20260830_200224.JPG`: as example photos (OPS-16, ADR 0032) they left this folder and every set, their
 originals now in `dataset/example_photos/` (ML-16 D3).
@@ -31,6 +31,15 @@ are in git history (`554a2a4`). The guard-era `split` (dev/holdout) and `scenari
 assigns its own split (D13), and the tags only meant something for the guard's calibration. The old values
 stay in git history (`dataset/ood_positives.manifest.csv` before ML-5 P2), and ML-2's frozen
 `labels/ml2/photo_lists.yaml` still lists the dev photos under their old paths.
+
+## 2026-12-30: one photo of green beans from China
+
+- **New photo** (batch `2026-12-30`, ticket ML-50): `20261228_174324_iPhone_13_unknown_China_green.HEIC`, iPhone 13,
+  2026-12-28: green beans in an open foil bag, from above. The coffee is not known. The owner kept the name (ML-50 D2).
+- **No copies**: it duplicates no photo under `dataset/` by SHA-256 or by content (`coffeecv.find_duplicates`,
+  threshold 0.97, look at 0.85).
+- **Metadata** (ticket ML-3, D13): GPS and Apple's maker notes stripped with `coffeecv.strip_metadata`, no check failing;
+  its row is in `labels/ml3/strip_manifest.csv`. It keeps its HEIF thumbnail item, which exiftool cannot remove.
 
 ## 2026-12-20: 21 photos, hoppers, piles and bags, three of them from Thailand
 

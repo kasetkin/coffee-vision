@@ -1,0 +1,259 @@
+<title>The owner's 64 files of 2026-12-21 to 2026-12-29: the first roasted Kenya, more Costa Rica, Nicaragua and Colombia, four bag labels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket ML-50 · coffee-vision · new photos</div>
+  <h1>The owner's 64 new files of 2026-12-30 stripped and in the dataset</h1>
+  <p class="lede">The owner added new photos to the dataset. A scan finds 64 new files in four tracked folders, and
+    nothing removed or changed: 59 pool photos (classes 002, 008, 013, 014, 018 and 019), 1 segmenter positive and 4
+    photos of bag labels. The 11 Kenya photos are the first roasted ones of that class. The strip's dry run passes all
+    64, and no file copies another photo. One thing fails today: <code>coverage_report</code>, because the new folder
+    <code>class_002__Kenya</code> is named <code>class_002__Kenya_AA</code> everywhere else (D1). Written 2026-12-30
+    from the files. The owner decided D1&ndash;D4 the same day: the Kenya folder renamed, the segmenter positive's name
+    kept, every new crop reviewed, and the crops made by <code>xl0_v10</code>, so this ticket re-crops the whole pool, on <code>bighome</code> (D5).
+    Planned (<a href="ml-0050_plan_intake_2026_12_30.html">the plan</a>); in progress.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2026-12-30 at <code>655c8fa</code>; D1&ndash;D5 decided 2026-12-30; planned (P1&ndash;P8), its Q1 open; P1 done 2026-12-30</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Data: new photos</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">dataset/random_date_raccoon (classes 002, 013, 014,
+      018 and 019), dataset/tasty_coffee (class 008), dataset/segmenter_positives and its manifest and README,
+      dataset/classes_labels_only, and their .dvc; labels/ml3/strip_manifest.csv, labels/ml5/seg_dataset.yaml; the
+      <code>canonicalize</code> and <code>segcrop</code> stages, <code>merge_segpool</code>; params.yaml
+      (<code>seg_decoder</code>, <code>seg_decoder_sha256</code>), data/segcropped, labels/ml3/pool_exclude.csv
+      (D4)</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the crop review)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-30</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1&ndash;D5 decided 2026-12-30; the plan's Q1 blocks P6</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-30.</strong> "Create new intake ML ticket, new photos are already in the
+      dataset."</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>64 files are new since the folders' <code>.dvc</code> listings. They were found by comparing every tracked folder in
+    <code>dataset/</code> with its recorded <code>.dir</code> by md5 (<code>tmp/intake_2026_12_30/scan.txt</code>). No
+    file was removed or changed, and no folder is untracked:</p>
+  <ul>
+    <li><code>random_date_raccoon</code>, 788 &rarr; 843 files (55 new):
+      <ul>
+        <li><code>class_002__Kenya</code>, a new folder, 11 files of 2026-12-24: 6 Pixel 9 Pro JPEGs and 5 iPhone 15 Pro
+          Max HEICs. Roasted beans in an open bag (D1).</li>
+        <li><code>class_013__Brazil_SulDeMinas</code>, 194 &rarr; 196: 2 Pixel JPEGs, of 2026-12-21 and -24.</li>
+        <li><code>class_014__Colombia_Excelso</code>, 154 &rarr; 165, of 2026-12-24: 7 iPhone 15 Pro Max HEICs and 4 Pixel
+          JPEGs. Roasted beans in an open bag.</li>
+        <li><code>class_018__CostaRica</code>, 23 &rarr; 42, of 2026-12-26, -28 and -29: 14 Pixel JPEGs, 3 OnePlus 8T
+          (<code>KB2005</code>) JPEGs and 2 iPhone 13 HEICs. Roasted beans, close or in a hopper; one,
+          <code>20261229_112053</code>, shows the whole hopper and the counter around it.</li>
+        <li><code>class_019__Nicaragua_Macucane</code>, 12 &rarr; 24, of 2026-12-24: 6 Pixel JPEGs and 6 iPhone 15 Pro Max
+          HEICs. Roasted beans in an open bag.</li>
+      </ul></li>
+    <li><code>tasty_coffee/class_008__Ethiopia_Yirgacheffe</code>, 6 &rarr; 10 files (the folder 91 &rarr; 95): 4 Pixel
+      JPEGs of 2026-12-29, two close and two of piles in hard sunlight.</li>
+    <li><code>segmenter_positives</code>, 366 &rarr; 367:
+      <code>20261228_174324_iPhone_13_unknown_China_green.HEIC</code>, green beans in a foil bag (D2).</li>
+    <li><code>classes_labels_only</code>, 43 &rarr; 47: the labels of two Raccoon Coffee bags, each by the Pixel and the
+      iPhone 15 Pro Max on 2026-12-24. They read "Nicaragua Macucane" and "Kenya Gatomboya AA".</li>
+  </ul>
+  <p>The work follows <a href="ml-0045_ticket_intake_2026_12_20.html">ML-45</a>: the folder's name first (D1); then the
+    strip, the manifest row and README entry, and DVC; the segmenter dataset; the incremental stages
+    (<a href="adr/0037-folder-stages-process-only-new-photos.md">ADR 0037</a>); and the owner's crop review (D3). New
+    here is the move of the crops to <code>xl0_v10</code> (D4), which rebuilds every session's crops.</p>
+
+  <h2>2. Background</h2>
+  <p><strong>The files</strong> (exiftool on copies in <code>tmp/intake_2026_12_30/new_all/</code>): 38 Pixel 9 Pro JPEGs
+    (one of 50 MP, <code>20261226_104819</code>), 20 iPhone 15 Pro Max HEICs, 3 iPhone 13 HEICs and 3 OnePlus 8T JPEGs.
+    All four phones are in the dataset already. There is no DNG, and no two photos of a folder share a stem, so no
+    twins need renaming. Every file carries GPS. The three OnePlus 8T files have Orientation tag 0, as the one in ML-45
+    did.</p>
+
+  <p><strong>What the strip removes</strong> (<code>strip_metadata --dry-run</code> on the copies, report
+    <code>tmp/intake_2026_12_30/dryrun.txt</code>): 64 checked, 64 would be stripped, <strong>0 failing</strong>. It
+    removes GPS (752 tags), the JPEG thumbnail (IFD1, 325), Apple's maker notes (1,387), Google's HDR+ note (38
+    <code>XMP-GCamera</code>, 38 <code>XMP-xmpNote</code>) and C2PA (114 JUMBF, 798 CBOR, 76 under
+    <code>Jpeg2000</code>). The 23 HEIF thumbnails stay, as before.</p>
+
+  <p><strong>The duplicate check</strong> (<code>find_duplicates</code>, threshold 0.97, look at 0.85, all 64 against the
+    3,400 photos in <code>dataset/</code>, these included; report <code>tmp/intake_2026_12_30/dup.txt</code>): the only
+    pairs at or above 0.85 are each copy and its own original. No new photo is close to an earlier one or to another in
+    the batch.</p>
+
+  <p><strong>Canonicalization</strong>: four files, one per phone with the 50 MP JPEG for the Pixel, were canonicalized
+    into a scratch store without error.</p>
+
+  <p><strong>Class 002's folder name.</strong> The six sessions of 2026-08-07 to 2026-08-27 that hold Kenya name the
+    folder <code>class_002__Kenya_AA</code>. The new one is <code>class_002__Kenya</code>, and
+    <code>coverage_report</code> fails on a class with two names unless it is in <code>ACCEPTED_DRIFT</code>.
+    <code>scripts/check.sh</code> runs that report, so the check fails until D1 is settled. The bag's label reads
+    "Kenya Gatomboya AA", and <code>classes.txt</code>'s line is <code>002;Kenya,Nyeri,Gatomboya;AA</code>: the same
+    coffee. The loader reads only the number, so no label is wrong either way.</p>
+
+  <p><strong>Roasted Kenya.</strong> The class's 90 earlier pool photos are green beans
+    (<a href="ml-0009_ticket_green_origins_retrain.html">ML-9</a>, Section 2; ten sampled here agree). These 11 are the
+    first roasted ones, all from one bag, one day and two phones (R1).</p>
+
+  <p><strong>What is taken as filed.</strong> The two bag labels name the coffee of classes 002 and 019. No label photo
+    came with the Colombia, Costa Rica, Brazil and Ethiopia photos, so their classes are the owner's folders.</p>
+
+  <p><strong>The segmenter that crops.</strong> <code>segcrop</code> uses <code>params.yaml</code>'s
+    <code>seg_decoder</code>, <code>xl0_v8</code>. <a href="ml-0047_ticket_segmenter_v10.html">ML-47</a> D22 adopted
+    <code>xl0_v10</code> on 2026-12-30, but nothing crops with it yet. On the 2,134 photos cropped for the
+    pool it left 1 without a usable mask, against 6 for <code>xl0_v8</code> (ML-47, Section 8). ML-47 D7 left the
+    re-crop to the next classifier ticket; D4 brings it here.</p>
+
+  <p><strong>The store</strong> (<code>dvc status</code> at <code>655c8fa</code>, the files in place): the four
+    <code>.dvc</code> files changed, and so did <code>canonicalize@</code> <code>random_date_raccoon</code>,
+    <code>tasty_coffee</code> and <code>segmenter_positives</code>. Nothing else changed.
+    <code>classes_labels_only</code> is in no stage.</p>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>64 files not in DVC and not stripped, with GPS in all of them.</li>
+        <li><code>coverage_report</code> fails on class 002's two folder names.</li>
+        <li>Every crop in the pool is <code>xl0_v8</code>'s.</li>
+        <li>Class 002 has only green beans in the pool.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>Every file stripped, every check passing, each with its manifest row; the four folders in DVC.</li>
+        <li><code>coverage_report</code> passes.</li>
+        <li>Every crop in the pool is <code>xl0_v10</code>'s (D4).</li>
+        <li>The 59 pool photos canonicalized, cropped and reviewed by the owner; the segmenter dataset with the new
+          photos; pushed at the owner's word.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The live site.</strong> Nothing here retrains or ships. It takes its segmenter from its own model's
+      card, not from <code>params.yaml</code>, so it keeps <code>xl0_v8</code> (R3).</li>
+    <li><strong>The smallest mask that counts</strong>, <code>seg_min_area_frac</code> 0.01745. ML-47 counted lost photos
+      at this value and left a new one out of its scope.</li>
+    <li><strong><code>classes.txt</code>.</strong> Every new photo belongs to a class it already lists.</li>
+    <li><strong>The strip's rules</strong> (<a href="adr/0013-strip-private-photo-metadata.md">ADR 0013</a>) and its
+      code. All 64 pass as they are.</li>
+    <li><strong>Every earlier photo's canonical photo.</strong> Under ADR 0037 a re-run adds only the new photos'. The
+      crops do change, all of them (D4).</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>The roasted Kenya photos are one session.</strong></td>
+        <td>11 photos of one bag, taken within ten minutes. A score on roasted Kenya would say little about other bags.
+          Mitigation: the next training ticket weighs it. Here only the data goes in.</td></tr>
+      <tr><td class="id">R2</td><td><strong>A stage re-run changes a canonical photo already in the store.</strong></td>
+        <td>ML-45's re-run left every earlier output byte-identical. Mitigation: compare every listing with
+          <code>dvc.lock</code> at <code>655c8fa</code> before anything is pushed.</td></tr>
+      <tr><td class="id">R3</td><td><strong>The pool's crops and the live site's differ.</strong></td>
+        <td>The pool will be <code>xl0_v10</code>'s while the site serves <code>xl0_v8</code> and a head fitted on its
+          crops. Accepted by D4. It ends when a classifier ticket refits the head on these crops and releases both.</td></tr>
+      <tr><td class="id">R4</td><td><strong>The laptop's disk fills when the new crops come home.</strong></td>
+        <td>20 GB are free on <code>/workspace</code> on 2026-12-30 (98% used). ML-43's re-crop took about 10 GB.
+          Mitigation: the re-crop runs on <code>bighome</code>, with 301 GB free (D5); before the crops come home the plan
+          measures the room here and stops for the owner under 15 GB.</td></tr>
+      <tr><td class="id">R5</td><td><strong>A new mask is worse than the old one on a photo already in the pool.</strong></td>
+        <td>ML-47 found 3 photos that <code>xl0_v10</code> gets wrong and <code>xl0_v8</code> had right, against 27 the
+          other way, over its 2,575 photos. Mitigation: the plan's Q1, a review of the crops that changed most.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>The new folder <code>class_002__Kenya</code>, where every other session says
+          <code>class_002__Kenya_AA</code>?</td>
+        <td>(a) renamed to <code>class_002__Kenya_AA</code> before the strip: the bag says AA, and nothing records the
+          new name yet (recommended) (b) kept, with 002 added to <code>ACCEPTED_DRIFT</code></td>
+        <td>(a), 2026-12-30: "D1-D3 as recommended".</td></tr>
+      <tr><td class="id">D2</td><td>The name of the segmenter positive
+          <code>20261228_174324_iPhone_13_unknown_China_green.HEIC</code>?</td>
+        <td>(a) kept, its manifest row saying what it shows (recommended, as ML-45 D4) (b) renamed</td>
+        <td>(a), 2026-12-30: "D1-D3 as recommended".</td></tr>
+      <tr><td class="id">D3</td><td>The crop review of the 59 new pool photos?</td>
+        <td>(a) every new photo, one by one, as ML-45 D5 (recommended) (b) only the photos whose mask comes out
+          empty</td>
+        <td>(a), 2026-12-30: "D1-D3 as recommended".</td></tr>
+      <tr><td class="id">D4</td><td>Which segmenter crops the new photos?</td>
+        <td>(a) <code>xl0_v8</code>, as the rest of the pool; moving the pool to <code>xl0_v10</code> is a ticket of its
+          own, as <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43</a> was for <code>xl0_v8</code>
+          (recommended) (b) <code>xl0_v10</code>, which crops the whole pool again in this ticket</td>
+        <td>(b), 2026-12-30: "use the new segmentation model xl0_v10".</td></tr>
+      <tr><td class="id">D5</td><td>Where are the crops made?</td>
+        <td>(a) on the laptop, as every re-crop since the VM went (b) on <code>bighome</code>, after the strip and a copy of
+          the new files. OPS-39 left re-crops there out of its scope, and its D1 keeps canonicalization on the
+          laptop</td>
+        <td>(b), 2026-12-30: "process all new crops at bighome host [...] First strip new photos from private data and so
+          on, then copy dataset new files to the bighome host and then process them there". The canonical photos are still
+          made on the laptop (ML-19 D51, OPS-39 D1).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box done"></span><span>The 64 files found and analysed: formats, metadata, the strip's dry run, the
+      duplicate check, a canonicalization per phone, <code>dvc status</code>, <code>coverage_report</code>, a look at
+      every photo.</span></li>
+    <li><span class="box done"></span><span>D1 and D2 applied before the strip; no two photos of a folder share a stem.</span></li>
+    <li><span class="box done"></span><span>The 64 files stripped, every check passing, with their manifest rows; a second look
+      finds no private tag.</span></li>
+    <li><span class="box done"></span><span>The segmenter positive's manifest row and README batch entry.</span></li>
+    <li><span class="box done"></span><span>The four folders in DVC, each gaining exactly its new files;
+      <code>coverage_report</code> passing.</span></li>
+    <li><span class="box"></span><span>The segmenter dataset with the new photos, no earlier entry changed; the
+      canonical photos of the new files added, every earlier one byte-identical.</span></li>
+    <li><span class="box"></span><span><code>params.yaml</code> on <code>xl0_v10</code>; every session and the pool
+      re-cropped with it (D4); the counts and the photos without a usable mask, before and after, in the
+      Activity.</span></li>
+    <li><span class="box"></span><span>The owner's crop review, as D3 decides, and any decline applied to the pool.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
+    <li><span class="box"></span><span>Pushed to git and DVC at the owner's word, by explicit targets, and the objects
+      checked on the remote (<code>docs/agents/dvc.md</code>).</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Training a classifier on the grown classes.</li>
+    <li>Labelling the new photos' masks or fine-tuning the segmenter on them.</li>
+    <li>Refitting the classifier's head and its OOD probe on <code>xl0_v10</code>'s crops, converting and releasing them:
+      a classifier ticket, as ML-43 was for <code>xl0_v8</code>.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-30</div>Ticket written at <code>655c8fa</code>. Sources: a scan of every
+      <code>dataset/</code> folder against its <code>.dvc</code> listing; exiftool, the strip's dry run, the duplicate
+      check and canonicalization on copies (<code>tmp/intake_2026_12_30/</code>); <code>coverage_report</code>;
+      <code>dvc status</code>; contact sheets of all 64 photos. Nothing in <code>dataset/</code> or
+      <code>coffeecv/</code> changed. D1&ndash;D4 open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-30</div>The owner decided D1&ndash;D4: "D1-D3 as recommended, D4 -- use the new
+      segmentation model xl0_v10". D4 (b) brings the whole pool's re-crop into this ticket. The plan written
+      (<a href="ml-0050_plan_intake_2026_12_30.html">ml-0050_plan_intake_2026_12_30.html</a>), P1&ndash;P7, with Q1 and
+      Q2 for the owner. Not implemented.</div>
+    <div><div class="when">2026-12-30</div>The owner decided D5: the crops are made on <code>bighome</code>. The plan
+      re-ordered, P1&ndash;P8; its Q2 withdrawn.</div>
+    <div><div class="when">2026-12-30</div>P1 done on <code>ml50-intake-2026-12-30</code>: the Kenya folder renamed (D1), all 64 files stripped with 0 failing and a clean second look, the four folders in DVC. Details in the plan's Activity. Not pushed.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0045_ticket_intake_2026_12_20.html">ML-45</a> (the last intake),
+    <a href="ml-0047_ticket_segmenter_v10.html">ML-47</a> (D22: <code>xl0_v10</code> adopted),
+    <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43</a> (the last re-crop of the pool),
+    <a href="ml-0009_ticket_green_origins_retrain.html">ML-9</a> (which classes had roasted photos),
+    <a href="adr/0013-strip-private-photo-metadata.md">ADR 0013</a>,
+    <a href="adr/0037-folder-stages-process-only-new-photos.md">ADR 0037</a>.</footer>
+</main>

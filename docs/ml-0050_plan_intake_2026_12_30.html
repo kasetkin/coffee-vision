@@ -1,0 +1,208 @@
+<title>Implementation plan: the 2026-12-30 intake, and the pool re-cropped with xl0_v10</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · ML-50 · coffee-vision · implementation</div>
+  <h1>Implementation plan: the 2026-12-30 intake, and the pool re-cropped with xl0_v10</h1>
+  <p class="lede">The order of work for <a href="ml-0050_ticket_intake_2026_12_30.html">ticket ML-50</a>. The new
+    photos are named, stripped and put in DVC here, join the segmenter dataset, and get their canonical photos here.
+    Then they are copied to <code>bighome</code>, where <code>xl0_v10</code> crops every session again (D4, D5). The
+    owner's crop review and the push come last. The first step that changes a number is P2's segmenter dataset.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30; re-ordered 2026-12-30 for <code>bighome</code> (D5); Q1 open; not implemented</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0050_ticket_intake_2026_12_30.html"><code>ml-0050_ticket_intake_2026_12_30.html</code></a> (ML-50)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-30</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">P1 can start; Q1 blocks P6</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code and data at <code>655c8fa</code>, not from the ticket alone. Six things the ticket
+      does not cover turned up. They are folded in below, and the one that needs a decision is Q1 (§2).</p>
+    <ol>
+      <li><b>The re-crop rebuilds everything.</b> <code>segcrop</code> names <code>seg_decoder</code> and its sha256 in its
+        params, so changing them re-crops all 20 sessions, 2,193 photos with the 59 new ones. ML-43's took 4 h 22 min
+        for 2,057 on the laptop; <code>bighome</code> has not cropped before, so its first session gives the time (P5).</li>
+      <li><b>Canonical photos are still made on the laptop.</b> The encoder's output depends on the CPU (ML-19 D51), and
+        OPS-39 D1 rules out making them on <code>bighome</code>. A crop reads only the canonical photo, so P3 makes the 60
+        new ones here and P4 copies them.</li>
+      <li><b>One machine still makes all the crops.</b> A mask's bits depend on the CPU and the thread count, so crops
+        from two machines are not mixed. The whole pool is cropped again, so moving it to <code>bighome</code> keeps that
+        rule, at the same 4 threads. A later intake must then crop on <code>bighome</code> too, or crop everything
+        again.</li>
+      <li><b>The review's masks are made on <code>bighome</code> too.</b> <code>analysis/ml43/review_items.py</code> makes
+        each mask again and stops if its hash is not the one <code>segcrop</code> recorded (P6).</li>
+      <li><b>The laptop's disk is nearly full.</b> 20 GB free, against 301 GB on <code>bighome</code>. Bringing the new crops
+        home needs about 10 GB (P6).</li>
+      <li><b>The push is long.</b> ML-43's re-crop was 14.7 GiB at about 250 KB/s. Expect 15 hours or more, from either
+        machine (P8).</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>The strip comes before anything leaves the laptop, so no private data is copied to <code>bighome</code>. The folder
+    is renamed before that, because the strip writes each photo's path into its manifest. The segmenter dataset (P2)
+    comes before the store (P3), because <code>seg_ml19_predict</code> predicts on the test split. The review waits for the
+    re-crop, so the owner judges the crops that stay.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>Branch; rename (D1); strip, manifests, <code>dvc add</code></td><td>laptop</td><td>no: 64 added, none removed or changed</td></tr>
+      <tr><td class="id">P2</td><td>The segmenter dataset</td><td>laptop</td><td>its counts; no photo moved</td></tr>
+      <tr><td class="id">P3</td><td>The new canonical photos</td><td>laptop</td><td>no: only the new photos' added</td></tr>
+      <tr><td class="id">P4</td><td>Code, new photos, canonical photos and <code>xl0_v10</code> copied</td><td>laptop to <code>bighome</code></td><td>no</td></tr>
+      <tr><td class="id">P5</td><td>Every session re-cropped with <code>xl0_v10</code> (D4, D5)</td><td><code>bighome</code></td><td>every crop; the pool's count</td></tr>
+      <tr><td class="id">P6</td><td>The crops brought home; the full check; the crop review (D3, Q1) <span class="pill sm open">stop</span></td><td>both, owner</td><td>no</td></tr>
+      <tr><td class="id">P7</td><td>The review applied</td><td>laptop</td><td>the pool's count, through declines</td></tr>
+      <tr><td class="id">P8</td><td>Merge and push <span class="pill sm open">stop</span></td><td>owner, remote</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <p>It has a recommendation, which this plan assumes until it is answered. An earlier Q2, cropping the new photos with
+    <code>xl0_v8</code> first as a baseline for the next classifier ticket, was withdrawn on 2026-12-30: with the crops on
+    <code>bighome</code> it would mix two machines' crops. That ticket can crop its own <code>xl0_v8</code> side there.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">Q1</td><td>D3 covers the 59 new photos. Does the owner also judge the older photos whose crop
+          <code>xl0_v10</code> changes?</td>
+        <td><span class="pill sm open">Open</span> Yes, by ML-43 D5's rule: every photo without a usable mask, and every
+          photo whose new mask overlaps the old one by less than 0.95 (IoU). That was 18 photos in ML-43; the number here is
+          known after P5. The 65 photos already excluded stay excluded.</td><td>P6</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; Rename, strip, manifests and DVC</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30, <code>ML-50 P1</code>'s commit on <code>ml50-intake-2026-12-30</code> (Activity)</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1, D2 decided</span></span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>Branch <code>ml50-intake-2026-12-30</code> from <code>main</code>, with the ticket and this plan. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>D1: <code>random_date_raccoon/class_002__Kenya</code> &rarr; <code>class_002__Kenya_AA</code>. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>Before the strip: the 64 files have the sha256 they were found with (<code>tmp/intake_2026_12_30/sha256.txt</code>), and no two photos of a folder share a stem. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span><code>strip_metadata</code> on the four folders, <code>--jobs</code> set to the memory free. Every check passes; 64 rows added to <code>labels/ml3/strip_manifest.csv</code>. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>A second look (exiftool <code>-a -G0:1 -ee -u</code>, through <code>is_denied</code>) finds no private tag in the 64, and a second <code>--dry-run</code> finds nothing to strip. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>The segmenter positive's manifest row (batch <code>2026-12-30</code>; green beans in a foil bag, D2) and README entry. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span><code>dvc add</code> of the four folders. Against each listing at <code>655c8fa</code>: random_date_raccoon 788 &rarr; 843, tasty_coffee 91 &rarr; 95, segmenter_positives 366 &rarr; 367, classes_labels_only 43 &rarr; 47; none removed or changed. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>Checks: <code>coverage_report</code> passes; <code>git status</code> shows no photo; <code>scripts/check.sh</code> green. Commit <code>ML-50 P1: ...</code>. Not pushed. <span class="result">Done 2026-12-30.</span></span></li>
+  </ol>
+
+  <h2>4. P2 &mdash; The segmenter dataset</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P1</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>python -m coffeecv.seg_dataset build</code>, then <code>counts</code>. The 59 pool photos (both folders are whole folders) and the segmenter positive go in, plus what the pool draw adds. No earlier entry changes.</span></li>
+    <li><span class="box"></span><span><code>test_seg_dataset</code>'s pinned counts follow. Commit.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The new canonical photos</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <p>On the laptop (finding 2). The crop stages do not run here.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span><code>dvc repro -s</code>, one stage at a time: <code>canonicalize@</code> <code>random_date_raccoon</code>, <code>tasty_coffee</code> and <code>segmenter_positives</code>; then <code>seg_ml19_predict@xl0_v7r_s123</code> if the test split grew, here, where its earlier masks were made.</span></li>
+    <li><span class="box"></span><span>Ticket R2: each output's listing against <code>dvc.lock</code> at <code>655c8fa</code>, file by file. Only the new photos' outputs are added, plus the index that counts them; every earlier file is byte-identical.</span></li>
+    <li><span class="box"></span><span><code>params.yaml</code>: <code>seg_decoder: models/seg/xl0_v10.pt</code> and its sha256 (<code>0c880694&hellip;</code>, as its card has it), with the ML-50 D4 line in the comment above. <code>seg_min_area_frac</code> stays 0.01745.</span></li>
+    <li><span class="box"></span><span>The notes that say the crops are made on the laptop follow D5: <code>dvc.yaml</code>'s comment and <code>coffeecv/segcrop_session.py</code>'s docstring. That file is a dependency of <code>segcrop</code>, so it changes before the re-crop, not after.</span></li>
+    <li><span class="box"></span><span>Checks: <code>dvc status</code> names only the <code>segcrop@</code> stages and <code>merge_segpool</code>. Commit.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; The copy to bighome</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
+  </div>
+  <p>Only stripped files are copied.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Code: the branch pushed to <code>bighome</code>'s checkout and checked out there, with the private patterns file (<code>remote-sweeps.md</code>). Its own branch, <code>ml47-segmenter-v10</code>, has nothing uncommitted.</span></li>
+    <li><span class="box"></span><span>Data, by <code>dvc push -r bighome</code> with explicit targets (<code>dvc.md</code>): the four <code>dataset/</code> folders, the three <code>canonicalize@</code> stages, P3's masks and <code>seg_ml47_adopt</code>; then <code>dvc checkout</code> of the same targets there.</span></li>
+    <li><span class="box"></span><span>Checks there: every object these targets name is present and matches its hash, by reading the files, not by DVC's last line; the crops of <code>655c8fa</code> are in its cache, which the review needs; <code>dvc status</code> names the same stages as here.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; Every session re-cropped on bighome (D4, D5)</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
+  </div>
+  <p>As ML-43 P2, on 2,193 photos.</p>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Launched detached with <code>scripts/remote_launch.sh</code>, waited for with <code>remote_wait.sh</code>: <code>dvc repro -s segcrop@&lt;session&gt;</code> for each of the 20 sessions, then <code>merge_segpool</code>; never a plain <code>dvc repro</code> (<code>experiments.md</code>). It stops at the first failure.</span></li>
+    <li><span class="box"></span><span>The first session's time gives the estimate for the rest.</span></li>
+    <li><span class="box"></span><span>Checks: every session and class keeps its photo count, plus the 59; the pool 2,069 &rarr; 2,128 before the review. The photos without a usable mask, before (3 of 2,134) and after, go in the Activity. Every <code>segcrop_manifest.json</code> names <code>xl0_v10</code>.</span></li>
+    <li><span class="box"></span><span><code>dvc.lock</code> committed there and brought home by a fetch (<code>remote-sweeps.md</code>).</span></li>
+  </ol>
+
+  <h2>8. P6 &mdash; The full check and the crop review <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P5, Q1</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>The items, made on <code>bighome</code> (finding 4): <code>analysis/ml43/review_items.py --before 655c8fa --out outputs/intake_2026-12-30/review</code>. It lists the 59 new photos (D3) and the changed ones by Q1. The folder is copied here.</span></li>
+    <li><span class="box"></span><span>Measure the disk here. With 15 GB free or more, <code>dvc fetch -r bighome</code> and <code>dvc checkout</code> of the 20 sessions and the pool; under that, stop for the owner (ticket R4). Nothing is deleted.</span></li>
+    <li><span class="box"></span><span>A few crops opened at full size with the mask drawn, every photo without a usable mask among them.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
+    <li><span class="box"></span><span>Stop for the owner: <code>python -m coffeecv.review_masks --items outputs/intake_2026-12-30/review/items.csv --name ml50_xl0v10_crops_2026-12-30 --canonical</code>.</span></li>
+  </ol>
+
+  <h2>9. P7 &mdash; The review applied</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P6</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Each decline becomes a row in <code>labels/ml3/pool_exclude.csv</code> with its reason; <code>merge_segpool</code> runs again (it copies crops and makes no mask, so either machine will do); the count pinned in <code>tests/test_seg_parity.py</code> (65) follows. The pool's count before and after goes in the Activity.</span></li>
+    <li><span class="box"></span><span><code>docs/status.md</code> says that the pool is <code>xl0_v10</code>'s while the site serves <code>xl0_v8</code> (ticket R3). <code>remote-sweeps.md</code> and <code>experiments.md</code> say that crops are made on <code>bighome</code>, with the time it took.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green. Commit.</span></li>
+  </ol>
+
+  <h2>10. P8 &mdash; Merge and push <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P7</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: the merge into <code>main</code> by <code>git merge --no-ff ml50-intake-2026-12-30</code> (<a href="adr/0017-branches-join-main-by-merge-commit.md">ADR 0017</a>), and the pushes.</span></li>
+    <li><span class="box"></span><span>Check the room on the remote. Then push DVC first, by explicit targets: the four <code>dataset/</code> <code>.dvc</code> files, and the <code>canonicalize@</code>, <code>segcrop@</code>, <code>seg_ml19_predict</code> and <code>merge_segpool</code> stages that ran. <code>bighome</code> reaches the store directly and stays on, so the crops go from there.</span></li>
+    <li><span class="box"></span><span>Every object they name checked on the remote (<code>docs/agents/dvc.md</code>), then the git push.</span></li>
+  </ol>
+
+<h2>11. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: 64 added, none removed or changed; no private tag left.</span></li>
+    <li><span class="box"></span><span>P2, P3: no listed photo moved; every earlier canonical photo byte-identical.</span></li>
+    <li><span class="box"></span><span>P4: every copied object matches its hash on <code>bighome</code>.</span></li>
+    <li><span class="box"></span><span>P5: every session's manifest names <code>xl0_v10</code>; no photo lost.</span></li>
+    <li><span class="box"></span><span>Full suite green at P6 and P7.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope": refitting the classifier on the new crops, labelling the new photos'
+      masks, any release.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-30</div>Claude reads ticket ML-50 at <code>655c8fa</code>, with D1&ndash;D4 decided, and
+      writes this plan. Five findings not in the ticket; Q1&ndash;Q2 open for the owner. Not implemented.</div>
+    <div><div class="when">2026-12-30</div>Re-ordered at the owner's word (ticket D5): strip first, then the copy to
+      <code>bighome</code>, then the crops there. P1&ndash;P7 became P1&ndash;P8; Q2 withdrawn (§2). The canonical photos stay
+      on the laptop (finding 2).</div>
+    <div><div class="when">2026-12-30</div>Claude does P1 on <code>ml50-intake-2026-12-30</code>. D1: the Kenya folder renamed. The 64 files had the sha256 they were found with. <code>strip_metadata</code>: 64 stripped, 0 failing, 64 manifest rows. The second look finds no denied tag and no GPS tag in any of the 64; a second <code>--dry-run</code> finds 0 to strip. The 23 HEICs keep their HEIF thumbnail item. The segmenter positive's row and README entry written (D2). <code>dvc add</code>, against the listings at <code>655c8fa</code>: random_date_raccoon 788 &rarr; 843, tasty_coffee 91 &rarr; 95, segmenter_positives 366 &rarr; 367, classes_labels_only 43 &rarr; 47; the added set is exactly the 64, none removed or changed. <code>coverage_report</code> passes again. The fast check passed but for the ticket board, which the commit writes. Not pushed.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0050_ticket_intake_2026_12_30.html">ML-50 ticket</a>,
+    <a href="ml-0045_plan_intake_2026_12_20.html">ML-45's plan</a> (the last intake),
+    <a href="ml-0043_plan_classifier_xl0v8_crops.html">ML-43's plan</a> (P2, the last re-crop; P3, its review).</footer>
+</main>
