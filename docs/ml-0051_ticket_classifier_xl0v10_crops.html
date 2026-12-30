@@ -12,7 +12,7 @@
     decided (D1, D2, D4&ndash;D8) 2026-12-30; D3, Nicaragua, waits for the metrics.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30 at <code>5b59aa3</code>; planned (P1&ndash;P5); D1, D2, D4&ndash;D8 decided 2026-12-30, D3 after the metrics; P1 done 2026-12-30</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30 at <code>5b59aa3</code>; planned (P1&ndash;P5); D1, D2, D4&ndash;D9 decided 2026-12-30, D3 after the metrics; P1 done 2026-12-30</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
@@ -99,6 +99,7 @@
       <tr><td class="id">D6</td><td>If the new head is not adopted?</td><td>(a) the branch is merged anyway (recommended) (b) not merged</td><td>Neither, 2026-12-30: "we WILL adopt new model". P3 chooses the seed, not whether.</td></tr>
       <tr><td class="id">D7</td><td>Does the release belong to this ticket?</td><td>(a) yes, as its last phase, at a separate go-ahead (recommended) (b) a ticket of its own</td><td>(a), 2026-12-30: "yes, include release as a phase".</td></tr>
       <tr><td class="id">D8</td><td>The plan's Q1: the two Peru photos <code>xl0_v8</code> cannot mask, in a comparison with its crops?</td><td>(a) on both sides (recommended) (b) no such comparison</td><td>(b), 2026-12-30: "ignore xl0_v8 results, why we should bother? We are using only xl0_v10 for segmentation." No measurement in this ticket uses <code>xl0_v8</code>'s crops.</td></tr>
+      <tr><td class="id">D9</td><td>Is one more head fitted without ML-50's 59 photos, to test it on them?</td><td>(a) yes, one run at the live head's seed, 123, after the three; never shipped (recommended) (b) no</td><td>(a), 2026-12-30: "okay, add one extra training step if it's not too long". About 92 min. An exception, for this one run, to <a href="adr/0010-all-cameras-equal.md">ADR 0010</a>'s rule that no capture is held out, which <a href="adr/0024-no-camera-or-rig-in-the-pipeline.md">ADR 0024</a> keeps.</td></tr>
     </tbody>
   </table></div>
 
@@ -106,6 +107,7 @@
   <ul class="checks">
     <li><span class="box done"></span><span>The live head's answers on <code>xl0_v10</code>'s crops of the 59 new photos, per country, with its raw top class for Nicaragua (P1).</span></li>
     <li><span class="box"></span><span>Three runs recorded at seeds 42, 123 and 7 on the tracked pool, on the card, every card check passing.</span></li>
+    <li><span class="box"></span><span>One run at seed 123 without ML-50's 59 photos, and its answers on them beside the live head's (D9).</span></li>
     <li><span class="box"></span><span>The metrics: validation and test macro-F1 per seed and their range, per-class F1 with photo counts, and the live head beside them on the test photos neither trained on. The owner picks the seed and decides D3.</span></li>
     <li><span class="box"></span><span>The OOD probe of the chosen seed, beside the live one, on the segmenter dataset's test split.</span></li>
     <li><span class="box"></span><span>The head shipped, the pair converted through ADR 0020's bars, pushed to DVC and checked there, released at the owner's word and verified on the live site.</span></li>
@@ -118,6 +120,7 @@
     <li>Splitting by shoot. It would move every country's split and end comparison with earlier runs; a ticket of its own.</li>
     <li>Any fit or score on <code>xl0_v8</code>'s crops (D1, D8).</li>
     <li>More photos of roasted Kenya or of Nicaragua.</li>
+    <li>Shipping the held-out run's head, or holding photos out of any other fit (D9).</li>
   </ul>
 
   <h2>Activity</h2>
@@ -131,6 +134,8 @@
     <div><div class="when">2026-12-30</div>P1: the live head has the right top class on 8 of the 59 new photos (roasted Kenya 0 of 11, Nicaragua 1
       of 12, Costa Rica 2 of 19, Colombia 1 of 11, Ethiopia 2 of 4, Brazil 2 of 2), and on 69 of 79 other pool photos it never trained on. A
       few shoots, so examples and not a rate; the plan's P1 has the detail.</div>
+    <div><div class="when">2026-12-30</div>The owner adds one run (D9): the same recipe without ML-50's 59 photos, tested on them. It joins
+      P2, after the three.</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43</a> (the live head),

@@ -826,8 +826,8 @@ def main(argv: list[str] | None = None) -> int:
         cfg["dino"]["run_dir"] = str(run_dir.resolve().relative_to(REPO_ROOT))
         cfg_path.write_text(json.dumps(cfg, indent=2))
         views = (cfg.get("head_augment") or {}).get("views", 0)
-        pooled = (f"the scratch pool {args.pool} ({args.label}) in place of {CAPTURES[0]}, its photos and split the "
-                  "same" if args.pool else f"one pool of every session ({CAPTURES[0]}, ticket ML-8 D2)")
+        pooled = (f"the scratch pool {args.pool} ({args.label}) in place of {CAPTURES[0]}, its photos and "
+                  "segmenter as its merge_manifest.json names them" if args.pool else f"one pool of every session ({CAPTURES[0]}, ticket ML-8 D2)")
         archive(str(exp), run_slug(args.backbone, args.readout, views, seed) + (f"_{args.label}" if args.pool else ""),
                 f"plan §9.1 shipping fit: frozen {args.backbone}, readout {args.readout}, "
                 f"L2 logistic-regression head at fixed C={C:g}, no TTA; "
