@@ -4,8 +4,8 @@
         --config outputs/ml51/fit/s123/config.json --photos outputs/ml51/ood_photos.json --cache outputs/ml51/ood_cache \\
         --share 0 2
 
-`bighome` has the time for the forward passes and no exiftool, which coffeecv.fit_ood_probe needs to leave out photos
-in the test split's bursts. So this runs there, through ood_eval.embed_photo itself, and fit_ood_probe and ood_eval
+The forward passes take hours and split well between processes; coffeecv.fit_ood_probe and ood_eval do them one photo at
+a time. So this runs on `bighome`, through ood_eval.embed_photo itself, and fit_ood_probe and ood_eval
 run unchanged on the laptop with --cache-dir on the copied cache. --config is needed for a run directory: without one
 the config falls back to params.yaml, whose seed is another split's. --photos is JSON, {"fit": [...], "test": [...]} of
 repo paths. Rerun it to resume.
