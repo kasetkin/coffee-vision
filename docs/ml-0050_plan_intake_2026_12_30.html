@@ -12,7 +12,7 @@
     owner's crop review and the push come last. The first step that changes a number is P2's segmenter dataset.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30; re-ordered 2026-12-30 for <code>bighome</code> (D5); Q1 answered 2026-12-30; P1&ndash;P7 done; P8 waits for the owner</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">the ticket closed by the owner 2026-12-31; written 2026-12-30; re-ordered 2026-12-30 for <code>bighome</code> (D5); Q1 answered 2026-12-30; P1&ndash;P8 done</span></span></div>
     <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
     <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0050_ticket_intake_2026_12_30.html"><code>ml-0050_ticket_intake_2026_12_30.html</code></a> (ML-50)</span></div>
     <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
@@ -168,22 +168,22 @@
 
   <h2>10. P8 &mdash; Merge and push <span class="pill sm open">stop</span></h2>
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-31 (Activity)</span></span></div>
     <div class="field"><span class="k">Blocked by</span><span class="v">P7</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span>Stop for the owner: the merge into <code>main</code> by <code>git merge --no-ff ml50-intake-2026-12-30</code> (<a href="adr/0017-branches-join-main-by-merge-commit.md">ADR 0017</a>), and the pushes.</span></li>
-    <li><span class="box"></span><span>Check the room on the remote. Then push DVC first, by explicit targets: the four <code>dataset/</code> <code>.dvc</code> files, and the <code>canonicalize@</code>, <code>segcrop@</code>, <code>seg_ml19_predict</code> and <code>merge_segpool</code> stages that ran. <code>bighome</code> reaches the store directly and stays on, so the crops go from there.</span></li>
-    <li><span class="box"></span><span>Every object they name checked on the remote (<code>docs/agents/dvc.md</code>), then the git push.</span></li>
+    <li><span class="box done"></span><span>Stop for the owner: the merge into <code>main</code> by <code>git merge --no-ff ml50-intake-2026-12-30</code> (<a href="adr/0017-branches-join-main-by-merge-commit.md">ADR 0017</a>), and the pushes.</span></li>
+    <li><span class="box done"></span><span>Check the room on the remote. Then push DVC first, by explicit targets: the four <code>dataset/</code> <code>.dvc</code> files, and the <code>canonicalize@</code>, <code>segcrop@</code>, <code>seg_ml19_predict</code> and <code>merge_segpool</code> stages that ran. <code>bighome</code> reaches the store directly and stays on, so the crops go from there.</span></li>
+    <li><span class="box done"></span><span>Every object they name checked on the remote (<code>docs/agents/dvc.md</code>), then the git push.</span></li>
   </ol>
 
 <h2>11. Verification</h2>
   <ul class="checks">
-    <li><span class="box"></span><span>P1: 64 added, none removed or changed; no private tag left.</span></li>
-    <li><span class="box"></span><span>P2, P3: no listed photo moved; every earlier canonical photo byte-identical.</span></li>
-    <li><span class="box"></span><span>P4: every copied object matches its hash on <code>bighome</code>.</span></li>
-    <li><span class="box"></span><span>P5: every session's manifest names <code>xl0_v10</code>; no photo lost.</span></li>
-    <li><span class="box"></span><span>Full suite green at P6 and P7.</span></li>
+    <li><span class="box done"></span><span>P1: 64 added, none removed or changed; no private tag left.</span></li>
+    <li><span class="box done"></span><span>P2, P3: no listed photo moved; every earlier canonical photo byte-identical.</span></li>
+    <li><span class="box done"></span><span>P4: every copied object matches its hash on <code>bighome</code>.</span></li>
+    <li><span class="box done"></span><span>P5: every session's manifest names <code>xl0_v10</code>; no photo lost.</span></li>
+    <li><span class="box done"></span><span>Full suite green at P6 and P7.</span></li>
   </ul>
 
   <h3>Explicitly not in this change</h3>
@@ -209,6 +209,10 @@
     <div><div class="when">2026-12-30</div>At the owner's word, the crops of <code>xl0_v7r_s123</code> deleted from this machine's DVC cache: 2,861 objects, 9.49 GB, each on the store with a matching hash (<code>docs/agents/dvc.md</code>). Only 0.6 GB of disk came free: <code>outputs/ml43/v7r_crops</code>, ML-43's scratch pool, hard-links most of them.</div>
     <div><div class="when">2026-12-30</div>P6 done. Five crops opened at full resolution, the one photo without a usable mask among them (<code>20261104_120916_Pixel_9_Pro_Brazil.jpg</code>, a whole kitchen, excluded since before). The full check, its steps run in parallel parts on the merged branch with the reviewed pool: all six checks and 1,864 tests in 107 modules pass, 2 modules with one skip each, 760 s. One run serves P6 and P7, since nothing but this record changed after it.</div>
     <div><div class="when">2026-12-30</div>P7 done: the exclusions, the pool, <code>docs/status.md</code> and both runbooks. P8, the merge into <code>main</code> and the pushes, waits for the owner.</div>
+    <div><div class="when">2026-12-31</div>P8 done. <code>main</code> had the merge, <code>5b59aa3</code>, since 2026-12-30. The DVC push from
+      <code>bighome</code>, stopped for a while for ML-51's first fit, ended 10:25 (+05), 2,656 files in its last part. An inventory of both
+      stores (<code>coffeecv.dvc_inventory</code>) then found no DVC output that a branch names missing from the store. <code>main</code> pushed
+      with ML-51's merge, <code>b2c8308</code>.</div>
   </div>
 
   <footer>Related: <a href="ml-0050_ticket_intake_2026_12_30.html">ML-50 ticket</a>,
