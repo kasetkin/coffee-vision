@@ -1,0 +1,44 @@
+exp310, exp311, exp312, exp313, exp314, exp315 on the pool 19ebba53d454f53e8ca8470b87e5eec7.dir; Nicaragua's photos left out, and Nicaragua no answer
+
+1. The average against its members: 1210 photos two or more heads did not train on (2.59 heads a photo)
+   photos right: average 1181, members 1180.2; difference +0.8, 95% photo bootstrap [-2.6, +4.3]
+   photo macro-F1: average 0.9772, members 0.9762; difference +0.0010
+   country      photos  average  members
+   Brazil          249      248    248.0
+   Colombia        134      127    127.6
+   CostaRica        81       80     79.0
+   Ethiopia        211      203    201.8
+   Guatemala       148      142    141.9
+   Indonesia        85       85     85.0
+   Kenya            56       54     54.8
+   Peru             96       92     92.0
+   Rwanda           68       68     68.0
+   Vietnam          82       82     82.0
+
+2. The average (its heads that did not train on the photo) against exp302: 681 photos neither trained on
+   country      photos  live   new gained  lost
+   Brazil          134   134   133      0     1
+   Colombia         71    64    67      6     3
+   CostaRica        50    34    47     13     0
+   Ethiopia        108   104   104      2     2
+   Guatemala       109    99   107      8     0
+   Indonesia        46    46    46      0     0
+   Kenya            33    24    30      6     0
+   Peru             52    51    51      0     0
+   Rwanda           36    36    36      0     0
+   Vietnam          42    42    42      0     0
+   all             681   634   663     35     6
+
+3. exp311 alone against exp302: 451 photos neither trained on
+   country      photos  live   new gained  lost
+   Brazil           66    66    66      0     0
+   Colombia         47    46    43      1     4
+   CostaRica        22    16    22      6     0
+   Ethiopia         74    72    69      0     3
+   Guatemala        58    53    58      5     0
+   Indonesia        46    46    46      0     0
+   Kenya            13     8    12      4     0
+   Peru             47    46    46      0     0
+   Rwanda           36    36    36      0     0
+   Vietnam          42    42    42      0     0
+   all             451   431   440     16     7

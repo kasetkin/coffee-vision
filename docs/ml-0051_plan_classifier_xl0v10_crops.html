@@ -79,9 +79,9 @@
     <div class="field"><span class="k">Blocked by</span><span class="v">None: ML-50's upload is stopped for it, at the owner's word (2026-12-30), and resumed once the fits have passed their DVC check</span></div>
   </div>
   <ol class="tasks">
-    <li><span class="box"></span><span><code>bighome</code> on this branch's commit, tree clean, <code>dvc status</code> clean for the pool (<code>remote-sweeps.md</code>).</span></li>
-    <li><span class="box"></span><span>The config diffed key by key against exp307's, the last seed-42 fit on the card: only the segmenter's fields should differ, and any other key is explained before the run. (Read 2026-12-30: the decoder, its hash, and three <code>seg_ft</code> keys, the segmenter's fine-tune, which a head fit does not read.) A <code>--smoke</code> fit on the card.</span></li>
-    <li><span class="box"></span><span><code>fit_frozen_head --device cuda --seeds 42 123 7 1 2 3 --start-exp 310 --out outputs/ml51/fit</code>, detached. Its own <code>--out</code>, since <code>outputs/frozen_head/s123</code> there is exp304's. The log's <code>card check</code> lines are read at each seed's end.</span></li>
+    <li><span class="box done"></span><span><code>bighome</code> on this branch's commit, tree clean, <code>dvc status</code> clean for the pool (<code>remote-sweeps.md</code>).</span></li>
+    <li><span class="box done"></span><span>The config diffed key by key against exp307's, the last seed-42 fit on the card: only the segmenter's fields should differ, and any other key is explained before the run. (Read 2026-12-30: the decoder, its hash, and three <code>seg_ft</code> keys, the segmenter's fine-tune, which a head fit does not read.) A <code>--smoke</code> fit on the card.</span></li>
+    <li><span class="box done"></span><span><code>fit_frozen_head --device cuda --seeds 42 123 7 1 2 3 --start-exp 310 --out outputs/ml51/fit</code>, detached. Its own <code>--out</code>, since <code>outputs/frozen_head/s123</code> there is exp304's. The log's <code>card check</code> lines are read at each seed's end.</span></li>
     <li><span class="box"></span><span>The held-out run (ticket D9), started after the six and after ML-50's upload, whose lock its own DVC check would meet: <code>python analysis/ml43/scratch_pool.py --rev HEAD --exclude analysis/ml51/holdout_ml50_photos.csv --out outputs/ml51/no_ml50/pool</code>, then <code>fit_frozen_head --device cuda --seeds 123 --start-exp 316 --pool outputs/ml51/no_ml50/pool --label noml50 --out outputs/ml51/fit_no_ml50</code>. Its own <code>--out</code> too, or it overwrites exp311's <code>s123/model.pt</code>, which <code>--ship</code> reads. Never shipped.</span></li>
     <li><span class="box"></span><span>Checks: seven runs archived with 11 <code>class_ids</code>, exp316 on 2,070 photos, each config naming <code>xl0_v10</code> at 0.01745. Committed there (<code>ML-51 P2:</code>), merged here. The six <code>model.pt</code> files, which git does not carry, stay on <code>bighome</code>, where P3 reads them and P4 ships from them.</span></li>
   </ol>
@@ -96,7 +96,7 @@
     the night the owner gave it for, and scoring any heads on them takes seconds.</p>
   <ol class="tasks">
     <li><span class="box done"></span><span>Averaging in <code>coffeecv.fit_frozen_head</code>, test-first; it can be written before P2 ends. The mean of the six heads' weights and biases, refused unless backbone, readout, C, class list and pool agree. The test: its logits are the mean of the six heads' logits.</span></li>
-    <li><span class="box"></span><span>The average against its members (ticket D11), test-first in <code>analysis/ml51/</code>: for every pool photo that at least two of the six did not train on, the average of those heads and each of them singly, on the same patches pooled as serving pools them. Photos right and photo macro-F1, overall and by country, Nicaragua's photos left out. If the average is not better, seed 123 (exp311) is the candidate.</span></li>
+    <li><span class="box done"></span><span>The average against its members (ticket D11), test-first in <code>analysis/ml51/</code>: for every pool photo that at least two of the six did not train on, the average of those heads and each of them singly, on the same patches pooled as serving pools them. Photos right and photo macro-F1, overall and by country, Nicaragua's photos left out. If the average is not better, seed 123 (exp311) is the candidate.</span></li>
     <li><span class="box"></span><span>Validation and test macro-F1 per seed and their range, per-class F1 with photo counts, with and without Nicaragua.</span></li>
     <li><span class="box"></span><span>The live head and the candidate on photos neither trained on, on the same <code>xl0_v10</code> crops, by P1's script; for the average, each photo by the members that did not train on it. A country that lost photos is named (ticket D12).</span></li>
     <li><span class="box"></span><span>exp316 on ML-50's 59 photos by P1's script, by country and shoot, beside the live head's 8 right. Both are seed 123 and neither saw them. exp316 had 78 more photos and <code>xl0_v10</code>'s crops, so a difference is of the two together. Roasted Kenya is new to both, and exp316 has 7 Nicaragua photos, as the live head had. exp310&ndash;315 train on most of the 59, so they are not scored on them all. For <code>docs/status.md</code>; it does not hold the release (ticket D13).</span></li>
@@ -161,6 +161,16 @@
       the same on all 138 photos, its shares equal to the four decimals P1 kept. A rehearsal on ML-43's three heads (exp301&ndash;303), 552
       photos two or more of them did not train on: average 497 right, members 496.8 (difference +0.2, 95% bootstrap &minus;2.3 to +2.7), macro-F1
       0.8821 and 0.8832. No gain there; those are other heads, and the six decide (ticket D11).</div>
+    <div><div class="when">2026-12-31</div>P2's six fits are done, exp310&ndash;315, exit 0. All 121 card checks passed with the first's bits; the six
+      configs differ only in the seed and what follows from it, with <code>xl0_v10</code> at 0.01745 and 11 classes. Patch macro-F1, validation /
+      test: seed 42 0.9442 / 0.9569, 123 0.9350 / 0.9493, 7 0.9515 / 0.9122, 1 0.9112 / 0.9302, 2 0.9264 / 0.9313, 3 0.9234 / 0.9348. exp316
+      waits for ML-50's upload.</div>
+    <div><div class="when">2026-12-31</div>P3's comparison (<code>analysis/ml51/oob_average.txt</code>, <code>.csv</code>). The average against its members, 1,210
+      photos: 1,181 right and 1,180.2 (+0.8, 95% bootstrap &minus;2.6 to +4.3), macro-F1 0.9772 and 0.9762: no measurable gain. Against the live
+      head on photos neither trained on: the average 663 of 681 right, live 634 (35 gained, 6 lost); exp311 440 of 451, live 431 (16 gained, 7
+      lost: Colombia 4 lost and 1 gained, Ethiopia 3 lost and none gained). Nearly all the gain is ML-50's photos, whose shoots the new heads
+      trained on: average 34 of 41, live 7. On the older photos the average has 629 of 640, live 627; exp311 425 of 435, live 427. The candidate
+      is the owner's to name.</div>
   </div>
 
   <footer>Related: <a href="ml-0051_ticket_classifier_xl0v10_crops.html">ML-51 ticket</a>,
