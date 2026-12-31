@@ -1,0 +1,198 @@
+<title>Test the classifier on shoots it never trained on</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket ML-52 · coffee-vision · classifier evaluation</div>
+  <h1>Test the classifier on shoots it never trained on</h1>
+  <p class="lede">The recorded test scores say the classifier is nearly always right: 315 of 319 test photos for the live
+    head. On 59 photos from shoots it had not seen, the same recipe had 6 right. A visitor's photo is always from an unseen
+    shoot, so the recorded score does not answer the question that matters. This ticket proposed a score that does. Closed
+    2026-12-31, not implemented: the owner wants more photos first.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">2026-12-31 by the owner: the problem is real, but needs more photos first; written the same day at <code>10a5a32</code>; D1&ndash;D6 not decided; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, wontfix</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Evaluation: a split by shoot, beside the split by photo</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">a new evaluation module beside <code>coffeecv.fit_frozen_head</code>, <code>coffeecv/dataset.py</code> (read, not changed), <code>docs/status.md</code>, perhaps an ADR (D1)</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-31</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">None. Nothing here is shipped or deployed</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">closed; to reopen it, more shoots</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-31.</strong> "yes, close ML-50 and write the unseen shoots ticket", after ML-51's
+      release. ML-51 D13 had put it outside that ticket, which was for a release and not for research.</p>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Closed by the owner, 2026-12-31.</strong> "close ML-52, it is an existing problem, but we still need more
+      photos to solve this problem. I think that with existing dataset it is impossible for us to resolve this generalization
+      problem from software perspective only." Recorded in
+      <a href="../.out-of-scope/unseen-shoot-generalization.md">.out-of-scope/unseen-shoot-generalization.md</a>. The rest of
+      this ticket stands as it was proposed.</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>In this ticket a <strong>shoot</strong> is the photos of one class folder taken on one day: usually one bag, one place
+    and one light. The word is this ticket's own and is not in the glossary (D6).</p>
+  <p>Today photos are split 70/15/15 one by one within each country, so a shoot's photos land on both sides. A head can
+    score well by recognizing the shoot: the bag, the table, the light. After this ticket there is a second score, in which
+    every photo is judged by a head that trained on no photo of its shoot. It is reported by country and with its number of
+    shoots, beside the usual score and not in its place. The work is to group the pool into shoots, fit heads with whole
+    shoots held out, and report.</p>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>The test split hardly tests anything new.</strong> At seed 123, 304 of exp311's 319 test photos have a date
+      in their file name, and 301 of those have a photo of the same class folder and day in training.</li>
+    <li><strong>What happened on unseen shoots</strong> (<a href="ml-0051_ticket_classifier_xl0v10_crops.html">ML-51</a>).
+      exp316, the live recipe fitted without ML-50's 59 photos, has 6 of them right; exp302, the live head before it, 8. On
+      their own test splits the same two have patch macro-F1 0.8418 and 0.8466. exp316 took roasted Kenya and Colombia
+      Excelso mostly for Peru, and Costa Rica mostly for Guatemala
+      (<a href="../analysis/ml51/exp316_ml50_photos.txt">exp316_ml50_photos.txt</a>). It is nine folder-days in six
+      countries, so an example and not a rate.</li>
+    <li><strong>It has been better.</strong> When ML-43's release was compared with the one before it, the older head had 10
+      right of 19 photos added since its fit (<a href="../analysis/ml43/release_compare.txt">release_compare.txt</a>). Two
+      small samples, far apart: a reason to measure it properly.</li>
+    <li><strong>The pool has few shoots in some countries.</strong> 2,129 photos at <code>10a5a32</code>, dated by file name;
+      91 have no date there, and count here as one group in each folder:</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Country</th><th>Photos</th><th>Dated shoots</th><th>Shoots of 5 photos or more</th><th>Largest shoot</th></tr></thead>
+    <tbody>
+      <tr><td>Brazil</td><td>431</td><td>36</td><td>22</td><td>40</td></tr>
+      <tr><td>Ethiopia</td><td>368</td><td>25</td><td>16</td><td>52</td></tr>
+      <tr><td>Guatemala</td><td>263</td><td>18</td><td>14</td><td>44</td></tr>
+      <tr><td>Colombia</td><td>233</td><td>22</td><td>16</td><td>40</td></tr>
+      <tr><td>Peru</td><td>169</td><td>5</td><td>3</td><td>90</td></tr>
+      <tr><td>Indonesia</td><td>156</td><td>3</td><td>3</td><td>124</td></tr>
+      <tr><td>Vietnam</td><td>140</td><td>5</td><td>6</td><td>50</td></tr>
+      <tr><td>Costa Rica</td><td>131</td><td>9</td><td>8</td><td>40</td></tr>
+      <tr><td>Rwanda</td><td>118</td><td>1</td><td>1</td><td>118</td></tr>
+      <tr><td>Kenya</td><td>101</td><td>5</td><td>6</td><td>40</td></tr>
+      <tr><td>Nicaragua</td><td>19</td><td>3</td><td>2</td><td>12</td></tr>
+    </tbody>
+  </table></div>
+  <p>The column of 5 or more counts an undated group too, which is why it passes the dated one for Vietnam and Kenya.
+    <strong>Rwanda cannot be tested this way at all</strong>: hold its one shoot out and no Rwanda photo is left to train on.
+    Indonesia, Peru and Nicaragua rest on two or three real shoots.</p>
+  <ul>
+    <li><strong>It can be cheap.</strong> DINOv3 is frozen, so a photo's patches are embedded once and any number of heads
+      are fitted on the saved features. Forty patches of each of 2,129 photos at 72 ms a patch is about 1.7 h on
+      <code>bighome</code>'s card; a head on one seed's unaugmented patches fits in about 20 s. The 8 augmented views would
+      multiply the embedding by nine, and add little here: exp311 has test 0.9412 without them and 0.9493 with (D4).</li>
+    <li><strong>The rule in the way.</strong> <a href="adr/0010-all-cameras-equal.md">ADR 0010</a> says no camera or capture
+      is held out, and <a href="adr/0024-no-camera-or-rig-in-the-pipeline.md">ADR 0024</a> keeps that rule. ML-51 D9 was an
+      exception for one run. <a href="../.out-of-scope/cross-camera-evaluation.md">Evaluation across cameras</a> is
+      closed; this ticket holds out shoots, whatever the camera, and does not reopen it (D1).</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+      <ul>
+        <li>One score, on photos whose shoots the head trained on. It sits near its ceiling and hides the weakness.</li>
+        <li>New shoots are tested only when an intake happens to bring some.</li>
+        <li>Nobody can say which country generalizes, or whether a change helps on a visitor's photo.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+      <ul>
+        <li>A second score, each photo judged by a head that never saw its shoot, by country, with shoot counts and an interval over shoots.</li>
+        <li>The countries with too few shoots to test are named, which is also the list of what to photograph next.</li>
+        <li>One command gives the score for a recipe, so a later change can be judged on it.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The live model.</strong> Nothing here is shipped. A shipped head still trains on every shoot.</li>
+    <li><strong>The split by photo.</strong> Recorded runs keep it, so exp310&ndash;315 stay comparable with the runs after them.</li>
+    <li><strong>Cameras.</strong> None is read, held out or reported (ADR 0024).</li>
+    <li><strong>The pool, the crops and the segmenter.</strong></li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>One bag photographed on two days counts as two shoots.</strong></td>
+        <td>The head then sees the bag in training and the score comes out too high. File names do not say which bag it is. Consecutive days of one folder can be joined, or the owner can name the bags (D2).</td></tr>
+      <tr><td class="id">R2</td><td><strong>Few shoots, so a wide interval.</strong></td>
+        <td>Photos of one shoot are right or wrong together, so shoots are resampled and not photos. For Indonesia, Peru and Nicaragua the result stays an example; the report says so and gives no rate.</td></tr>
+      <tr><td class="id">R3</td><td><strong>Holding out a big shoot starves its country.</strong></td>
+        <td>Without its largest shoot, Indonesia trains on 32 photos. The score then mixes an unseen shoot with a small training set. The report gives the training photos left beside each result.</td></tr>
+      <tr><td class="id">R4</td><td><strong>The score gets tuned to.</strong></td>
+        <td>Once recipes are chosen on it, it is no longer clean. The next intake's photos, scored before any head trains on them as in ML-51 P1, are the check on it.</td></tr>
+      <tr><td class="id">R5</td><td><strong>The number is low and there is no quick cure.</strong></td>
+        <td>Likely, after exp316. The ticket measures; more shoots in the poor countries are the probable cure, and need photos.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>May whole shoots be held out, for evaluation only?</td>
+        <td>(a) yes, as a standing second score, with an ADR that amends ADR 0010's rule for shoots and leaves it for cameras (recommended) (b) once, as an exception like ML-51 D9 (c) no</td>
+        <td>Not decided; closed 2026-12-31.</td></tr>
+      <tr><td class="id">D2</td><td>What is one shoot?</td>
+        <td>(a) a class folder and a day, with consecutive days of one folder joined, dated by EXIF where the file name has none (recommended) (b) a class folder and a day (c) the bag, which the owner names for each shoot</td>
+        <td>Not decided; closed 2026-12-31.</td></tr>
+      <tr><td class="id">D3</td><td>How are shoots held out?</td>
+        <td>(a) folds: the shoots of each country dealt into five groups, five heads, every photo tested once (recommended) (b) one shoot at a time, 132 dated shoots, so at least as many heads: the most training data for each, and still cheap on saved features (c) one fixed test set of shoots, never trained on, the shipped head included: the cleanest, and it costs the live model those photos</td>
+        <td>Not decided; closed 2026-12-31.</td></tr>
+      <tr><td class="id">D4</td><td>With the 8 augmented views?</td>
+        <td>(a) without, after one check with them on a single fold (recommended) (b) with, about nine times the embedding</td>
+        <td>Not decided; closed 2026-12-31.</td></tr>
+      <tr><td class="id">D5</td><td>What is the score for?</td>
+        <td>(a) reported beside the usual one for each new head, the owner weighing it (recommended) (b) a bar a release must pass (c) this one report only</td>
+        <td>Not decided; closed 2026-12-31.</td></tr>
+      <tr><td class="id">D6</td><td>Does "shoot" go into the glossary?</td>
+        <td>(a) yes, if D1 makes the score a standing one (recommended) (b) no; in ML-51 the owner kept it out, and tried it for that session only</td>
+        <td>Not decided; closed 2026-12-31.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>Every pool photo in exactly one shoot by D2's rule, the undated ones resolved or listed; the counts by country.</span></li>
+    <li><span class="box"></span><span>A test, written first, that no shoot is on both sides of any fold.</span></li>
+    <li><span class="box"></span><span>The live recipe scored on unseen shoots: photos right and photo macro-F1, by country, with shoot counts, the training photos left, and an interval that resamples shoots. Countries that cannot be tested are named, not scored.</span></li>
+    <li><span class="box"></span><span>The same heads' score by the usual split beside it, so the gap is measured on one recipe.</span></li>
+    <li><span class="box"></span><span>What unseen shoots are mistaken for, and whether green or roasted beans explain it.</span></li>
+    <li><span class="box"></span><span><code>docs/status.md</code> gives the score as the one nearest to a visitor's photo; the shoots most worth photographing next are listed.</span></li>
+    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Improving the score: other augmentation, fine-tuning DINOv3 (<a href="adr/0006-frozen-dinov3-b16-head.md">ADR 0006</a>), another head. Each is a ticket of its own, judged on this score.</li>
+    <li>Evaluation by camera (closed; see Background).</li>
+    <li>New photos. The report says which are worth taking.</li>
+    <li>The segmenter and the OOD probe, whose photos have their own split
+      (<a href="adr/0029-segmenter-dataset-groups-shots-3-s-apart.md">ADR 0029</a>).</li>
+    <li>Any release.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-31</div>Ticket written from ML-51's results, exp302, exp311 and exp316, and the pool's file names at <code>10a5a32</code>. D1&ndash;D6 open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-31</div>Closed by the owner: more photos are needed first. D1&ndash;D6 not decided, nothing implemented.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0051_ticket_classifier_xl0v10_crops.html">ML-51</a> (D9, D13: exp316),
+    <a href="ml-0050_ticket_intake_2026_12_30.html">ML-50</a> (the 59 photos),
+    <a href="ml-0001_ticket_retire_cross_rig.html">ML-1</a> (the split by photo),
+    <a href="adr/0002-paired-multi-seed-evidence.md">ADR 0002</a>,
+    <a href="adr/0010-all-cameras-equal.md">ADR 0010</a>,
+    <a href="adr/0024-no-camera-or-rig-in-the-pipeline.md">ADR 0024</a>.</footer>
+</main>
