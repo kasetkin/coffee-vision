@@ -175,6 +175,12 @@
       starts on <code>bighome</code>: <code>analysis/ml51/ood_cache.py</code> embeds the 800 fit photos (263 held-out bean photos, 537
       negatives) and the 606 of the segmenter's test split there, then the live model's 606, since that split has grown from ML-43's 538. The
       machine has no <code>exiftool</code>, so <code>fit_ood_probe</code> and <code>ood_eval</code> run on the laptop from the copied cache.</div>
+    <div><div class="when">2026-12-31</div>Part of P4 ahead of the probe, at the owner's word. <code>dino3b16_segxl0v10_s123</code> shipped from
+      exp311 with Nicaragua withheld, its head byte for byte the run's, and converted: D7's check passed on 13 fixtures, 8.5 min. Done on the
+      laptop, since new files in <code>bighome</code>'s checkout would have stopped exp316. The encoder and DINOv3 graphs (795 MB) are byte for
+      byte those of the live release on <code>yappy</code>; only the decoder (21 MB), the head and the manifest are new. Still to do in P4: the
+      probe file, the OOD reference, the DVC push, the app and docs, the full suite. ML-50's upload ended 10:25 (+05) and exp316 is
+      running.</div>
   </div>
 
   <footer>Related: <a href="ml-0051_ticket_classifier_xl0v10_crops.html">ML-51 ticket</a>,
