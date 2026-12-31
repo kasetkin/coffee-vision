@@ -1,0 +1,11 @@
+country     folder                             day       photos exp302 exp316  exp316's wrong answers
+Brazil      class_013__Brazil_SulDeMinas       20261221       1      1      1  
+Brazil      class_013__Brazil_SulDeMinas       20261224       1      1      1  
+Colombia    class_014__Colombia_Excelso        20261224      11      1      0  Peru 10, Guatemala 1
+CostaRica   class_018__CostaRica               20261226       6      1      0  Guatemala 6
+CostaRica   class_018__CostaRica               20261228       4      0      0  Guatemala 4
+CostaRica   class_018__CostaRica               20261229       9      1      1  Colombia 5, Guatemala 2, Brazil 1
+Ethiopia    class_008__Ethiopia_Yirgacheffe    20261229       4      2      2  Indonesia 1, Rwanda 1
+Kenya       class_002__Kenya_AA                20261224      11      0      0  Peru 8, Ethiopia 3
+Nicaragua   class_019__Nicaragua_Macucane      20261224      12      1      1  Indonesia 4, Ethiopia 4, Peru 2, Brazil 1
+all                                                          59      8      6  Peru 20, Guatemala 13, Ethiopia 7, Colombia 5, Indonesia 5, Brazil 2, Rwanda 1
