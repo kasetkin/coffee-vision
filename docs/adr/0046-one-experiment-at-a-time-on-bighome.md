@@ -14,7 +14,7 @@ The two were exp316, a head fit with its embedding on the card, and an OOD probe
 | The probe's embedding alone | 61 / 64 C | 36 / 39 C | 39 C |
 | Both together | 80 / 84 C | 78 / 81 C | 57 C |
 
-The CPU sat at 83 to 84 C for the last seven minutes, up to the last line before the crash; AMD's limit for this processor is 85 C. It had not read above 77 C in the log's nine days before. So the owner's explanation, overheating, fits. It is still not proven: the kernel's log needs root and has not been read.
+The CPU sat at 83 to 84 C for the last seven minutes, up to the last line before the crash; AMD's limit for this processor is 85 C. It had not read above 77 C in the log's nine days before. So the owner's explanation, overheating, fits, but it is not proven. The owner read the journal as root: it stops in the middle of normal work at 11:25:46, with no thermal message, machine check, graphics card fault, out-of-memory kill or panic, and the next boot, at 11:34, reports no hardware error. So the machine lost power, reset or hung at once. That leaves heat, and also the power supply or the board's regulators under the CPU's and the card's load together, which was the highest of the night. Both are avoided by the same rule.
 
 Running two at once was tried to finish sooner. It saves little: the CPU job slowed beside the fit, two embedding jobs at once gained at most about 5% when measured (OPS-39 P5), and the crash cost more than the overlap could have saved.
 
