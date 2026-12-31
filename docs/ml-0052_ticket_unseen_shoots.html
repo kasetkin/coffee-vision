@@ -8,12 +8,12 @@
   <h1>Test the classifier on shoots it never trained on</h1>
   <p class="lede">The recorded test scores say the classifier is nearly always right: 315 of 319 test photos for the live
     head. On 59 photos from shoots it had not seen, the same recipe had 6 right. A visitor's photo is always from an unseen
-    shoot, so the recorded score does not answer the question that matters. This ticket adds a score that does. Written
-    2026-12-31; not planned, not implemented.</p>
+    shoot, so the recorded score does not answer the question that matters. This ticket proposed a score that does. Closed
+    2026-12-31, not implemented: the owner wants more photos first.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-31 at <code>10a5a32</code>; D1&ndash;D6 open; not planned, not implemented</span></span></div>
-    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, needs-triage</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Closed</span> <span class="tag">2026-12-31 by the owner: the problem is real, but needs more photos first; written the same day at <code>10a5a32</code>; D1&ndash;D6 not decided; not planned, not implemented</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, wontfix</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">High</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Evaluation: a split by shoot, beside the split by photo</span></div>
     <div class="field"><span class="k">Component</span><span class="v">a new evaluation module beside <code>coffeecv.fit_frozen_head</code>, <code>coffeecv/dataset.py</code> (read, not changed), <code>docs/status.md</code>, perhaps an ADR (D1)</span></div>
@@ -21,12 +21,20 @@
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-31</span></div>
     <div class="field"><span class="k">Production impact</span><span class="v">None. Nothing here is shipped or deployed</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">D1 before any plan</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">closed; to reopen it, more shoots</span></span></div>
   </div>
 
   <div class="callout info">
     <p><strong>Owner request, 2026-12-31.</strong> "yes, close ML-50 and write the unseen shoots ticket", after ML-51's
       release. ML-51 D13 had put it outside that ticket, which was for a release and not for research.</p>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Closed by the owner, 2026-12-31.</strong> "close ML-52, it is an existing problem, but we still need more
+      photos to solve this problem. I think that with existing dataset it is impossible for us to resolve this generalization
+      problem from software perspective only." Recorded in
+      <a href="../.out-of-scope/unseen-shoot-generalization.md">.out-of-scope/unseen-shoot-generalization.md</a>. The rest of
+      this ticket stands as it was proposed.</p>
   </div>
 
   <h2>1. Summary</h2>
@@ -135,22 +143,22 @@
     <tbody>
       <tr><td class="id">D1</td><td>May whole shoots be held out, for evaluation only?</td>
         <td>(a) yes, as a standing second score, with an ADR that amends ADR 0010's rule for shoots and leaves it for cameras (recommended) (b) once, as an exception like ML-51 D9 (c) no</td>
-        <td>Open.</td></tr>
+        <td>Not decided; closed 2026-12-31.</td></tr>
       <tr><td class="id">D2</td><td>What is one shoot?</td>
         <td>(a) a class folder and a day, with consecutive days of one folder joined, dated by EXIF where the file name has none (recommended) (b) a class folder and a day (c) the bag, which the owner names for each shoot</td>
-        <td>Open.</td></tr>
+        <td>Not decided; closed 2026-12-31.</td></tr>
       <tr><td class="id">D3</td><td>How are shoots held out?</td>
         <td>(a) folds: the shoots of each country dealt into five groups, five heads, every photo tested once (recommended) (b) one shoot at a time, 132 dated shoots, so at least as many heads: the most training data for each, and still cheap on saved features (c) one fixed test set of shoots, never trained on, the shipped head included: the cleanest, and it costs the live model those photos</td>
-        <td>Open.</td></tr>
+        <td>Not decided; closed 2026-12-31.</td></tr>
       <tr><td class="id">D4</td><td>With the 8 augmented views?</td>
         <td>(a) without, after one check with them on a single fold (recommended) (b) with, about nine times the embedding</td>
-        <td>Open.</td></tr>
+        <td>Not decided; closed 2026-12-31.</td></tr>
       <tr><td class="id">D5</td><td>What is the score for?</td>
         <td>(a) reported beside the usual one for each new head, the owner weighing it (recommended) (b) a bar a release must pass (c) this one report only</td>
-        <td>Open.</td></tr>
+        <td>Not decided; closed 2026-12-31.</td></tr>
       <tr><td class="id">D6</td><td>Does "shoot" go into the glossary?</td>
         <td>(a) yes, if D1 makes the score a standing one (recommended) (b) no; in ML-51 the owner kept it out, and tried it for that session only</td>
-        <td>Open.</td></tr>
+        <td>Not decided; closed 2026-12-31.</td></tr>
     </tbody>
   </table></div>
 
@@ -178,6 +186,7 @@
   <h2>Activity</h2>
   <div class="log">
     <div><div class="when">2026-12-31</div>Ticket written from ML-51's results, exp302, exp311 and exp316, and the pool's file names at <code>10a5a32</code>. D1&ndash;D6 open. Not planned, not implemented.</div>
+    <div><div class="when">2026-12-31</div>Closed by the owner: more photos are needed first. D1&ndash;D6 not decided, nothing implemented.</div>
   </div>
 
   <footer>Related: <a href="ml-0051_ticket_classifier_xl0v10_crops.html">ML-51</a> (D9, D13: exp316),
