@@ -1,0 +1,1633 @@
+{
+  "created_at": "2026-12-30T20:23:37.742806+00:00",
+  "class_ids": [
+    "Ethiopia",
+    "Kenya",
+    "Colombia",
+    "CostaRica",
+    "Guatemala",
+    "Brazil",
+    "Vietnam",
+    "Indonesia",
+    "Peru",
+    "Rwanda",
+    "Nicaragua"
+  ],
+  "class_labels": {
+    "Ethiopia": "Ethiopia",
+    "Kenya": "Kenya",
+    "Colombia": "Colombia",
+    "CostaRica": "CostaRica",
+    "Guatemala": "Guatemala",
+    "Brazil": "Brazil",
+    "Vietnam": "Vietnam",
+    "Indonesia": "Indonesia",
+    "Peru": "Peru",
+    "Rwanda": "Rwanda",
+    "Nicaragua": "Nicaragua"
+  },
+  "epochs_trained": null,
+  "best_epoch": null,
+  "best_epoch_selection_metric": "none: C fixed at 0.1 (no selection here)",
+  "splits": {
+    "val": {
+      "n_samples": 1760,
+      "loss_mean": 0.1945476233959198,
+      "accuracy": 0.9443181818181818,
+      "macro_precision": 0.945097673275522,
+      "macro_recall": 0.944318181818182,
+      "macro_f1": 0.9442149505244135,
+      "macro_n": 11,
+      "mcc": 0.9388553604196637,
+      "per_class": {
+        "Ethiopia": {
+          "label": "Ethiopia",
+          "precision": 0.893491124260355,
+          "recall": 0.94375,
+          "f1": 0.9179331306990881,
+          "support": 160,
+          "loss_mean": 0.21851153671741486
+        },
+        "Kenya": {
+          "label": "Kenya",
+          "precision": 0.9556962025316456,
+          "recall": 0.94375,
+          "f1": 0.949685534591195,
+          "support": 160,
+          "loss_mean": 0.15475782752037048
+        },
+        "Colombia": {
+          "label": "Colombia",
+          "precision": 0.8835616438356164,
+          "recall": 0.80625,
+          "f1": 0.8431372549019608,
+          "support": 160,
+          "loss_mean": 0.6001635789871216
+        },
+        "CostaRica": {
+          "label": "CostaRica",
+          "precision": 0.9743589743589743,
+          "recall": 0.95,
+          "f1": 0.9620253164556962,
+          "support": 160,
+          "loss_mean": 0.1534869223833084
+        },
+        "Guatemala": {
+          "label": "Guatemala",
+          "precision": 0.8465909090909091,
+          "recall": 0.93125,
+          "f1": 0.8869047619047619,
+          "support": 160,
+          "loss_mean": 0.23238858580589294
+        },
+        "Brazil": {
+          "label": "Brazil",
+          "precision": 0.9803921568627451,
+          "recall": 0.9375,
+          "f1": 0.9584664536741214,
+          "support": 160,
+          "loss_mean": 0.21402207016944885
+        },
+        "Vietnam": {
+          "label": "Vietnam",
+          "precision": 1.0,
+          "recall": 0.99375,
+          "f1": 0.9968652037617555,
+          "support": 160,
+          "loss_mean": 0.02757601998746395
+        },
+        "Indonesia": {
+          "label": "Indonesia",
+          "precision": 0.98125,
+          "recall": 0.98125,
+          "f1": 0.98125,
+          "support": 160,
+          "loss_mean": 0.050426602363586426
+        },
+        "Peru": {
+          "label": "Peru",
+          "precision": 0.9235668789808917,
+          "recall": 0.90625,
+          "f1": 0.9148264984227129,
+          "support": 160,
+          "loss_mean": 0.4160013198852539
+        },
+        "Rwanda": {
+          "label": "Rwanda",
+          "precision": 0.9876543209876543,
+          "recall": 1.0,
+          "f1": 0.9937888198757764,
+          "support": 160,
+          "loss_mean": 0.033710628747940063
+        },
+        "Nicaragua": {
+          "label": "Nicaragua",
+          "precision": 0.9695121951219512,
+          "recall": 0.99375,
+          "f1": 0.9814814814814815,
+          "support": 160,
+          "loss_mean": 0.038978803902864456
+        }
+      },
+      "confusion_matrix": [
+        [
+          151,
+          0,
+          2,
+          1,
+          4,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          151,
+          5,
+          0,
+          2,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          10,
+          3,
+          129,
+          2,
+          10,
+          0,
+          0,
+          0,
+          5,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          152,
+          3,
+          1,
+          0,
+          2,
+          0,
+          2,
+          0
+        ],
+        [
+          2,
+          3,
+          1,
+          1,
+          149,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0
+        ],
+        [
+          2,
+          1,
+          2,
+          0,
+          2,
+          150,
+          0,
+          0,
+          1,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          159,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          157,
+          0,
+          0,
+          2
+        ],
+        [
+          2,
+          0,
+          7,
+          0,
+          6,
+          0,
+          0,
+          0,
+          145,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          160,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          159
+        ]
+      ],
+      "confusion_matrix_row_order": [
+        "Ethiopia",
+        "Kenya",
+        "Colombia",
+        "CostaRica",
+        "Guatemala",
+        "Brazil",
+        "Vietnam",
+        "Indonesia",
+        "Peru",
+        "Rwanda",
+        "Nicaragua"
+      ]
+    },
+    "test": {
+      "n_samples": 1760,
+      "loss_mean": 0.14387202262878418,
+      "accuracy": 0.9568181818181818,
+      "macro_precision": 0.9572807330163648,
+      "macro_recall": 0.9568181818181819,
+      "macro_f1": 0.9568884667817976,
+      "macro_n": 11,
+      "mcc": 0.9525321349713278,
+      "per_class": {
+        "Ethiopia": {
+          "label": "Ethiopia",
+          "precision": 0.9207317073170732,
+          "recall": 0.94375,
+          "f1": 0.9320987654320988,
+          "support": 160,
+          "loss_mean": 0.21551179885864258
+        },
+        "Kenya": {
+          "label": "Kenya",
+          "precision": 0.96875,
+          "recall": 0.96875,
+          "f1": 0.96875,
+          "support": 160,
+          "loss_mean": 0.1354246288537979
+        },
+        "Colombia": {
+          "label": "Colombia",
+          "precision": 0.8963414634146342,
+          "recall": 0.91875,
+          "f1": 0.9074074074074074,
+          "support": 160,
+          "loss_mean": 0.35711511969566345
+        },
+        "CostaRica": {
+          "label": "CostaRica",
+          "precision": 0.9259259259259259,
+          "recall": 0.9375,
+          "f1": 0.9316770186335404,
+          "support": 160,
+          "loss_mean": 0.15108628571033478
+        },
+        "Guatemala": {
+          "label": "Guatemala",
+          "precision": 0.9407894736842105,
+          "recall": 0.89375,
+          "f1": 0.9166666666666666,
+          "support": 160,
+          "loss_mean": 0.2880910634994507
+        },
+        "Brazil": {
+          "label": "Brazil",
+          "precision": 0.9337349397590361,
+          "recall": 0.96875,
+          "f1": 0.950920245398773,
+          "support": 160,
+          "loss_mean": 0.10925598442554474
+        },
+        "Vietnam": {
+          "label": "Vietnam",
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 160,
+          "loss_mean": 0.05393698066473007
+        },
+        "Indonesia": {
+          "label": "Indonesia",
+          "precision": 0.9754601226993865,
+          "recall": 0.99375,
+          "f1": 0.9845201238390093,
+          "support": 160,
+          "loss_mean": 0.03425677865743637
+        },
+        "Peru": {
+          "label": "Peru",
+          "precision": 0.9683544303797469,
+          "recall": 0.95625,
+          "f1": 0.9622641509433962,
+          "support": 160,
+          "loss_mean": 0.14106714725494385
+        },
+        "Rwanda": {
+          "label": "Rwanda",
+          "precision": 1.0,
+          "recall": 0.975,
+          "f1": 0.9873417721518988,
+          "support": 160,
+          "loss_mean": 0.08102668076753616
+        },
+        "Nicaragua": {
+          "label": "Nicaragua",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 160,
+          "loss_mean": 0.0158197283744812
+        }
+      },
+      "confusion_matrix": [
+        [
+          151,
+          0,
+          4,
+          0,
+          1,
+          0,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          155,
+          2,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          2,
+          147,
+          4,
+          2,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          150,
+          3,
+          4,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          5,
+          2,
+          6,
+          2,
+          143,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          3,
+          0,
+          155,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          155,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          159,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          153,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          1,
+          156,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          160
+        ]
+      ],
+      "confusion_matrix_row_order": [
+        "Ethiopia",
+        "Kenya",
+        "Colombia",
+        "CostaRica",
+        "Guatemala",
+        "Brazil",
+        "Vietnam",
+        "Indonesia",
+        "Peru",
+        "Rwanda",
+        "Nicaragua"
+      ]
+    }
+  },
+  "captures": [
+    "pool"
+  ],
+  "arms": {
+    "unaugmented": {
+      "splits": {
+        "val": {
+          "n_samples": 1760,
+          "loss_mean": 0.22587814927101135,
+          "accuracy": 0.9426136363636364,
+          "macro_precision": 0.9435463258910404,
+          "macro_recall": 0.9426136363636364,
+          "macro_f1": 0.9427188148446622,
+          "macro_n": 11,
+          "mcc": 0.9369515297063594,
+          "per_class": {
+            "Ethiopia": {
+              "label": "Ethiopia",
+              "precision": 0.9375,
+              "recall": 0.9375,
+              "f1": 0.9375,
+              "support": 160,
+              "loss_mean": 0.22822198271751404
+            },
+            "Kenya": {
+              "label": "Kenya",
+              "precision": 0.9430379746835443,
+              "recall": 0.93125,
+              "f1": 0.9371069182389937,
+              "support": 160,
+              "loss_mean": 0.2440849244594574
+            },
+            "Colombia": {
+              "label": "Colombia",
+              "precision": 0.84375,
+              "recall": 0.84375,
+              "f1": 0.84375,
+              "support": 160,
+              "loss_mean": 0.6704232692718506
+            },
+            "CostaRica": {
+              "label": "CostaRica",
+              "precision": 0.9490445859872612,
+              "recall": 0.93125,
+              "f1": 0.9400630914826499,
+              "support": 160,
+              "loss_mean": 0.1500682532787323
+            },
+            "Guatemala": {
+              "label": "Guatemala",
+              "precision": 0.8465909090909091,
+              "recall": 0.93125,
+              "f1": 0.8869047619047619,
+              "support": 160,
+              "loss_mean": 0.25999322533607483
+            },
+            "Brazil": {
+              "label": "Brazil",
+              "precision": 0.9671052631578947,
+              "recall": 0.91875,
+              "f1": 0.9423076923076923,
+              "support": 160,
+              "loss_mean": 0.24063339829444885
+            },
+            "Vietnam": {
+              "label": "Vietnam",
+              "precision": 1.0,
+              "recall": 0.99375,
+              "f1": 0.9968652037617555,
+              "support": 160,
+              "loss_mean": 0.01832885481417179
+            },
+            "Indonesia": {
+              "label": "Indonesia",
+              "precision": 0.9875776397515528,
+              "recall": 0.99375,
+              "f1": 0.9906542056074766,
+              "support": 160,
+              "loss_mean": 0.055832941085100174
+            },
+            "Peru": {
+              "label": "Peru",
+              "precision": 0.9533333333333334,
+              "recall": 0.89375,
+              "f1": 0.9225806451612903,
+              "support": 160,
+              "loss_mean": 0.5353058576583862
+            },
+            "Rwanda": {
+              "label": "Rwanda",
+              "precision": 0.9754601226993865,
+              "recall": 0.99375,
+              "f1": 0.9845201238390093,
+              "support": 160,
+              "loss_mean": 0.030132342129945755
+            },
+            "Nicaragua": {
+              "label": "Nicaragua",
+              "precision": 0.975609756097561,
+              "recall": 1.0,
+              "f1": 0.9876543209876543,
+              "support": 160,
+              "loss_mean": 0.051634691655635834
+            }
+          },
+          "confusion_matrix": [
+            [
+              150,
+              0,
+              3,
+              1,
+              5,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              149,
+              6,
+              0,
+              1,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              2,
+              135,
+              4,
+              10,
+              0,
+              0,
+              0,
+              5,
+              0,
+              1
+            ],
+            [
+              1,
+              0,
+              0,
+              149,
+              3,
+              2,
+              0,
+              2,
+              0,
+              3,
+              0
+            ],
+            [
+              0,
+              6,
+              4,
+              1,
+              149,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              1,
+              2,
+              2,
+              2,
+              147,
+              0,
+              0,
+              0,
+              1,
+              3
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              159,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              159,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              9,
+              0,
+              6,
+              0,
+              0,
+              0,
+              143,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              159,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              160
+            ]
+          ],
+          "confusion_matrix_row_order": [
+            "Ethiopia",
+            "Kenya",
+            "Colombia",
+            "CostaRica",
+            "Guatemala",
+            "Brazil",
+            "Vietnam",
+            "Indonesia",
+            "Peru",
+            "Rwanda",
+            "Nicaragua"
+          ]
+        },
+        "test": {
+          "n_samples": 1760,
+          "loss_mean": 0.1451166719198227,
+          "accuracy": 0.95625,
+          "macro_precision": 0.9563424560070064,
+          "macro_recall": 0.95625,
+          "macro_f1": 0.9561062202339616,
+          "macro_n": 11,
+          "mcc": 0.9519138751175438,
+          "per_class": {
+            "Ethiopia": {
+              "label": "Ethiopia",
+              "precision": 0.9411764705882353,
+              "recall": 0.9,
+              "f1": 0.9201277955271565,
+              "support": 160,
+              "loss_mean": 0.27162328362464905
+            },
+            "Kenya": {
+              "label": "Kenya",
+              "precision": 0.9289940828402367,
+              "recall": 0.98125,
+              "f1": 0.9544072948328267,
+              "support": 160,
+              "loss_mean": 0.09776420891284943
+            },
+            "Colombia": {
+              "label": "Colombia",
+              "precision": 0.9182389937106918,
+              "recall": 0.9125,
+              "f1": 0.9153605015673981,
+              "support": 160,
+              "loss_mean": 0.3391883671283722
+            },
+            "CostaRica": {
+              "label": "CostaRica",
+              "precision": 0.9325153374233128,
+              "recall": 0.95,
+              "f1": 0.9411764705882353,
+              "support": 160,
+              "loss_mean": 0.15237975120544434
+            },
+            "Guatemala": {
+              "label": "Guatemala",
+              "precision": 0.9090909090909091,
+              "recall": 0.875,
+              "f1": 0.89171974522293,
+              "support": 160,
+              "loss_mean": 0.3077588975429535
+            },
+            "Brazil": {
+              "label": "Brazil",
+              "precision": 0.9397590361445783,
+              "recall": 0.975,
+              "f1": 0.9570552147239264,
+              "support": 160,
+              "loss_mean": 0.09638220816850662
+            },
+            "Vietnam": {
+              "label": "Vietnam",
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 160,
+              "loss_mean": 0.028161954134702682
+            },
+            "Indonesia": {
+              "label": "Indonesia",
+              "precision": 0.9753086419753086,
+              "recall": 0.9875,
+              "f1": 0.9813664596273292,
+              "support": 160,
+              "loss_mean": 0.0448983758687973
+            },
+            "Peru": {
+              "label": "Peru",
+              "precision": 0.9746835443037974,
+              "recall": 0.9625,
+              "f1": 0.9685534591194969,
+              "support": 160,
+              "loss_mean": 0.15214592218399048
+            },
+            "Rwanda": {
+              "label": "Rwanda",
+              "precision": 1.0,
+              "recall": 0.98125,
+              "f1": 0.9905362776025236,
+              "support": 160,
+              "loss_mean": 0.08543124049901962
+            },
+            "Nicaragua": {
+              "label": "Nicaragua",
+              "precision": 1.0,
+              "recall": 0.99375,
+              "f1": 0.9968652037617555,
+              "support": 160,
+              "loss_mean": 0.020549098029732704
+            }
+          },
+          "confusion_matrix": [
+            [
+              144,
+              0,
+              6,
+              0,
+              6,
+              0,
+              0,
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              157,
+              1,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              4,
+              146,
+              2,
+              2,
+              1,
+              0,
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              152,
+              4,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              5,
+              4,
+              3,
+              140,
+              3,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0,
+              2,
+              0,
+              156,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              160,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              158,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              2,
+              1,
+              1,
+              0,
+              1,
+              0,
+              0,
+              154,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              0,
+              2,
+              0,
+              0,
+              0,
+              157,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              159
+            ]
+          ],
+          "confusion_matrix_row_order": [
+            "Ethiopia",
+            "Kenya",
+            "Colombia",
+            "CostaRica",
+            "Guatemala",
+            "Brazil",
+            "Vietnam",
+            "Indonesia",
+            "Peru",
+            "Rwanda",
+            "Nicaragua"
+          ]
+        }
+      },
+      "train_rows": 6600,
+      "total_sample_weight": 6600.0,
+      "C": 0.1,
+      "converged": true,
+      "fit_seconds": 21.2,
+      "diagnostic_val_selected_C": 1.0,
+      "diagnostic_val_macro_f1_by_C": {
+        "0.001": 0.9124608329069255,
+        "0.0031622776601683794": 0.9227175061181356,
+        "0.01": 0.9341825278072268,
+        "0.03162277660168379": 0.939301440395298,
+        "0.1": 0.9415947351470905,
+        "0.31622776601683794": 0.9415618629425345,
+        "1.0": 0.9444174936688383,
+        "3.1622776601683795": 0.9444174936688383,
+        "10.0": 0.9444174936688383,
+        "31.622776601683793": 0.9444174936688383,
+        "100.0": 0.9444174936688383
+      }
+    },
+    "augmented": {
+      "splits": {
+        "val": {
+          "n_samples": 1760,
+          "loss_mean": 0.1945476233959198,
+          "accuracy": 0.9443181818181818,
+          "macro_precision": 0.945097673275522,
+          "macro_recall": 0.944318181818182,
+          "macro_f1": 0.9442149505244135,
+          "macro_n": 11,
+          "mcc": 0.9388553604196637,
+          "per_class": {
+            "Ethiopia": {
+              "label": "Ethiopia",
+              "precision": 0.893491124260355,
+              "recall": 0.94375,
+              "f1": 0.9179331306990881,
+              "support": 160,
+              "loss_mean": 0.21851153671741486
+            },
+            "Kenya": {
+              "label": "Kenya",
+              "precision": 0.9556962025316456,
+              "recall": 0.94375,
+              "f1": 0.949685534591195,
+              "support": 160,
+              "loss_mean": 0.15475782752037048
+            },
+            "Colombia": {
+              "label": "Colombia",
+              "precision": 0.8835616438356164,
+              "recall": 0.80625,
+              "f1": 0.8431372549019608,
+              "support": 160,
+              "loss_mean": 0.6001635789871216
+            },
+            "CostaRica": {
+              "label": "CostaRica",
+              "precision": 0.9743589743589743,
+              "recall": 0.95,
+              "f1": 0.9620253164556962,
+              "support": 160,
+              "loss_mean": 0.1534869223833084
+            },
+            "Guatemala": {
+              "label": "Guatemala",
+              "precision": 0.8465909090909091,
+              "recall": 0.93125,
+              "f1": 0.8869047619047619,
+              "support": 160,
+              "loss_mean": 0.23238858580589294
+            },
+            "Brazil": {
+              "label": "Brazil",
+              "precision": 0.9803921568627451,
+              "recall": 0.9375,
+              "f1": 0.9584664536741214,
+              "support": 160,
+              "loss_mean": 0.21402207016944885
+            },
+            "Vietnam": {
+              "label": "Vietnam",
+              "precision": 1.0,
+              "recall": 0.99375,
+              "f1": 0.9968652037617555,
+              "support": 160,
+              "loss_mean": 0.02757601998746395
+            },
+            "Indonesia": {
+              "label": "Indonesia",
+              "precision": 0.98125,
+              "recall": 0.98125,
+              "f1": 0.98125,
+              "support": 160,
+              "loss_mean": 0.050426602363586426
+            },
+            "Peru": {
+              "label": "Peru",
+              "precision": 0.9235668789808917,
+              "recall": 0.90625,
+              "f1": 0.9148264984227129,
+              "support": 160,
+              "loss_mean": 0.4160013198852539
+            },
+            "Rwanda": {
+              "label": "Rwanda",
+              "precision": 0.9876543209876543,
+              "recall": 1.0,
+              "f1": 0.9937888198757764,
+              "support": 160,
+              "loss_mean": 0.033710628747940063
+            },
+            "Nicaragua": {
+              "label": "Nicaragua",
+              "precision": 0.9695121951219512,
+              "recall": 0.99375,
+              "f1": 0.9814814814814815,
+              "support": 160,
+              "loss_mean": 0.038978803902864456
+            }
+          },
+          "confusion_matrix": [
+            [
+              151,
+              0,
+              2,
+              1,
+              4,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              1,
+              151,
+              5,
+              0,
+              2,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              10,
+              3,
+              129,
+              2,
+              10,
+              0,
+              0,
+              0,
+              5,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              152,
+              3,
+              1,
+              0,
+              2,
+              0,
+              2,
+              0
+            ],
+            [
+              2,
+              3,
+              1,
+              1,
+              149,
+              0,
+              0,
+              0,
+              4,
+              0,
+              0
+            ],
+            [
+              2,
+              1,
+              2,
+              0,
+              2,
+              150,
+              0,
+              0,
+              1,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              159,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              157,
+              0,
+              0,
+              2
+            ],
+            [
+              2,
+              0,
+              7,
+              0,
+              6,
+              0,
+              0,
+              0,
+              145,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              160,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              159
+            ]
+          ],
+          "confusion_matrix_row_order": [
+            "Ethiopia",
+            "Kenya",
+            "Colombia",
+            "CostaRica",
+            "Guatemala",
+            "Brazil",
+            "Vietnam",
+            "Indonesia",
+            "Peru",
+            "Rwanda",
+            "Nicaragua"
+          ]
+        },
+        "test": {
+          "n_samples": 1760,
+          "loss_mean": 0.14387202262878418,
+          "accuracy": 0.9568181818181818,
+          "macro_precision": 0.9572807330163648,
+          "macro_recall": 0.9568181818181819,
+          "macro_f1": 0.9568884667817976,
+          "macro_n": 11,
+          "mcc": 0.9525321349713278,
+          "per_class": {
+            "Ethiopia": {
+              "label": "Ethiopia",
+              "precision": 0.9207317073170732,
+              "recall": 0.94375,
+              "f1": 0.9320987654320988,
+              "support": 160,
+              "loss_mean": 0.21551179885864258
+            },
+            "Kenya": {
+              "label": "Kenya",
+              "precision": 0.96875,
+              "recall": 0.96875,
+              "f1": 0.96875,
+              "support": 160,
+              "loss_mean": 0.1354246288537979
+            },
+            "Colombia": {
+              "label": "Colombia",
+              "precision": 0.8963414634146342,
+              "recall": 0.91875,
+              "f1": 0.9074074074074074,
+              "support": 160,
+              "loss_mean": 0.35711511969566345
+            },
+            "CostaRica": {
+              "label": "CostaRica",
+              "precision": 0.9259259259259259,
+              "recall": 0.9375,
+              "f1": 0.9316770186335404,
+              "support": 160,
+              "loss_mean": 0.15108628571033478
+            },
+            "Guatemala": {
+              "label": "Guatemala",
+              "precision": 0.9407894736842105,
+              "recall": 0.89375,
+              "f1": 0.9166666666666666,
+              "support": 160,
+              "loss_mean": 0.2880910634994507
+            },
+            "Brazil": {
+              "label": "Brazil",
+              "precision": 0.9337349397590361,
+              "recall": 0.96875,
+              "f1": 0.950920245398773,
+              "support": 160,
+              "loss_mean": 0.10925598442554474
+            },
+            "Vietnam": {
+              "label": "Vietnam",
+              "precision": 1.0,
+              "recall": 0.96875,
+              "f1": 0.9841269841269841,
+              "support": 160,
+              "loss_mean": 0.05393698066473007
+            },
+            "Indonesia": {
+              "label": "Indonesia",
+              "precision": 0.9754601226993865,
+              "recall": 0.99375,
+              "f1": 0.9845201238390093,
+              "support": 160,
+              "loss_mean": 0.03425677865743637
+            },
+            "Peru": {
+              "label": "Peru",
+              "precision": 0.9683544303797469,
+              "recall": 0.95625,
+              "f1": 0.9622641509433962,
+              "support": 160,
+              "loss_mean": 0.14106714725494385
+            },
+            "Rwanda": {
+              "label": "Rwanda",
+              "precision": 1.0,
+              "recall": 0.975,
+              "f1": 0.9873417721518988,
+              "support": 160,
+              "loss_mean": 0.08102668076753616
+            },
+            "Nicaragua": {
+              "label": "Nicaragua",
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 160,
+              "loss_mean": 0.0158197283744812
+            }
+          },
+          "confusion_matrix": [
+            [
+              151,
+              0,
+              4,
+              0,
+              1,
+              0,
+              0,
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              1,
+              155,
+              2,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              2,
+              147,
+              4,
+              2,
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              2,
+              150,
+              3,
+              4,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              5,
+              2,
+              6,
+              2,
+              143,
+              1,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              2,
+              3,
+              0,
+              155,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              4,
+              155,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              159,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              1,
+              1,
+              0,
+              1,
+              1,
+              0,
+              0,
+              153,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              1,
+              156,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              160
+            ]
+          ],
+          "confusion_matrix_row_order": [
+            "Ethiopia",
+            "Kenya",
+            "Colombia",
+            "CostaRica",
+            "Guatemala",
+            "Brazil",
+            "Vietnam",
+            "Indonesia",
+            "Peru",
+            "Rwanda",
+            "Nicaragua"
+          ]
+        }
+      },
+      "train_rows": 59400,
+      "total_sample_weight": 6600.000000000002,
+      "C": 0.1,
+      "converged": true,
+      "fit_seconds": 55.1,
+      "diagnostic_val_selected_C": 0.31622776601683794,
+      "diagnostic_val_macro_f1_by_C": {
+        "0.001": 0.8954749306023885,
+        "0.0031622776601683794": 0.9141651385784297,
+        "0.01": 0.927182471891793,
+        "0.03162277660168379": 0.9378184358066566,
+        "0.1": 0.9436717515048422,
+        "0.31622776601683794": 0.9487090749268813,
+        "1.0": 0.9452962611224355,
+        "3.1622776601683795": 0.9418593206878153,
+        "10.0": 0.9395729330434585,
+        "31.622776601683793": 0.9395729330434585,
+        "100.0": 0.9395729330434585
+      }
+    }
+  }
+}
