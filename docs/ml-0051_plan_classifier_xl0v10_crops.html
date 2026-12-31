@@ -100,7 +100,7 @@
     <li><span class="box"></span><span>Validation and test macro-F1 per seed and their range, per-class F1 with photo counts, with and without Nicaragua.</span></li>
     <li><span class="box"></span><span>The live head and the candidate on photos neither trained on, on the same <code>xl0_v10</code> crops, by P1's script; for the average, each photo by the members that did not train on it. A country that lost photos is named (ticket D12).</span></li>
     <li><span class="box"></span><span>exp316 on ML-50's 59 photos by P1's script, by country and shoot, beside the live head's 8 right. Both are seed 123 and neither saw them. exp316 had 78 more photos and <code>xl0_v10</code>'s crops, so a difference is of the two together. Roasted Kenya is new to both, and exp316 has 7 Nicaragua photos, as the live head had. exp310&ndash;315 train on most of the 59, so they are not scored on them all. For <code>docs/status.md</code>; it does not hold the release (ticket D13).</span></li>
-    <li><span class="box"></span><span>The OOD probe fitted on the candidate, its bean photos seed 123's held-out ones (ticket D11), and measured with the live model's on the segmenter dataset's test split: negatives caught, bean photos refused.</span></li>
+    <li><span class="box done"></span><span>The OOD probe fitted on the candidate, its bean photos seed 123's held-out ones (ticket D11), and measured with the live model's on the segmenter dataset's test split: negatives caught, bean photos refused.</span></li>
     <li><span class="box done"></span><span>Stop for the owner: the candidate, and whether anything in ticket D12 stops it.</span></li>
   </ol>
 
@@ -115,7 +115,7 @@
     <li><span class="box done"></span><span><code>litert_export@&lt;name&gt;</code> added to <code>dvc.yaml</code> and run: <code>xl0_v10</code>'s first conversion, through ADR 0020's bars on the deploy fixtures. A failure stops the phase.</span></li>
     <li><span class="box done"></span><span>The checkpoint, the probe and the conversion pushed to DVC by explicit targets and every object checked on the store.</span></li>
     <li><span class="box done"></span><span><code>webapp/app.py</code>'s default checkpoint, the example photos, the tests that name the live model, <code>docs/status.md</code> and <code>docs/inference_path.html</code>. The four examples answered by the app on the conversion.</span></li>
-    <li><span class="box"></span><span><code>scripts/check.sh --full</code> green.</span></li>
+    <li><span class="box done"></span><span><code>scripts/check.sh --full</code> green.</span></li>
   </ol>
 
   <h2>7. P5 &mdash; Merge and release <span class="pill sm open">stop</span></h2>
@@ -191,15 +191,20 @@
       the live model's, then exp316.</div>
     <div><div class="when">2026-12-31</div>The candidate's OOD probe, fitted on 263 bean photos and 537 negatives, none declined. On today's
       segmenter test split: 188 of 188 negatives caught, 3 of 418 bean photos refused (a Brazil pool photo and two ArabicaLLC segmenter
-      positives, all three also refused by the live model in ML-43 P6). On ML-43's 538 test photos: 166/166 and 3/372, where the live model had
+      positives; which of them the live model refuses is in the entry below). On ML-43's 538 test photos: 166/166 and 3/372, where the live model had
       166/166 and 4/372. The live model on today's split is still being measured.</div>
     <div><div class="when">2026-12-31</div>P4, after the owner's "seed 123 is approved, prepare the release" (ticket D15). The OOD reference built on the
       laptop (28 min, <code>analysis/ml51/p4_ood_reference.txt</code>); the checkpoint and the conversion pushed to DVC, all 9 objects on the
-      store with an <code>md5sum</code> equal to their name. The app's default, six test files, <code>status.md</code> and
+      store with an <code>md5sum</code> equal to their name. The app's default, five test files, <code>status.md</code> and
       <code>inference_path.html</code> name the new model. The four examples as the front sends them, answered by the app on the conversion
       (LiteRT on the CPU): Brazil 0.993, Ethiopia 0.821, Indonesia 0.995, the cappuccino refused; the smoke photo Colombia, 0.837. (A first
       try, before the reference file existed, ran with the guard off and answered the cappuccino: the app is unguarded without that
       file.)</div>
+    <div><div class="when">2026-12-31</div>The live model's probe on the same 606 photos (<code>analysis/ml51/p3_ood_eval_live.txt</code>): 188/188 and
+      4/418, the candidate 188/188 and 3/418. Both refuse the Brazil photo and ArabicaLLC's 09:18; the candidate also refuses ArabicaLLC's 09:22
+      (score 1.0), the live model a Colombia photo and ArabicaLLC's 09:17. Every step of <code>scripts/check.sh --full</code> run, the 110 test
+      files three at a time: 1,886 tests pass. One failed there, <code>test_front_queue</code>'s SIGTERM test, and passed six times of six
+      alone; it depends on timing and this branch does not touch its code. P4 is done; P5 waits for the owner.</div>
   </div>
 
   <footer>Related: <a href="ml-0051_ticket_classifier_xl0v10_crops.html">ML-51 ticket</a>,
