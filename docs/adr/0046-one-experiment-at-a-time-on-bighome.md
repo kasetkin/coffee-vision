@@ -26,4 +26,4 @@ Running two at once was tried to finish sooner. It saves little: the CPU job slo
 - A wait for a job is written into the queue (`first && second`, or a loop on its status file), never left to a guess at when it will end.
 - An experiment that must finish sooner goes to another machine, with the owner's word, not beside the one running here.
 
-Source: [ML-51](../ml-0051_ticket_classifier_xl0v10_crops.html), the owner, 2026-12-31.
+Source: [ML-51](../ml-0051_ticket_classifier_xl0v10_crops.html) D14, the owner, 2026-12-31.

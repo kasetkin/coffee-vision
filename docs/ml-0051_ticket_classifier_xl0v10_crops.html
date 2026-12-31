@@ -8,7 +8,8 @@
   <h1>The classifier's head is refitted on <code>xl0_v10</code>'s crops of today's 2,129 photos and released with that segmenter</h1>
   <p class="lede">ML-47 chose a better segmenter, <code>xl0_v10</code>, and ML-50 re-cropped the pool with it and added 59
     photos. The live site has neither: it serves <code>xl0_v8</code> with a head fitted on <code>xl0_v8</code>'s crops. This
-    ticket fits the head on today's pool at six seeds, averages the six, and releases both parts at the owner's word. Written,
+    ticket fits the head on today's pool at six seeds and releases both parts at the owner's word. The six were to be averaged into one head; the average was no
+    better than its members, so seed 123's head shipped (D11, D15). Written,
     planned and decided (D1&ndash;D13) 2026-12-30.</p>
 
   <div class="fields">
@@ -33,7 +34,7 @@
   <p>The live classifier, <code>dino3b16_segxl0v8_s123</code> (exp302), is a frozen DINOv3 ViT-B/16 with a
     logistic-regression head (<a href="adr/0006-frozen-dinov3-b16-head.md">ADR 0006</a>). Its head was fitted on
     <code>xl0_v8</code>'s crops of 1,992 photos. After this ticket a head is fitted on <code>xl0_v10</code>'s crops of
-    2,129 photos in the same 11 countries, at each of six seeds, and the six are averaged into one (D11). The owner adopts it (D6) unless
+    2,129 photos in the same 11 countries, at each of six seeds, and the average of the six ships if it beats its members, else seed 123 (D11); seed 123 shipped (D15). The owner adopts it (D6) unless
     D12 stops it; it is converted and released together with <code>xl0_v10</code>, so the site again crops as training did. Nothing is
     fitted on <code>xl0_v8</code>'s crops (D1).</p>
 
@@ -64,7 +65,7 @@
     <li>Training, <code>params.yaml</code> and the site all use <code>xl0_v10</code> at 0.01745.</li>
     <li>The head is fitted on today's pool, roasted Kenya in it.</li>
     <li>Nicaragua is still withheld from the answers (D3).</li>
-    <li>The head is the average of six seeds' heads, one linear layer as now (D11).</li>
+    <li>The head is seed 123's, one linear layer as now; the six seeds' average was no better (D11, D15).</li>
   </ul>
     </div>
   </div>
@@ -153,6 +154,11 @@
     <div><div class="when">2026-12-31</div>Released and verified on the site. exp316, without ML-50's 59 photos, has 6 of them right against the earlier live
       head's 8: a new shoot stays the known weakness (D13, <code>docs/status.md</code>).</div>
     <div><div class="when">2026-12-31</div>Closed by the owner. Left for a ticket of its own: testing on shoots no head trained on (D13).</div>
+    <div><div class="when">2026-12-31</div>Corrections after a <code>/code-review</code> of the merged ticket, records and text only: this
+      ticket's intro, summary and "After" list name seed 123's head, not the average; the 59 rows of
+      <code>analysis/ml51/holdout_ml50_photos.csv</code> name exp316, not exp313; <code>p3_ood_eval_live.txt</code> says its "trained on" rows
+      do not hold for exp302; <code>docs/status.md</code> gives the score without ML-50's photos (425 right against 427, of 435); ADR 0046
+      names D14; <code>params.yaml</code>'s comment names <code>xl0_v10</code> live.</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43</a> (the live head),

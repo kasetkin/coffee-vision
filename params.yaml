@@ -136,7 +136,7 @@ crop_method: segment
 # xl0_v8_s42 adopted as xl0_v8, models/seg/xl0_v8.json), served since ML-40 over the head's training_config; every
 # session re-cropped with it in ML-43 P2 (D2), at seg_min_area_frac above. xl0_v10 (ML-47 D22, the owner, 2026-12-30:
 # xl0_v10_s1 adopted as xl0_v10, models/seg/xl0_v10.json): every session re-cropped with it in ML-50 P5 (D4), on
-# bighome (D5), at the same seg_min_area_frac. The live site still serves xl0_v8, by its own head's card.
+# bighome (D5), at the same seg_min_area_frac. Live since ML-51's release (2026-12-31).
 seg_weights: efficientvit_sam/efficientvit_sam_xl0.pt
 seg_weights_sha256: 9bc2f87bd23d6e6d1f7b5beff910f98835c7c333fac73e695bac0bec685968f8
 seg_decoder: models/seg/xl0_v10.pt
