@@ -6,7 +6,15 @@ status: accepted
 
 `bighome` runs one experiment at a time. A fit, a sweep, a segmenter run, an evaluation or an embedding job starts only when the one before it has ended, on the card or on the CPU alike. Several are queued in one detached payload, each step starting after the last. The owner decided this on 2026-12-31, after the machine went down that morning with two running.
 
-The two were exp316, a head fit with its embedding on the card, and an OOD probe's embedding on the CPU in three processes of three threads. They ran together from 10:25 to the crash at about 11:25 (+05), with no clean shutdown. In that hour the card's checks read 78 to 80 C, against at most 73 C over the night's six fits run one after another, and about 3 GB of memory was free. Overheating is the owner's likely explanation and is not proven: the kernel's log needs root and has not been read, and nothing recorded the CPU's temperature. The rule does not depend on which it was, since either way it was the two together that the machine had not been shown to stand.
+The two were exp316, a head fit with its embedding on the card, and an OOD probe's embedding on the CPU in three processes of three threads. They ran together from 10:25 to the crash at about 11:25 (+05), with no clean shutdown. The warmer's log (`~/warmer/temps-2026-12.jsonl`, one line a minute) has the hour:
+
+| | CPU (Tdie), mean / max | Card, mean / max | DIMM, max |
+|---|---|---|---|
+| Six fits, one after another, overnight | 49 / 62 C | 65 / 73 C | 42 C |
+| The probe's embedding alone | 61 / 64 C | 36 / 39 C | 39 C |
+| Both together | 80 / 84 C | 78 / 81 C | 57 C |
+
+The CPU sat at 83 to 84 C for the last seven minutes, up to the last line before the crash; AMD's limit for this processor is 85 C. It had not read above 77 C in the log's nine days before. So the owner's explanation, overheating, fits. It is still not proven: the kernel's log needs root and has not been read.
 
 Running two at once was tried to finish sooner. It saves little: the CPU job slowed beside the fit, two embedding jobs at once gained at most about 5% when measured (OPS-39 P5), and the crash cost more than the overlap could have saved.
 
@@ -14,6 +22,7 @@ Running two at once was tried to finish sooner. It saves little: the CPU job slo
 
 - One job may still use several processes, as ML-50's two `segcrop` stages at a time did. What is ruled out is a second job beside it.
 - The warmer, a DVC transfer and reading logs are not experiments and may run beside one. The night's six fits ran beside a DVC push.
+- The warmer's log already records every sensor, so a run needs no temperature logger of its own; read it after a crash or a slow run.
 - A wait for a job is written into the queue (`first && second`, or a loop on its status file), never left to a guess at when it will end.
 - An experiment that must finish sooner goes to another machine, with the owner's word, not beside the one running here.
 

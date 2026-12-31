@@ -185,6 +185,10 @@
       <code>/opt/coffee-cv/releases/preload-dino3b16_segxl0v10_s123</code>: the two large graphs copied there from the live release, the rest
       sent (15 MB, about a minute), all 7 hashes checked. The live service was not touched. The deploy's upload reads every release folder, so
       it finds these files, and its prune removes the folder. A deploy of another model before this one would remove it too.</div>
+    <div><div class="when">2026-12-31</div><code>bighome</code> crashed at about 11:25 (+05) with exp316 and the probe's embedding running
+      together, the CPU at 84 C (<a href="adr/0046-one-experiment-at-a-time-on-bighome.md">ADR 0046</a>: one at a time from now on). Nothing saved
+      was damaged: 1,126 embedded photos and exp316's first 10 view chunks all load. Restarted 11:37 as one queue: the candidate's photos,
+      the live model's, then exp316.</div>
   </div>
 
   <footer>Related: <a href="ml-0051_ticket_classifier_xl0v10_crops.html">ML-51 ticket</a>,
