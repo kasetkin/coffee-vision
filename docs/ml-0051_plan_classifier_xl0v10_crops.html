@@ -171,6 +171,10 @@
       lost: Colombia 4 lost and 1 gained, Ethiopia 3 lost and none gained). Nearly all the gain is ML-50's photos, whose shoots the new heads
       trained on: average 34 of 41, live 7. On the older photos the average has 629 of 640, live 627; exp311 425 of 435, live 427. The candidate
       is the owner's to name.</div>
+    <div><div class="when">2026-12-31</div>The owner takes seed 123 (exp311) as the candidate, so P4's ADR 0016 amendment falls away. Its OOD probe
+      starts on <code>bighome</code>: <code>analysis/ml51/ood_cache.py</code> embeds the 800 fit photos (263 held-out bean photos, 537
+      negatives) and the 606 of the segmenter's test split there, then the live model's 606, since that split has grown from ML-43's 538. The
+      machine has no <code>exiftool</code>, so <code>fit_ood_probe</code> and <code>ood_eval</code> run on the laptop from the copied cache.</div>
   </div>
 
   <footer>Related: <a href="ml-0051_ticket_classifier_xl0v10_crops.html">ML-51 ticket</a>,
