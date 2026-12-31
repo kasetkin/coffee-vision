@@ -12,7 +12,7 @@
     planned and decided (D1&ndash;D13) 2026-12-30.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30 at <code>5b59aa3</code>; planned (P1&ndash;P5); D1&ndash;D13 decided 2026-12-30; P1 done 2026-12-30</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30 at <code>5b59aa3</code>; planned (P1&ndash;P5); D1&ndash;D13 decided 2026-12-30, D14 and D15 2026-12-31; P1 done 2026-12-30; six fits done, seed 123 approved, its release prepared 2026-12-31</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
@@ -106,6 +106,8 @@
       <tr><td class="id">D11</td><td>What do the six seeds produce?</td><td>(a) one head, the average of the six heads' weights: still one linear layer, the same size and speed. It ships if it beats its own members singly, each photo scored only by heads that did not train on it; if not, seed 123 ships (recommended) (b) one picked seed</td><td>(a), 2026-12-30: "as recommended". Seed ensembling was declined for ResNet18 (<code>EXPERIMENTS_LOG.md</code>), partly for doubling the model and its inference time, which a linear head's average does not. The OOD probe's bean photos are seed 123's held-out ones.</td></tr>
       <tr><td class="id">D12</td><td>What stops the release, given D6?</td><td>(a) a failed conversion bar or deploy example, an OOD probe clearly worse than the live one (166/166 negatives caught, 4/372 bean photos refused), or a country that clearly loses photos the live head gets right; then seed 123 is tried, and the live pair stays if that fails too (recommended) (b) only the technical checks</td><td>(a), 2026-12-30: "as recommended". The owner judges "clearly"; there is no numeric gate (ADR 0002).</td></tr>
       <tr><td class="id">D13</td><td>What is exp316's result (D9) for?</td><td>(a) a known weakness in <code>docs/status.md</code>, by shoot; it does not hold the release (recommended) (b) a poor one holds it (c) this ticket only</td><td>2026-12-30: "main purpose is just to improve overall quality and generalization", and the ticket is for "a new release classification model, not a research about dataset and generalization". Read as (a). A ticket on testing by unseen shoots is written after P3, outside this one.</td></tr>
+      <tr><td class="id">D14</td><td>May two experiments run on <code>bighome</code> at once?</td><td>Asked by the owner after the machine hung on 2026-12-31 with exp316 and the OOD probe's embedding running together</td><td>No, 2026-12-31: "do not launch parallel experiments at bighome" (<a href="adr/0046-one-experiment-at-a-time-on-bighome.md">ADR 0046</a>).</td></tr>
+      <tr><td class="id">D15</td><td>Which head ships, and does anything in D12 stop it?</td><td>The average gained 0.8 photos of 1,210 over its members, 95% interval &minus;2.6 to +4.3, so by D11 seed 123; it loses Colombia 3 of 47 and Ethiopia 3 of 74 against the live head, and its probe catches 188/188 negatives and refuses 3/418 bean photos</td><td>Seed 123, exp311, 2026-12-31: "yes, take seed 123", and after the probe "seed 123 is approved, prepare the release".</td></tr>
     </tbody>
   </table></div>
 
@@ -146,6 +148,8 @@
     <div><div class="when">2026-12-30</div>A grilling of the ticket. The owner decides D3 (Nicaragua withheld) and D10&ndash;D13: six seeds
       averaged into one head, seed 123 if the average is no better, and what can stop the release. D11 replaces D5. The ticket is for a
       release, not for research.</div>
+    <div><div class="when">2026-12-31</div>Six fits (exp310&ndash;315), the average no better than its members, seed 123 the candidate and approved (D15);
+      shipped as <code>dino3b16_segxl0v10_s123</code>, converted, its probe fitted. exp316 still to run, after <code>bighome</code>'s hang (D14).</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43</a> (the live head),

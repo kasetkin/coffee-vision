@@ -250,7 +250,7 @@ class Served(unittest.TestCase):
 
     def test_the_served_checkpoint_and_patch_count(self):
         checkpoint, n_patches = ffp.served()
-        self.assertEqual(checkpoint, REPO / "models" / "dino3b16_segxl0v8_s123.pt")   # ML-43's live model
+        self.assertEqual(checkpoint, REPO / "models" / "dino3b16_segxl0v10_s123.pt")   # ML-51's model
         self.assertEqual(n_patches, 40)
 
 
