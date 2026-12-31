@@ -1,3 +1,7 @@
+NOTE, added by hand 2026-12-31: the "trained on" / "not trained on" rows below do not hold for this model (exp302).
+coffeecv.ood_eval rebuilt the train split from ML-50's pool, not from the pool exp302 was fitted on. The totals over
+both rows (4 of 418 bean photos refused) and the negatives (188/188) do not depend on the split.
+
 config: models/dino3b16_segxl0v8_s123.json (training_config)
 scoring 606 test photos of labels/ml5/seg_dataset.yaml with no TTA, 40 patches; the classifier's train split holds 1489 photos
 
