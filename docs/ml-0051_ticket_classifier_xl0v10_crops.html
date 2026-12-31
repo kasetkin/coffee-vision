@@ -12,7 +12,7 @@
     planned and decided (D1&ndash;D13) 2026-12-30.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30 at <code>5b59aa3</code>; planned (P1&ndash;P5); D1&ndash;D13 decided 2026-12-30, D14 and D15 2026-12-31; P1 done 2026-12-30; six fits done, seed 123 approved, its release prepared 2026-12-31</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30 at <code>5b59aa3</code>; planned (P1&ndash;P5); D1&ndash;D13 decided 2026-12-30, D14 and D15 2026-12-31; P1 done 2026-12-30; six fits done, seed 123 approved, merged <code>b2c8308</code> and released 2026-12-31 as <code>20261231T0859Z-b2c8308</code>, verified; the owner closes</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
@@ -21,7 +21,7 @@
     <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the choice, the release)</span></div>
     <div class="field"><span class="k">Created</span><span class="v mono">2026-12-30</span></div>
     <div class="field"><span class="k">Production impact</span><span class="v">A new segmenter and a new head on the live site, at P5 only, at the owner's word</span></div>
-    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">ML-50</span> <span class="tag">its DVC upload from <code>bighome</code> holds the lock a recorded run needs; P1 can start now</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span> <span class="tag">ML-50's DVC upload ended 2026-12-31</span></span></div>
   </div>
 
   <div class="callout info">
@@ -114,12 +114,12 @@
   <h2>7. Scope and acceptance</h2>
   <ul class="checks">
     <li><span class="box done"></span><span>The live head's answers on <code>xl0_v10</code>'s crops of the 59 new photos, per country, with its raw top class for Nicaragua (P1).</span></li>
-    <li><span class="box"></span><span>Six runs recorded at seeds 42, 123, 7, 1, 2 and 3 on the tracked pool, on the card, every card check passing.</span></li>
-    <li><span class="box"></span><span>One run at seed 123 without ML-50's 59 photos, and its answers on them beside the live head's (D9).</span></li>
-    <li><span class="box"></span><span>The metrics: validation and test macro-F1 per seed and their range, per-class F1 with photo counts, and the live head beside the new one on photos neither trained on. The averaged head against its members singly, which decides whether it or seed 123 ships (D11).</span></li>
-    <li><span class="box"></span><span>The OOD probe of the chosen head, beside the live one, on the segmenter dataset's test split.</span></li>
-    <li><span class="box"></span><span>The head shipped, the pair converted through ADR 0020's bars, pushed to DVC and checked there, released at the owner's word and verified on the live site.</span></li>
-    <li><span class="box"></span><span><code>docs/status.md</code> updated; <code>scripts/check.sh --full</code> green; the branch merged by <code>--no-ff</code> at the owner's word.</span></li>
+    <li><span class="box done"></span><span>Six runs recorded at seeds 42, 123, 7, 1, 2 and 3 on the tracked pool, on the card, every card check passing.</span></li>
+    <li><span class="box done"></span><span>One run at seed 123 without ML-50's 59 photos, and its answers on them beside the live head's (D9).</span></li>
+    <li><span class="box done"></span><span>The metrics: validation and test macro-F1 per seed and their range, per-class F1 with photo counts, and the live head beside the new one on photos neither trained on. The averaged head against its members singly, which decides whether it or seed 123 ships (D11).</span></li>
+    <li><span class="box done"></span><span>The OOD probe of the chosen head, beside the live one, on the segmenter dataset's test split.</span></li>
+    <li><span class="box done"></span><span>The head shipped, the pair converted through ADR 0020's bars, pushed to DVC and checked there, released at the owner's word and verified on the live site.</span></li>
+    <li><span class="box done"></span><span><code>docs/status.md</code> updated; <code>scripts/check.sh --full</code> green; the branch merged by <code>--no-ff</code> at the owner's word.</span></li>
   </ul>
 
   <h2>Out of scope</h2>
@@ -150,6 +150,8 @@
       release, not for research.</div>
     <div><div class="when">2026-12-31</div>Six fits (exp310&ndash;315), the average no better than its members, seed 123 the candidate and approved (D15);
       shipped as <code>dino3b16_segxl0v10_s123</code>, converted, its probe fitted. exp316 still to run, after <code>bighome</code>'s hang (D14).</div>
+    <div><div class="when">2026-12-31</div>Released and verified on the site. exp316, without ML-50's 59 photos, has 6 of them right against the earlier live
+      head's 8: a new shoot stays the known weakness (D13, <code>docs/status.md</code>).</div>
   </div>
 
   <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43</a> (the live head),
