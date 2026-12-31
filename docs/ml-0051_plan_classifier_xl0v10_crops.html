@@ -1,0 +1,213 @@
+<title>Implementation plan: the classifier's head refitted on xl0_v10's crops</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Plan · ML-51 · coffee-vision · implementation</div>
+  <h1>Implementation plan: the classifier's head refitted on <code>xl0_v10</code>'s crops</h1>
+  <p class="lede">The order of work for <a href="ml-0051_ticket_classifier_xl0v10_crops.html">ticket ML-51</a>. First the live head on the 59 photos it has never seen,
+    which needs no training; then six fits on <code>bighome</code>'s card, their average and its metrics, and
+    last the conversion and the release. Everything reads <code>xl0_v10</code>'s crops (ticket D8).</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30; cut to P1&ndash;P5 the same day (ticket D1, D6, D8); P1 done; the held-out run added (ticket D9); six seeds and their average (ticket D10, D11); P2 started</span></span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Implementation plan</span></div>
+    <div class="field"><span class="k">Ticket</span><span class="v"><a href="ml-0051_ticket_classifier_xl0v10_crops.html"><code>ml-0051_ticket_classifier_xl0v10_crops.html</code></a> (ML-51)</span></div>
+    <div class="field"><span class="k">Author</span><span class="v">Claude</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-30</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">ML-50</span> <span class="tag">its DVC upload, for P2; P1 can start</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p>Built from a read of the code and data at <code>5b59aa3</code>, not from the ticket alone. Three findings still matter after the
+      owner's decisions.</p>
+    <ol>
+      <li><b>The upload blocks the fits.</b> <code>fit_frozen_head</code> refuses stale stages, so it runs <code>dvc status</code>, and
+        a <code>dvc push</code> holds the lock that needs (ML-43 P4, where the push had to be stopped). ML-50's push should end around
+        midday on 2026-12-31. P2 starts after it.</li>
+      <li><b>The OOD tools have no <code>--device</code> option.</b> The probe is fitted and measured on the CPU, on <code>bighome</code>; it took about 3.6 h a seed in ML-43.</li>
+      <li><b>Experiment ids.</b> <code>experiments/index.csv</code> ends at exp309, so the runs are exp310&ndash;315, at seeds 42, 123, 7,
+        1, 2 and 3 in that order, and exp316 the held-out run (ticket D9).</li>
+    </ol>
+  </div>
+
+  <h2>1. Phase order and why</h2>
+  <p>P1 fits nothing and needs no DVC lock, so it runs while ML-50 uploads. Its script scores the new heads the same way in P3.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Where</th><th>Changes a number?</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P1</td><td>The live head on the 59 new photos' <code>xl0_v10</code> crops</td><td>laptop</td><td>no: reads the live model</td></tr>
+      <tr><td class="id">P2</td><td>Six fits on the tracked pool, exp310&ndash;315, and one without ML-50's photos, exp316</td><td><code>bighome</code>'s card, about 10.7 h</td><td>new records only</td></tr>
+      <tr><td class="id">P3</td><td>The average, the metrics and the OOD probe <span class="pill sm open">stop</span></td><td><code>bighome</code>, owner</td><td>no: a candidate head, not shipped</td></tr>
+      <tr><td class="id">P4</td><td>Ship and convert the head with <code>xl0_v10</code></td><td>ship on <code>bighome</code>, the rest on the laptop</td><td>new files only</td></tr>
+      <tr><td class="id">P5</td><td>Merge, push, release <span class="pill sm open">stop</span></td><td>owner, the hosts</td><td>the live model</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Questions for the owner</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Recommendation</th><th>Blocks</th></tr></thead>
+    <tbody>
+      <tr><td class="id">Q1</td><td>The two Peru photos <code>xl0_v8</code> cannot mask: in a comparison with its crops, on both sides or on neither?</td><td><span class="pill sm ok">Answered</span> 2026-12-30: no such comparison (ticket D8).</td><td>None</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. P1 &mdash; What the live head does with the new photos</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill ok">Done</span> <span class="tag">2026-12-30</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box done"></span><span><code>analysis/ml51/head_on_photos.py</code>: a named head on named pool photos, its patches drawn from the pool's <code>xl0_v10</code> crops and pooled per photo as serving pools them. Per photo: the country, the answer, the raw top class before any withholding (D3), and its share. Test-first on made data. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>Run with <code>dino3b16_segxl0v8_s123</code> on ML-50's 59 new pool photos. The live head is the only thing taken from the live pair. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>The result by country in the Activity, roasted Kenya and Nicaragua by name. They are single shoots, so they are examples, not rates. <span class="result">Done 2026-12-30.</span></span></li>
+    <li><span class="box done"></span><span>Checks: the head's answers on its own archived test photos agree with exp302's record, but for the change of crops. The fast check green. <span class="result">Done 2026-12-30.</span></span></li>
+  </ol>
+  <p><b>As run (2026-12-30).</b> The live head has the right top class on 8 of ML-50's 59 photos: Brazil 2 of 2, Ethiopia 2 of 4, Costa Rica
+    2 of 19, Colombia 1 of 11, Nicaragua 1 of 12 (withheld, so no answer), roasted Kenya 0 of 11 (Peru 9, Ethiopia 2). The guard passes all
+    59. Added to the phase: the pool's 79 other photos the head never trained on (77 added between its fit and ML-50, and the 2 readmitted
+    Peru photos): 69 right. Guatemala is 44 of 44 on 2026-12-15, 6 of 15 on 2026-12-16 and 2 of 3 on 2026-12-12; Brazil 15 of 15, Peru 2 of 2.
+    So a new shoot can be answered nearly perfectly or hardly at all, and the in-distribution test score does not say which. Checks: on 31
+    of exp302's own test photos the script's answer is the run's on all 31 (30 right); three of the 59 through <code>coffeecv.infer</code>, with
+    <code>xl0_v8</code>, get the same answers. Results: <code>analysis/ml51/live_head_ml50_photos.csv</code>,
+    <code>live_head_earlier_unseen_photos.csv</code>.</p>
+
+  <h2>4. P2 &mdash; The fits (D2)</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">started 2026-12-30</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">None: ML-50's upload is stopped for it, at the owner's word (2026-12-30), and resumed once the fits have passed their DVC check</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box done"></span><span><code>bighome</code> on this branch's commit, tree clean, <code>dvc status</code> clean for the pool (<code>remote-sweeps.md</code>).</span></li>
+    <li><span class="box done"></span><span>The config diffed key by key against exp307's, the last seed-42 fit on the card: only the segmenter's fields should differ, and any other key is explained before the run. (Read 2026-12-30: the decoder, its hash, and three <code>seg_ft</code> keys, the segmenter's fine-tune, which a head fit does not read.) A <code>--smoke</code> fit on the card.</span></li>
+    <li><span class="box done"></span><span><code>fit_frozen_head --device cuda --seeds 42 123 7 1 2 3 --start-exp 310 --out outputs/ml51/fit</code>, detached. Its own <code>--out</code>, since <code>outputs/frozen_head/s123</code> there is exp304's. The log's <code>card check</code> lines are read at each seed's end.</span></li>
+    <li><span class="box"></span><span>The held-out run (ticket D9), started after the six and after ML-50's upload, whose lock its own DVC check would meet: <code>python analysis/ml43/scratch_pool.py --rev HEAD --exclude analysis/ml51/holdout_ml50_photos.csv --out outputs/ml51/no_ml50/pool</code>, then <code>fit_frozen_head --device cuda --seeds 123 --start-exp 316 --pool outputs/ml51/no_ml50/pool --label noml50 --out outputs/ml51/fit_no_ml50</code>. Its own <code>--out</code> too, or it overwrites exp311's <code>s123/model.pt</code>, which <code>--ship</code> reads. Never shipped.</span></li>
+    <li><span class="box"></span><span>Checks: seven runs archived with 11 <code>class_ids</code>, exp316 on 2,070 photos, each config naming <code>xl0_v10</code> at 0.01745. Committed there (<code>ML-51 P2:</code>), merged here. The six <code>model.pt</code> files, which git does not carry, stay on <code>bighome</code>, where P3 reads them and P4 ships from them.</span></li>
+  </ol>
+
+  <h2>5. P3 &mdash; The average, the metrics and the probe <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P2</span></div>
+  </div>
+  <p>Everything that embeds patches runs on <code>bighome</code> (the owner, 2026-12-30: "we are using bighome"): exp316 on the 59 photos
+    and the probe. The exception is the average against its members and the live head: its 1,457 photos were embedded once on the laptop, in
+    the night the owner gave it for, and scoring any heads on them takes seconds.</p>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>Averaging in <code>coffeecv.fit_frozen_head</code>, test-first; it can be written before P2 ends. The mean of the six heads' weights and biases, refused unless backbone, readout, C, class list and pool agree. The test: its logits are the mean of the six heads' logits.</span></li>
+    <li><span class="box done"></span><span>The average against its members (ticket D11), test-first in <code>analysis/ml51/</code>: for every pool photo that at least two of the six did not train on, the average of those heads and each of them singly, on the same patches pooled as serving pools them. Photos right and photo macro-F1, overall and by country, Nicaragua's photos left out. If the average is not better, seed 123 (exp311) is the candidate.</span></li>
+    <li><span class="box"></span><span>Validation and test macro-F1 per seed and their range, per-class F1 with photo counts, with and without Nicaragua.</span></li>
+    <li><span class="box"></span><span>The live head and the candidate on photos neither trained on, on the same <code>xl0_v10</code> crops, by P1's script; for the average, each photo by the members that did not train on it. A country that lost photos is named (ticket D12).</span></li>
+    <li><span class="box"></span><span>exp316 on ML-50's 59 photos by P1's script, by country and shoot, beside the live head's 8 right. Both are seed 123 and neither saw them. exp316 had 78 more photos and <code>xl0_v10</code>'s crops, so a difference is of the two together. Roasted Kenya is new to both, and exp316 has 7 Nicaragua photos, as the live head had. exp310&ndash;315 train on most of the 59, so they are not scored on them all. For <code>docs/status.md</code>; it does not hold the release (ticket D13).</span></li>
+    <li><span class="box done"></span><span>The OOD probe fitted on the candidate, its bean photos seed 123's held-out ones (ticket D11), and measured with the live model's on the segmenter dataset's test split: negatives caught, bean photos refused.</span></li>
+    <li><span class="box done"></span><span>Stop for the owner: the candidate, and whether anything in ticket D12 stops it.</span></li>
+  </ol>
+
+  <h2>6. P4 &mdash; Ship and convert</h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P3</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box done"></span><span>On <code>bighome</code>, where the runs are (<a href="agents/dvc.md">dvc.md</a>, "Out"): the candidate shipped as <code>dino3b16_segxl0v10_avg6</code>, or as <code>dino3b16_segxl0v10_s123</code> if the average was no better, with <code>--seed-exps 310 311 312 313 314 315</code> and <code>--withhold Nicaragua</code> (ticket D3). <code>--ship</code> takes one run today, so shipping an average is added to it, test-first; that card names its six runs, and seed 123 as the split its probe's photos come from. The card names <code>xl0_v10</code> at 0.01745 and needs no serving block. Its probe beside it. The checkpoint <code>dvc add</code>-ed there and brought here by git and DVC. The shipped head scored on the CPU agrees with P3's record.</span></li>
+    <li><span class="box done"></span><span>(Not needed: seed 123 ships.) If the average ships: a dated amendment to <a href="adr/0016-ood-guard-probe-at-fixed-half.md">ADR 0016</a>, that an averaged head's probe takes its bean photos from one named member's held-out ones.</span></li>
+    <li><span class="box done"></span><span><code>litert_export@&lt;name&gt;</code> added to <code>dvc.yaml</code> and run: <code>xl0_v10</code>'s first conversion, through ADR 0020's bars on the deploy fixtures. A failure stops the phase.</span></li>
+    <li><span class="box done"></span><span>The checkpoint, the probe and the conversion pushed to DVC by explicit targets and every object checked on the store.</span></li>
+    <li><span class="box done"></span><span><code>webapp/app.py</code>'s default checkpoint, the example photos, the tests that name the live model, <code>docs/status.md</code> and <code>docs/inference_path.html</code>. The four examples answered by the app on the conversion.</span></li>
+    <li><span class="box done"></span><span><code>scripts/check.sh --full</code> green.</span></li>
+  </ol>
+
+  <h2>7. P5 &mdash; Merge and release <span class="pill sm open">stop</span></h2>
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">not started</span></span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v">P4</span></div>
+  </div>
+  <ol class="tasks">
+    <li><span class="box"></span><span>Stop for the owner: the go-ahead to merge, push and deploy (<a href="agents/deploy.md">deploy.md</a>). Photo answers were down 50 s in ML-43's release.</span></li>
+    <li><span class="box"></span><span><code>git merge --no-ff ml51-classifier-xl0v10</code>, the push, then the release with <code>--verify</code>. It counts as live only once verified on the site.</span></li>
+  </ol>
+
+  <h2>8. Verification</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>P1: the script's tests red first.</span></li>
+    <li><span class="box"></span><span>P2: the config diffed before the run; every card check passes.</span></li>
+    <li><span class="box"></span><span>P3: the metrics name their photo counts, and the owner's words are recorded.</span></li>
+    <li><span class="box"></span><span>P4: ADR 0020's bars, the full suite green. P5: <code>--verify</code> on the live site.</span></li>
+  </ul>
+
+  <h3>Explicitly not in this change</h3>
+  <ul>
+    <li>Everything in the ticket's "Out of scope".</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-30</div>Claude reads ticket ML-51 at <code>5b59aa3</code> and writes this plan. Six findings not in the
+      ticket; Q1 and the ticket's D1&ndash;D7 open for the owner. Not implemented.</div>
+    <div><div class="when">2026-12-30</div>The owner decides (ticket D1, D2, D4&ndash;D8). The baseline side, its crop script and the paired
+      comparison are cut; P1&ndash;P6 become P1&ndash;P5. Three of the six findings were about that side and are gone.</div>
+    <div><div class="when">2026-12-30</div>Claude does P1: the live head is right on 8 of ML-50's 59 photos and on 69 of 79 others it never
+      trained on (P1's "As run"). Next: P2, when ML-50's upload ends.</div>
+    <div><div class="when">2026-12-30</div>The owner adds the held-out run (ticket D9), about 92 min more in P2. Its photo list is
+      <code>analysis/ml51/holdout_ml50_photos.csv</code>. A trial build here: 2,070 photos, exactly the 59 gone, and no photo of the same class
+      folder and day left. <code>fit_frozen_head</code>'s note on a <code>--pool</code> run no longer says its photos and split are the same.</div>
+    <div><div class="when">2026-12-30</div>The owner decides D3 and D10&ndash;D13. P2 is six fits, exp310&ndash;315, and the held-out run becomes
+      exp316. P3 averages the six and checks the average against its members; Nicaragua's and roasted Kenya's own analysis is cut. P4 ships
+      the average, or seed 123.</div>
+    <div><div class="when">2026-12-30</div>P2 starts at the owner's word, "as soon as possible", with ML-50's DVC upload stopped for it.</div>
+    <div><div class="when">2026-12-30</div>P3's code, while P2 runs: <code>fit_frozen_head --ship --average</code> and
+      <code>analysis/ml51/oob_average.py</code>. The photos both comparisons need are embedded. Checked against P1: the live head's top class is
+      the same on all 138 photos, its shares equal to the four decimals P1 kept. A rehearsal on ML-43's three heads (exp301&ndash;303), 552
+      photos two or more of them did not train on: average 497 right, members 496.8 (difference +0.2, 95% bootstrap &minus;2.3 to +2.7), macro-F1
+      0.8821 and 0.8832. No gain there; those are other heads, and the six decide (ticket D11).</div>
+    <div><div class="when">2026-12-31</div>P2's six fits are done, exp310&ndash;315, exit 0. All 121 card checks passed with the first's bits; the six
+      configs differ only in the seed and what follows from it, with <code>xl0_v10</code> at 0.01745 and 11 classes. Patch macro-F1, validation /
+      test: seed 42 0.9442 / 0.9569, 123 0.9350 / 0.9493, 7 0.9515 / 0.9122, 1 0.9112 / 0.9302, 2 0.9264 / 0.9313, 3 0.9234 / 0.9348. exp316
+      waits for ML-50's upload.</div>
+    <div><div class="when">2026-12-31</div>P3's comparison (<code>analysis/ml51/oob_average.txt</code>, <code>.csv</code>). The average against its members, 1,210
+      photos: 1,181 right and 1,180.2 (+0.8, 95% bootstrap &minus;2.6 to +4.3), macro-F1 0.9772 and 0.9762: no measurable gain. Against the live
+      head on photos neither trained on: the average 663 of 681 right, live 634 (35 gained, 6 lost); exp311 440 of 451, live 431 (16 gained, 7
+      lost: Colombia 4 lost and 1 gained, Ethiopia 3 lost and none gained). Nearly all the gain is ML-50's photos, whose shoots the new heads
+      trained on: average 34 of 41, live 7. On the older photos the average has 629 of 640, live 627; exp311 425 of 435, live 427. The candidate
+      is the owner's to name.</div>
+    <div><div class="when">2026-12-31</div>The owner takes seed 123 (exp311) as the candidate, so P4's ADR 0016 amendment falls away. Its OOD probe
+      starts on <code>bighome</code>: <code>analysis/ml51/ood_cache.py</code> embeds the 800 fit photos (263 held-out bean photos, 537
+      negatives) and the 606 of the segmenter's test split there, then the live model's 606, since that split has grown from ML-43's 538. Its
+      <code>exiftool</code> was not on the runs' <code>PATH</code> (it is in <code>~/.local/bin</code>), so <code>fit_ood_probe</code> and <code>ood_eval</code> run on the laptop from the copied cache.</div>
+    <div><div class="when">2026-12-31</div>Part of P4 ahead of the probe, at the owner's word. <code>dino3b16_segxl0v10_s123</code> shipped from
+      exp311 with Nicaragua withheld, its head byte for byte the run's, and converted: D7's check passed on 13 fixtures, 8.5 min. Done on the
+      laptop, since new files in <code>bighome</code>'s checkout would have stopped exp316. The encoder and DINOv3 graphs (795 MB) are byte for
+      byte those of the live release on <code>yappy</code>; only the decoder (21 MB), the head and the manifest are new. Still to do in P4: the
+      probe file, the OOD reference, the DVC push, the app and docs, the full suite. ML-50's upload ended 10:25 (+05) and exp316 is
+      running.</div>
+    <div><div class="when">2026-12-31</div>The conversion put on <code>yappy</code> ahead of the deploy, at the owner's word, in
+      <code>/opt/coffee-cv/releases/preload-dino3b16_segxl0v10_s123</code>: the two large graphs copied there from the live release, the rest
+      sent (15 MB, about a minute), all 7 hashes checked. The live service was not touched. The deploy's upload reads every release folder, so
+      it finds these files, and its prune removes the folder. A deploy of another model before this one would remove it too.</div>
+    <div><div class="when">2026-12-31</div><code>bighome</code> crashed at about 11:25 (+05) with exp316 and the probe's embedding running
+      together, the CPU at 84 C (<a href="adr/0046-one-experiment-at-a-time-on-bighome.md">ADR 0046</a>: one at a time from now on). Nothing saved
+      was damaged: 1,126 embedded photos and exp316's first 10 view chunks all load. Restarted 11:37 as one queue: the candidate's photos,
+      the live model's, then exp316.</div>
+    <div><div class="when">2026-12-31</div>The candidate's OOD probe, fitted on 263 bean photos and 537 negatives, none declined. On today's
+      segmenter test split: 188 of 188 negatives caught, 3 of 418 bean photos refused (a Brazil pool photo and two ArabicaLLC segmenter
+      positives; which of them the live model refuses is in the entry below). On ML-43's 538 test photos: 166/166 and 3/372, where the live model had
+      166/166 and 4/372. The live model on today's split is still being measured.</div>
+    <div><div class="when">2026-12-31</div>P4, after the owner's "seed 123 is approved, prepare the release" (ticket D15). The OOD reference built on the
+      laptop (28 min, <code>analysis/ml51/p4_ood_reference.txt</code>); the checkpoint and the conversion pushed to DVC, all 9 objects on the
+      store with an <code>md5sum</code> equal to their name. The app's default, five test files, <code>status.md</code> and
+      <code>inference_path.html</code> name the new model. The four examples as the front sends them, answered by the app on the conversion
+      (LiteRT on the CPU): Brazil 0.993, Ethiopia 0.821, Indonesia 0.995, the cappuccino refused; the smoke photo Colombia, 0.837. (A first
+      try, before the reference file existed, ran with the guard off and answered the cappuccino: the app is unguarded without that
+      file.)</div>
+    <div><div class="when">2026-12-31</div>The live model's probe on the same 606 photos (<code>analysis/ml51/p3_ood_eval_live.txt</code>): 188/188 and
+      4/418, the candidate 188/188 and 3/418. Both refuse the Brazil photo and ArabicaLLC's 09:18; the candidate also refuses ArabicaLLC's 09:22
+      (score 1.0), the live model a Colombia photo and ArabicaLLC's 09:17. Every step of <code>scripts/check.sh --full</code> run, the 110 test
+      files three at a time: 1,886 tests pass. One failed there, <code>test_front_queue</code>'s SIGTERM test, and passed six times of six
+      alone; it depends on timing and this branch does not touch its code. P4 is done; P5 waits for the owner.</div>
+  </div>
+
+  <footer>Related: <a href="ml-0051_ticket_classifier_xl0v10_crops.html">ML-51 ticket</a>,
+    <a href="ml-0043_plan_classifier_xl0v8_crops.html">ML-43's plan</a> (the last refit),
+    <a href="agents/experiments.md">experiments.md</a>, <a href="agents/remote-sweeps.md">remote-sweeps.md</a>.</footer>
+</main>

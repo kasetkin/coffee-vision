@@ -42,6 +42,8 @@ numbers.
     python -m coffeecv.fit_frozen_head --seeds 42 123 7 --start-exp 289 --pool outputs/ml29_p10/segcropped/pool \
         --label ml29gm      # a scratch pool in place of data/segcropped/pool (ML-29 P10)
     python -m coffeecv.fit_frozen_head --ship 271 --name dino3b16_segxl0v3_country_aug8_s123 --seed-exps 270 271 272
+    python -m coffeecv.fit_frozen_head --ship 311 --name <name>_avg6 --seed-exps 310 311 312 313 314 315 --average
+        # the average of the six heads (ticket ML-51 D11); exp311 is the run whose split and config the card carries
 
 Every fit reads the segmenter's crops (dataset.CAPTURES) with crop_method "segment", so patches are placed
 by the D17 rule against each photo's mask and the checkpoint serves through the segmenter; params.yaml's seg_*
@@ -58,6 +60,7 @@ import hashlib
 import json
 import shutil
 import socket
+import subprocess
 import time
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
@@ -73,7 +76,7 @@ from coffeecv.archive_experiment import EXPERIMENTS_DIR, archive
 from coffeecv.backbones import SPECS, FrozenBackbone, assert_input_size, build_backbone
 from coffeecv.class_list import folder_classes, load_classes
 from coffeecv.config import OUTPUTS_DIR, REPO_ROOT, RunConfig, build_env_block, config_to_dict, set_seed
-from coffeecv.dino_classifier import is_frozen_model, save_frozen_checkpoint
+from coffeecv.dino_classifier import average_frozen_checkpoints, is_frozen_model, save_frozen_checkpoint
 from coffeecv.dataset import CAPTURES, PatchMeta
 from coffeecv.fold_data import build_fold_datasets
 from coffeecv.geometry import Region
@@ -649,12 +652,54 @@ def seed_summary(exp: int, seed_exps: list[int], config: dict, arm: Arm | None =
     return out
 
 
+def pool_version(config: dict) -> str | None:
+    """The md5 of the run's crops in dvc.lock at the commit it trained on; None for a --pool run, whose crops are
+    outside DVC."""
+    if list(config["train_capture_dirs"]) != list(CAPTURES):
+        return None
+    lock = yaml.safe_load(subprocess.run(["git", "show", f"{config['env']['git_commit']}:dvc.lock"], cwd=REPO_ROOT,
+                                         check=True, capture_output=True, text=True).stdout)
+    [md5] = [o["md5"] for s in lock["stages"].values() for o in s.get("outs") or [] if o["path"] == CAPTURES[0]]
+    return md5
+
+
+def recipe(config: dict) -> dict:
+    """What the runs of one fit share: the config but its seed (its class list by classes_sha256, not by path), the
+    crops' version, and the head's recipe."""
+    dino = config["dino"]
+    return {**{k: v for k, v in config.items() if k not in ("dino", "env", "seed", "classes_file")},
+            "pool_version": pool_version(config),
+            **{f"dino.{k}": dino.get(k) for k in ("backbone", "weights_sha256", "readout", "C")},
+            **{f"dino.augment.{k}": (dino.get("augment") or {}).get(k) for k in (*HEAD_AUGMENT_KEYS, "albumentations")}}
+
+
+def members_of_average(exp: int, seed_exps: list[int], head_file: str) -> tuple[list[str], list[Path]]:
+    """The runs of an average and their head files, refused if one was not fitted as exp<exp> but for its seed, or
+    if its head is gone."""
+    configs = {}
+    for e in seed_exps:
+        [d] = list(EXPERIMENTS_DIR.glob(f"exp{e}__*"))
+        configs[e] = (d.name, json.loads((d / "config.json").read_text()))
+    base, heads = recipe(configs[exp][1]), []
+    for e, (_, config) in configs.items():
+        mine = recipe(config)
+        odd = sorted(k for k in base.keys() | mine.keys() if base.get(k) != mine.get(k))
+        if odd:
+            raise SystemExit(f"exp{e} differs from exp{exp} in more than the seed: {', '.join(odd)}")
+        heads.append(REPO_ROOT / config["dino"]["run_dir"] / head_file)
+        if not heads[-1].exists():
+            raise SystemExit(f"{heads[-1]} is gone -- refit exp{e} (same seed gives the same head) before shipping")
+    return [name for name, _ in configs.values()], heads
+
+
 def ship(exp: int, name: str, seed_exps: list[int] | None = None, arm: Arm | None = None,
-         withhold: list[str] | None = None) -> None:
+         withhold: list[str] | None = None, average: bool = False) -> None:
     """experiments/exp<N> + its fitted head -> models/<name>.pt with card and frozen class list. `arm`
     Arm.UNAUGMENTED ships the run's unaugmented head instead of its augmented one (ticket ML-8 P7's option).
     `withhold` names class ids the head keeps but serving never answers (ticket ML-43 D13): the card's
-    `withheld_classes`, which coffeecv.infer.withheld_classes_for reads."""
+    `withheld_classes`, which coffeecv.infer.withheld_classes_for reads. `average` ships the average of every
+    `seed_exps` head instead (ticket ML-51 D11): the card's config, and so the split the OOD probe takes its bean
+    photos from, are exp<N>'s."""
     [exp_dir] = list(EXPERIMENTS_DIR.glob(f"exp{exp}__*"))
     config = json.loads((exp_dir / "config.json").read_text())
     try:
@@ -674,13 +719,21 @@ def ship(exp: int, name: str, seed_exps: list[int] | None = None, arm: Arm | Non
     if not per_folder and not seed_exps:
         raise SystemExit("a country-class head ships with --seed-exps, every seed of its fit (ticket ML-3 P8)")
     seeds = seed_summary(exp, seed_exps, config, arm) if seed_exps else None
-    src = Path(config["dino"]["run_dir"]) / ("model_unaugmented.pt" if unaugmented else "model.pt")
-    if not src.exists():
+    head_file = "model_unaugmented.pt" if unaugmented else "model.pt"
+    src = Path(config["dino"]["run_dir"]) / head_file
+    members = members_of_average(exp, seed_exps, head_file) if average else None
+    if members is None and not src.exists():
         raise SystemExit(f"{src} is gone -- refit exp{exp} (same seed gives the same head) before shipping")
     dst = MODELS_DIR / f"{name}.pt"
     if dst.exists():
         raise SystemExit(f"{dst} exists; ship under a new name rather than overwrite a shipped model")
-    shutil.copy2(src, dst)
+    if members is None:
+        shutil.copy2(src, dst)
+    else:
+        try:
+            average_frozen_checkpoints(members[1], dst)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from None
     # The class list the head was fitted against, frozen beside it (infer.classes_path_for): classes.txt
     # may grow before the next fit, and this head's width must not follow it.
     live_classes = REPO_ROOT / config["classes_file"]
@@ -696,11 +749,19 @@ def ship(exp: int, name: str, seed_exps: list[int] | None = None, arm: Arm | Non
     card = {
         "name": dst.name,
         "source_experiment": exp_dir.name,
+        **({"average": {
+            "runs": members[0],
+            "split_seed": config["seed"],
+            "note": (f"The head is the mean of these runs' weights and biases. source_experiment, training_config and "
+                     f"dino are {exp_dir.name}'s, one of them; the others differ only in the seed. The OOD probe's bean "
+                     f"photos are that run's held-out ones; other members trained on most of them.")}}
+           if members else {}),
         "model": (f"frozen {dino['backbone']} (models_pretrained/{dino['weights']}, sha256 "
                   f"{dino['weights_sha256'][:16]}..., timm {dino['timm_version']}) -> {dino['readout']} readout -> "
                   f"L2 logistic-regression head at C={dino['C']:g}"
                   + (f", fitted on each training patch and {dino['augment']['views']} augmented views of it "
                      "(ADR 0025; the pipeline in dino.augment)" if dino.get("augment") else "")
+                  + (f", the average of {len(members[0])} such heads, one a seed" if members else "")
                   + ". This .pt holds only the head and the backbone's "
                   "identity; the backbone is loaded from models_pretrained/ and checked against that digest."),
         "why_this_one": None,        # written by the person who ships it
@@ -714,8 +775,9 @@ def ship(exp: int, name: str, seed_exps: list[int] | None = None, arm: Arm | Non
             **({"cross_camera_from_selection_folds": ("exp240-251, 3 seeds x 4 camera folds: patch macro-F1 "
                                                       "0.8873 (3 ten-class folds), photo-pooled 0.9489 over 40 "
                                                       "patches, no TTA")} if per_folder else {}),
-            "this_run_in_distribution": {s: {k: splits[s][k] for k in ("macro_f1", "mcc", "accuracy")}
-                                         for s in ("val", "test")},
+            # An average has no split of its own: nearly every photo trained one of its members.
+            "this_run_in_distribution": None if members else {
+                s: {k: splits[s][k] for k in ("macro_f1", "mcc", "accuracy")} for s in ("val", "test")},
             **({"all_seeds_in_distribution": seeds,
                 "headline": None} if seeds else {}),   # the fit's comparison printout, written by the person who ships it
             "note": ("in-distribution only -- compare to the folds' test split, never to a cross-camera number" if per_folder else
@@ -760,16 +822,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--withhold", nargs="+", metavar="CLASS",
                    help="with --ship: class ids the head keeps but serving never answers; a photo whose top class "
                         "is one gets no answer (ML-43 D13)")
+    p.add_argument("--average", action="store_true",
+                   help="with --ship and --seed-exps: ship the average of those runs' heads (ML-51 D11)")
     p.add_argument("--device", choices=card.DEVICES, default="cpu",
                    help="where the backbone runs: cuda is bighome's GTX 770, by its helper (ML-46 D2)")
     args = p.parse_args(argv)
 
     if args.withhold and args.ship is None:
         raise SystemExit("--withhold is a property of a shipped model: use it with --ship")
+    if args.average and args.ship is None:
+        raise SystemExit("--average is a way to ship: use it with --ship")
+    if args.average and not args.seed_exps:
+        raise SystemExit("--average needs --seed-exps, the runs it averages")
     if args.ship is not None:
         if not args.name:
             raise SystemExit("--ship needs --name")
-        ship(args.ship, args.name, args.seed_exps, args.arm, withhold=args.withhold)
+        ship(args.ship, args.name, args.seed_exps, args.arm, withhold=args.withhold, average=args.average)
         return 0
     if args.pool is not None:
         # The split keys on the capture dir's basename (dataset.CapturePhoto), so only a pool named as the tracked
@@ -826,8 +894,8 @@ def main(argv: list[str] | None = None) -> int:
         cfg["dino"]["run_dir"] = str(run_dir.resolve().relative_to(REPO_ROOT))
         cfg_path.write_text(json.dumps(cfg, indent=2))
         views = (cfg.get("head_augment") or {}).get("views", 0)
-        pooled = (f"the scratch pool {args.pool} ({args.label}) in place of {CAPTURES[0]}, its photos and split the "
-                  "same" if args.pool else f"one pool of every session ({CAPTURES[0]}, ticket ML-8 D2)")
+        pooled = (f"the scratch pool {args.pool} ({args.label}) in place of {CAPTURES[0]}, its photos and "
+                  "segmenter as its merge_manifest.json names them" if args.pool else f"one pool of every session ({CAPTURES[0]}, ticket ML-8 D2)")
         archive(str(exp), run_slug(args.backbone, args.readout, views, seed) + (f"_{args.label}" if args.pool else ""),
                 f"plan §9.1 shipping fit: frozen {args.backbone}, readout {args.readout}, "
                 f"L2 logistic-regression head at fixed C={C:g}, no TTA; "

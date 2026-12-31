@@ -1,0 +1,44 @@
+config: models/dino3b16_segxl0v10_s123.json (training_config)
+capture dirs: ['pool']
+train patches: 6600
+  embedded 256/6600
+  embedded 512/6600
+  embedded 768/6600
+  embedded 1024/6600
+  embedded 1280/6600
+  embedded 1536/6600
+  embedded 1792/6600
+  embedded 2048/6600
+  embedded 2304/6600
+  embedded 2560/6600
+  embedded 2816/6600
+  embedded 3072/6600
+  embedded 3328/6600
+  embedded 3584/6600
+  embedded 3840/6600
+  embedded 4096/6600
+  embedded 4352/6600
+  embedded 4608/6600
+  embedded 4864/6600
+  embedded 5120/6600
+  embedded 5376/6600
+  embedded 5632/6600
+  embedded 5888/6600
+  embedded 6144/6600
+  embedded 6400/6600
+  embedded 6600/6600
+  Ethiopia                       n=600   spread=8.516
+  Kenya                          n=600   spread=7.458
+  Colombia                       n=600   spread=8.341
+  CostaRica                      n=600   spread=8.258
+  Guatemala                      n=600   spread=8.352
+  Brazil                         n=600   spread=8.801
+  Vietnam                        n=600   spread=7.984
+  Indonesia                      n=600   spread=6.791
+  Peru                           n=600   spread=6.688
+  Rwanda                         n=600   spread=6.257
+  Nicaragua                      n=600   spread=6.101
+
+per-patch  self-scores: mean 0.93  p95 1.21  max 2.77
+per-photo  self-scores: median 0.91  p95 1.18  max 2.70   (1491 photos)
+Wrote models/dino3b16_segxl0v10_s123.ood_reference.json

@@ -1,0 +1,159 @@
+<title>The classifier's head refitted on xl0_v10's crops of the grown pool, and released with xl0_v10</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket ML-51 · coffee-vision · classifier training</div>
+  <h1>The classifier's head is refitted on <code>xl0_v10</code>'s crops of today's 2,129 photos and released with that segmenter</h1>
+  <p class="lede">ML-47 chose a better segmenter, <code>xl0_v10</code>, and ML-50 re-cropped the pool with it and added 59
+    photos. The live site has neither: it serves <code>xl0_v8</code> with a head fitted on <code>xl0_v8</code>'s crops. This
+    ticket fits the head on today's pool at six seeds, averages the six, and releases both parts at the owner's word. Written,
+    planned and decided (D1&ndash;D13) 2026-12-30.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2026-12-30 at <code>5b59aa3</code>; planned (P1&ndash;P5); D1&ndash;D13 decided 2026-12-30, D14 and D15 2026-12-31; P1 done 2026-12-30; six fits done, seed 123 approved, its release prepared 2026-12-31</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Medium</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Training: classifier refit on a new segmenter's crops</span></div>
+    <div class="field"><span class="k">Component</span><span class="v"><code>coffeecv.fit_frozen_head</code>, <code>analysis/ml51/</code>, <code>experiments/</code>, <code>models/</code> (the new head, its OOD probe, its card), <code>dvc.yaml</code> (<code>litert_export</code>), <code>webapp/app.py</code> (default checkpoint), <code>docs/status.md</code>, the release</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Claude (implementation), Alex (decisions, the choice, the release)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2026-12-30</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">A new segmenter and a new head on the live site, at P5 only, at the owner's word</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill open">ML-50</span> <span class="tag">its DVC upload from <code>bighome</code> holds the lock a recorded run needs; P1 can start now</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2026-12-30.</strong> "write the ML-51 ticket and plan for classifier training", after Claude
+      named it as the step that follows ML-50.</p>
+  </div>
+
+  <h2>1. Summary</h2>
+  <p>The live classifier, <code>dino3b16_segxl0v8_s123</code> (exp302), is a frozen DINOv3 ViT-B/16 with a
+    logistic-regression head (<a href="adr/0006-frozen-dinov3-b16-head.md">ADR 0006</a>). Its head was fitted on
+    <code>xl0_v8</code>'s crops of 1,992 photos. After this ticket a head is fitted on <code>xl0_v10</code>'s crops of
+    2,129 photos in the same 11 countries, at each of six seeds, and the six are averaged into one (D11). The owner adopts it (D6) unless
+    D12 stops it; it is converted and released together with <code>xl0_v10</code>, so the site again crops as training did. Nothing is
+    fitted on <code>xl0_v8</code>'s crops (D1).</p>
+
+  <h2>2. Background</h2>
+  <ul>
+    <li><strong>What the new segmenter changes.</strong> Against <code>xl0_v8</code>, <code>xl0_v10</code> loses 5 test bean photos instead of 11 (of 400) and masks 6 test negatives instead of 16 (of 188) (<a href="ml-0047_ticket_segmenter_v10.html">ML-47</a>, Results). On the pool the masks are nearly the same: of 2,069 photos with a mask on both sides, 4 are under 0.95 IoU (<a href="ml-0050_plan_intake_2026_12_30.html">ML-50's plan</a>). So the classifier's scores on the pool may barely move, as in ML-43 (test &minus;0.0007). The gain to expect on the site is on photos <code>xl0_v8</code> fails to crop.</li>
+    <li><strong>What the new photos change.</strong> 59 photos since the pool ML-50 found: Costa Rica 19, Nicaragua 12, Kenya 11, Colombia 11, Ethiopia 4, Brazil 2. Kenya's 11 are its first roasted ones, beside 90 green, and all of one coffee and one shoot. The live head was fitted on 1,992 photos; today's pool has 2,129.</li>
+    <li><strong>Nicaragua</strong> has 19 pool photos: 6 of one two-minute shoot (2026-11-23), 1 of another phone (2026-12-06), and 12 of one seven-minute shoot with two phones (2026-12-24). The live model learned it from 7 and withholds it: such a photo gets "No certain answer" (ML-43 D13).</li>
+    <li><strong>The split is by photo, not by shoot</strong> (<code>dataset.split_photos_by_class</code>), so photos of one shoot land in training and in test. A test score on Kenya's roasted beans or on Nicaragua says little about a new shoot.</li>
+    <li><strong>The live model has seen none of the 59.</strong> Its answers on them are an honest test, with nothing to fit (plan P1).</li>
+    <li><strong>The recipe</strong> is ML-43's: <code>cls_mean</code>, C = 0.1, 8 augmented views per training patch (ADR 0025), 600/160/160 patches per class, no TTA, the country as the class (ADR 0012). Seeds 42, 123, 7, 1, 2 and 3 (D10).</li>
+    <li><strong>Cost.</strong> A fit takes about 92 min on <code>bighome</code>'s card (<a href="ml-0046_ticket_train_on_gtx770.html">ML-46</a>), against 3.6 to 3.9 h on the laptop in ML-43. Cropping 2,193 photos there took 88 min (ML-50).</li>
+  </ul>
+
+  <h2>3. Before and after</h2>
+  <div class="compare">
+    <div>
+      <h3>Now</h3>
+  <ul>
+    <li>The site crops with <code>xl0_v8</code>; the pool is cropped with <code>xl0_v10</code>.</li>
+    <li>The live head was fitted on 1,992 photos, Kenya's all green.</li>
+    <li>Nicaragua is withheld from the answers.</li>
+  </ul>
+    </div>
+    <div>
+      <h3>After</h3>
+  <ul>
+    <li>Training, <code>params.yaml</code> and the site all use <code>xl0_v10</code> at 0.01745.</li>
+    <li>The head is fitted on today's pool, roasted Kenya in it.</li>
+    <li>Nicaragua is still withheld from the answers (D3).</li>
+    <li>The head is the average of six seeds' heads, one linear layer as now (D11).</li>
+  </ul>
+    </div>
+  </div>
+
+  <h2>4. What does not change</h2>
+  <ul>
+    <li><strong>The backbone and the head's form</strong> (ADR 0006), the split, the patch counts and the augmentation.</li>
+    <li><strong>The mask threshold.</strong> <code>xl0_v10</code> serves at 0.01745, the value its crops were cut at and <code>xl0_v8</code> serves at.</li>
+    <li><strong>The pool.</strong> No photo is added, removed or re-cropped in it.</li>
+  </ul>
+
+  <h2>5. Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Risk</th><th>Evidence and mitigation</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td><strong>No run shows what the change is worth.</strong></td><td>With no baseline side (D1), nothing is paired by seed, which departs from <a href="adr/0002-paired-multi-seed-evidence.md">ADR 0002</a>; the owner has decided the adoption already (D6). ML-47 measured the segmenter's gain. Mitigation: the live head on <code>xl0_v10</code>'s crops, on photos neither head trained on (P3), would show a head that got worse, and D12 says what happens then.</td></tr>
+      <tr><td class="id">R2</td><td><strong>Kenya's and Nicaragua's test scores flatter the model.</strong></td><td>Their new photos are one shoot each, split by photo. Mitigation: the live model on the 59 photos (P1) shows what a model does on a shoot it has not seen; neither score is read as a gain, and Nicaragua is withheld (D3). On today's pool every Nicaragua test photo has photos of its own shoot in training, at seeds 42, 123 and 7 alike.</td></tr>
+      <tr><td class="id">R3</td><td><strong>The head learns roast, not origin.</strong></td><td>Kenya had only green photos and now has 11 roasted ones from one bag. Roasted Kenya has 3 test photos at seed 123 and none at seeds 42 and 7, so the scores will hardly show it; exp316 does (D9). More roasted Kenya from other bags is the real cure, and needs photos.</td></tr>
+      <tr><td class="id">R4</td><td><strong><code>xl0_v10</code> has never been converted or served.</strong></td><td>It has <code>xl0_v8</code>'s architecture, so the graph forms are known. Mitigation: ADR 0020's bars on the deploy fixtures before any deploy (P4).</td></tr>
+      <tr><td class="id">R5</td><td><strong>The first released head fitted on the card.</strong></td><td>In ML-46, exp309 scored the same on the card and on the CPU, with 0 of 3,520 patch answers changed. Mitigation: the driver's card checks, and P4 scores the shipped head on the CPU.</td></tr>
+      <tr><td class="id">R6</td><td><strong>The averaged head has almost no photo of its own left to test on.</strong></td><td>Each seed draws its own split, so nearly every photo trained at least one of the six. Mitigation: each photo is scored by the average of only the heads that did not train on it (D11). That averages fewer than six heads, about two a photo, so it stands in for the shipped head and is not its own score.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>6. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Is a second side fitted, on <code>xl0_v8</code>'s crops of the same photos, to compare with?</td><td>(a) yes, three more fits (Claude's recommendation, after ADR 0002) (b) no</td><td>(b), 2026-12-30: "no, train only with new crops".</td></tr>
+      <tr><td class="id">D2</td><td>Where do the fits run?</td><td>(a) on <code>bighome</code>'s card, about 92 min a fit (recommended) (b) on a CPU, about 4 h a fit</td><td>(a), 2026-12-30: "yes, bighome + gpu".</td></tr>
+      <tr><td class="id">D3</td><td>Is Nicaragua answered, now that it has 19 photos?</td><td>(a) withheld, as now (b) answered</td><td>(a), 2026-12-30: "we will not use Nicaragua as answer for now, the number of photos is still too low". Until then it waited for the metrics. The head still learns it.</td></tr>
+      <tr><td class="id">D4</td><td>The shipped head's name?</td><td>(a) <code>dino3b16_segxl0v10_s&lt;seed&gt;</code>, as ML-43 D6 (recommended) (b) another</td><td>(a), 2026-12-30: "as recommended". For the averaged head (D11), <code>dino3b16_segxl0v10_avg6</code>, the same day; (a) stands if seed 123 ships.</td></tr>
+      <tr><td class="id">D5</td><td>Which seeds get the OOD probe before the choice?</td><td>(a) the seed with the best validation score, and the live model's probe on the same split; another seed only if the owner picks it (recommended; about 3.6 h of CPU a seed in ML-43) (b) all three</td><td>(a), 2026-12-30: "as recommended". Replaced the same day by D11: the one candidate gets the probe, whatever its validation score, and the live model's is measured beside it.</td></tr>
+      <tr><td class="id">D6</td><td>If the new head is not adopted?</td><td>(a) the branch is merged anyway (recommended) (b) not merged</td><td>Neither, 2026-12-30: "we WILL adopt new model". What can still stop it is D12.</td></tr>
+      <tr><td class="id">D7</td><td>Does the release belong to this ticket?</td><td>(a) yes, as its last phase, at a separate go-ahead (recommended) (b) a ticket of its own</td><td>(a), 2026-12-30: "yes, include release as a phase".</td></tr>
+      <tr><td class="id">D8</td><td>The plan's Q1: the two Peru photos <code>xl0_v8</code> cannot mask, in a comparison with its crops?</td><td>(a) on both sides (recommended) (b) no such comparison</td><td>(b), 2026-12-30: "ignore xl0_v8 results, why we should bother? We are using only xl0_v10 for segmentation." No measurement in this ticket uses <code>xl0_v8</code>'s crops.</td></tr>
+      <tr><td class="id">D9</td><td>Is one more head fitted without ML-50's 59 photos, to test it on them?</td><td>(a) yes, one run at the live head's seed, 123, after the three; never shipped (recommended) (b) no</td><td>(a), 2026-12-30: "okay, add one extra training step if it's not too long". About 92 min. An exception, for this one run, to <a href="adr/0010-all-cameras-equal.md">ADR 0010</a>'s rule that no capture is held out, which <a href="adr/0024-no-camera-or-rig-in-the-pipeline.md">ADR 0024</a> keeps. It runs after the six (D10), and its result does not hold the release (D13).</td></tr>
+      <tr><td class="id">D10</td><td>How many seeds?</td><td>(a) three (b) six: 42, 123, 7, 1, 2 and 3, about 9.2 h (recommended with D11) (c) ten, about 15.3 h</td><td>(b), 2026-12-30: "I propose we try more seeds in this experiment. 6 or even 10", then "as recommended: average head + 6 runs". The seeds are named before any run, so none is chosen by its score.</td></tr>
+      <tr><td class="id">D11</td><td>What do the six seeds produce?</td><td>(a) one head, the average of the six heads' weights: still one linear layer, the same size and speed. It ships if it beats its own members singly, each photo scored only by heads that did not train on it; if not, seed 123 ships (recommended) (b) one picked seed</td><td>(a), 2026-12-30: "as recommended". Seed ensembling was declined for ResNet18 (<code>EXPERIMENTS_LOG.md</code>), partly for doubling the model and its inference time, which a linear head's average does not. The OOD probe's bean photos are seed 123's held-out ones.</td></tr>
+      <tr><td class="id">D12</td><td>What stops the release, given D6?</td><td>(a) a failed conversion bar or deploy example, an OOD probe clearly worse than the live one (166/166 negatives caught, 4/372 bean photos refused), or a country that clearly loses photos the live head gets right; then seed 123 is tried, and the live pair stays if that fails too (recommended) (b) only the technical checks</td><td>(a), 2026-12-30: "as recommended". The owner judges "clearly"; there is no numeric gate (ADR 0002).</td></tr>
+      <tr><td class="id">D13</td><td>What is exp316's result (D9) for?</td><td>(a) a known weakness in <code>docs/status.md</code>, by shoot; it does not hold the release (recommended) (b) a poor one holds it (c) this ticket only</td><td>2026-12-30: "main purpose is just to improve overall quality and generalization", and the ticket is for "a new release classification model, not a research about dataset and generalization". Read as (a). A ticket on testing by unseen shoots is written after P3, outside this one.</td></tr>
+      <tr><td class="id">D14</td><td>May two experiments run on <code>bighome</code> at once?</td><td>Asked by the owner after the machine hung on 2026-12-31 with exp316 and the OOD probe's embedding running together</td><td>No, 2026-12-31: "do not launch parallel experiments at bighome" (<a href="adr/0046-one-experiment-at-a-time-on-bighome.md">ADR 0046</a>).</td></tr>
+      <tr><td class="id">D15</td><td>Which head ships, and does anything in D12 stop it?</td><td>The average gained 0.8 photos of 1,210 over its members, 95% interval &minus;2.6 to +4.3, so by D11 seed 123; it loses Colombia 3 of 47 and Ethiopia 3 of 74 against the live head, and its probe catches 188/188 negatives and refuses 3/418 bean photos</td><td>Seed 123, exp311, 2026-12-31: "yes, take seed 123", and after the probe "seed 123 is approved, prepare the release".</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box done"></span><span>The live head's answers on <code>xl0_v10</code>'s crops of the 59 new photos, per country, with its raw top class for Nicaragua (P1).</span></li>
+    <li><span class="box"></span><span>Six runs recorded at seeds 42, 123, 7, 1, 2 and 3 on the tracked pool, on the card, every card check passing.</span></li>
+    <li><span class="box"></span><span>One run at seed 123 without ML-50's 59 photos, and its answers on them beside the live head's (D9).</span></li>
+    <li><span class="box"></span><span>The metrics: validation and test macro-F1 per seed and their range, per-class F1 with photo counts, and the live head beside the new one on photos neither trained on. The averaged head against its members singly, which decides whether it or seed 123 ships (D11).</span></li>
+    <li><span class="box"></span><span>The OOD probe of the chosen head, beside the live one, on the segmenter dataset's test split.</span></li>
+    <li><span class="box"></span><span>The head shipped, the pair converted through ADR 0020's bars, pushed to DVC and checked there, released at the owner's word and verified on the live site.</span></li>
+    <li><span class="box"></span><span><code>docs/status.md</code> updated; <code>scripts/check.sh --full</code> green; the branch merged by <code>--no-ff</code> at the owner's word.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Fine-tuning DINOv3 or the segmenter (ADR 0006; <a href="ml-0049_ticket_segmenter_batch_size.html">ML-49</a>).</li>
+    <li>Splitting by shoot. It would move every country's split and end comparison with earlier runs; a ticket of its own, written after P3 (D13).</li>
+    <li>Any study of the dataset or of generalization that the release does not need (D13).</li>
+    <li>Any fit or score on <code>xl0_v8</code>'s crops (D1, D8).</li>
+    <li>More photos of roasted Kenya or of Nicaragua.</li>
+    <li>Shipping the held-out run's head, or holding photos out of any other fit (D9).</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2026-12-30</div>Ticket written at <code>5b59aa3</code> from ML-43's ticket and plan, ML-46's and ML-47's
+      results, ML-50, <code>docs/status.md</code>, <code>experiments.md</code>, <code>experiments/index.csv</code> and the pool's reports. The plan
+      written the same day (<a href="ml-0051_plan_classifier_xl0v10_crops.html">ml-0051_plan_classifier_xl0v10_crops.html</a>), P1&ndash;P6. D1&ndash;D7 open. Not implemented.</div>
+    <div><div class="when">2026-12-30</div>The owner decides D1, D2 and D4&ndash;D8, and leaves D3 for the metrics. No fit on
+      <code>xl0_v8</code>'s crops and no comparison with them; the new model will be adopted. The plan cut to P1&ndash;P5: the baseline side and its
+      crop script are gone. P1 starts.</div>
+    <div><div class="when">2026-12-30</div>P1: the live head has the right top class on 8 of the 59 new photos (roasted Kenya 0 of 11, Nicaragua 1
+      of 12, Costa Rica 2 of 19, Colombia 1 of 11, Ethiopia 2 of 4, Brazil 2 of 2), and on 69 of 79 other pool photos it never trained on. A
+      few shoots, so examples and not a rate; the plan's P1 has the detail.</div>
+    <div><div class="when">2026-12-30</div>The owner adds one run (D9): the same recipe without ML-50's 59 photos, tested on them. It joins
+      P2, after the three.</div>
+    <div><div class="when">2026-12-30</div>A grilling of the ticket. The owner decides D3 (Nicaragua withheld) and D10&ndash;D13: six seeds
+      averaged into one head, seed 123 if the average is no better, and what can stop the release. D11 replaces D5. The ticket is for a
+      release, not for research.</div>
+    <div><div class="when">2026-12-31</div>Six fits (exp310&ndash;315), the average no better than its members, seed 123 the candidate and approved (D15);
+      shipped as <code>dino3b16_segxl0v10_s123</code>, converted, its probe fitted. exp316 still to run, after <code>bighome</code>'s hang (D14).</div>
+  </div>
+
+  <footer>Related: <a href="ml-0043_ticket_classifier_xl0v8_crops.html">ML-43</a> (the live head),
+    <a href="ml-0046_ticket_train_on_gtx770.html">ML-46</a> (fits on the card),
+    <a href="ml-0047_ticket_segmenter_v10.html">ML-47</a> (<code>xl0_v10</code>),
+    <a href="ml-0050_ticket_intake_2026_12_30.html">ML-50</a> (the pool).</footer>
+</main>

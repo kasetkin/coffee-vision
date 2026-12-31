@@ -124,6 +124,9 @@ class Pool(unittest.TestCase):
         self.assertTrue(archived["slug"].endswith("_s42_ml29gm"), archived["slug"])
         self.assertIn(self.rel, archived["note"])
         self.assertIn("ml29gm", archived["note"])
+        # A scratch pool may leave photos out (ML-51's held-out run), so the note never says its photos are the same.
+        self.assertNotIn("the same", archived["note"])
+        self.assertIn("merge_manifest.json", archived["note"])
 
 
 if __name__ == "__main__":

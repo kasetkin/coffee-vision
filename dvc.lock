@@ -3679,3 +3679,52 @@ stages:
       hash: md5
       md5: d00e4571a75d4ca9920143a718b6114d
       size: 16272713
+  litert_export@dino3b16_segxl0v10_s123:
+    cmd: convert/.venv/bin/python -m coffeecv.export_litert convert --checkpoint
+      models/dino3b16_segxl0v10_s123.pt --profile gpu_split && python -m 
+      coffeecv.export_litert finish --checkpoint 
+      models/dino3b16_segxl0v10_s123.pt --profile gpu_split
+    deps:
+    - path: coffeecv/export_litert.py
+      hash: md5
+      md5: a59fb5e712a01fbb96de05e266a3052e
+      size: 9753
+    - path: coffeecv/litert.py
+      hash: md5
+      md5: a947edb93279c7eae9e698122a27b257
+      size: 17895
+    - path: coffeecv/litert_forms.py
+      hash: md5
+      md5: b1727685c2bfa925d0d8a1ca8e3f7e0f
+      size: 24847
+    - path: convert/uv.lock
+      hash: md5
+      md5: 84a83d9132c9770381c488500ea505b7
+      size: 66162
+    - path: models/dino3b16_segxl0v10_s123.json
+      hash: md5
+      md5: acac6bd182a3e0be93b501dd7a556b67
+      size: 14258
+    - path: models/dino3b16_segxl0v10_s123.pt
+      hash: md5
+      md5: 9abc3a828136aeb59c23068c5070226c
+      size: 69845
+    - path: models/seg/xl0_v10.pt
+      hash: md5
+      md5: d00e4571a75d4ca9920143a718b6114d
+      size: 16272713
+    - path: 
+        models_pretrained/dinov3/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth
+      hash: md5
+      md5: 3843a030991de9939ee2c15f68f4f834
+      size: 342860279
+    - path: models_pretrained/efficientvit_sam/efficientvit_sam_xl0.pt
+      hash: md5
+      md5: 246bfc629317decc29dfb513872a7ca2
+      size: 468211343
+    outs:
+    - path: models/dino3b16_segxl0v10_s123.litert
+      hash: md5
+      md5: 7d33240ceebce50a36dc831b52cb9a21.dir
+      size: 815672315
+      nfiles: 7

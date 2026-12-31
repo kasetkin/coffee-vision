@@ -64,6 +64,25 @@ def save_frozen_checkpoint(path: Path, backbone: FrozenBackbone, readout: str, h
     }, path)
 
 
+def average_heads(heads: list[dict[str, torch.Tensor]]) -> dict[str, torch.Tensor]:
+    """The mean of several heads' weights and biases: a head whose logits are the mean of theirs (each is one linear
+    layer on the same features). Averaged in double precision, returned in the heads' own type."""
+    return {k: torch.stack([h[k].double() for h in heads]).mean(0).to(heads[0][k].dtype) for k in heads[0]}
+
+
+def average_frozen_checkpoints(paths: list[Path], out: Path) -> None:
+    """Write to `out` the checkpoint whose head is the average of the heads at `paths` (ticket ML-51 D11). Refused
+    (ValueError, nothing written) for fewer than two, or if they differ in anything but the head's values."""
+    if len(paths) < 2:
+        raise ValueError(f"an average needs at least two heads, got {len(paths)}")
+    cks = [torch.load(p, map_location="cpu", weights_only=True) for p in paths]
+    kind = [({k: v for k, v in c.items() if k != "head"}, {k: v.shape for k, v in c["head"].items()}) for c in cks]
+    for path, k in zip(paths, kind):
+        if k != kind[0]:
+            raise ValueError(f"{path} and {paths[0]} are not heads of one recipe: {k} against {kind[0]}")
+    torch.save({**cks[0], "head": average_heads([c["head"] for c in cks])}, out)
+
+
 def load_frozen_checkpoint(path: Path, model_name: str, num_classes: int) -> DinoClassifier:
     ck = torch.load(path, map_location="cpu", weights_only=True)
     if not isinstance(ck, dict) or ck.get("format") != CHECKPOINT_FORMAT:
