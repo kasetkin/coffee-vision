@@ -1,0 +1,83 @@
+<title>Update the GitHub repository description</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tickets.css">
+
+<main>
+  <div class="eyebrow">Ticket OPS-42 · coffee-vision · public repository page</div>
+  <h1>Update the GitHub repository description</h1>
+  <p class="lede">The About box on the repository's GitHub page is the first thing a visitor reads. This ticket sets its
+    description, website link and topics to match what the project is today. A proposed text is below; written 2027-01-02,
+    not applied.</p>
+
+  <div class="fields">
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2027-01-02 at <code>e90260d</code>; D1-D3 open, nothing changed on GitHub</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-human</span></div>
+    <div class="field"><span class="k">Priority</span><span class="v">Low</span></div>
+    <div class="field"><span class="k">Type</span><span class="v">Documentation: GitHub settings</span></div>
+    <div class="field"><span class="k">Component</span><span class="v">The About box of the GitHub repository; no file in the repo</span></div>
+    <div class="field"><span class="k">Reporter</span><span class="v">Alex Kasatkin</span></div>
+    <div class="field"><span class="k">Assignee</span><span class="v">Alex (decisions, GitHub settings)</span></div>
+    <div class="field"><span class="k">Created</span><span class="v mono">2027-01-02</span></div>
+    <div class="field"><span class="k">Production impact</span><span class="v">None</span></div>
+    <div class="field"><span class="k">Blocked by</span><span class="v"><span class="pill ok">None</span></span></div>
+  </div>
+
+  <div class="callout info">
+    <p><strong>Owner request, 2027-01-02.</strong> Create a ticket to update the GitHub project description.</p>
+  </div>
+
+  <h2>1. Proposed text</h2>
+  <ul>
+    <li><strong>Description:</strong> Tells which country coffee beans were grown in from a phone photo. Bean segmentation
+      (EfficientViT-SAM), a frozen DINOv3 classifier, and a guard that refuses photos that aren't coffee beans. Live web demo.</li>
+    <li><strong>Website:</strong> <code>https://coffee.kasetkin.com</code></li>
+    <li><strong>Topics:</strong> <code>coffee</code>, <code>computer-vision</code>, <code>image-classification</code>,
+      <code>image-segmentation</code>, <code>dinov3</code>, <code>out-of-distribution-detection</code>, <code>litert</code></li>
+  </ul>
+
+  <h2>2. Why this wording</h2>
+  <ul>
+    <li><strong>The facts</strong> come from the <a href="../README.md">README</a> and <a href="status.md">status.md</a>: the
+      XL0-v10 segmenter, the frozen DINOv3 ViT-B/16 with a linear head, the out-of-distribution guard, LiteRT serving.</li>
+    <li><strong>No country count.</strong> The live model scores 11 countries but withholds Nicaragua, so it answers with 10;
+      the number changes as photos arrive.</li>
+    <li><strong>No accuracy figure.</strong> The scores are in-distribution and do not hold for a new shoot
+      (<a href="status.md">status.md</a>, known weakness).</li>
+  </ul>
+
+  <h2>3. Decisions</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Owner decision</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Which description?</td>
+        <td>(a) the text in section 1 (b) the owner's own wording</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D2</td><td>Set the website link to the live site?</td>
+        <td>(a) yes (b) leave it as it is</td>
+        <td>Open.</td></tr>
+      <tr><td class="id">D3</td><td>Which topics?</td>
+        <td>(a) the list in section 1 (b) another list (c) leave them as they are</td>
+        <td>Open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>4. Scope and acceptance</h2>
+  <ul class="checks">
+    <li><span class="box"></span><span>The description, website and topics in use before the change are noted in Activity.</span></li>
+    <li><span class="box"></span><span>The About box (the gear icon beside "About" on the repository page) shows what D1-D3 decided.</span></li>
+    <li><span class="box"></span><span>The website link opens the live site.</span></li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Changes to the README, the social preview image or the repository's name.</li>
+  </ul>
+
+  <h2>Activity</h2>
+  <div class="log">
+    <div><div class="when">2027-01-02</div>Ticket written from the README and status.md at <code>e90260d</code>. The description now on GitHub was not read. Nothing changed on GitHub.</div>
+  </div>
+
+  <footer>Related: <a href="../README.md">README.md</a>, <a href="status.md">status.md</a>.</footer>
+</main>
