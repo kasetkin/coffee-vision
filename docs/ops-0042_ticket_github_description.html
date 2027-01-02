@@ -11,8 +11,8 @@
     date. Decided 2027-01-02.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2027-01-02 at <code>e90260d</code>; D1-D8 decided 2027-01-02; README and status.md updated; open: the new patches' approval (D7) and the About box</span></span></div>
-    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2027-01-02 at <code>e90260d</code>; D1-D8 decided 2027-01-02; README and status.md updated (<code>f0981d8</code>); open: the new patches' approval (D7) and the About box</span></span></div>
+    <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-human</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Low</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Documentation: GitHub settings, README</span></div>
     <div class="field"><span class="k">Component</span><span class="v">The About box of the GitHub repository; <code>README.md</code>, <code>docs/patch_samples.png</code> and its list, <code>docs/status.md</code></span></div>
@@ -75,8 +75,8 @@
   <ul>
     <li><strong>The segmenter's dataset:</strong> 1,608 bean photos and 725 negatives over its three splits
       (<a href="ml-0047_ticket_segmenter_v10.html">ML-47</a>).</li>
-    <li><strong>What the README has wrong on roast.</strong> It calls Kenya and Costa Rica green only; both have roasted
-      photos since <a href="ml-0050_ticket_intake_2026_12_30.html">ML-50</a>. It gives Vietnam one roasted photo; the
+    <li><strong>What the README has wrong on roast.</strong> It calls Kenya and Costa Rica green only; Costa Rica has
+      roasted photos from 2026-11-11 on, and Kenya since <a href="ml-0050_ticket_intake_2026_12_30.html">ML-50</a>. It gives Vietnam one roasted photo; the
       pool has 50, of 2026-11-28 (<a href="ml-0038_ticket_intake_2026_11_28.html">ML-38</a>). Only Rwanda and Nicaragua have
       one state, roasted. The manifest does not record roast state, so this was checked on the photos.</li>
     <li><strong>Why "Guesses" and "don't look like".</strong> A visitor's photo is always a new shoot, the model's known
@@ -143,6 +143,10 @@
       states checked on contact sheets of the pool (every photo, but every sixth of classes 013 and 014): the ticket had
       said no roasted Vietnam photo was left, which was wrong. README, status.md and the sample image edited; the new
       patches, a roasted Vietnam among them, wait for the owner.</div>
+    <div><div class="when">2027-01-02</div>Code review of <code>main..f0981d8</code>: the counts and scores match their
+      sources. Corrected after it: the date of Costa Rica's roasted photos here, the README's score says it includes
+      Nicaragua, and status.md's "~0.97". The branch joins <code>main</code> only with the new sample image, or the README's
+      table and picture disagree.</div>
   </div>
 
   <footer>Related: <a href="../README.md">README.md</a>, <a href="status.md">status.md</a>.</footer>
