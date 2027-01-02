@@ -8,10 +8,10 @@
   <h1>Update the GitHub repository description and the README</h1>
   <p class="lede">A visitor to the repository's GitHub page sees the About box and, under it, the README. This ticket
     sets the About box's description, website link and topics, and brings the README's facts and sample image up to
-    date. Decided 2027-01-02, not applied.</p>
+    date. Decided 2027-01-02.</p>
 
   <div class="fields">
-    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">Open</span> <span class="tag">written 2027-01-02 at <code>e90260d</code>; D1-D8 decided 2027-01-02; nothing changed yet on GitHub or in the README</span></span></div>
+    <div class="field"><span class="k">Status</span><span class="v"><span class="pill open">In progress</span> <span class="tag">written 2027-01-02 at <code>e90260d</code>; D1-D8 decided 2027-01-02; README and status.md updated; open: the new patches' approval (D7) and the About box</span></span></div>
     <div class="field"><span class="k">Triage</span><span class="v mono">enhancement, ready-for-agent</span></div>
     <div class="field"><span class="k">Priority</span><span class="v">Low</span></div>
     <div class="field"><span class="k">Type</span><span class="v">Documentation: GitHub settings, README</span></div>
@@ -40,13 +40,14 @@
 
   <h3>The README</h3>
   <ul>
-    <li><strong>How it works</strong> names EfficientViT-SAM as the segmentation model.</li>
+    <li><strong>How it works</strong> names EfficientViT-SAM as the segmentation model, and links EfficientViT-SAM and DINOv3
+      to their repositories and papers.</li>
     <li><strong>What it knows</strong> keeps the list of 10 countries. A dated table replaces the green-and-roasted
       bullet: photos per country and the roast states each has, Nicaragua marked "not answered yet". Under it, the totals
       and one line on the segmenter's dataset.</li>
     <li><strong>How good it is</strong> gives the live model's test score, 0.949 macro-F1 (0.912-0.957 over six seeds), in
       place of "about 0.97", and keeps the warning that it is no estimate for a new phone or bag.</li>
-    <li><strong>The sample image</strong> gains roasted Kenya and roasted Costa Rica and keeps Nicaragua; the text above it
+    <li><strong>The sample image</strong> gains roasted Kenya, Costa Rica and Vietnam and keeps Nicaragua; the text above it
       says the site does not answer Nicaragua yet.</li>
   </ul>
   <p>The roast paragraph in <a href="status.md">status.md</a> is out of date in the same way and is corrected with it.</p>
@@ -75,9 +76,9 @@
     <li><strong>The segmenter's dataset:</strong> 1,608 bean photos and 725 negatives over its three splits
       (<a href="ml-0047_ticket_segmenter_v10.html">ML-47</a>).</li>
     <li><strong>What the README has wrong on roast.</strong> It calls Kenya and Costa Rica green only; both have roasted
-      photos since <a href="ml-0050_ticket_intake_2026_12_30.html">ML-50</a>. It gives Vietnam one roasted photo; none is
-      left in the pool (<code>docs/patch_samples.txt</code>). The manifest does not record roast state, so each country's
-      states are checked on the photos before the table is written.</li>
+      photos since <a href="ml-0050_ticket_intake_2026_12_30.html">ML-50</a>. It gives Vietnam one roasted photo; the
+      pool has 50, of 2026-11-28 (<a href="ml-0038_ticket_intake_2026_11_28.html">ML-38</a>). Only Rwanda and Nicaragua have
+      one state, roasted. The manifest does not record roast state, so this was checked on the photos.</li>
     <li><strong>Why "Guesses" and "don't look like".</strong> A visitor's photo is always a new shoot, the model's known
       weakness (<a href="status.md">status.md</a>), and the guard judges by likeness: it refused 3 of 418 bean photos.</li>
     <li><strong>No counts in the description.</strong> Countries and dataset size change as photos arrive; they belong in
@@ -122,9 +123,9 @@
     <li><span class="box done"></span><span>The description, website and topics in use before the change are noted in Activity.</span></li>
     <li><span class="box"></span><span>The About box (the gear icon beside "About" on the repository page) shows what D1-D3 decided.</span></li>
     <li><span class="box"></span><span>The website link opens the live site.</span></li>
-    <li><span class="box"></span><span>The README says what section 1 lists; its counts match the pool on the date it gives.</span></li>
+    <li><span class="box done"></span><span>The README says what section 1 lists; its counts match the pool on the date it gives.</span></li>
     <li><span class="box"></span><span>The owner has approved the new patches, and <code>python -m coffeecv.patch_samples</code> draws the committed image from the committed list.</span></li>
-    <li><span class="box"></span><span>The roast paragraph in status.md agrees with the README.</span></li>
+    <li><span class="box done"></span><span>The roast paragraph in status.md agrees with the README.</span></li>
   </ul>
 
   <h2>Out of scope</h2>
@@ -138,6 +139,10 @@
     <div><div class="when">2027-01-02</div>The About box before the change, read from GitHub's public API: description
       "Coffee beans classifier", no website, no topics. The owner decided D1-D8 and widened the ticket to the README
       (D4).</div>
+    <div><div class="when">2027-01-02</div>The owner asked for links to EfficientViT-SAM and DINOv3 in the README. Roast
+      states checked on contact sheets of the pool (every photo, but every sixth of classes 013 and 014): the ticket had
+      said no roasted Vietnam photo was left, which was wrong. README, status.md and the sample image edited; the new
+      patches, a roasted Vietnam among them, wait for the owner.</div>
   </div>
 
   <footer>Related: <a href="../README.md">README.md</a>, <a href="status.md">status.md</a>.</footer>

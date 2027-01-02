@@ -3,19 +3,22 @@
 **Try it: [coffee.kasetkin.com](https://coffee.kasetkin.com)**
 
 Take a phone photo of a handful of whole coffee beans and get back the country the coffee was grown in. Our goal is to
-recognise **both green (unroasted) and roasted beans** from every country the model knows. We are not there yet: some
-countries have photos of both, others of only one (see [What it knows](#what-it-knows)).
+recognise **both green (unroasted) and roasted beans** from every country the model knows. We are not there yet: for
+Rwanda we have only roasted beans, and for Kenya few roasted ones (see [What it knows](#what-it-knows)).
 
-What the model sees: one patch per country and roast state, cut from the training photos:
+What the model sees: one patch per country and roast state, cut from the dataset's photos. Nicaragua is in the dataset,
+but the site does not answer it yet:
 
 ![Sample patches: green and roasted beans per country](docs/patch_samples.png)
 
 ## How it works
 
-1. **Find the beans.** A segmentation model marks the part of the photo covered by beans and ignores the tray, table and
-   hands.
-2. **Classify.** Patches from that area go through a frozen DINOv3 vision model with a small linear head on top. The
-   patch scores are pooled into one score per country.
+1. **Find the beans.** A segmentation model, [EfficientViT-SAM](https://github.com/mit-han-lab/efficientvit/tree/master/applications/efficientvit_sam)
+   ([paper](https://arxiv.org/abs/2402.05008)) with a decoder trained on our own labels, marks the part of the photo
+   covered by beans and ignores the tray, table and hands.
+2. **Classify.** Patches from that area go through a frozen [DINOv3](https://github.com/facebookresearch/dinov3)
+   ([paper](https://arxiv.org/abs/2508.10104)) vision model with a small linear head on top. The patch scores are pooled
+   into one score per country.
 3. **Refuse when unsure.** If the photo does not look like the training data (no beans, other seeds, ground coffee),
    an out-of-distribution guard declines to answer instead of guessing.
 
@@ -26,19 +29,32 @@ the scores.
 
 - **10 countries:** Brazil, Colombia, Costa Rica, Ethiopia, Guatemala, Indonesia, Kenya, Peru, Rwanda and Vietnam. The
   coffees are listed in [dataset/classes.txt](dataset/classes.txt).
-- **Green and roasted, so far:** Brazil, Colombia, Guatemala, Indonesia and Peru have photos of both (Ethiopia and
-  Vietnam have one roasted photo each); Kenya and Costa Rica are green only; Rwanda is roasted only. Filling the gaps
-  is what the goal above needs. The green Indonesia and Peru photos arrived on 2026-10-21; every model live since
-  2026-10-24 (ML-9) has trained on them.
+- **The dataset:** 2,129 photos of 19 coffees, as of 2027-01-02. Filling the roast gaps is what the goal above needs.
+
+  | Country | Photos | Green | Roasted |
+  |---|---:|:---:|:---:|
+  | Brazil | 431 | yes | yes |
+  | Ethiopia | 368 | yes | yes |
+  | Guatemala | 263 | yes | yes |
+  | Colombia | 233 | yes | yes |
+  | Peru | 169 | yes | yes |
+  | Indonesia | 156 | yes | yes |
+  | Vietnam | 140 | yes | yes |
+  | Costa Rica | 131 | yes | yes |
+  | Rwanda | 118 | no | yes |
+  | Kenya | 101 | yes | yes (11 photos) |
+  | Nicaragua (not answered yet) | 19 | no | yes |
+
+- **The segmentation model has its own dataset:** 1,608 photos with beans and 725 without.
 - **The country is the only label.** The farm region, grade, variety and farm name are recorded for each coffee but
   never predicted.
 - **Photos from several phones and cameras** (Pixel, iPhone, OnePlus, Sony), all treated alike.
 
 ## How good it is
 
-On held-out photos the live model scores about 0.97 macro-F1. Those photos come from the same bags of beans and the same
-cameras as the training photos, so this is **not** an estimate of accuracy on a new phone or a new bag of coffee. That
-test does not exist yet. Details and history: [docs/status.md](docs/status.md).
+On held-out photos the live model scores 0.949 macro-F1 per patch (0.912-0.957 over six seeds). Those photos
+come from the same bags of beans and the same cameras as the training photos, so this is **not** an estimate of accuracy
+on a new phone or a new bag of coffee. That test does not exist yet. Details and history: [docs/status.md](docs/status.md).
 
 ## Where to go next
 
