@@ -53,8 +53,9 @@ the scores.
 ## How good it is
 
 On held-out photos the live model scores 0.949 macro-F1 per patch (0.912-0.957 over six seeds), Nicaragua
-included. Those photos come from the same bags of beans and the same cameras as the training photos, so this is **not** an estimate of accuracy
-on a new phone or a new bag of coffee. That test does not exist yet. Details and history: [docs/status.md](docs/status.md).
+included. Those photos come from the same bags of beans and the same cameras as the training photos, so this is **not**
+an estimate of accuracy on a new phone or a new bag of coffee. That test does not exist yet. Details and history:
+[docs/status.md](docs/status.md).
 
 ## Where to go next
 

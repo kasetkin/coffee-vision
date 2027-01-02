@@ -4,14 +4,17 @@
 # roasted line only once its pool has roasted photos, and likewise for green. Chosen by eye, 2026-10-21; green
 # Indonesia and Peru added the same day. 2026-11-04 (ML-19 P6's re-crop): four random_date_raccoon crops under their
 # photos' new names (the same files by sha256); Ethiopia green IMG_6302D and Vietnam roasted PXL_20261007_043818022
-# moved to dataset/example_photos, so Ethiopia green is its neighbour IMG_6303D and Vietnam has no roasted line (no
-# roasted Vietnam is left in the pool). 2026-12-07 (ML-41 D10): Nicaragua, class 019, roasted only, from the crops the
+# moved to dataset/example_photos, so Ethiopia green is its neighbour IMG_6303D and Vietnam lost its roasted line
+# (no roasted Vietnam was left in the pool then). 2026-12-07 (ML-41 D10): Nicaragua, class 019, roasted only, from the crops the
 # owner accepted in ML-41's review: 20261123_103229, the JPEG with the largest crop, evenly lit, its mask whole beans.
+# 2027-01-02 (OPS-42 D7): roasted Kenya, Costa Rica and Vietnam added; the pool now has roasted photos of all three.
+# Chosen by eye among their patches: sharp, evenly lit, whole beans at about the other patches' scale.
 Brazil      green    data/segcropped/2026-08-25__iphone/class_006__Brazil_Cerrado/IMG_6246__cropped.jxl
 Brazil      roasted  data/segcropped/random_date_raccoon/class_013__Brazil_SulDeMinas/20260926_172057_Pixel_9_Pro_Brazil__cropped.jxl
 Colombia    green    data/segcropped/2026-08-25__iphone/class_003__Colombia_PinkBourbon/IMG_6258D__cropped.jxl
 Colombia    roasted  data/segcropped/random_date_raccoon/class_014__Colombia_Excelso/20261017_115345_KB2005_Colombia__cropped.jxl
 CostaRica   green    data/segcropped/2026-08-25__iphone/class_004__CostaRica_LaPastora/IMG_6269D__cropped.jxl
+CostaRica   roasted  data/segcropped/random_date_raccoon/class_018__CostaRica/20261226_104758_Pixel_9_Pro_CostaRica__cropped.jxl
 Ethiopia    green    data/segcropped/2026-08-25__iphone/class_001__Ethiopia_Sidamo/IMG_6303D__cropped.jxl
 Ethiopia    roasted  data/segcropped/random_date_raccoon/class_001__Ethiopia_Sidamo/20260927_151610_Pixel_9_Pro_Ethiopia__cropped.jxl
 Guatemala   green    data/segcropped/2026-08-25__iphone/class_005__Guatemala_Tata/IMG_6339__cropped.jxl
@@ -19,8 +22,10 @@ Guatemala   roasted  data/segcropped/random_date_raccoon/class_005__Guatemala_Ta
 Indonesia   green    data/segcropped/2026-10-21__new_green/class_015__Indonesia/PXL_20261021_090041665__cropped.jxl
 Indonesia   roasted  data/segcropped/2026-08-30__pixel/class_010__Indonesia_Java/PXL_20260830_124411025__cropped.jxl
 Kenya       green    data/segcropped/2026-08-25__iphone/class_002__Kenya_AA/IMG_6280D__cropped.jxl
+Kenya       roasted  data/segcropped/random_date_raccoon/class_002__Kenya_AA/20261224_112828_Pixel_9_Pro_Kenya__cropped.jxl
 Nicaragua   roasted  data/segcropped/random_date_raccoon/class_019__Nicaragua_Macucane/20261123_103229_Pixel_9_Pro_Nicaragua__cropped.jxl
 Peru        green    data/segcropped/2026-10-21__new_green/class_011__Peru_Minca/PXL_20261021_091105177__cropped.jxl
 Peru        roasted  data/segcropped/2026-09-24__pixel/class_011__Peru_Minca/PXL_20260924_123128657__cropped.jxl
 Rwanda      roasted  data/segcropped/2026-09-24__pixel/class_012__Rwanda_Gisuma/PXL_20260924_054856833__cropped.jxl
 Vietnam     green    data/segcropped/2026-08-25__iphone/class_009__Vietnam_Robusta/IMG_6314D__cropped.jxl
+Vietnam     roasted  data/segcropped/random_date_raccoon/class_009__Vietnam_Robusta/20261128_182846_Pixel_9_Pro_Robusta__cropped.jxl
